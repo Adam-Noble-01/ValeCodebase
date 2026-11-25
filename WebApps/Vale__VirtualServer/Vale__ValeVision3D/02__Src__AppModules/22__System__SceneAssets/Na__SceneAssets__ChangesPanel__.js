@@ -34,6 +34,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 25-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.1)
+// - A placed furniture piece ('piece') is worded Furniture, and its row selects it, as a person's does.
+//
 // 11-Nov-2026 - Version 1.1.0 (ValeVision3D v2.96.0)
 // - OwnerLines: who added an item and when, and who changed it last, for the right-click menus.
 //   A person's block no longer says "all approved".
@@ -60,7 +63,7 @@
     const Na__SceneChanges__HISTORY_ROWS = 40;
     const Na__SceneChanges__MONTHS      = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const Na__SceneChanges__ACTIONS     = { added : 'Added', changed : 'Changed', removed : 'Deleted', approved : 'Approved', 'put back' : 'Put back' };
-    const Na__SceneChanges__KINDS       = { figure : 'Person', plop : 'Plant', path : 'Path', palette : 'Palette' };
+    const Na__SceneChanges__KINDS       = { figure : 'Person', plop : 'Plant', path : 'Path', palette : 'Palette', piece : 'Furniture' };
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | What Is Asking for a Second Press
@@ -287,7 +290,7 @@
     // HELPER FUNCTION | One Thing Someone Did
     // ------------------------------------------------------------
     function Na__SceneChanges__ItemRow(item, options) {
-        const live = item.Kind === 'figure' || item.Kind === 'plop' || item.Kind === 'path';
+        const live = item.Kind === 'figure' || item.Kind === 'plop' || item.Kind === 'path' || item.Kind === 'piece';
         const row = Na__SceneChanges__El(live && options.onItem ? 'button' : 'div', 'na-scene-item');
         if (row.tagName === 'BUTTON') {
             row.type = 'button';

@@ -774,6 +774,40 @@
                 </li>
                 <!-- endregion ----------------------------------------------------------------- -->
 
+                <!-- ---------------------------------------------------------------- -->
+                <!-- UI MENU | Furnishings (v2.99.1: on for every project; hidden until the door says there is something to show) -->
+                <!-- Show Furnishings and Transparency are for everyone, clients included. The dev rows are built by JS for staff. -->
+                <!-- @delegate: ./02__Src__AppModules/19__System__Furnishings/10__Ui__Panels/Na__Furnishings__MenuSection__.js -->
+                <!-- ---------------------------------------------------------------- -->
+                <li class="na-dropdown-menu__item" id="naFurnishingsMenuItem" style="display:none;" data-na-client-menu>
+                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naFurnishingsToggle">
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__ToolsMenu/Icon__ToolsMenu__Furnishings__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Furnishings</span>
+                        <span class="na-dropdown-menu__subarrow">▾</span>
+                    </button>
+                    <div class="na-dropdown-menu__panel" id="naFurnishingsPanel">
+                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
+                            <span class="na-dropdown-menu__panel-title">Show Furnishings</span>
+                            <input type="checkbox" id="naFurnishingsShowToggle" class="na-dropdown-menu__checkbox" checked />
+                        </div>
+                        <div class="na-dropdown-menu__panel-title">Transparency</div>
+                        <div class="na-dropdown-menu__panel-row">
+                            <input
+                                type="range"
+                                id="naFurnishingsTransparencySlider"
+                                class="na-dropdown-menu__slider"
+                                min="0"
+                                max="90"
+                                step="1"
+                                value="0"
+                            />
+                            <span class="na-dropdown-menu__value" id="naFurnishingsTransparencyValue">0%</span>
+                        </div>
+                        <div id="naFurnishingsDevRows" hidden></div>
+                    </div>
+                </li>
+                <!-- endregion ----------------------------------------------------------------- -->
+
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--send-email" id="naSendEmailMenuItem">
                     <button
                         class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu"
@@ -1161,11 +1195,19 @@
                                 <!-- Controls generated dynamically by Na__Vegetation__DevControls__.js -->
                             </div>
                         </div>
-                        <!-- Furnishings: Adam, 05-Nov-2026: "funiture assets to come". A greyed row until they do. -->
-                        <div class="na-assets-dev__section na-assets-dev__section--later" id="naFurnishingsDevItem">
+                        <!-- @delegate: ./02__Src__AppModules/19__System__Furnishings/10__Ui__Panels/Na__Furnishings__DevControls__.js -->
+                        <!-- Furnishings (v2.99.1): Adam, 05-Nov-2026: "funiture assets to come". Live since the Furnishings system came. -->
+                        <div class="na-assets-dev__section" id="naFurnishingsDevItem" style="display:none;">
                             <div class="na-assets-dev__head">
-                                <span class="na-assets-dev__open"><img class="na-assets-dev__icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__ToolsMenu/Icon__ToolsMenu__Furnishings__.svg" alt="" /> Furnishings <span class="na-assets-dev__later">to come</span></span>
-                                <input type="checkbox" class="na-dropdown-menu__checkbox" id="naFurnishingsDevEnable" disabled title="Furniture assets are still to come" />
+                                <button class="na-assets-dev__open" type="button" id="naFurnishingsDevToggle" aria-expanded="false">
+                                    <span class="na-dropdown-menu__subarrow">&#9662;</span>
+                                    <img class="na-assets-dev__icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__ToolsMenu/Icon__ToolsMenu__Furnishings__.svg" alt="" />
+                                    Furnishings
+                                </button>
+                                <input type="checkbox" class="na-dropdown-menu__checkbox" id="naFurnishingsDevEnable" title="Switch furnishings on or off for this project" />
+                            </div>
+                            <div class="na-dropdown-menu__panel na-pm-dev__panel na-assets-dev__body" id="naFurnishingsDevPanel">
+                                <!-- Controls generated dynamically by Na__Furnishings__DevControls__.js -->
                             </div>
                         </div>
                     </div>
@@ -1692,6 +1734,7 @@
     import { Na__NorthGizmo__Initialize } from './02__Src__AppModules/46__System__NorthDirection/Na__North__CompassGizmo__.js';
     import { Na__Vegetation__Initialize } from './02__Src__AppModules/24__System__Vegetation/Na__Vegetation__.js';
     import { Na__Entourage__Initialize } from './02__Src__AppModules/23__System__Entourage/Na__Entourage__.js';
+    import { Na__Furnishings__Initialize } from './02__Src__AppModules/19__System__Furnishings/Na__Furnishings__.js';
     import { Na__NorthPick__Initialize } from './02__Src__AppModules/46__System__NorthDirection/Na__North__PickTool__.js';
     import { Na__ElevFog__Initialise } from './02__Src__AppModules/49__System__ElevationDepthFog/Na__ElevationDepthFog__RenderLayer__.js';
     // ------------------------------------------------------------
@@ -2620,6 +2663,18 @@
         wallColour  : Na__Config__Models.baseMesh.material.whiteColor,          // <-- A figure's fill has the walls' brightness
         getPipeline : () => Na__AppFlow__PipelineRef.current,
         showToast   : Na__UiFeature__ShowToast
+    });
+    Na__Furnishings__Initialize({                                               // <-- Only the door: pieces load after the model, and the rest only when needed
+        scene          : Na__Scene__Main,
+        camera         : Na__Camera__Main,
+        renderer       : Na__Renderer__Main,
+        controls       : Na__Controls__Orbit,
+        modelRoot      : Na__ModelGroup__Root,
+        models         : Na__Config__Models,                                    // <-- The model loader's own config: a piece is dressed exactly as the model
+        lineResolution : Na__LineResolution__Screen,
+        resilience     : Na__Config__Resilience,
+        getPipeline    : () => Na__AppFlow__PipelineRef.current,
+        showToast      : Na__UiFeature__ShowToast
     });
     Na__North__DevMenu__Initialize({ modelRoot : Na__ModelGroup__Root, showToast : Na__UiFeature__ShowToast });   // <-- Authoring only; a saved north is read without it
 

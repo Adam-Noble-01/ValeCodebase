@@ -1,0 +1,69 @@
+{
+    "Asset__Id": "18_3012",
+    "Asset__Name": "X-Frame Dining Table, 1400",
+    "Asset__Description": "X-Frame Dining Table, 1400, 1400 x 900 x 700 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_3000__Dining.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "25-Nov-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_3012",
+        "Identity__Set": "18",
+        "Identity__Series": "18_3000",
+        "Identity__SeriesFolder": "18_3000__Dining",
+        "Identity__Category": "Dining",
+        "Identity__FileStem": "18_3012__Dining__Table__XFrame__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_3000__Dining/18_3012__Dining__Table__XFrame__Type-01__L1400mm_x_W900mm__.skp",
+        "Source__DefinitionName": "18_3012__Dining__Table__XFrame__Type-01__L1400mm_x_W900mm__",
+        "Source__FileSha256": "2a8cc974d148255c126dcc97c32d15128d3b69a47bf704753209add10b0937cb",
+        "Source__FileModified": "18-Nov-2026 08:38"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1400,
+        "Size__DepthMm": 900,
+        "Size__HeightMm": 700
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -700,
+            -450,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            700,
+            450,
+            700
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "dining",
+            "table",
+            "frame"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "25-Nov-2026",
+            "Version__MeshFile": "18_3000__Dining/18_3012__Dining__Table__XFrame__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_3000__Dining/18_3012__Dining__Table__XFrame__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_3000__Dining/18_3012__Dining__Table__XFrame__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 17296,
+            "Version__LineworkBytes": 10048,
+            "Version__Triangles": 252,
+            "Version__LineSegments": 160,
+            "Version__SourceSha256": "2a8cc974d148255c126dcc97c32d15128d3b69a47bf704753209add10b0937cb",
+            "Version__GlbBuilderVersion": "2.16.2",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

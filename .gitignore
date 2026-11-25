@@ -266,3 +266,6 @@ WebApps/ValePlanner/Na__ValePlannerServer__Startup.log
 WebApps/Vale__Presentations/*__EmailTo*/*.html
 WebApps/Vale__Presentations/*__EmailTo*/*.json
 WebApps/Vale__Presentations/*__EmailTo*/*.pdf
+WebApps/Vale__VirtualServerManager/01__AppData/VirtualServerManager__SyncLedger__.json
+WebApps/ValeSpec/Na__ValeSpecServer__Startup.log
+WebApps/ValePlanner/Na__ValePlannerServer__Startup.log

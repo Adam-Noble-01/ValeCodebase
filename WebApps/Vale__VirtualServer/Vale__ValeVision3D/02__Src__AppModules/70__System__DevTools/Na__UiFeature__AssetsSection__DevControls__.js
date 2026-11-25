@@ -15,18 +15,22 @@
 //   entourage, vegetation and furnishings as sub sections (funiture assets to come) then each has
 //   a toggle and nicely nested otherwise the menuy will get too large".
 // - THIS FILE ONLY OPENS AND CLOSES THE OUTER ROW. Each system fills its own sub section, from
-//   its own Dev controls, so a system's Dev code stays with the system. Furnishings is a greyed
-//   row in the markup until its assets come.
+//   its own Dev controls, so a system's Dev code stays with the system. Furnishings' row has been
+//   live since v2.99.1 (19__System__Furnishings).
 // - CALLED BY EACH SYSTEM'S DEV SECTION, for an author only. Whichever comes first wires it.
 //
 // INTEGRATION:
 // - Markup: #naAssetsDevItem, #naAssetsDevToggle, #naAssetsDevPanel in index.html.
-// - Used by 23__System__Entourage/10__Ui__Panels/Na__Entourage__DevControls__.js and
-//   24__System__Vegetation/10__Ui__Panels/Na__Vegetation__DevControls__.js.
+// - Used by 23__System__Entourage/10__Ui__Panels/Na__Entourage__DevControls__.js,
+//   24__System__Vegetation/10__Ui__Panels/Na__Vegetation__DevControls__.js and
+//   19__System__Furnishings/10__Ui__Panels/Na__Furnishings__DevControls__.js.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 25-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.1)
+// - Furnishings' row is live: its Dev controls use this as the other two do. The code is unchanged.
+//
 // 05-Nov-2026 - Version 1.0.0 (ValeVision3D v2.88.0)
 // - Initial build.
 //

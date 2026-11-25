@@ -42,6 +42,10 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_entourage_import_skp` | Read flat figure components through the running SketchUp into `54__Entourage__AssetLibrary`, then index and validate. The open model is left as it was |
 | `vv3d_entourage_get`, `vv3d_entourage_edit` | A project's people as the app will draw them; switch on, place, move, scale, swap, remove, line rules. `dry_run` writes nothing. Sandbox by default |
 | `vv3d_entourage_preview` | Show or Transparency for people on the page, saving nothing |
+| `vv3d_furnishings_library` | Every furnishings asset: Id (the core library code), card name, category, size in mm, every version and its files. `sources: true` adds every core library `.skp` the library can take, ported or not |
+| `vv3d_furnishings_get`, `vv3d_furnishings_edit` | A project's furniture as the app will draw it (sums by the app's own modules, in Node); switch on, place, move, turn, replace, remove, Update to Latest. `dry_run` writes nothing. Sandbox by default; real needs `confirm_real_data` |
+| `vv3d_furnishings_preview` | Show or Transparency for furniture on the page, saving nothing |
+| `vv3d_furnishings_import_skp` | SketchUp Asset -> ValeVision Asset: port core library components by code (`18_1001`) or file name. The GLB Builder's own engines export each in an EMPTY SketchUp 2027 window inside an aborted operation, then the build util names and versions the pair into `55__Furnishings__AssetLibrary` (the same drawing adds nothing, a changed one +0.0.1), the card picture is drawn by the app's own PureEngine, and the index is written and validated. `library` points it at a scratch root |
 | `vv3d_promote_to_real` | Copy named keys from the sandbox record to the real one |
 | `vv3d_sandbox_start`, `_stop`, `_load_project` | The testing server, and a copy of a project in it |
 | `vv3d_open`, `vv3d_close` | The real app in headless Edge, as AppAdmin, Management, Employee, Affiliate, Client or Nobody. `gpu: true` opens in seconds; software rendering takes about a minute. `phone: true` for a phone |
@@ -81,6 +85,13 @@ Agents never sign in on real data. The real record is written with the API's own
 4. `vv3d_server_collect_project`, then the same edit with `target: real` and `confirm_real_data: true`.
 5. `vv3d_server_push_project`: read the list, then `dry_run: false`.
 
+**Port furniture from Adam's core component library** (plan of record: `ValeVision__PLAN__FurnishingsSystem__.md`):
+
+1. `vv3d_furnishings_library` with `sources: true`: is it ported yet, and what is its code.
+2. An empty SketchUp 2027 window: a new window on a copy of SketchUp's own Simple template (`sketchup_open_window` with `copy_to`), its scale figure erased in one undo step. Never a saved model: the exporter refuses a window holding anything.
+3. `vv3d_furnishings_import_skp` with the codes and that window's `pid`, into a scratch `library` first if the piece is new to you, then the real one.
+4. Look at the card pictures, then close the window (it holds only your own erase: discard it).
+
 **Test a change as each person would** (Adam tests too, but this finds what a synthetic event hides):
 
 1. `vv3d_check`, and `vv3d_consumers` for any key or function that changed.
@@ -98,6 +109,9 @@ Agents never sign in on real data. The real record is written with the API's own
 - **The plant sums are the app's own modules, in Node.** `Na__ValeVisionMcp__VegetationSums__.mjs` imports them. There is no copy to keep in step.
 - **`Na__ValeVisionMcp__PageHelpers__.js` goes on an agent's page only.** Nothing in the app loads it. It reaches the app by importing the same module URLs, which gives the same instances.
 - **The 404 for `/ValeApps__DeployStamp__.json` on the testing server is expected:** only the live server has that file.
+- **A child process of this server gets `stdin=subprocess.DEVNULL`.** One that inherits the server's stdin, the MCP pipe, is killed (exit 143, no output) on this PC, though the same call runs from a shell.
+- **A furnishings piece may have no linework.** When every edge is soft, smooth or hidden the GLB Builder writes no linework file and returns false, as for a failure; the exporter counts the hard edges itself to tell the two apart, and the version's `Version__LineworkFile` is null.
+- **The GLB Builder names nodes `<name>_ID<persistent id>`,** new on every export from a fresh window, so the build util leaves those numbers out when it asks whether a re-export is the same drawing.
 
 ## Files
 
@@ -110,6 +124,11 @@ Agents never sign in on real data. The real record is written with the API's own
 | `Na__ValeVisionMcp__Tools__Vegetation__.py` | Reading and changing planting |
 | `Na__ValeVisionMcp__Tools__Entourage__.py` | The people's library, reading and changing a project's figures, bringing new figures in from SketchUp |
 | `Na__ValeVisionMcp__EntourageSkpReader__.rb` | Run inside SketchUp: reads a folder of `.skp` components as JSON, changing nothing |
+| `Na__ValeVisionMcp__Tools__FurnishingsLibrary__.py` | The furnishings library, and porting furniture into it from the core component library |
+| `Na__ValeVisionMcp__Tools__Furnishings__.py` | Reading and changing a project's furniture |
+| `Na__ValeVisionMcp__FurnishingsSums__.mjs` | The app's furnishings sums, in Node |
+| `Na__ValeVisionMcp__FurnishingsSkpExporter__.rb` | Run inside SketchUp, in an empty window: exports each component as the GLB Builder's own mesh and linework pair, in an aborted operation |
+| `Na__ValeVisionMcp__FurnishingsCardRenderer__.py`, `...__.mjs` | Draws each version's card picture through the app's own loader, material swap and PureEngine in headless Edge, on 127.0.0.1:8044 |
 | `Na__ValeVisionMcp__Tools__LiveApp__.py` | The testing server and the browser |
 | `Na__ValeVisionMcp__Tools__Server__.py` | Compare, collect, push |
 | `Na__ValeVisionMcp__Tools__Testing__.py` | A real mouse and keyboard, what is on screen, every level, the API as any level, comparing pictures |

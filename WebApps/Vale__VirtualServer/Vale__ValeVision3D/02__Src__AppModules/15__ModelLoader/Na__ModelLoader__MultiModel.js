@@ -48,6 +48,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 25-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.1)
+// - Na__ModelLoader__LoadPlacedPair: one placed asset's GLB pair, prepared exactly as a model
+//   category is, for 19__System__Furnishings. Additive: nothing the model loads changed.
+//
 // 01-Oct-2026 - Version 1.3.1
 // - The linework depth bias is camera-aware, ported from TrueVision3D
 //   MultiModel 1.3.0 (v2.38.1, 14-Sep-2026). Through an orthographic camera the
@@ -984,6 +988,38 @@ import {
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Load One Placed Asset's GLB Pair, Prepared Exactly as a Model Category
+    // ------------------------------------------------------------
+    // For pieces staff place in the scene (19__System__Furnishings, v2.99.1): the mesh and the
+    // linework go through the very functions LoadAllModels gives a category, so a placed sofa is
+    // dressed as a sofa exported with the model is: the same whitecard, the same kept MAT###__
+    // materials for the engine swap, the same fat lines in each edge's own grey, the same profile
+    // colours. Returns a Group holding the two roots, tagged as the model's are. It never touches
+    // the model root, and a failure throws for the caller to report.
+    // ------------------------------------------------------------
+    let Na__ModelLoader__PlacedLoader = null;                             // <-- One loader for every placed pair, made on first use
+    async function Na__ModelLoader__LoadPlacedPair(meshUrl, lineworkUrl, config, lineResolution, resilienceConfig) {
+        if (!Na__ModelLoader__PlacedLoader) Na__ModelLoader__PlacedLoader = new GLTFLoader();
+        const loader = Na__ModelLoader__PlacedLoader;
+        const pairGroup = new THREE.Group();
+        let meshRoot = null;
+
+        if (meshUrl) {
+            meshRoot = await Na__ModelLoader__LoadSingleMesh(meshUrl, config.baseMesh, loader, resilienceConfig);
+            meshRoot.userData.Na__ModelType = 'mesh';                     // <-- As LoadAllModels tags it
+            pairGroup.add(meshRoot);
+        }
+        if (lineworkUrl) {
+            const lineworkRoot = await Na__ModelLoader__LoadSingleLinework(lineworkUrl, config.RenderConfig__Linework, loader, lineResolution, resilienceConfig);
+            lineworkRoot.userData.Na__ModelType = 'linework';             // <-- Export line weights reach what is under this tag (T14)
+            pairGroup.add(lineworkRoot);
+            if (meshRoot) Na__ModelLoader__ApplyProfileLineColoursToMeshRoot(meshRoot, lineworkRoot);
+        }
+        return pairGroup;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -995,6 +1031,7 @@ import {
     // ------------------------------------------------------------
     export {
         Na__ModelLoader__LoadAllModels,
+        Na__ModelLoader__LoadPlacedPair,
         Na__ModelLoader__UpgradeLineworkRoot,
         Na__ModelLoader__ApplyProfileLineColoursToMeshRoot,
         Na__ModelLoader__ClassifyUrls,

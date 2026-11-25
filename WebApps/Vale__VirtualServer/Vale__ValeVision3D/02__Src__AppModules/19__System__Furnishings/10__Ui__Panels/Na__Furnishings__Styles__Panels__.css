@@ -1,0 +1,243 @@
+/* =============================================================================
+ * VALEVISION3D - FURNISHINGS - THE PANEL'S STYLES
+ * =============================================================================
+ *
+ * FILE       : Na__Furnishings__Styles__Panels__.css
+ * NAMESPACE  : ValeVision3D
+ * MODULE     : System - Furnishings
+ * AUTHOR     : Adam Noble - Noble Architecture
+ * PURPOSE    : What the Furnishings panel has that the plants' and people's do not: the category
+ *              tabs, picture cards in the library's 4:3, the dragged card, and the Replace pictures
+ * CREATED    : 25-Nov-2026
+ *
+ * DESCRIPTION:
+ * - Added to the page by Na__Furnishings__PanelShell__.js the first time staff open the panel,
+ *   after the plants' stylesheet (the shared .na-veg- classes) and people's (the right-click menu).
+ * - A card with no picture yet shows its name alone, on a plain ground.
+ *
+ * DEVELOPMENT LOG:
+ * 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
+ * - Initial build, after Na__Entourage__Styles__Panels__.css.
+ *
+ * ============================================================================= */
+
+
+/* -----------------------------------------------------------------------------
+ * REGION | The Category Tabs
+ * ----------------------------------------------------------------------------- */
+
+    .na-furn-tabs {
+        display                            : flex;
+        flex-wrap                          : wrap;
+        gap                                : 4px;
+        margin                             : 2px 0 8px;
+    }
+
+    .na-furn-tab {
+        display                            : inline-flex;
+        align-items                        : center;
+        gap                                : 5px;
+        padding                            : 4px 8px;
+        border                             : 1px solid rgba(23, 43, 58, 0.18);
+        border-radius                      : 14px;
+        background                         : #ffffff;
+        color                              : #172b3a;
+        font-size                          : 11px;
+        line-height                        : 1.2;
+        cursor                             : pointer;
+    }
+
+    .na-furn-tab:hover {
+        border-color                       : #172b3a;
+    }
+
+    .na-furn-tab--on {
+        border-color                       : #172b3a;
+        background                         : #172b3a;                           /* <-- The chosen chip filled, as the panel mock */
+        color                              : #ffffff;
+        font-weight                        : 600;
+    }
+
+    .na-furn-tab__icon {
+        width                              : 20px;
+        height                             : 20px;
+        display                            : block;
+    }
+
+    .na-furn-tab--on .na-furn-tab__icon {
+        filter                             : brightness(0) invert(1);           /* <-- The navy glyph drawn white on the filled chip */
+    }
+
+    .na-furn-tabs--icons {
+        gap                                : 2px;
+    }
+
+    .na-furn-tabs--icons .na-furn-tab {
+        min-width                          : 32px;
+        min-height                         : 32px;
+        justify-content                    : center;
+        padding                            : 3px;
+        border-color                       : transparent;
+        border-radius                      : 6px;
+        background                         : transparent;
+    }
+
+    .na-furn-tabs--icons .na-furn-tab:hover {
+        border-color                       : rgba(23, 43, 58, 0.25);
+    }
+
+    .na-furn-tabs--icons .na-furn-tab--on {
+        border-color                       : transparent;
+        background                         : #dde8f3;                           /* <-- Icons alone: a pale tile, the glyph stays navy */
+        color                              : #172b3a;
+    }
+
+    .na-furn-tabs--icons .na-furn-tab__icon {
+        width                              : 24px;
+        height                             : 24px;
+    }
+
+    .na-furn-tabs--icons .na-furn-tab--on .na-furn-tab__icon {
+        filter                             : none;
+    }
+
+    .na-furn-tabs__chosen {
+        margin                             : -2px 0 6px;
+        font-size                          : 11px;
+        font-weight                        : 600;
+        color                              : #172b3a;
+    }
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+ * REGION | Cards
+ * ----------------------------------------------------------------------------- */
+
+    .na-furn-cards {
+        display                            : grid;
+        grid-template-columns              : repeat(2, 1fr);
+        gap                                : 6px;
+    }
+
+    .na-furn-card {
+        margin                             : 0;
+        padding                            : 4px 4px 6px;
+        text-align                         : center;
+        touch-action                       : none;
+        user-select                        : none;
+        cursor                             : grab;
+    }
+
+    .na-furn-card__picture {
+        width                              : 100%;
+        aspect-ratio                       : 4 / 3;
+        border-radius                      : 4px;
+        background                         : #ffffff;
+        overflow                           : hidden;
+        pointer-events                     : none;
+    }
+
+    .na-furn-card__picture img {
+        display                            : block;
+        width                              : 100%;
+        height                             : 100%;
+        object-fit                         : contain;
+    }
+
+    .na-furn-card__picture--none {
+        background                         : #f3f5f7;
+    }
+
+    .na-furn-card .na-veg-card__name {
+        margin                             : 4px 2px 0;
+        font-size                          : 10.5px;
+        font-weight                        : 600;
+        line-height                        : 1.2;
+    }
+
+    .na-furn-card .na-veg-card__meta {
+        margin                             : 1px 2px 0;
+        font-size                          : 10px;
+    }
+
+    .na-furn-ghost {
+        position                           : fixed;
+        z-index                            : 1200;
+        transform                          : translate(-50%, -85%);
+        width                              : 110px;
+        padding                            : 2px;
+        border                             : 1px solid rgba(23, 43, 58, 0.25);
+        border-radius                      : 6px;
+        background                         : rgba(255, 255, 255, 0.92);
+        box-shadow                         : 0 3px 12px rgba(0, 0, 0, 0.18);
+        pointer-events                     : none;                              /* <-- So what is under the pointer can be found */
+    }
+
+    .na-furn-ghost__picture {
+        width                              : 100%;
+        aspect-ratio                       : 4 / 3;
+    }
+
+    .na-furn-ghost__picture img {
+        display                            : block;
+        width                              : 100%;
+        height                             : 100%;
+        object-fit                         : contain;
+    }
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+ * REGION | The Pictures to Replace With
+ * ----------------------------------------------------------------------------- */
+
+    .na-furn-swaps {
+        display                            : grid;
+        grid-template-columns              : repeat(3, 1fr);
+        gap                                : 4px;
+        margin                             : 4px 0 6px;
+    }
+
+    .na-furn-swap {
+        display                            : flex;
+        flex-direction                     : column;
+        align-items                        : stretch;
+        gap                                : 2px;
+        padding                            : 3px;
+        border                             : 1px solid rgba(23, 43, 58, 0.12);
+        border-radius                      : 6px;
+        background                         : #ffffff;
+        cursor                             : pointer;
+    }
+
+    .na-furn-swap:hover {
+        border-color                       : #172b3a;
+        box-shadow                         : inset 0 0 0 1px #172b3a;
+    }
+
+    .na-furn-swap__picture {
+        width                              : 100%;
+        aspect-ratio                       : 4 / 3;
+        pointer-events                     : none;
+    }
+
+    .na-furn-swap__picture img {
+        display                            : block;
+        width                              : 100%;
+        height                             : 100%;
+        object-fit                         : contain;
+    }
+
+    .na-furn-swap__name {
+        font-size                          : 9.5px;
+        line-height                        : 1.15;
+        color                              : #172b3a;
+        overflow                           : hidden;
+        text-overflow                      : ellipsis;
+        white-space                        : nowrap;
+    }
+
+/* endregion ------------------------------------------------------------------- */

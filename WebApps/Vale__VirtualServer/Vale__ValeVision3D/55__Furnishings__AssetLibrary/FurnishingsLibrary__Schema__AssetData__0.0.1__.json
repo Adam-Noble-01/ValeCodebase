@@ -1,0 +1,100 @@
+{
+    "$schema"              : "https://json-schema.org/draft/2020-12/schema",
+    "$id"                  : "FurnishingsLibrary__Schema__AssetData__0.0.1__.json",
+    "title"                : "ValeVision 3D - One Furnishings Asset 0.0.1",
+    "description"          : "One asset of 55__Furnishings__AssetLibrary: a piece of furniture from the core component library, as GLB pairs made by the GLB Builder, one pair per version. Sizes and bounds are integer millimetres in the component's own SketchUp axes, x across, y front to back, z up, from its insertion point. A GLB is metres, Y up, with the same origin. Paths are from the library's root, forward slashes. Plan of record: ValeVision__PLAN__FurnishingsSystem__.md, section 4.3",
+    "type"                 : "object",
+    "additionalProperties" : false,
+    "required"             : ["Asset__Id", "Asset__Name", "Asset__Description", "Asset__Meta", "Asset__Identity", "Asset__Source", "Asset__Size", "Asset__Placement", "Asset__Catalogue", "Asset__Versions"],
+    "properties"           : {
+        "Asset__Id"          : { "type": "string", "pattern": "^[0-9]{2}_[0-9]{3}[1-9]$", "description": "The core component library's code, unchanged" },
+        "Asset__Name"        : { "type": "string", "minLength": 1, "description": "What a card and a person call it. A conversion keeps a name already there" },
+        "Asset__Description" : { "type": "string", "minLength": 1 },
+
+        "Asset__Meta": {
+            "type": "object", "additionalProperties": false,
+            "required": ["Meta__Version", "Meta__Created", "Meta__Author", "Meta__Status"],
+            "properties": {
+                "Meta__Version" : { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "The latest version: the last of Asset__Versions" },
+                "Meta__Created" : { "type": "string", "pattern": "^[0-9]{2}-[A-Z][a-z]{2}-[0-9]{4}$" },
+                "Meta__Author"  : { "type": "string", "minLength": 1 },
+                "Meta__Status"  : { "enum": ["Active", "Draft", "Retired"] }
+            }
+        },
+
+        "Asset__Identity": {
+            "type": "object", "additionalProperties": false,
+            "required": ["Identity__Code", "Identity__Set", "Identity__Series", "Identity__SeriesFolder", "Identity__Category", "Identity__FileStem"],
+            "properties": {
+                "Identity__Code"         : { "type": "string", "pattern": "^[0-9]{2}_[0-9]{3}[1-9]$" },
+                "Identity__Set"          : { "type": "string", "pattern": "^[0-9]{2}$" },
+                "Identity__Series"       : { "type": "string", "pattern": "^[0-9]{2}_[0-9]{4}$" },
+                "Identity__SeriesFolder" : { "type": "string", "minLength": 1 },
+                "Identity__Category"     : { "type": "string", "minLength": 1 },
+                "Identity__FileStem"     : { "type": "string", "minLength": 1, "description": "{Code}__{Name}: every file of the asset starts with it" }
+            }
+        },
+
+        "Asset__Source": {
+            "type": "object", "additionalProperties": false,
+            "required": ["Source__SketchUpFile", "Source__DefinitionName", "Source__FileSha256", "Source__FileModified"],
+            "properties": {
+                "Source__SketchUpFile"   : { "type": "string", "minLength": 1, "description": "From the register's Source__Root. The core library stays the master" },
+                "Source__DefinitionName" : { "type": "string", "minLength": 1 },
+                "Source__FileSha256"     : { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "Source__FileModified"   : { "type": "string", "minLength": 1, "description": "The .skp's modified time when it was last converted, DD-Mon-YYYY HH:MM" }
+            }
+        },
+
+        "Asset__Size": {
+            "type": "object", "additionalProperties": false,
+            "required": ["Size__WidthMm", "Size__DepthMm", "Size__HeightMm"],
+            "properties": {
+                "Size__WidthMm"  : { "type": "integer", "exclusiveMinimum": 0, "description": "x" },
+                "Size__DepthMm"  : { "type": "integer", "exclusiveMinimum": 0, "description": "y, front to back" },
+                "Size__HeightMm" : { "type": "integer", "exclusiveMinimum": 0, "description": "z" }
+            }
+        },
+
+        "Asset__Placement": {
+            "type": "object", "additionalProperties": false,
+            "required": ["Placement__BoundsMinMm", "Placement__BoundsMaxMm", "Placement__FootprintCentreMm"],
+            "properties": {
+                "Placement__BoundsMinMm"       : { "type": "array", "items": { "type": "integer" }, "description": "[x, y, z] from the insertion point" },
+                "Placement__BoundsMaxMm"       : { "type": "array", "items": { "type": "integer" } },
+                "Placement__FootprintCentreMm" : { "type": "array", "items": { "type": "integer" }, "description": "[x, y]: where the ring and the turn are centred" }
+            }
+        },
+
+        "Asset__Catalogue": {
+            "type": "object", "additionalProperties": false,
+            "required": ["Catalogue__Keywords"],
+            "properties": {
+                "Catalogue__Keywords" : { "type": "array", "items": { "type": "string", "minLength": 1 } }
+            }
+        },
+
+        "Asset__Versions": {
+            "type": "array",
+            "description": "Every version, oldest first. None is ever removed",
+            "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["Version__Number", "Version__Created", "Version__MeshFile", "Version__LineworkFile", "Version__ThumbnailFile", "Version__MeshBytes", "Version__LineworkBytes", "Version__Triangles", "Version__LineSegments", "Version__SourceSha256", "Version__GlbBuilderVersion", "Version__MaterialMode"],
+                "properties": {
+                    "Version__Number"            : { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+                    "Version__Created"           : { "type": "string", "pattern": "^[0-9]{2}-[A-Z][a-z]{2}-[0-9]{4}$" },
+                    "Version__MeshFile"          : { "type": "string", "minLength": 1 },
+                    "Version__LineworkFile"      : { "type": ["string", "null"], "minLength": 1, "description": "Null when the component has no hard visible edge (every edge soft, smooth or hidden): the GLB Builder writes no linework, and the app draws the piece with its profile lines alone" },
+                    "Version__ThumbnailFile"     : { "type": "string", "minLength": 1 },
+                    "Version__MeshBytes"         : { "type": "integer", "exclusiveMinimum": 0 },
+                    "Version__LineworkBytes"     : { "type": "integer", "minimum": 0, "description": "0 exactly when Version__LineworkFile is null" },
+                    "Version__Triangles"         : { "type": "integer", "exclusiveMinimum": 0 },
+                    "Version__LineSegments"      : { "type": "integer", "minimum": 0, "description": "0 exactly when Version__LineworkFile is null" },
+                    "Version__SourceSha256"      : { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                    "Version__GlbBuilderVersion" : { "type": "string", "minLength": 1 },
+                    "Version__MaterialMode"      : { "enum": ["indexed_only", "no_materials", "all_materials"] }
+                }
+            }
+        }
+    }
+}

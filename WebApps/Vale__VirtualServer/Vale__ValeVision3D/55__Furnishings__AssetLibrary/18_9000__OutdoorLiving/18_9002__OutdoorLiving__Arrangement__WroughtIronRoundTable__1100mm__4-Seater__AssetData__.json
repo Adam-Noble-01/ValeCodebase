@@ -1,0 +1,76 @@
+{
+    "Asset__Id": "18_9002",
+    "Asset__Name": "Wrought Iron Round Table and 4 Chairs, 1100",
+    "Asset__Description": "Wrought Iron Round Table and 4 Chairs, 1100, 3115 x 3115 x 1097 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_9000__OutdoorLiving.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "25-Nov-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_9002",
+        "Identity__Set": "18",
+        "Identity__Series": "18_9000",
+        "Identity__SeriesFolder": "18_9000__OutdoorLiving",
+        "Identity__Category": "OutdoorFurniture",
+        "Identity__FileStem": "18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__.skp",
+        "Source__DefinitionName": "18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__",
+        "Source__FileSha256": "4f4064934ea751c550d1dd651ec9a35a6a66340114db2809686ee5826b27db20",
+        "Source__FileModified": "25-Nov-2026 17:17"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 3115,
+        "Size__DepthMm": 3115,
+        "Size__HeightMm": 1097
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -1557,
+            -1557,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            1558,
+            1558,
+            1097
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "outdoor",
+            "living",
+            "arrangement",
+            "wrought",
+            "iron",
+            "round",
+            "table",
+            "1100mm",
+            "seater",
+            "outdoor furniture"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "25-Nov-2026",
+            "Version__MeshFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1035656,
+            "Version__LineworkBytes": 316800,
+            "Version__Triangles": 62232,
+            "Version__LineSegments": 19108,
+            "Version__SourceSha256": "4f4064934ea751c550d1dd651ec9a35a6a66340114db2809686ee5826b27db20",
+            "Version__GlbBuilderVersion": "2.16.2",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

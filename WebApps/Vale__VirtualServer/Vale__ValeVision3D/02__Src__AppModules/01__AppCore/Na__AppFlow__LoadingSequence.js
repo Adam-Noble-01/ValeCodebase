@@ -95,6 +95,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 25-Nov-2026 - ValeVision3D v2.99.1
+// - Placed furnishings (19__System__Furnishings): the record's Furnishings__SceneData is dispatched with the
+//   people's and plants', and a placed piece's group is dressed by the active engine exactly as the model's
+//   categories are, on request (na-render-engine-dress-placed) and again on every engine switch. The
+//   per-group dressing moved into two helpers that the model's loops now call: the same calls, in the same order.
+//
 // 13-Nov-2026 - ValeVision3D v2.98.5
 // - The resize handler follows the 3D view's own box (Na__ViewportSize__Watch) instead of the window, and sizes
 //   the renderer without an inline style: the canvas now runs from the underside of the top bar to the bottom of
@@ -903,6 +909,11 @@
                 window.dispatchEvent(new CustomEvent('na-entourage-scenedata-loaded', {
                     detail: { sceneData: projectData.Entourage__SceneData || null }
                 }));
+                // LOAD PER-PROJECT FURNISHINGS (v2.99.1). The same rule: told with or without a key.
+                // @delegate: ../19__System__Furnishings/Na__Furnishings__.js
+                window.dispatchEvent(new CustomEvent('na-furnishings-scenedata-loaded', {
+                    detail: { sceneData: projectData.Furnishings__SceneData || null }
+                }));
 
                 // LOAD DRAWINGS DATA (floor plans, elevations, sheets; absent block = empty skeleton)
                 // sceneConfig is the raw presentation block, as TrueVision sends it:
@@ -1006,6 +1017,83 @@
         // Door animations are unaffected in both directions: the door registry
         // holds Object3D references and transforms, never material references.
         // ---------------------------------------------------------------
+        // SUB HELPER FUNCTION | What MaxEngine Needs Before It Dresses Anything
+        // ---------------------------------------------------------------
+        // The DataLib lookup and the environment texture, or null when MaxEngine materials are
+        // unavailable (the caller then keeps the current materials, as it always has).
+        // ---------------------------------------------------------------
+        async function Na__RenderEngine__PrepareMaxDressing() {
+            try {
+                await Na__DataLib__LoadAll();                            // <-- SSOT fetch (cached after first call)
+            } catch (dataLibError) {
+                console.error('[ValeVision3D] DataLib load failed — MaxEngine materials unavailable, keeping current materials:', dataLibError);
+                return null;
+            }
+
+            const Na__DataLibMaterialsData = Na__DataLib__GetMaterials();
+            const Na__MaterialsLookupMap   = Na__MaterialsSystem__BuildLookup(Na__DataLibMaterialsData, true);  // <-- Force rebuild from SSOT source
+            if (Na__MaterialsLookupMap.size === 0) {
+                window.dispatchEvent(new CustomEvent('na-show-toast', {
+                    detail: { message: 'DataLib materials index is empty — MaxEngine PBR materials unavailable.', isError: true }
+                }));
+                return null;
+            }
+
+            const Na__EnvTexture = await Na__MaxEngine__EnsureEnvironmentTexture();   // <-- Null when env disabled (glass stays transparent, no reflections)
+            return { lookup : Na__MaterialsLookupMap, envTexture : Na__EnvTexture };
+        }
+        // ---------------------------------------------------------------
+
+
+        // SUB HELPER FUNCTION | Dress One Group for MaxEngine: a Model Category or a Placed Piece
+        // ---------------------------------------------------------------
+        async function Na__RenderEngine__DressGroupForMax(group, maxDressing) {
+            const Na__MaterialsLookupMap = maxDressing.lookup;
+            const Na__EnvTexture         = maxDressing.envTexture;
+            Na__MaterialsSystem__RestoreOriginalMaterials(group);        // <-- Indexed names back (PureEngine may have whitecarded them)
+            await Na__MaterialsSystem__ApplyMaterials(group, Na__MaterialsLookupMap, Na__Config__MaterialsSystem);
+
+            if (Na__EnvTexture && Na__Config__SceneEnvironment) {
+                if (Na__Config__SceneEnvironment.Scene__Environment__MirrorOnly === true) {
+                    Na__MaterialsSystem__ApplyMirrorEnvironmentOverrides(group, Na__EnvTexture, {
+                        targetMaterialName : Na__Config__SceneEnvironment.Scene__Environment__MirrorMaterialName,
+                        envMapIntensity    : Na__Config__SceneEnvironment.Scene__Environment__MirrorEnvMapIntensity,
+                        brightnessBoost    : Na__Config__SceneEnvironment.Scene__Environment__MirrorBrightnessBoost,
+                        roughnessOverride  : Na__Config__SceneEnvironment.Scene__Environment__MirrorRoughnessOverride
+                    });
+                }
+                if (Na__Config__SceneEnvironment.Scene__Environment__GlassEnabled === true) {
+                    Na__MaterialsSystem__ApplyGlassEnvironmentOverrides(group, Na__EnvTexture, {
+                        targetMaterialName  : Na__Config__SceneEnvironment.Scene__Environment__GlassMaterialName,
+                        envMapIntensity     : Na__Config__SceneEnvironment.Scene__Environment__GlassEnvMapIntensity,
+                        brightnessMultiplier: Na__Config__SceneEnvironment.Scene__Environment__GlassBrightnessMultiplier,
+                        roughnessOverride   : Na__Config__SceneEnvironment.Scene__Environment__GlassRoughnessOverride,
+                        opacityOverride     : Na__Config__SceneEnvironment.Scene__Environment__GlassOpacityOverride
+                    });
+                }
+            }
+        }
+        // ---------------------------------------------------------------
+
+
+        // SUB HELPER FUNCTION | Dress One Group for PureEngine: a Model Category or a Placed Piece
+        // ---------------------------------------------------------------
+        function Na__RenderEngine__DressGroupForPure(group, baseMeshMaterialConfig) {
+            Na__MaterialsSystem__RestoreOriginalMaterials(group);        // <-- Back to loaded originals (also clears AO layer-1 tags)
+            Na__MaterialsSystem__ApplyWhitecardToIndexedMaterials(group, baseMeshMaterialConfig);  // <-- PureEngine: no face colours / opacity
+            Na__MaterialsSystem__ApplyExemptTextureBrightness(group, baseMeshMaterialConfig);     // <-- PureEngine: MAT000E__ near whitecard key
+        }
+        // ---------------------------------------------------------------
+
+
+        // PLACED GROUPS | Pieces staff place in the scene (19__System__Furnishings, v2.99.1), outside the
+        // model root. Each is dressed when it arrives and again on every engine switch, by the helpers
+        // above, so it matches the model's own furniture on both engines.
+        // ---------------------------------------------------------------
+        const Na__RenderEngine__PlacedGroups = new Set();
+        // ---------------------------------------------------------------
+
+
         async function Na__RenderEngine__ApplyEngineMaterials(engineName) {
             if (!Na__LoadedModelGroups) return;
 
@@ -1014,47 +1102,14 @@
                 : null;                                                      // <-- Whitecard params shared with the model loader
 
             if (engineName === Na__RenderEngine__MAX) {
-                try {
-                    await Na__DataLib__LoadAll();                            // <-- SSOT fetch (cached after first call)
-                } catch (dataLibError) {
-                    console.error('[ValeVision3D] DataLib load failed — MaxEngine materials unavailable, keeping current materials:', dataLibError);
-                    return;
-                }
-
-                const Na__DataLibMaterialsData = Na__DataLib__GetMaterials();
-                const Na__MaterialsLookupMap   = Na__MaterialsSystem__BuildLookup(Na__DataLibMaterialsData, true);  // <-- Force rebuild from SSOT source
-                if (Na__MaterialsLookupMap.size === 0) {
-                    window.dispatchEvent(new CustomEvent('na-show-toast', {
-                        detail: { message: 'DataLib materials index is empty — MaxEngine PBR materials unavailable.', isError: true }
-                    }));
-                    return;
-                }
-
-                const Na__EnvTexture = await Na__MaxEngine__EnsureEnvironmentTexture();   // <-- Null when env disabled (glass stays transparent, no reflections)
+                const maxDressing = await Na__RenderEngine__PrepareMaxDressing();
+                if (!maxDressing) return;
 
                 for (const [, group] of Na__LoadedModelGroups) {
-                    Na__MaterialsSystem__RestoreOriginalMaterials(group);    // <-- Indexed names back (PureEngine may have whitecarded them)
-                    await Na__MaterialsSystem__ApplyMaterials(group, Na__MaterialsLookupMap, Na__Config__MaterialsSystem);
-
-                    if (Na__EnvTexture && Na__Config__SceneEnvironment) {
-                        if (Na__Config__SceneEnvironment.Scene__Environment__MirrorOnly === true) {
-                            Na__MaterialsSystem__ApplyMirrorEnvironmentOverrides(group, Na__EnvTexture, {
-                                targetMaterialName : Na__Config__SceneEnvironment.Scene__Environment__MirrorMaterialName,
-                                envMapIntensity    : Na__Config__SceneEnvironment.Scene__Environment__MirrorEnvMapIntensity,
-                                brightnessBoost    : Na__Config__SceneEnvironment.Scene__Environment__MirrorBrightnessBoost,
-                                roughnessOverride  : Na__Config__SceneEnvironment.Scene__Environment__MirrorRoughnessOverride
-                            });
-                        }
-                        if (Na__Config__SceneEnvironment.Scene__Environment__GlassEnabled === true) {
-                            Na__MaterialsSystem__ApplyGlassEnvironmentOverrides(group, Na__EnvTexture, {
-                                targetMaterialName  : Na__Config__SceneEnvironment.Scene__Environment__GlassMaterialName,
-                                envMapIntensity     : Na__Config__SceneEnvironment.Scene__Environment__GlassEnvMapIntensity,
-                                brightnessMultiplier: Na__Config__SceneEnvironment.Scene__Environment__GlassBrightnessMultiplier,
-                                roughnessOverride   : Na__Config__SceneEnvironment.Scene__Environment__GlassRoughnessOverride,
-                                opacityOverride     : Na__Config__SceneEnvironment.Scene__Environment__GlassOpacityOverride
-                            });
-                        }
-                    }
+                    await Na__RenderEngine__DressGroupForMax(group, maxDressing);
+                }
+                for (const group of Na__RenderEngine__PlacedGroups) {
+                    await Na__RenderEngine__DressGroupForMax(group, maxDressing);    // <-- Placed pieces, after the model, by the same calls
                 }
 
                 // DISTANCE CULLING | MaxEngine-only optional feature (config-gated, off by default)
@@ -1062,14 +1117,46 @@
                 Na__DistanceCulling__RegisterModelGroups(Na__LoadedModelGroups);
             } else {
                 for (const [, group] of Na__LoadedModelGroups) {
-                    Na__MaterialsSystem__RestoreOriginalMaterials(group);    // <-- Back to loaded originals (also clears AO layer-1 tags)
-                    Na__MaterialsSystem__ApplyWhitecardToIndexedMaterials(group, Na__BaseMeshMaterialConfig);  // <-- PureEngine: no face colours / opacity
-                    Na__MaterialsSystem__ApplyExemptTextureBrightness(group, Na__BaseMeshMaterialConfig);     // <-- PureEngine: MAT000E__ near whitecard key
+                    Na__RenderEngine__DressGroupForPure(group, Na__BaseMeshMaterialConfig);
+                }
+                for (const group of Na__RenderEngine__PlacedGroups) {
+                    Na__RenderEngine__DressGroupForPure(group, Na__BaseMeshMaterialConfig);  // <-- Placed pieces, after the model, by the same calls
                 }
 
                 Na__DistanceCulling__SetEnabled(false);                      // <-- MaxEngine-only feature; restores any culled items
             }
         }
+        // ---------------------------------------------------------------
+
+
+        // HANDLER | A Placed Piece Asks to Be Dressed as the Model Is, or to Be Forgotten
+        // ---------------------------------------------------------------
+        // detail: { group, remove, done(ok) }. Dressed for the engine running now, and remembered,
+        // so the next engine switch dresses it too. A failure leaves the piece as the loader made it.
+        // ---------------------------------------------------------------
+        window.addEventListener('na-render-engine-dress-placed', async (event) => {
+            const detail = (event && event.detail) || {};
+            let ok = false;
+            try {
+                if (detail.group && detail.remove === true) {
+                    Na__RenderEngine__PlacedGroups.delete(detail.group);
+                    ok = true;
+                } else if (detail.group) {
+                    Na__RenderEngine__PlacedGroups.add(detail.group);
+                    if (Na__RenderEngine__GetActiveEngine() === Na__RenderEngine__MAX) {
+                        const maxDressing = await Na__RenderEngine__PrepareMaxDressing();
+                        if (maxDressing) await Na__RenderEngine__DressGroupForMax(detail.group, maxDressing);
+                    } else {
+                        const baseMaterial = (Na__Config__Models && Na__Config__Models.baseMesh) ? Na__Config__Models.baseMesh.material : null;
+                        Na__RenderEngine__DressGroupForPure(detail.group, baseMaterial);
+                    }
+                    ok = true;
+                }
+            } catch (dressError) {
+                console.error('[ValeVision3D] A placed piece could not be dressed for the engine:', dressError);
+            }
+            if (typeof detail.done === 'function') detail.done(ok);
+        });
         // ---------------------------------------------------------------
 
         // SEPARATE ORBIT HELPER CUBE URL FROM MODEL URLS

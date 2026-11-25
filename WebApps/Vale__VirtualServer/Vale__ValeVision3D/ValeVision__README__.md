@@ -533,11 +533,11 @@ The library has shrubs, a clipped hedge (a card's Draw Path), and topiary: a bal
 
 ## Entourage (v2.88.0 to v2.91.0)
 
-People drawn in the plants' line language: flat figures that turn to the camera, line and face fading together, so they give a sense of scale without pulling the eye from the architecture. Dev Tools > Assets nests Entourage, Vegetation and Furnishings (to come), each with its own tick, which is the admin's off switch for that project.
+People drawn in the plants' line language: flat figures that turn to the camera, line and face fading together, so they give a sense of scale without pulling the eye from the architecture. Dev Tools > Assets nests Entourage, Vegetation and Furnishings, each with its own tick, which is the admin's off switch for that project.
 
 | Who | Where | What |
 |---|---|---|
-| Everyone, client links and phones included, where there are people | Tools & Settings > Entourage | Show Entourage, Transparency (60% to start), remembered on the device |
+| Everyone, client links and phones included, where there are people | Tools & Settings > Entourage | Show Entourage, Transparency (60% to start). Every viewer opens the project as it was saved (Adam, 13-Nov-2026): devices no longer remember |
 | Staff on a computer or tablet, on any project | The Entourage panel on the left, which unfolding Tools & Settings > Entourage opens and folding it (or the panel's Close) shuts | Dropdown sections, one open at a time: Assets (the cards), In This Project and Changes, with Undo, Redo and Save Entourage at its foot. One of the two panels at a time: unfolding Entourage folds Vegetation, and the other way round |
 | Staff, while the Entourage panel is open | The model | Drag a card on, a ring on hover, drag a person to move them, M, Ctrl+D, Delete, right-click to replace with pictures of the others or delete |
 | An author (AppAdmin) | The same section | Entourage Linework, Show on Live Elevations |
@@ -546,6 +546,21 @@ People drawn in the plants' line language: flat figures that turn to the camera,
 | SketchUp | Cloud Sync's Sync Entourage tab | Proxies both ways, three-way, ValeVision wins a clash |
 
 The library is 13 figures converted from the core component library's `60__Scene__Entourage__2D`: six men, six women and a Labrador. The code is `02__Src__AppModules/23__System__Entourage`, whose README has the files and the rules, and the library is `54__Entourage__AssetLibrary`. A new figure is a `.skp` in that folder and one call of the MCP tool `vv3d_entourage_import_skp`. What was baked into a GLB by tags 60 and 61 (Holt's silhouettes) still works by the old camera-follow billboards, and the two routes do not meet.
+
+## Furnishings (v2.99.1)
+
+Adam's furniture, placed on a project by drag and drop as people are, and drawn exactly as furniture exported with the model is: the loader's own preparation, the active engine's dressing, fog, profile lines, section cuts, stills, thumbnails, video and a sheet's 3D pictures. Plans and elevations leave it out for now. On for every project; a project with nothing placed loads nothing new.
+
+| Who | Where | What |
+|---|---|---|
+| Everyone, client links and phones included, where there are pieces | Tools & Settings > Furnishings | Show Furnishings, Transparency (0 to 90). Every viewer opens the project as it was saved |
+| Staff on a computer or tablet, on any project | The Furnishings panel on the left, which unfolding Tools & Settings > Furnishings opens | Assets (category chips, search, picture cards), In This Project (each piece, Focus, Move, Turn 90, Copy, Delete, the project's versions, an admin's Update to Latest) and Changes, with Undo, Redo and Save Furnishings at its foot. One placing panel at a time: opening it folds People's or Plants' |
+| Staff, while the Furnishings panel is open | The model | Drag a card on, or click a card then the model; a ring on hover; drag a piece to move it; drag the ring's handle to turn it (15 degree snap, Alt for free); R and Shift+R, M, Ctrl+D, Delete; right-click to turn, copy, replace from its own category, or delete |
+| An author | Dev Tools > Assets > Furnishings | The one switch, a readout, where a viewer starts, Remove All |
+| SketchUp | Cloud Sync's Sync Furnishings tab | Each piece as the real core library component, both ways, three-way merged |
+| An agent | The MCP tools | `vv3d_furnishings_library`, `vv3d_furnishings_import_skp` (SketchUp Asset -> ValeVision Asset, one call), `vv3d_furnishings_get`, `vv3d_furnishings_edit`, `vv3d_furnishings_preview` |
+
+The library is `55__Furnishings__AssetLibrary`, laid out as the core component library's series, with its codes as the ids: `18_1001` Tub Chair, `18_3012` X-Frame Dining Table, 1400 and `18_9002` Wrought Iron Round Table and 4 Chairs, 1100 so far. A project pins each asset's version the first time it uses one. The code is `02__Src__AppModules/19__System__Furnishings`, whose README answers the eleven questions every placed system must and lists its files. The plan of record is `ValeVision__PLAN__FurnishingsSystem__.md`, the working memory `ValeVision__WORKING_MEMORY__FurnishingsSystem__.md`.
 
 ## Project Lighting (v2.98.0)
 

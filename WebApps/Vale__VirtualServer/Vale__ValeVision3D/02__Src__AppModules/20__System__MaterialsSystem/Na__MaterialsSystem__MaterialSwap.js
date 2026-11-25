@@ -28,10 +28,25 @@
 // - PureEngine: ApplyExemptTextureBrightness lifts MAT000E__ embedded textures
 //   toward whitecard luminance via config-driven emissive intensity, skipping
 //   transparent MAT000E__ glazing so glass stays see-through instead of glowing.
+// - FAT LINES ARE NOT FACES. A LineSegments2 (and Line2) is a THREE.Mesh, so
+//   every node.isMesh walk here reaches the model's linework too. No pass
+//   here ever changes a line's material (a LineMaterial has no MAT###__ name),
+//   but capturing one did harm: the ornament fade puts a whole-ornament line on
+//   its own blending clone AFTER the first dressing, and the next engine switch
+//   "restored" the opaque material captured before it, so the fade was lost and
+//   a Pure-Max-Pure round trip never came back. Fat lines are left out of the
+//   capture, the swaps and the restore; the AO layer rule still reaches them.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 25-Nov-2026 - Version 1.2.2
+// - Fat lines (isLineSegments2, which Line2 shares) are skipped by the material
+//   capture, ApplyMaterials' swap, the PureEngine whitecard and MAT000E__ passes
+//   and RestoreOriginalMaterials (Na__MaterialsSystem__IsFatLine). Their AO
+//   layer-1 exclusion is unchanged. Fixes the ornament fade lost on an engine
+//   switch, and a round trip that did not restore the scene (lesson L299).
+//
 // 21-Aug-2026 - Version 1.2.1
 // - ApplyExemptTextureBrightness now skips transparent MAT000E__ slots. These
 //   carry the SketchUp Opacity slider through the GLB (alphaMode BLEND) and are
@@ -340,6 +355,18 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
     }
     // ------------------------------------------------------------
 
+
+    // HELPER FUNCTION | Is This Mesh Node a Fat Line (Model Linework)?
+    // ------------------------------------------------------------
+    // LineSegments2 and Line2 extend THREE.Mesh, so isMesh is true for them.
+    // Their materials belong to the linework systems (the loader, the linework
+    // settings, the ornament fade), never to this module.
+    // ------------------------------------------------------------
+    function Na__MaterialsSystem__IsFatLine(node) {
+        return !!(node && (node.isLineSegments2 === true || node.isLine2 === true));
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -414,14 +441,17 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
 
         modelGroup.traverse((node) => {
             if (!node.isMesh) return;                                         // <-- Skip non-mesh nodes
+            const isFatLine = Na__MaterialsSystem__IsFatLine(node);           // <-- Linework: no capture, no swap, AO rule only
 
             // ORIGINAL MATERIAL CAPTURE | Stored once (first swap only) so the
             // render engine switcher can restore the pre-swap appearance later.
-            if (node.userData.na_originalMaterial === undefined) {
+            if (!isFatLine && node.userData.na_originalMaterial === undefined) {
                 node.userData.na_originalMaterial = node.material;            // <-- Material or material array reference
             }
 
-            if (Array.isArray(node.material)) {
+            if (isFatLine) {
+                // A line keeps whatever material the linework systems gave it
+            } else if (Array.isArray(node.material)) {
                 node.material = node.material.map((material) => Na__MaterialsSystem__ResolveSwappedMaterial(material));
             } else {
                 node.material = Na__MaterialsSystem__ResolveSwappedMaterial(node.material);
@@ -500,6 +530,7 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
 
         modelGroup.traverse((node) => {
             if (!node.isMesh) return;                                         // <-- Skip non-mesh nodes
+            if (Na__MaterialsSystem__IsFatLine(node)) return;                 // <-- Linework is never whitecarded, so never captured
 
             if (node.userData.na_originalMaterial === undefined) {
                 node.userData.na_originalMaterial = node.material;            // <-- Capture for MaxEngine restore
@@ -577,6 +608,7 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
 
         modelGroup.traverse((node) => {
             if (!node.isMesh) return;
+            if (Na__MaterialsSystem__IsFatLine(node)) return;                 // <-- Linework has no MAT000E__ texture to lift
 
             if (Array.isArray(node.material)) {
                 node.material = node.material.map(boostMaterial);
@@ -608,8 +640,8 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
         modelGroup.traverse((node) => {
             if (!node.isMesh) return;                                         // <-- Skip non-mesh nodes
 
-            if (node.userData.na_originalMaterial !== undefined) {
-                node.material = node.userData.na_originalMaterial;            // <-- Restore captured material (or array)
+            if (!Na__MaterialsSystem__IsFatLine(node) && node.userData.na_originalMaterial !== undefined) {
+                node.material = node.userData.na_originalMaterial;            // <-- Restore captured material (or array); a line's own material is never put back over the ornament fade's
                 delete node.userData.na_originalMaterial;                     // <-- Allow fresh capture on next swap
                 restoredCount++;
             }

@@ -383,6 +383,7 @@
             "GridLine__Grid__Offset__Config",
             "Vegetation__SceneData",
             "Entourage__SceneData",
+            "Furnishings__SceneData",
             "SceneLighting__ProjectOverrides"
         ]
     },

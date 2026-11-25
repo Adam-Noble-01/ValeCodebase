@@ -33,6 +33,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 25-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.1)
+# - Furnishings__SceneData in NA__VV3D__KEYS: a furnishings save reads "Saved furnishings" in the ledger.
+#
 # 12-Nov-2026 - Version 1.3.1 (ValeVision3D v2.98.0)
 # - SceneLighting__ProjectOverrides in NA__VV3D__KEYS: a Project Lighting save
 #   reads "Saved project lighting" in the ledger, not "Saved other settings".
@@ -118,6 +121,7 @@ NA__VV3D__KEYS           = {
     'GridLine__Grid__Offset__Config'      : ('grid', 'settings.save'),
     'Vegetation__SceneData'               : ('vegetation', 'settings.save'),
     'Entourage__SceneData'                : ('entourage', 'settings.save'),
+    'Furnishings__SceneData'              : ('furnishings', 'settings.save'),
     'SceneLighting__ProjectOverrides'     : ('project lighting', 'settings.save'),
     'ValeVison3D__SketchUpCameraData'     : ('SketchUp cameras', 'project.sync'),
     'valeVision_ModelUrls'                : ('3D model files', 'project.sync'),

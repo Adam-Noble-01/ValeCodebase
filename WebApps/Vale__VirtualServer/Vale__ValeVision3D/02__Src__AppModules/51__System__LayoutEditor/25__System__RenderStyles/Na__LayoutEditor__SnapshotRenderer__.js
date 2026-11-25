@@ -72,6 +72,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 25-Nov-2026 - Version 1.9.1 (ValeVision3D v2.99.1)
+// - Placed furnishings are in a sheet's 3D pictures, so their stamp joins the model fingerprint, as people's
+//   and plants' do. With none placed the stamp is empty and the fingerprint is exactly what it was.
+//
 // 04-Nov-2026 - Version 1.9.0 (ValeVision3D v2.85.0)
 // - Plants on a sheet (vegetation plan, Stage 8): Render2d can draw a plants layer alone, a twin of the depth
 //   fog, and holds them out of the base picture and the fog whatever a project does on its live drawings. The
@@ -282,6 +286,7 @@
         Na__Entourage__HoldDrawings,
         Na__Entourage__RenderDrawingLayer
     } from '../../23__System__Entourage/Na__Entourage__.js';
+    import { Na__Furnishings__GetContentStamp } from '../../19__System__Furnishings/Na__Furnishings__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | The Drawing's Depth Fog Layer
@@ -586,7 +591,8 @@
         }
         const plants = Na__Vegetation__GetContentStamp();                        // <-- Plants are in a sheet's 3D pictures, so a change to them redraws one. None: exactly the fingerprint it always was
         const people = Na__Entourage__GetContentStamp();                         // <-- Figures are in those pictures too. None: exactly the fingerprint it always was
-        return Na__LeSnap__ModelFp + (plants ? '|plants:' + plants : '') + (people ? '|people:' + people : '');
+        const pieces = Na__Furnishings__GetContentStamp();                       // <-- Placed furniture is in them as well (v2.99.1). None: exactly the fingerprint it always was
+        return Na__LeSnap__ModelFp + (plants ? '|plants:' + plants : '') + (people ? '|people:' + people : '') + (pieces ? '|furnishings:' + pieces : '');
     }
     function Na__LeSnap__GetPipelineFingerprint(modelSourceId) {
         if (modelSourceId && !Na__PhaseLib__IsLive(modelSourceId)) {

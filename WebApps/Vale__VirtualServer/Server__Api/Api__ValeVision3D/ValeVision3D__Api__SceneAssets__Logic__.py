@@ -59,6 +59,17 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 25-Nov-2026 - Version 1.2.2 (ValeVision3D v2.99.1)
+# - na_note: an added item always gets a fresh owner. A page or agent numbers a new item after the
+#   highest uid left, so a uid a removed item had comes round again, and the removed item's owner
+#   row (kept, as revert needs it) was being handed to the new one: a table set Test AppAdmin
+#   placed read "ValeVision MCP (an agent)" (Washington sandbox, 25-Nov-2026). For people and
+#   plants too.
+#
+# 25-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.1)
+# - Furnishings in NA_SYSTEMS: placed furniture pieces ('piece', Uids F0001 on) are saved, owned,
+#   put back and pinned as people and plants are. Nothing for Entourage or Vegetation changed.
+#
 # 13-Nov-2026 - Version 1.2.0 (ValeVision3D v2.98.4)
 # - StartKeys and na_start_value: a staff save's Show and Transparency go into the record.
 #
@@ -114,6 +125,18 @@ NA_SYSTEMS = {
         'Assets': 'Vegetation__SceneData__Assets',
         'NamedAssets': [('Vegetation__SceneData__Plops', 'Vegetation__Plop__AssetId')],
         'StartKeys': {'Vegetation__SceneData__ShowByDefault': 'show', 'Vegetation__SceneData__DefaultTransparencyPercent': 'percent'},
+    },
+    # FURNISHINGS (v2.99.1): pieces from Adam's furniture library, one list. An Asset is a pinned
+    # version's row of the library index (its GLB files stay in the library), so a pin is small.
+    'Furnishings': {
+        'Key'   : 'Furnishings__SceneData',
+        'Lists' : [
+            {'Kind': 'piece', 'List': 'Furnishings__SceneData__Items', 'Uid': 'Furnishings__Item__Uid', 'Prefix': 'F', 'Name': 'Furnishings__Item__AssetId'},
+        ],
+        'Tools' : 'Furnishings__SceneData__Tools',
+        'Assets': 'Furnishings__SceneData__Assets',
+        'NamedAssets': [('Furnishings__SceneData__Items', 'Furnishings__Item__AssetId')],
+        'StartKeys': {'Furnishings__SceneData__ShowByDefault': 'show', 'Furnishings__SceneData__DefaultTransparencyPercent': 'percent'},
     },
 }
 
@@ -297,8 +320,8 @@ def na_note(block, item_key, spec, action, before, after, who):
     now = na_now()
     code, name = who['code'], who['name']
     owner = block['Owners'].get(item_key)
-    if action == 'added' and owner is None:
-        block['Owners'][item_key] = {'CreatedBy': code, 'CreatedName': name, 'CreatedAt': now, 'ChangedBy': code, 'ChangedName': name, 'ChangedAt': now}
+    if action == 'added':
+        block['Owners'][item_key] = {'CreatedBy': code, 'CreatedName': name, 'CreatedAt': now, 'ChangedBy': code, 'ChangedName': name, 'ChangedAt': now}   # <-- A new item, even at a uid a removed one left: never the old one's owner
     elif owner is not None:
         owner.update({'ChangedBy': code, 'ChangedName': name, 'ChangedAt': now})
     else:

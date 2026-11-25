@@ -1,0 +1,70 @@
+{
+    "Asset__Id": "18_1001",
+    "Asset__Name": "Tub Chair",
+    "Asset__Description": "Tub Chair, 780 x 730 x 780 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1000__Lounge.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "25-Nov-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1001",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1000",
+        "Identity__SeriesFolder": "18_1000__Lounge",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1001__Lounge__Armchair__TubChair__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1000__Lounge/18_1001__Lounge__Armchair__TubChair__Type-01__.skp",
+        "Source__DefinitionName": "18_1001__Lounge__Armchair__TubChair__Type-01__",
+        "Source__FileSha256": "86c03a5a1b007ef75afacb74b86d254a1270a5efbd7979d5883d7ef3b1bda7fc",
+        "Source__FileModified": "03-Nov-2026 08:08"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 780,
+        "Size__DepthMm": 730,
+        "Size__HeightMm": 780
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -390,
+            -365,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            390,
+            365,
+            780
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lounge",
+            "armchair",
+            "tub",
+            "chair"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "25-Nov-2026",
+            "Version__MeshFile": "18_1000__Lounge/18_1001__Lounge__Armchair__TubChair__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": null,
+            "Version__ThumbnailFile": "18_1000__Lounge/18_1001__Lounge__Armchair__TubChair__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 923184,
+            "Version__LineworkBytes": 0,
+            "Version__Triangles": 9476,
+            "Version__LineSegments": 0,
+            "Version__SourceSha256": "86c03a5a1b007ef75afacb74b86d254a1270a5efbd7979d5883d7ef3b1bda7fc",
+            "Version__GlbBuilderVersion": "2.16.2",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

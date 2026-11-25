@@ -33,7 +33,7 @@ Adam's answers E01 to E04 and the defaults E05 to E13 are in the plan, section 1
 - **A real SketchUp window for Cloud Sync's real-entity test,** ready in its report: Adam to open a fresh untitled one.
 - **Real elevations through a real sheet:** the drawing layer is proven through an orthographic camera at the function, alone and over plants. A real viewport's tick has not been pressed in a browser.
 - **A phone and a real iPad.**
-- **Furnishings:** a greyed row. When it comes, move the shared tool host, overlay and pick out of `24__System__Vegetation` into a folder of their own, as three systems will then share them.
+- **Furnishings:** built as `19__System__Furnishings` (v2.99.1, `ValeVision__PLAN__FurnishingsSystem__.md`). The shared tool host, overlay and pick STAY in `24__System__Vegetation/20__System__Tools` (that plan's D11, 25-Nov-2026): TrueVision carries the same three files at the same paths, and joint plants changes rely on the two trees diffing cleanly. The earlier "move them when Furnishings comes" is withdrawn; a move, if ever wanted, is a rename in both apps together.
 
 ## How to Prove Nothing Moved
 

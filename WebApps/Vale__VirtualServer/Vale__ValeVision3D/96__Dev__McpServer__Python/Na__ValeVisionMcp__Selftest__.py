@@ -93,6 +93,16 @@ def na_main():
     Na__Check('the library lists projects', listed['count'] > 0)
     assets = json.loads(client.tool('vv3d_vegetation_library')['result']['content'][0]['text'])['assets']
     Na__Check('the plant library lists assets with sizes', len(assets) > 0 and all(row['measuresMm']['height'] for row in assets))
+    furnishings = json.loads(client.tool('vv3d_furnishings_library', {'sources': True})['result']['content'][0]['text'])
+    Na__Check('the furnishings library lists assets with sizes and versions',
+              len(furnishings['assets']) > 0 and all(min(row['sizeMm']) > 0 and row['versions'] for row in furnishings['assets']), len(furnishings['assets']))
+    Na__Check('the furnishings library has its eleven categories', len(furnishings['categories']) == 11, len(furnishings['categories']))
+    Na__Check('the core library sources are listed, ported ones marked',
+              len(furnishings['sources']) > 100 and any(row['ported'] for row in furnishings['sources']), len(furnishings['sources']))
+    refused, text = Na__Refused(client.tool('vv3d_furnishings_import_skp', {}))
+    Na__Check('a port naming nothing is refused', refused and 'codes' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_furnishings_import_skp', {'codes': ['17_8001']}))
+    Na__Check('a port of a service (Electrical) is refused before SketchUp', refused and 'left out' in text, text)
 
     # THE REFUSALS
     refused, _text = Na__Refused(client.tool('vv3d_project_list', {'nonsense': 1}))
@@ -109,6 +119,10 @@ def na_main():
     project = listed['projects'][0]['id']
     refused, text = Na__Refused(client.tool('vv3d_vegetation_edit', {'project': project, 'target': 'real', 'transparency_percent': 1}))
     Na__Check('a real edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_furnishings_edit', {'project': project, 'target': 'real', 'remove': ['F9999']}))
+    Na__Check('a real furnishings edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_furnishings_edit', {'project': project, 'target': 'real', 'dry_run': True}))
+    Na__Check('a furnishings edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_promote_to_real', {'project': project}))
     Na__Check('a promote without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
     for name, arguments in (('vv3d_screenshot', {}), ('vv3d_view', {}), ('vv3d_eval', {'expression': '1'}), ('vv3d_probe_surface', {'spots_xz_mm': [[0, 0]]})):

@@ -47,6 +47,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.2 (ValeVision3D v2.99.5)
+// - dragend clears the drop marks in the rows' own document, which is the
+//   panel's window when the Presentation Mode Scenes panel has one.
+//
 // 01-Oct-2026 - Version 1.0.1 (records hygiene, v2.71.1)
 // - Comments only. The PORT NOTE no longer asks TrueVision to take this
 //   split: TrueVision withdrew it in v2.68.2, so it is ValeVision's alone.
@@ -256,8 +260,8 @@
             Na__PmReorder__DragSceneId = null;
             row.classList.remove(Na__PmReorder__CLASS_DRAGGING);
             row.draggable = false;                                           // <-- Re-arm: handle must be grabbed again
-            document.querySelectorAll(Na__PmReorder__ROW_SELECTOR)
-                    .forEach(Na__PmReorder__ClearDropIndicators);            // <-- Clear any stale indicator
+            row.ownerDocument.querySelectorAll(Na__PmReorder__ROW_SELECTOR)
+                    .forEach(Na__PmReorder__ClearDropIndicators);            // <-- Clear any stale indicator, in whichever window the rows are
         });
 
         row.addEventListener('dragover', (event) => {

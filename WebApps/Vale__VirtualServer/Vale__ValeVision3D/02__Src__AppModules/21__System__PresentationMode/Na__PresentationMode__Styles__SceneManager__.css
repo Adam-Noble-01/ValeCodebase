@@ -23,6 +23,11 @@
  * -----------------------------------------------------------------------------
  *
  * DEVELOPMENT LOG:
+ * 26-Nov-2026 - Version 0.0.2 (ValeVision3D v2.99.5)
+ * - The panel in its own window (na-pm-manager--window): fills the window,
+ *   no fold; Pop Out and Dock in the head (na-pm-manager__head-btn); a toast
+ *   repeated in the bar (is-said).
+ *
  * 26-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.4)
  * - Initial build.
  *
@@ -120,14 +125,8 @@
         color                              : var(--na-pm-muted);
     }
 
-    #naPmSceneManager .na-pm-manager__count {
-        flex                               : 0 0 auto;
-        color                              : var(--na-pm-muted);
-        font-size                          : 12px;
-        white-space                        : nowrap;
-    }
-
-    #naPmSceneManager .na-pm-manager__close {
+    /* Pop Out (docked) or Dock (in its own window), then Close */
+    #naPmSceneManager .na-pm-manager__head-btn {
         flex                               : 0 0 auto;
         padding                            : 4px 8px;
         border                             : 1px solid transparent;
@@ -139,8 +138,18 @@
         cursor                             : pointer;
     }
 
-    #naPmSceneManager .na-pm-manager__close:hover {
+    #naPmSceneManager .na-pm-manager__head-btn:hover {
         background                         : var(--na-pm-wash);
+        color                              : var(--na-pm-ink);
+    }
+
+    #naPmSceneManager .na-pm-manager__head-btn[hidden] {
+        display                            : none;
+    }
+
+    #naPmSceneManager .na-pm-manager__popout,
+    #naPmSceneManager .na-pm-manager__dock {
+        border-color                       : var(--na-pm-rule);
         color                              : var(--na-pm-ink);
     }
 
@@ -174,6 +183,18 @@
         font-weight                        : 600;
     }
 
+    /* A toast repeated in the bar of its own window: the words may be long */
+    #naPmSceneManager .na-pm-manager__status.is-said {
+        color                              : var(--na-pm-ink);
+    }
+
+    #naPmSceneManager.na-pm-manager--window .na-pm-manager__status {
+        flex                               : 0 1 auto;
+        min-width                          : 0;
+        overflow                           : hidden;
+        text-overflow                      : ellipsis;
+    }
+
     #naPmSceneManager .na-pm-manager__scroll {
         flex                               : 1 1 auto;
         min-height                         : 0;
@@ -198,6 +219,34 @@
 
     #naPmSceneManager.na-pm-manager--folded .na-pm-manager__head {
         border-bottom                      : none;
+    }
+
+    /* ITS OWN WINDOW (0.0.2) | The panel fills it: no float, no shadow, no
+       corner. A window is narrow, and the phone rule above would hide it. */
+    #naPmSceneManager.na-pm-manager--window {
+        top                                : 0;
+        left                               : 0;
+        right                              : 0;
+        bottom                             : 0;
+        width                              : auto;
+        max-width                          : none;
+        border                             : none;
+        border-radius                      : 0;
+        box-shadow                         : none;
+    }
+
+    @media (max-width: 768px) {
+        #naPmSceneManager.na-pm-manager--window:not([hidden]) {
+            display                        : flex;
+        }
+    }
+
+    #naPmSceneManager.na-pm-manager--window .na-pm-manager__title {
+        cursor                             : default;
+    }
+
+    #naPmSceneManager.na-pm-manager--window .na-pm-manager__title::before {
+        content                            : none;                     /* <-- No fold in a window: its own minimise does that */
     }
 
     /* THE EDITOR'S OWN ELEMENT, OUT OF THE DROPDOWN: its dropdown-panel wash,

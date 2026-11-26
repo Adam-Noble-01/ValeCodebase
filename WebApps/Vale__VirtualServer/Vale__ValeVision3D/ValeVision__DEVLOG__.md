@@ -1,6 +1,31 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.5 - 26-Nov-2026 - Presentation Mode Scenes Pops Out Into a Window of Its Own, on Another Screen
+### Adam: "In a PWA is it possible to spawn a new second window for UI elements? I have 3 screens so this would be very handy ... rather than a giant all encompassing dev menu expected to house eveything a seperate dedicated window on a second screen would be great", then, to "Shall I build the pop-out window next, starting with this panel": "Yes", and "start the new didcated window"
+
+**Now:**
+- The Presentation Mode Scenes panel has **Pop Out** in its head. It moves the panel into a window of the app's own; the first time it goes to the screen beside this one and takes its height (Chrome and Edge ask once for permission to manage windows on all displays), and after that it opens where it was last left, at the size it was left. **Dock** in the window brings the panel back to the left of the main window, open.
+- The choice is kept: once popped out, Dev Tools > Presentation Mode Scenes opens it in its window again, and the row brings an open window forward instead of shutting it. **Close**, or the window's own close box, shuts it; a reload or a closed tab of the main window closes the window too, because its controls are the main window's code.
+- Everything works in the window as it does docked: it is the same panel moved, not a copy, so saves, the camera, the carousel and Nav Mode switching the view all run in the main window. Update Scene's, Delete's and Clear All's questions, the batch progress and the Scene Groups prompts open in the window, where you are looking, and each toast is also said in the window's bar for a few seconds, since the toast itself is on the other screen.
+- A refused window (a pop-up blocker) says so and leaves the panel docked.
+- The head no longer shows the scene total (the group tabs show each group's count; it is in the title's tooltip), so the title fits beside Pop Out.
+
+**Changed:**
+- `02__Src__AppModules/70__System__DevTools/Na__DevTools__PopOutWindow__.js` 0.0.1, new (`Na__DevWin__*`): a dev panel's own window, standards-mode, with the page's stylesheets, placed with Window Management, bounds and the popped-out choice in `localStorage` (`ValeVision3D__DevWindow__<Key>__Bounds`, `__PoppedOut`), closed when the page goes. Any dev panel built as one element can use it.
+- `21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneManagerShell__.js` 0.0.1 -> 0.0.2: Pop Out, Dock, Say, GetPanel, GetDocument; the count in the title's tooltip.
+- `.../Na__PresentationMode__DevMenu__SceneEditor.js` 1.5.1 -> 1.5.2: the panel is never looked up by id; its dialogs get the panel's document; toasts are said in the bar too.
+- `.../Na__PresentationMode__DevMenu__Modal__.js` 1.2.0 -> 1.2.1: `options.hostDocument` on every dialog (default this page, so the Floor Plan, Elevation and Layout Editor dialogs are unchanged); `CloseActiveDialog`, so a window closing under its own question answers no.
+- `.../Na__PresentationMode__DevMenu__GroupEditor__.js` 1.0.0 -> 1.0.1: its two prompts are the Dev menu dialog in the panel's document (the app's shared dialog lives only in the main page's markup).
+- `.../Na__PresentationMode__DevMenu__SceneReorder__.js` 1.0.1 -> 1.0.2: dragend clears the drop marks in the rows' own document.
+- `.../Na__PresentationMode__Styles__SceneManager__.css` 0.0.1 -> 0.0.2: the window layout, the head buttons, a said toast.
+- `ValeVision__README__.md`: the Lighting path names Pop Out.
+
+**Checked,** on the MCP sandbox (port 8042, Mordaunt 57079, as AppAdmin, headless Edge): Pop Out opened a 460 by 920 window in standards mode with the page's stylesheets, the panel in it (13 rows, Dock in place of Pop Out) and nothing left in the main page; Fly pressed in the window switched the main window's view (toolbar Fly lit), saved, and the window's bar said '"Exterior 01 Front" now opens in Fly. Saved.'; Update Scene's question opened in the window, not the main page, with the focus on Cancel, and Cancel closed it; Dock closed the window and put the panel back on the left, open, with its bounds kept; the window's own closing brought the panel home shut with the choice kept, and the Dev Tools row then opened it in its window again, at the same place, on the carousel's scene; the row with the window open left it open; a pagehide of the main page closed the window. The window's layout at 460 by 920 (screenshot): full height, Dock and Close, no fold. `vv3d_check` changed: syntax and JSON clean, 0 undeclared names (ESLint from a private folder: the shared one would not run), every import resolves.
+
+**Not checked:** a second real screen and the Window Management permission (headless has one screen and no prompt), so the first-time move to the screen beside and the remembered place on another screen are untested; the installed PWA window (Chrome opens its pop-ups as app windows); drag reordering and typing in the window; the batch progress and the Scene Groups prompts in the window (they take the same host document); Safari and Firefox. Not pushed.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.4 - 26-Nov-2026 - Presentation Mode Scenes Has a Panel of Its Own, and a Scene's Navigation Mode Saves the Moment It Is Set
 ### Adam: "Take screenshots of the dev menu presentation scene manager, it really sucks badly take a look, its a mess, make the UI more usable", and "Updating scenes navigation mode does not do anything, it reverts back to orbit mode and fails despiite showing a fake update toast, trace the system and see whats broken, i can tell its failing due to the indicator on the menu never changing when you chnge to a scene that was set from say orbit to fly or walk , it will always default to orbit no matter what."
 

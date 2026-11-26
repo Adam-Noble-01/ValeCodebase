@@ -7,8 +7,9 @@
 // MODULE     : PresentationMode - Dev Menu Scene Manager Shell
 // AUTHOR     : Adam Noble - Noble Architecture
 // PURPOSE    : The Presentation Mode Scenes editor's own panel, docked on the
-//              left: a head with the title, the scene count and Close, a bar
-//              with the main action and the save state, and one scroll
+//              left or in a window of its own on another screen: a head with
+//              the title, the scene count, Pop Out or Dock, and Close; a bar
+//              with the main action and the save state; and one scroll
 // CREATED    : 26-Nov-2026
 //
 // DESCRIPTION:
@@ -18,20 +19,31 @@
 //   1.2, between fifteen other sections, scrolling inside the list's own
 //   scroll, with its Name field running 51 px past the edge.
 // - THE PANEL IS THE EDITOR'S, NOT THE MENU'S. Initialize moves the static
-//   #naPmDevEditorPanel out of the Dev Tools list into an aside of its own,
-//   so document.getElementById still finds it and the editor's modules keep
-//   working on the same element. The Dev Tools row stays as its switch.
-// - ONE PANEL A SIDE. Opening says so on na-asset-panel-opening, as the
-//   Vegetation, Entourage and Furnishings panels do, so theirs close; one of
-//   theirs opening on the left closes this one.
+//   #naPmDevEditorPanel out of the Dev Tools list into an aside of its own.
+//   The editor holds the element itself (never looks it up by id), so the
+//   aside can live in another document. The Dev Tools row stays its switch.
+// - ITS OWN WINDOW (0.0.2). Adam: "a seperate dedicated window on a second
+//   screen would be great", then "start the new didcated window". Pop Out
+//   moves the aside into a window of the app's own on another screen
+//   (Na__DevTools__PopOutWindow__); Dock brings it back. The choice is kept,
+//   so the Dev Tools row opens it where it was last. However the window
+//   closes, the aside comes back into this page first: Dock leaves it open
+//   here, Close and the window's own close box leave it shut.
+// - ONE PANEL A SIDE, docked. Opening says so on na-asset-panel-opening, as
+//   the Vegetation, Entourage and Furnishings panels do, so theirs close; one
+//   of theirs opening on the left closes this one. In its own window it
+//   takes no side of the page, so it neither says nor hears it.
 // - OPENING SHUTS THE DEV TOOLS LIST, which drops over the same corner. The
 //   panel stays open while the carousel and the model are used.
 // - THE SAVE STATE IS A WORD IN THE BAR, never a paragraph: Saving..., All
 //   changes saved, or Not saved in red. How the panel works is in the (i)
 //   beside it (the design principle of 26-Nov-2026: no overwhelming notes).
+//   In its own window the app's toasts appear on the other screen, so Say
+//   shows each one in the bar for a few seconds as well.
 // - The look is the asset panels' (white, Vale navy, 13 px Open Sans), from
 //   ./Na__PresentationMode__Styles__SceneManager__.css, added on the first
-//   Initialize, which only an app admin's page ever runs.
+//   Initialize, which only an app admin's page ever runs. A window gets every
+//   stylesheet of the page.
 //
 // INTEGRATION:
 // - Driven by Na__PresentationMode__DevMenu__SceneEditor.js only.
@@ -40,6 +52,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 0.0.2 (ValeVision3D v2.99.5)
+// - Pop Out and Dock: the panel in a window of its own on another screen,
+//   remembered; Say repeats toasts in the bar while it is there; the editor
+//   gets the element and its document from GetPanel and GetDocument.
+// - The scene count moved from the head into the title's tooltip, so the
+//   title is never cut short by Pop Out.
+//
 // 26-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.4)
 // - Initial build.
 //
@@ -56,6 +75,25 @@
     import { Na__SceneInfo__Tip } from '../22__System__SceneAssets/Na__SceneAssets__InfoTip__.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | A Window of Its Own on Another Screen
+    // @delegate: ../70__System__DevTools/Na__DevTools__PopOutWindow__.js
+    // ------------------------------------------------------------
+    import {
+        Na__DevWin__Open,
+        Na__DevWin__Close,
+        Na__DevWin__IsOpen,
+        Na__DevWin__Focus,
+        Na__DevWin__GetPreference,
+        Na__DevWin__SetPreference
+    } from '../70__System__DevTools/Na__DevTools__PopOutWindow__.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | A Dialog Open in the Window When It Goes Answers No
+    // @delegate: ./Na__PresentationMode__DevMenu__Modal__.js
+    // ------------------------------------------------------------
+    import { Na__PresentationMode__DevMenu__CloseActiveDialog } from './Na__PresentationMode__DevMenu__Modal__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -63,13 +101,16 @@
 // REGION | Module Constants and State
 // -----------------------------------------------------------------------------
 
-    // MODULE CONSTANTS | Ids, Events and the Stylesheet
+    // MODULE CONSTANTS | Ids, Events, the Window and the Stylesheet
     // ------------------------------------------------------------
     const Na__PmShell__ROOT_ID       = 'naPmSceneManager';
     const Na__PmShell__DEV_MENU_ID   = 'naDevToolsMenu';                       // <-- The Dev Tools <details> in index.html
     const Na__PmShell__OPENING_EVENT = 'na-asset-panel-opening';               // <-- Every left or right panel says and hears this
     const Na__PmShell__OWNER         = 'presentation-scenes';
     const Na__PmShell__SIDE          = 'left';
+    const Na__PmShell__WINDOW_KEY    = 'SceneManager';                         // <-- Its window's name and remembered bounds
+    const Na__PmShell__WINDOW_W_PX   = 460;
+    const Na__PmShell__SAY_MS        = 4500;                                   // <-- How long a toast stays in the bar of its own window
     const Na__PmShell__STYLE_URL     = new URL('./Na__PresentationMode__Styles__SceneManager__.css', import.meta.url);
     const Na__PmShell__STATUS_WORDS  = {
         idle    : 'All changes saved',
@@ -80,16 +121,24 @@
     };
     // ------------------------------------------------------------
 
-    // MODULE VARIABLES | The Panel's Parts
+    // MODULE VARIABLES | The Panel's Parts and Where It Is
     // ------------------------------------------------------------
     const Na__PmShell__State = {
-        root    : null,
-        panel   : null,                                                        // <-- #naPmDevEditorPanel, moved in here
-        toggle  : null,                                                        // <-- The Dev Tools row that opens it
-        count   : null,
-        status  : null,
-        barMain : null,
-        onClose : null
+        root        : null,
+        panel       : null,                                                    // <-- #naPmDevEditorPanel, moved in here
+        toggle      : null,                                                    // <-- The Dev Tools row that opens it
+        count       : null,                                                    // <-- The title button: its tooltip carries the scene count
+        status      : null,
+        barMain     : null,
+        popOutBtn   : null,
+        dockBtn     : null,
+        title       : 'Presentation Mode Scenes',
+        onClose     : null,
+        toast       : null,                                                    // <-- The app's toast, for a refused window
+        inWindow    : false,                                                   // <-- In its own window just now
+        afterWindow : 'hide',                                                  // <-- When the window goes: 'dock' (Dock) or 'hide'
+        lastStatus  : 'idle',
+        sayTimer    : 0
     };
     // ------------------------------------------------------------
 
@@ -111,6 +160,18 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Make a Plain Head Button
+    // ------------------------------------------------------------
+    function Na__PmShell__HeadButton(text, className, title, onClick) {
+        const button = Na__PmShell__El('button', 'na-pm-manager__head-btn ' + className, text);
+        button.type  = 'button';
+        button.title = title;
+        button.addEventListener('click', onClick);
+        return button;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Add the Panel's Stylesheet, Once
     // ------------------------------------------------------------
     function Na__PmShell__AddStyles() {
@@ -122,30 +183,49 @@
     }
     // ------------------------------------------------------------
 
+
+    // HELPER FUNCTION | Show Pop Out When Docked, Dock When in Its Own Window
+    // ------------------------------------------------------------
+    function Na__PmShell__PaintHead() {
+        const state = Na__PmShell__State;
+        if (state.popOutBtn) state.popOutBtn.hidden = state.inWindow;
+        if (state.dockBtn)   state.dockBtn.hidden   = !state.inWindow;
+        if (state.root)      state.root.classList.toggle('na-pm-manager--window', state.inWindow);
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
 // -----------------------------------------------------------------------------
-// REGION | Open and Close
+// REGION | Open and Close, Docked
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Is the Panel Open?
+    // FUNCTION | Is the Panel Open (Docked, or in Its Own Window)?
     // ------------------------------------------------------------
     function Na__PmShell__IsOpen() {
-        const root = Na__PmShell__State.root;
-        return Boolean(root && !root.hidden);
+        const state = Na__PmShell__State;
+        if (state.inWindow) return Na__DevWin__IsOpen(Na__PmShell__WINDOW_KEY);
+        return Boolean(state.root && !state.root.hidden);
     }
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Open the Panel
+    // FUNCTION | Is It in Its Own Window Just Now?
+    // ------------------------------------------------------------
+    function Na__PmShell__IsInWindow() {
+        return Na__PmShell__State.inWindow && Na__DevWin__IsOpen(Na__PmShell__WINDOW_KEY);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Show the Panel Docked on the Left of This Page
     // ------------------------------------------------------------
     // Says so first, so a placed-assets panel on the left closes before this
     // one appears over it, then shuts the Dev Tools list that opened it.
     // ------------------------------------------------------------
-    function Na__PmShell__Open() {
+    function Na__PmShell__ShowDocked() {
         const state = Na__PmShell__State;
-        if (!state.root || Na__PmShell__IsOpen()) return;
 
         window.dispatchEvent(new CustomEvent(Na__PmShell__OPENING_EVENT, {
             detail : { side : Na__PmShell__SIDE, owner : Na__PmShell__OWNER }
@@ -162,16 +242,48 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Close the Panel
+    // HELPER FUNCTION | Hide the Panel and Tell the Editor
+    // ------------------------------------------------------------
+    function Na__PmShell__Hide() {
+        const state = Na__PmShell__State;
+        state.root.hidden = true;
+        if (state.panel)  state.panel.classList.remove('is-open');
+        if (state.toggle) state.toggle.setAttribute('aria-expanded', 'false');
+        if (typeof state.onClose === 'function') state.onClose();             // <-- The editor writes anything still waiting
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Open the Panel: in Its Own Window When That Is Where It Was Last
+    // ------------------------------------------------------------
+    // Called from a click (the Dev Tools row), which is what a browser needs
+    // before it opens a window. A refused window falls back to docked.
+    // ------------------------------------------------------------
+    function Na__PmShell__Open() {
+        const state = Na__PmShell__State;
+        if (!state.root || Na__PmShell__IsOpen()) return;
+
+        if (Na__DevWin__GetPreference(Na__PmShell__WINDOW_KEY)) {
+            Na__PmShell__PopOut();                                             // <-- Docks it instead when the window is refused
+            return;
+        }
+        Na__PmShell__ShowDocked();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Close the Panel (and Its Window, When It Has One)
     // ------------------------------------------------------------
     function Na__PmShell__Close() {
         const state = Na__PmShell__State;
         if (!Na__PmShell__IsOpen()) return;
 
-        state.root.hidden = true;
-        if (state.panel)  state.panel.classList.remove('is-open');
-        if (state.toggle) state.toggle.setAttribute('aria-expanded', 'false');
-        if (typeof state.onClose === 'function') state.onClose();             // <-- The editor writes anything still waiting
+        if (state.inWindow) {
+            state.afterWindow = 'hide';
+            Na__DevWin__Close(Na__PmShell__WINDOW_KEY);                       // <-- Its onClosed brings the aside home, shut
+            return;
+        }
+        Na__PmShell__Hide();
     }
     // ------------------------------------------------------------
 
@@ -181,7 +293,105 @@
     function Na__PmShell__OnOtherOpening(event) {
         const detail = event.detail || {};
         if (detail.owner === Na__PmShell__OWNER) return;
+        if (Na__PmShell__State.inWindow) return;                              // <-- In its own window it takes no side of the page
         if (detail.side === Na__PmShell__SIDE) Na__PmShell__Close();
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Its Own Window
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Move the Panel Into a Window of Its Own on Another Screen
+    // ------------------------------------------------------------
+    // From Pop Out, or from Open when that was the last choice: both a click.
+    // Returns true when the panel is in the window.
+    // ------------------------------------------------------------
+    function Na__PmShell__PopOut() {
+        const state = Na__PmShell__State;
+        if (!state.root) return false;
+        if (Na__PmShell__IsInWindow()) { Na__DevWin__Focus(Na__PmShell__WINDOW_KEY); return true; }
+
+        const wasDocked = !state.root.hidden;
+        state.afterWindow = 'hide';
+
+        const win = Na__DevWin__Open({
+            key      : Na__PmShell__WINDOW_KEY,
+            title    : state.title + ' - ValeVision 3D',
+            width    : Na__PmShell__WINDOW_W_PX,
+            onReady  : (popup, doc) => {
+                doc.body.appendChild(state.root);                              // <-- The same element, adopted: every listener stays
+                state.inWindow    = true;
+                state.root.hidden = false;
+                state.root.classList.remove('na-pm-manager--folded');
+                if (state.panel)  state.panel.classList.add('is-open');
+                if (state.toggle) state.toggle.setAttribute('aria-expanded', 'true');
+                Na__PmShell__PaintHead();
+
+                const devMenu = document.getElementById(Na__PmShell__DEV_MENU_ID);
+                if (devMenu && devMenu.open) devMenu.open = false;             // <-- The row that opened it is done with
+            },
+            onClosed : Na__PmShell__OnWindowClosed
+        });
+
+        if (!win) {
+            if (typeof state.toast === 'function') {
+                state.toast('The browser did not open the window: allow pop-ups for this site, then press Pop Out again.', true);
+            }
+            if (!wasDocked) Na__PmShell__ShowDocked();                         // <-- Asked for from the menu: docked instead
+            return false;
+        }
+
+        Na__DevWin__SetPreference(Na__PmShell__WINDOW_KEY, true);
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Bring the Panel Back Into This Page, Docked and Open
+    // ------------------------------------------------------------
+    function Na__PmShell__Dock() {
+        const state = Na__PmShell__State;
+        Na__DevWin__SetPreference(Na__PmShell__WINDOW_KEY, false);
+        if (!state.inWindow) return;
+        state.afterWindow = 'dock';
+        Na__DevWin__Close(Na__PmShell__WINDOW_KEY);                           // <-- Its onClosed docks it
+    }
+    // ------------------------------------------------------------
+
+
+    // HANDLER | The Window Has Gone: the Aside Comes Home First
+    // ------------------------------------------------------------
+    // Dock leaves it open here; Close, the window's own close box and a
+    // reload of this page leave it shut. The choice of window is kept for
+    // the last two, so the Dev Tools row opens it there again.
+    // ------------------------------------------------------------
+    function Na__PmShell__OnWindowClosed() {
+        const state = Na__PmShell__State;
+        if (!state.root) return;
+
+        Na__PresentationMode__DevMenu__CloseActiveDialog(state.root.ownerDocument);   // <-- Its Update Scene or Delete question goes with it, as a no
+        document.body.appendChild(state.root);                                // <-- Adopted back before its window goes
+        state.inWindow = false;
+        Na__PmShell__PaintHead();
+
+        if (state.afterWindow === 'dock') {
+            state.afterWindow = 'hide';
+            Na__PmShell__ShowDocked();
+            return;
+        }
+        Na__PmShell__Hide();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Bring Its Window Forward (the Dev Tools row, while it is open)
+    // ------------------------------------------------------------
+    function Na__PmShell__Focus() {
+        return Na__DevWin__Focus(Na__PmShell__WINDOW_KEY);
     }
     // ------------------------------------------------------------
 
@@ -192,31 +402,93 @@
 // REGION | What the Head and the Bar Say
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Show How Many Scenes the Project Has
+    // FUNCTION | Say How Many Scenes the Project Has
+    // ------------------------------------------------------------
+    // In the title's tooltip, not on the head: the group tabs show each
+    // group's count, and with Pop Out on the head a total there cut the
+    // title to "Presentation Mode Sc...".
     // ------------------------------------------------------------
     function Na__PmShell__SetCount(sceneCount) {
-        const count = Na__PmShell__State.count;
-        if (!count) return;
-        const n = Number.isFinite(sceneCount) ? sceneCount : 0;
-        count.textContent = n === 0 ? 'No scenes' : (n === 1 ? '1 scene' : n + ' scenes');
+        const state = Na__PmShell__State;
+        const title = state.count;
+        if (!title) return;
+        const n     = Number.isFinite(sceneCount) ? sceneCount : 0;
+        const words = n === 0 ? 'no scenes' : (n === 1 ? '1 scene' : n + ' scenes');
+        title.title = state.title + ': ' + words + (state.inWindow ? '' : '. Click to fold the panel to its title.');
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Paint a Save State Word
+    // ------------------------------------------------------------
+    function Na__PmShell__PaintStatus(state) {
+        const status = Na__PmShell__State.status;
+        if (!status) return;
+        status.textContent = Na__PmShell__STATUS_WORDS[state] || Na__PmShell__STATUS_WORDS.idle;
+        status.classList.remove('is-said');
+        status.classList.toggle('is-saving', state === 'pending' || state === 'saving');
+        status.classList.toggle('is-failed', state === 'failed');
+        status.title = state === 'failed'
+            ? 'The last change did not reach the project. The message that came up says why; make the change again to retry.'
+            : '';
     }
     // ------------------------------------------------------------
 
 
     // FUNCTION | Show the Save State
     // ------------------------------------------------------------
-    // state : 'idle' | 'pending' | 'saving' | 'saved' | 'failed'
+    // state : 'idle' | 'pending' | 'saving' | 'saved' | 'failed'. A change of
+    // state wins over a message being shown by Say.
     // ------------------------------------------------------------
     function Na__PmShell__SetStatus(state) {
-        const status = Na__PmShell__State.status;
-        if (!status) return;
-        const word = Na__PmShell__STATUS_WORDS[state] || Na__PmShell__STATUS_WORDS.idle;
-        status.textContent = word;
-        status.classList.toggle('is-saving', state === 'pending' || state === 'saving');
-        status.classList.toggle('is-failed', state === 'failed');
-        status.title = state === 'failed'
-            ? 'The last change did not reach the project. The message that came up says why; make the change again to retry.'
-            : '';
+        const shell = Na__PmShell__State;
+        shell.lastStatus = state;
+        window.clearTimeout(shell.sayTimer);
+        shell.sayTimer = 0;
+        Na__PmShell__PaintStatus(state);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Repeat a Toast in the Bar While the Panel Is in Its Own Window
+    // ------------------------------------------------------------
+    // The app's toasts appear in this page, on the other screen. Docked, the
+    // toast is right beside the panel, so this does nothing.
+    // ------------------------------------------------------------
+    function Na__PmShell__Say(message, isError) {
+        const shell  = Na__PmShell__State;
+        const status = shell.status;
+        if (!status || !shell.inWindow || !message) return;
+
+        window.clearTimeout(shell.sayTimer);
+        status.textContent = message;
+        status.title       = message;
+        status.classList.remove('is-saving');
+        status.classList.toggle('is-failed', isError === true);
+        status.classList.toggle('is-said', isError !== true);
+        shell.sayTimer = window.setTimeout(() => {
+            shell.sayTimer = 0;
+            Na__PmShell__PaintStatus(shell.lastStatus);
+        }, Na__PmShell__SAY_MS);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Editor's Own Element, Wherever It Is
+    // ------------------------------------------------------------
+    function Na__PmShell__GetPanel() {
+        return Na__PmShell__State.panel;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Document the Panel Is In Just Now (this page's, or its window's)
+    // ------------------------------------------------------------
+    // For the editor's dialogs, which must open where the person is looking.
+    // ------------------------------------------------------------
+    function Na__PmShell__GetDocument() {
+        const root = Na__PmShell__State.root;
+        return (root && root.ownerDocument) ? root.ownerDocument : document;
     }
     // ------------------------------------------------------------
 
@@ -229,7 +501,7 @@
 
     // FUNCTION | Build the Panel and Move the Editor Into It
     // ------------------------------------------------------------
-    // options : { panel, toggleButton, title, infoText, onClose }
+    // options : { panel, toggleButton, title, infoText, onClose, toast }
     // Returns { root, barMain, scroll }, or the parts already built.
     // ------------------------------------------------------------
     function Na__PmShell__Initialize(options) {
@@ -239,27 +511,38 @@
         if (!opts.panel) return null;
 
         Na__PmShell__AddStyles();
+        state.title = opts.title || state.title;
 
         const root = Na__PmShell__El('aside', 'na-pm-manager');
         root.id     = Na__PmShell__ROOT_ID;
         root.hidden = true;
-        root.setAttribute('aria-label', opts.title || 'Presentation Mode Scenes');
+        root.setAttribute('aria-label', state.title);
 
-        // HEAD | The title folds the panel to its head, as the asset panels' do
+        // HEAD | The title folds the panel to its head when docked, as the asset panels' do
         const head  = Na__PmShell__El('div', 'na-pm-manager__head');
-        const title = Na__PmShell__El('button', 'na-pm-manager__title', opts.title || 'Presentation Mode Scenes');
+        const title = Na__PmShell__El('button', 'na-pm-manager__title', state.title);
         title.type  = 'button';
         title.title = 'Fold this panel to its title';
-        title.addEventListener('click', () => root.classList.toggle('na-pm-manager--folded'));
+        title.addEventListener('click', () => {
+            if (state.inWindow) return;                                        // <-- A window is folded by its own minimise
+            root.classList.toggle('na-pm-manager--folded');
+        });
         head.appendChild(title);
+        state.count = title;                                                   // <-- The scene count is the title's tooltip (SetCount)
 
-        state.count = Na__PmShell__El('span', 'na-pm-manager__count');
-        head.appendChild(state.count);
+        state.popOutBtn = Na__PmShell__HeadButton('Pop Out', 'na-pm-manager__popout',
+            'Move this panel into a window of its own, on another screen. It opens there from the Dev Tools menu until you press Dock.',
+            () => Na__PmShell__PopOut());
+        head.appendChild(state.popOutBtn);
 
-        const close = Na__PmShell__El('button', 'na-pm-manager__close', 'Close');
-        close.type  = 'button';
-        close.title = 'Close this panel. Everything in it is already saved.';
-        close.addEventListener('click', Na__PmShell__Close);
+        state.dockBtn = Na__PmShell__HeadButton('Dock', 'na-pm-manager__dock',
+            'Bring this panel back into the ValeVision 3D window, on the left',
+            () => Na__PmShell__Dock());
+        head.appendChild(state.dockBtn);
+
+        const close = Na__PmShell__HeadButton('Close', 'na-pm-manager__close',
+            'Close this panel. Everything in it is already saved.',
+            () => Na__PmShell__Close());
         head.appendChild(close);
         root.appendChild(head);
 
@@ -288,7 +571,9 @@
         state.panel   = opts.panel;
         state.toggle  = opts.toggleButton || null;
         state.onClose = opts.onClose || null;
+        state.toast   = opts.toast || null;
 
+        Na__PmShell__PaintHead();
         Na__PmShell__SetStatus('idle');
         window.addEventListener(Na__PmShell__OPENING_EVENT, Na__PmShell__OnOtherOpening);
 
@@ -310,8 +595,15 @@
         Na__PmShell__Open,
         Na__PmShell__Close,
         Na__PmShell__IsOpen,
+        Na__PmShell__IsInWindow,
+        Na__PmShell__PopOut,
+        Na__PmShell__Dock,
+        Na__PmShell__Focus,
         Na__PmShell__SetCount,
-        Na__PmShell__SetStatus
+        Na__PmShell__SetStatus,
+        Na__PmShell__Say,
+        Na__PmShell__GetPanel,
+        Na__PmShell__GetDocument
     };
     // ------------------------------------------------------------
 

@@ -587,7 +587,7 @@ Any Presentation Mode scene can carry its own lighting, so a view whose subject 
 
 ### Authoring
 
-Dev Tools > Presentation Mode Scenes (its own panel on the left since v2.99.4) > open a scene > **Advanced** > **Lighting** (app admins only):
+Dev Tools > Presentation Mode Scenes (its own panel on the left since v2.99.4, or its own window on another screen with **Pop Out** since v2.99.5) > open a scene > **Advanced** > **Lighting** (app admins only):
 
 | Control | What it does |
 | :------ | :----------- |

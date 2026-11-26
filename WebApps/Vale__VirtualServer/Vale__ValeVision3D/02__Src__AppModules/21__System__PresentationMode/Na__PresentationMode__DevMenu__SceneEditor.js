@@ -92,6 +92,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.5.2 (the panel in its own window, v2.99.5)
+// - The panel can live in a window of its own on another screen (the shell's
+//   Pop Out). The editor never looks it up by id (GetPanel), gives every
+//   dialog the panel's document (Confirm, ConfirmTyped, OpenProgress), and
+//   repeats each toast in the panel's bar (Say). The Dev Tools row brings an
+//   open window forward instead of shutting it.
+//
 // 26-Nov-2026 - Version 1.5.1 (Presentation Mode Scenes panel, v2.99.4)
 // - THE NAV MODE FIX. Adam: "Updating scenes navigation mode does not do
 //   anything, it reverts back to orbit mode and fails despiite showing a fake
@@ -249,8 +256,13 @@
         Na__PmShell__Open,
         Na__PmShell__Close,
         Na__PmShell__IsOpen,
+        Na__PmShell__IsInWindow,
+        Na__PmShell__Focus,
         Na__PmShell__SetCount,
-        Na__PmShell__SetStatus
+        Na__PmShell__SetStatus,
+        Na__PmShell__Say,
+        Na__PmShell__GetPanel,
+        Na__PmShell__GetDocument
     } from './Na__PresentationMode__DevMenu__SceneManagerShell__.js';
     // ------------------------------------------------------------
 
@@ -662,6 +674,40 @@
 // REGION | Persistence Wrappers
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | The Editor's Own Element, Wherever It Is
+    // ------------------------------------------------------------
+    // NEVER LOOKED UP BY ID IN THIS PAGE: in its own window (v2.99.5) the
+    // panel is in that window's document, where this page's getElementById
+    // cannot see it. The shell holds the element itself.
+    // @delegate: ./Na__PresentationMode__DevMenu__SceneManagerShell__.js
+    // ------------------------------------------------------------
+    function Na__PmDev__GetPanel() {
+        return Na__PmShell__GetPanel() || document.getElementById(Na__PmDev__PANEL_ID);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Panel's Dialogs Open Where the Panel Is
+    // ------------------------------------------------------------
+    // In its own window a dialog built into this page would appear on the
+    // other screen, with the window it came from waiting on it unseen, so
+    // every dialog this editor asks for is given the panel's document.
+    // @delegate: ./Na__PresentationMode__DevMenu__Modal__.js
+    // ------------------------------------------------------------
+    function Na__PmDev__Confirm(options) {
+        return Na__PresentationMode__DevMenu__Confirm({ ...options, hostDocument : Na__PmShell__GetDocument() });
+    }
+
+    function Na__PmDev__ConfirmTyped(options) {
+        return Na__PresentationMode__DevMenu__ConfirmTyped({ ...options, hostDocument : Na__PmShell__GetDocument() });
+    }
+
+    function Na__PmDev__OpenProgress(options) {
+        return Na__PresentationMode__DevMenu__OpenProgress({ ...options, hostDocument : Na__PmShell__GetDocument() });
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | A Toast for Problems Only
     // ------------------------------------------------------------
     // Handed to the persistence calls whose success the caller announces in
@@ -967,7 +1013,7 @@
         }
 
         if (action === 'delete') {
-            const ok = await Na__PresentationMode__DevMenu__Confirm({
+            const ok = await Na__PmDev__Confirm({
                 title         : 'Delete "' + sceneName + '"?',
                 message       : 'The scene is removed from the project and the change is saved. There is no undo.',
                 confirmLabel  : 'Delete Scene',
@@ -989,7 +1035,7 @@
             // confirmation is for the right row at the wrong moment, which
             // folding cannot help with - the camera is simply not where you
             // thought it was.
-            const ok = await Na__PresentationMode__DevMenu__Confirm({
+            const ok = await Na__PmDev__Confirm({
                 title         : 'Overwrite "' + sceneName + '"?',
                 message       : 'This replaces the scene\'s saved camera, field of view, model layers, navigation '
                               + 'mode, lighting and thumbnail with whatever the viewport is showing right now, and saves it.'
@@ -1065,7 +1111,7 @@
     // before its Update Scene is pressed.
     // ------------------------------------------------------------
     function Na__PmDev__ApplyFocusToDom(shouldScroll) {
-        const panel = document.getElementById(Na__PmDev__PANEL_ID);
+        const panel = Na__PmDev__GetPanel();
         if (!panel) return;
 
         const activeId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
@@ -1441,7 +1487,7 @@
     // FUNCTION | Rebuild the Entire Scene Editor Panel
     // ------------------------------------------------------------
     function Na__PmDev__RenderEditorPanel() {
-        const panel = document.getElementById(Na__PmDev__PANEL_ID);
+        const panel = Na__PmDev__GetPanel();
         if (!panel) return;
 
         panel.innerHTML = '';                                                // <-- Clear and rebuild
@@ -1515,7 +1561,7 @@
     // never fall out of step with the toggle.
     // ------------------------------------------------------------
     function Na__PmDev__IsPanelOpen() {
-        const panel = document.getElementById(Na__PmDev__PANEL_ID);
+        const panel = Na__PmDev__GetPanel();
         return Boolean(panel && panel.classList.contains('is-open'));
     }
     // ------------------------------------------------------------
@@ -1698,7 +1744,7 @@
     async function Na__PmDev__ClearAllScenes() {
         const sceneCount = Na__PmDev__WorkingScenes.length;
 
-        const confirmed = await Na__PresentationMode__DevMenu__ConfirmTyped({
+        const confirmed = await Na__PmDev__ConfirmTyped({
             title         : 'Delete all ' + sceneCount + ' scenes?',
             message       : 'Every Presentation Mode scene on this project is deleted and the empty block is saved. '
                           + 'Any drawing sheet viewport pointing at one of these scenes loses what it was drawing. '
@@ -1785,7 +1831,7 @@
         if (!partition) return;
 
         const total = partition.eligible.length;
-        const confirmed = await Na__PresentationMode__DevMenu__Confirm({
+        const confirmed = await Na__PmDev__Confirm({
             title         : 'Re-render ' + total + ' thumbnails?',
             message       : 'Every 3D scene is visited in turn, re-rendered at thumbnail size and uploaded, '
                           + 'replacing the thumbnail it has now. The viewport moves while this runs and returns to '
@@ -1799,7 +1845,7 @@
         });
         if (!confirmed) return;
 
-        const progress = Na__PresentationMode__DevMenu__OpenProgress({
+        const progress = Na__PmDev__OpenProgress({
             title         : 'Updating thumbnails',
             message       : 'Walking every scene in turn.',
             initialStatus : 'Starting...'
@@ -1848,7 +1894,7 @@
         if (!partition) return;
 
         const total = partition.eligible.length;
-        const confirmed = await Na__PresentationMode__DevMenu__Confirm({
+        const confirmed = await Na__PmDev__Confirm({
             title         : 'Export ' + total + ' images?',
             message       : 'Every 3D scene is visited in turn and exported at the current Image Export settings, '
                           + 'arriving as ' + total + ' separate downloads. A large resolution makes this a long job. '
@@ -1862,7 +1908,7 @@
         });
         if (!confirmed) return;
 
-        const progress = Na__PresentationMode__DevMenu__OpenProgress({
+        const progress = Na__PmDev__OpenProgress({
             title         : 'Exporting images',
             message       : 'Rendering each scene at the current export settings.',
             initialStatus : 'Starting...'
@@ -1910,7 +1956,10 @@
 
         Na__PmDev__Camera      = camera;
         Na__PmDev__Controls    = controls;
-        Na__PmDev__ShowToast   = showToast;
+        Na__PmDev__ShowToast   = (message, isError) => {                    // <-- In its own window the toast is on the other screen, so the bar says it too
+            if (typeof showToast === 'function') showToast(message, isError);
+            Na__PmShell__Say(message, isError === true);
+        };
         Na__PmDev__ProjectCode = Na__AppUtils__GetProjectCodeFromUrl();
 
         Na__PresentationMode__DevMenu__SetBatchContext(camera, controls);     // <-- The batch walks with the same camera this panel edits
@@ -1934,12 +1983,17 @@
             toggleButton : toggleBtn,
             title        : Na__PmDev__PANEL_TITLE,
             infoText     : Na__PmDev__HOW_TO,
+            toast        : Na__PmDev__ShowToast,
             onClose      : () => { Na__PmDev__FlushQueuedSave(); }           // <-- A field still waiting is written now
         });
         if (shell && shell.barMain) shell.barMain.appendChild(Na__PmDev__BuildAddSceneButton());
 
         toggleBtn.addEventListener('click', () => {
             if (Na__PmShell__IsOpen()) {
+                if (Na__PmShell__IsInWindow()) {
+                    Na__PmShell__Focus();                                    // <-- On another screen: bring it forward, never shut it from here
+                    return;
+                }
                 Na__PmShell__Close();
                 return;
             }
@@ -1951,7 +2005,7 @@
             Na__PmDev__ProjectCode    = Na__AppUtils__GetProjectCodeFromUrl();
             Na__PmDev__FocusedSceneId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
 
-            Na__PmShell__Open();
+            Na__PmShell__Open();                                             // <-- Docked, or in its own window when that is where it was last
             Na__PmDev__RenderEditorPanel();                                  // <-- Rebuild on each open so data is fresh
             Na__PmDev__FocusScene(Na__PmDev__FocusedSceneId, true);          // <-- Show that scene's group and scroll to it
         });

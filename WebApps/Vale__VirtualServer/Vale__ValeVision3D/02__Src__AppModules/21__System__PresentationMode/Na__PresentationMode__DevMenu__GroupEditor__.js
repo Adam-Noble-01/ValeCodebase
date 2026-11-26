@@ -47,14 +47,21 @@
 // - Parity        : adapted
 // - Divergences   :
 //   - Console prefix reads [ValeVision3D].
-//   - The two window.confirm prompts use ValeVision's async Na__AppUtils__ConfirmDialog__Show,
-//     so SetGroupEnabled and DeleteGroup are async and their row handlers await them.
+//   - The two window.confirm prompts use ValeVision's async Dev menu dialog (since 1.0.1;
+//     Na__AppUtils__ConfirmDialog__Show before), opened in the panel's own document, so
+//     SetGroupEnabled and DeleteGroup are async and their row handlers await them.
 // - Back-port     : the confirm-dialog form is the better one; carry it to TrueVision when its
 //                   scene editor moves off window.confirm.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.5)
+// - Its two prompts (switch a group off, delete a group) are the Dev menu
+//   dialog opened in the panel's own document, so they appear in the
+//   Presentation Mode Scenes panel's window when it has one; the app's
+//   shared dialog lives in the main page's markup only.
+//
 // 09-Sep-2026 - Version 1.0.0
 // - Ported from TrueVision3D for the Scene Groups feature (port Phase 1).
 //
@@ -86,9 +93,10 @@
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
-    // MODULE IMPORTS | Confirm Dialog (house convention for destructive dev actions)
+    // MODULE IMPORTS | Confirm Dialog (the Dev menu's, so it opens where the panel is)
+    // @delegate: ./Na__PresentationMode__DevMenu__Modal__.js
     // ------------------------------------------------------------
-    import { Na__AppUtils__ConfirmDialog__Show } from '../03__AppUtils/Na__AppUtils__ConfirmDialog.js';
+    import { Na__PresentationMode__DevMenu__Confirm } from './Na__PresentationMode__DevMenu__Modal__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -128,6 +136,7 @@
     // ------------------------------------------------------------
     let Na__PmGroupDev__IsSectionOpen = false;   // <-- Collapsed by default; survives panel rebuilds
     let Na__PmGroupDev__ShowToast     = null;    // <-- Toast helper, shared from the scene editor
+    let Na__PmGroupDev__Container     = null;    // <-- Where the section was drawn: its document is where a prompt opens
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -285,11 +294,12 @@
                 count    : sceneCount,
                 fallback : fallback ? fallback[Na__PmGroupDev__GROUP_NAME_KEY] : ''
             });
-            const proceed = await Na__AppUtils__ConfirmDialog__Show({
+            const proceed = await Na__PresentationMode__DevMenu__Confirm({
                 title        : 'Switch Group Off?',
                 message      : message,
                 confirmLabel : 'Switch Off',
-                isDestructive: false
+                isDestructive: false,
+                hostDocument : Na__PmGroupDev__HostDocument()
             });
             if (!proceed) return false;                                      // <-- Author backed out
 
@@ -298,6 +308,17 @@
 
         group[Na__PmGroupDev__GROUP_ENABLED_KEY] = false;
         return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Document a Prompt Opens In
+    // ------------------------------------------------------------
+    // Read when asked, not when drawn: the section can move into the
+    // Presentation Mode Scenes panel's own window after it was built.
+    // ------------------------------------------------------------
+    function Na__PmGroupDev__HostDocument() {
+        return (Na__PmGroupDev__Container && Na__PmGroupDev__Container.ownerDocument) || document;
     }
     // ------------------------------------------------------------
 
@@ -341,11 +362,12 @@
                 group : group[Na__PmGroupDev__GROUP_NAME_KEY]
             });
 
-        const proceed = await Na__AppUtils__ConfirmDialog__Show({
+        const proceed = await Na__PresentationMode__DevMenu__Confirm({
             title        : 'Delete Group?',
             message      : message,
             confirmLabel : 'Delete',
-            isDestructive: true
+            isDestructive: true,
+            hostDocument : Na__PmGroupDev__HostDocument()
         });
         if (!proceed) return false;
 
@@ -504,6 +526,7 @@
     function Na__PresentationMode__DevMenu__RenderGroupEditor(container, showToast) {
         if (!container) return;
         if (showToast) Na__PmGroupDev__ShowToast = showToast;
+        Na__PmGroupDev__Container = container;
 
         container.innerHTML = '';
         if (!Na__PresentationMode__SceneGroups__IsEnabled()) return;         // <-- Config missing; feature inert

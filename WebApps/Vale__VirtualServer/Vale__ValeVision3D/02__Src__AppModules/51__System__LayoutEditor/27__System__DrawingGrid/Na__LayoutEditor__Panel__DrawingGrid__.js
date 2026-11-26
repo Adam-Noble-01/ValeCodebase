@@ -51,6 +51,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.7)
+// - The "Screen only" note is in the section's (i) at the end of its header,
+//   not a paragraph under the buttons (PanelHost 1.6.1). Adam, 26-Nov-2026:
+//   "no overwhelming notes in the UI, info is tghere if you need it by
+//   hoveer over intuitivie tooltips".
+//
 // 21-Sep-2026 - Version 1.0.0
 // - Initial implementation: LayOut's grid controls, the spacing readout, the
 //   screen-only note and Reset.
@@ -82,7 +88,8 @@
         Na__LePanels__Input,
         Na__LePanels__Select,
         Na__LePanels__Button,
-        Na__LePanels__Note
+        Na__LePanels__Note,
+        Na__LePanels__SectionInfo
     } from '../40__Ui__Panels/Na__LayoutEditor__PanelHost__.js';
     // ------------------------------------------------------------
 
@@ -163,7 +170,7 @@
         body.appendChild(Na__LePanelGrid__Heading(L('Options', 'Options')));
         body.appendChild(Na__LePanelGrid__Toggle(L('ClipToMargins', 'Clip grid to page margins'), 'grid-clip', 'Draw the grid inside the sheet border only. Off, it covers the whole paper.'));
         body.appendChild(Na__LePanelGrid__Toggle(L('OnTop', 'Draw grid on top'), 'grid-ontop', 'Draw the grid over the drawings, so it can be seen anywhere. Off, it is drawn on the paper under them and shows only where the paper is bare.'));
-        body.appendChild(Na__LePanels__Note(L('ScreenOnly', 'Screen only: the grid is never printed or exported, and nothing here is saved into a sheet. These settings are remembered in this browser.')));
+        Na__LePanels__SectionInfo(body, 'screen-only', L('ScreenOnly', 'Screen only: the grid is never printed or exported, and nothing here is saved into a sheet. These settings are remembered in this browser.'));   // <-- Standing notes live in the section's (i) (contract v0.0.6)
         body.appendChild(Na__LePanels__Button(L('Reset', 'Reset grid'), 'grid-reset'));
     }
     // ------------------------------------------------------------

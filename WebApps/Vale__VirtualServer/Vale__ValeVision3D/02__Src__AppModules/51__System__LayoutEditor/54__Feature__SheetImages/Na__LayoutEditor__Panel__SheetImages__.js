@@ -46,6 +46,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.7)
+// - The empty-state note (select a picture, drag files on, the Image button)
+//   is in the section's (i) at the end of its header, always there, instead
+//   of three lines shown while nothing is selected (PanelHost 1.6.1,
+//   contract v0.0.7). Adam, 26-Nov-2026: "no overwhelming notes in the UI,
+//   info is tghere if you need it by hoveer over intuitivie tooltips".
+//
 // 21-Sep-2026 - Version 1.1.0
 // - Pixels shows the original's size beside the stored one; the note under
 //   Prints at knows about print-size storage (Na__LeImgPub__HasSource).
@@ -70,7 +77,8 @@
         Na__LePanels__Row,
         Na__LePanels__Input,
         Na__LePanels__Button,
-        Na__LePanels__Note
+        Na__LePanels__Note,
+        Na__LePanels__SectionInfo
     } from '../40__Ui__Panels/Na__LayoutEditor__PanelHost__.js';
     import { Na__LeModel__GetActiveSheet, Na__LeModel__GetShapeById, Na__LeModel__GetSelectionItems, Na__LeModel__UpdateShape, Na__LeModel__IsLayerLocked } from '../07__Core__SheetData/Na__LayoutEditor__SheetModel__.js';
     import { Na__LeImgGeo__Rect, Na__LeImgGeo__RectPoints, Na__LeImgGeo__PrintDpi } from './Na__LayoutEditor__SheetImages__Geometry__.js';
@@ -141,9 +149,9 @@
     // ------------------------------------------------------------
     function Na__LePanelImages__Build(body) {
         const L = Na__LeImgCfg__Label;
-        const none = Na__LePanels__Note(L('PanelNone', 'Select a picture on the sheet to see its file, its print resolution and its frame. Drag picture files onto the sheet, or use the Image button, to place one.'));
-        none.setAttribute('data-na-img-part', 'none');
-        body.appendChild(none);
+        // THE EMPTY-STATE NOTE is in the section's (i) (contract v0.0.7): three
+        // lines of how-to, so not a visible line.
+        Na__LePanels__SectionInfo(body, 'none', L('PanelNone', 'Select a picture on the sheet to see its file, its print resolution and its frame. Drag picture files onto the sheet, or use the Image button, to place one.'));
 
         const one = document.createElement('div');
         one.setAttribute('data-na-img-part', 'one');
@@ -193,7 +201,6 @@
         const count  = picked.shapes.length;
         const part   = (name) => body.querySelector('[data-na-img-part="' + name + '"]');
         const value  = (name) => body.querySelector('[data-na-img-value="' + name + '"]');
-        part('none').hidden    = count > 0;
         part('one').hidden     = count !== 1;
         part('many').hidden    = count < 2;
         part('frame').hidden   = count < 1;

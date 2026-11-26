@@ -88,6 +88,18 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 2.0.1 (ValeVision3D v2.99.7)
+// - AN ICON IN FRONT OF THE WORDS of the 3D Model, Drawings and Specification
+//   tabs, and of the Document Register and Design Statements tabs whenever
+//   their features are on; the words, the Drawings caret and the active and
+//   hover looks stay.
+//   Adam, 26-Nov-2026: "Add icons infront of the text on these to make them
+//   easier to see at a glance, use the setquare graphic for drawings that we
+//   already have". Drawings is the Tools menu's set square, drawn to the Layout
+//   Editor icons' weight. The icons come from Na__LayoutEditor__ToolIcons__.js,
+//   an import-free leaf, so the editor stays off the start-up path; until an
+//   icon's file is there, the tab shows its words alone.
+//
 // 23-Sep-2026 - Version 2.0.0
 // - THE COMPACT STRIP, from Adam's mockup and his order: 3D Model | Drawings
 //   | Specification | Document Register | Design Statements. One tab per
@@ -199,6 +211,15 @@
     } from '../01__Core__Loader/Na__LayoutEditor__Loader__.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | The Tabs' Icons
+    // ------------------------------------------------------------
+    // Na__LayoutEditor__ToolIcons__.js imports nothing, so this brings in one
+    // small file (and, on first use, its stylesheet), never the editor: the
+    // same standing as the import-free Na__LayoutEditor__DrawingCode__ leaf.
+    // ------------------------------------------------------------
+    import { Na__LeIcon__Make } from '../40__Ui__Panels/Na__LayoutEditor__ToolIcons__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -240,11 +261,16 @@
 
     // HELPER FUNCTION | One Tab Button
     // ------------------------------------------------------------
-    function Na__LeTabs__Tab(text, active, onClick, modifier) {
+    function Na__LeTabs__Tab(text, active, onClick, modifier, icon) {
         const button = document.createElement('button');
         button.type        = 'button';
         button.className   = 'na-le-tabs__tab' + (active ? ' na-le-tabs__tab--active' : '') + (modifier ? ' ' + modifier : '');
-        button.textContent = text;
+        if (icon) {                                                              // <-- In front of the words, which stay (aria-hidden: the words name the tab)
+            const glyph = Na__LeIcon__Make(icon, '');
+            glyph.classList.add('na-le-tabs__icon');
+            button.appendChild(glyph);
+        }
+        button.appendChild(document.createTextNode(text));
         button.setAttribute('aria-pressed', String(!!active));
         button.addEventListener('click', onClick);
         return button;
@@ -358,10 +384,10 @@
         if (!visible) { Na__LeTabs__CloseMenu(false); Na__LeTabs__SyncArrows(); return; }
 
         // 3D MODEL | Leaves the editor
-        Na__LeTabs__Scroller.appendChild(Na__LeTabs__Tab(Na__LeLoad__GetLabel('ModelTab', '3D Model'), !Na__LeLoad__IsActive(), () => Na__LeLoad__Leave(), 'na-le-tabs__tab--model'));
+        Na__LeTabs__Scroller.appendChild(Na__LeTabs__Tab(Na__LeLoad__GetLabel('ModelTab', '3D Model'), !Na__LeLoad__IsActive(), () => Na__LeLoad__Leave(), 'na-le-tabs__tab--model', 'Model3d'));
 
         // DRAWINGS | The menu of every drawing; the open tab while a sheet is up
-        const drawings = Na__LeTabs__Tab(Na__LeLoad__GetLabel('DrawingsTab', 'Drawings'), onSheet, () => Na__LeTabs__ToggleMenu(drawings), 'na-le-tabs__tab--drawings');
+        const drawings = Na__LeTabs__Tab(Na__LeLoad__GetLabel('DrawingsTab', 'Drawings'), onSheet, () => Na__LeTabs__ToggleMenu(drawings), 'na-le-tabs__tab--drawings', 'Drawings');
         drawings.setAttribute('aria-haspopup', 'menu');
         drawings.setAttribute('aria-expanded', 'false');
         drawings.setAttribute('aria-controls', Na__LeTabs__MENU_ID);
@@ -383,19 +409,19 @@
         // SPECIFICATION | Every drawing note of the project, over the sheet; amber while unsynced
         const unsynced = Na__LeLoad__IsSpecDirty();
         const spec = Na__LeTabs__Tab(Na__LeLoad__GetLabel('SpecificationTab', 'Specification'), view === Na__LeLoad__VIEW_SPEC, () => Na__LeLoad__OpenSpecification(),
-            'na-le-tabs__tab--specification' + (unsynced ? ' na-le-tabs__tab--unsynced' : ''));   // <-- The dot rule is the specification's own (Styles__Specification__)
+            'na-le-tabs__tab--specification' + (unsynced ? ' na-le-tabs__tab--unsynced' : ''), 'Specification');   // <-- The dot rule is the specification's own (Styles__Specification__)
         spec.title = unsynced
             ? Na__LeLoad__GetLabel('SpecificationTabUnsynced', 'Project Specification - changes kept in this browser, not yet synced')
             : Na__LeLoad__GetLabel('SpecificationTabTitle', 'Every drawing note of the project, grouped and numbered');
         Na__LeTabs__Scroller.appendChild(spec);
 
         // DOCUMENT REGISTER | The pack's numbers, revisions and status
-        const register = Na__LeTabs__Tab(Na__LeLoad__GetLabel('RegisterTab', 'Document Register'), view === Na__LeLoad__VIEW_REGISTER, () => Na__LeLoad__OpenRegister(), 'na-le-tabs__tab--register');
+        const register = Na__LeTabs__Tab(Na__LeLoad__GetLabel('RegisterTab', 'Document Register'), view === Na__LeLoad__VIEW_REGISTER, () => Na__LeLoad__OpenRegister(), 'na-le-tabs__tab--register', 'DocumentRegister');
         register.title = Na__LeLoad__GetLabel('RegisterTabTitle', 'Every drawing of the project - its number, revision and status, and the revision notes');
         if (Na__LeLoad__HasFeature(Na__LeLoad__VIEW_REGISTER)) Na__LeTabs__Scroller.appendChild(register);     // <-- This app only: once this build has the Document Register (DR-38)
 
         // DESIGN STATEMENTS | The written documents
-        const statements = Na__LeTabs__Tab(Na__LeLoad__GetLabel('StatementsTab', 'Design Statements'), view === Na__LeLoad__VIEW_STATEMENT, () => Na__LeLoad__OpenStatements(), 'na-le-tabs__tab--statement');
+        const statements = Na__LeTabs__Tab(Na__LeLoad__GetLabel('StatementsTab', 'Design Statements'), view === Na__LeLoad__VIEW_STATEMENT, () => Na__LeLoad__OpenStatements(), 'na-le-tabs__tab--statement', 'DesignStatements');
         statements.title = Na__LeLoad__GetLabel('StatementsTabTitle', 'The written documents of this project - the pre-application statement, the design and access statement');
         if (Na__LeLoad__HasFeature(Na__LeLoad__VIEW_STATEMENT)) Na__LeTabs__Scroller.appendChild(statements);   // <-- This app only: once this build has the Statement Writer (DR-38, DR-10)
 

@@ -69,6 +69,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.10.1 (ValeVision3D v2.99.7)
+// - The Raster note is in the section's (i) at the end of its header
+//   (PanelHost 1.6.1). "Select a viewport on the sheet." stays: it says what
+//   is happening now. Adam, 26-Nov-2026: "no overwhelming notes in the UI,
+//   info is tghere if you need it by hoveer over intuitivie tooltips".
+//
 // 22-Sep-2026 - Version 1.10.0 (TrueVision)
 // - A viewport added while a group is open for editing - a scene, or a site
 //   plan - joins that group (Na__LeScope__WithAdoption), in the same undo
@@ -170,6 +176,7 @@
         Na__LePanels__FillSelect,
         Na__LePanels__Button,
         Na__LePanels__Note,
+        Na__LePanels__SectionInfo,
         Na__LePanels__Refresh
     } from './Na__LayoutEditor__PanelHost__.js';
     import { Na__LeVp2d__Describe, Na__LeVp2d__CentreOnDrawing } from '../20__System__Viewports/Na__LayoutEditor__Viewport2d__.js';
@@ -468,7 +475,7 @@
             value : level, label : Na__LeCfg__GetLabel('Raster' + level.charAt(0).toUpperCase() + level.slice(1), level.charAt(0).toUpperCase() + level.slice(1))
         })), Na__LeRaster__Get());
         body.appendChild(Na__LePanels__Row(Na__LeCfg__GetLabel('RasterGlobal', 'Raster (all sheets)'), raster));
-        body.appendChild(Na__LePanels__Note(Na__LeCfg__GetLabel('RasterNote', 'Global working resolution of every viewport picture. The PDF always exports at High.')));
+        Na__LePanels__SectionInfo(body, 'raster-note', Na__LeCfg__GetLabel('RasterNote', 'Global working resolution of every viewport picture. The PDF always exports at High.'));   // <-- Standing notes live in the section's (i) (contract v0.0.6)
 
         const edit = document.createElement('div');
         edit.className = 'na-le-block';

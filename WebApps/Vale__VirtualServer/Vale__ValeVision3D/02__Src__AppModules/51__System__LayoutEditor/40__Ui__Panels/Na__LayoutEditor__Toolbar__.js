@@ -55,6 +55,26 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.9.7 (icons and hover tips, v2.99.7)
+// - EVERY BUTTON ON THE STRIP IS AN ICON. Adam, 26-Nov-2026: "removing text
+//   based tooling replacing with svg icons and hover over tooltips ... Aim
+//   reduce overwheling cluttler of Layout Editor". Each button shows its
+//   icon (Na__LayoutEditor__ToolIcons__.js, the house line set, IdeaSpace's
+//   where it had one) and, when the pointer rests on it, one small tip: its
+//   name, its key and its instructions (Na__LayoutEditor__ToolTip__.js,
+//   IdeaSpace's look and rests). The browser's own title tooltip is gone
+//   from them, so none shows two; aria-label keeps the old word, so anything
+//   that finds a button by its name still does.
+// - The words still come from the same config labels, re-read on every sync
+//   for a config that lands late; the sync now rewrites the tip and the
+//   aria-label rather than the button's text.
+// - Raster's word is its icon, its list unchanged. Rules part the strip into
+//   TrueVision's groups, the same in both apps: [Select, Move] | [Text,
+//   Leader, Dimension] | [Draw, Rectangle] | [Eyedropper] | the drafting
+//   toggles. Raster, Save Sheets and Download PDF sit at the right-hand end.
+//   Save keeps its unsaved colour; its tip names Ctrl+S.
+// - Every data-na-toolbar and data-na-tool hook, class and key is unchanged.
+//
 // 04-Nov-2026 - Version 1.9.6 (the five drafting toggles, v2.83.4)
 // - DRAFT, GRID, GRID SNAP, ORTHO AND AXES ARE ON THE STRIP, after Snap, in
 //   TrueVision's order and in its code: the hunks of its 1.13.0, 1.15.0, 1.16.0
@@ -186,6 +206,8 @@
     import { Na__LeAxes__CHANGED_EVENT, Na__LeAxes__IsOn, Na__LeAxes__Toggle, Na__LeAxes__Label } from '../33__System__DrawingAxes/Na__LayoutEditor__DrawingAxes__.js';
     import { Na__LePdf__ExportSheet } from '../60__Feature__PdfExport/Na__LayoutEditor__PdfExporter__.js';
     import { Na__LeRaster__LEVELS, Na__LeRaster__CHANGED_EVENT, Na__LeRaster__Get, Na__LeRaster__Set } from '../20__System__Viewports/Na__LayoutEditor__RasterQuality__.js';
+    import { Na__LeIcon__Put } from './Na__LayoutEditor__ToolIcons__.js';
+    import { Na__LeTip__Attach, Na__LeTip__Set, Na__LeTip__FromTitle } from './Na__LayoutEditor__ToolTip__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -211,22 +233,54 @@
 // REGION | Building
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | A Toolbar Button
+    // HELPER FUNCTION | A Toolbar Button: Its Icon, and Its Words in the Tip
     // ------------------------------------------------------------
-    function Na__LeToolbar__Button(text, name, title, onClick) {
+    // text : the old word, now the aria-label and the tip's name (and, until
+    // the icon's file exists, the letters shown in its place). title : the
+    // config's instructions, split into key and help by the tip. icon : the
+    // icon's name (Na__LayoutEditor__ToolIcons__.js). key : a key the title
+    // does not name (Save's Ctrl+S).
+    // ------------------------------------------------------------
+    function Na__LeToolbar__Button(text, name, title, onClick, icon, key) {
         const button = document.createElement('button');
-        button.type        = 'button';
-        button.className   = 'na-le-toolbar__btn';
-        button.textContent = text;
-        button.title       = title || text;
+        button.type      = 'button';
+        button.className = 'na-le-toolbar__btn';
         button.setAttribute('data-na-toolbar', name);
         button.addEventListener('click', onClick);
+        if (icon) Na__LeIcon__Put(button, icon, text);
+        else button.textContent = text;
+        Na__LeToolbar__Words(button, text, title || text, key);
         return button;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Write a Button's Name and Instructions Into Its Tip
+    // ------------------------------------------------------------
+    // Called on every sync (a config can land after the toolbar is built), so
+    // it writes only when the words changed. The source title is kept on the
+    // button, because the browser's title attribute is gone from it.
+    // ------------------------------------------------------------
+    function Na__LeToolbar__Words(button, text, title, key) {
+        const source = text + '\n' + (title || '') + '\n' + (key || '');
+        if (button.getAttribute('data-na-tip-source') === source) return;
+        button.setAttribute('data-na-tip-source', source);
+        button.setAttribute('data-na-tip-title', title || '');
+        button.setAttribute('aria-label', text);
+        Na__LeTip__Set(button, Na__LeTip__FromTitle(text, title, key));
+    }
+    function Na__LeToolbar__TitleOf(button) {
+        return button.getAttribute('data-na-tip-title') || '';
     }
     function Na__LeToolbar__Gap() {
         const gap = document.createElement('span');
         gap.className = 'na-le-toolbar__gap';
         return gap;
+    }
+    function Na__LeToolbar__Spacer() {
+        const spacer = document.createElement('span');
+        spacer.className = 'na-le-toolbar__spacer';                             // <-- Takes the free width, so Raster, Save and PDF sit at the right-hand end
+        return spacer;
     }
     // ------------------------------------------------------------
 
@@ -252,8 +306,7 @@
             // they differ, because this sync runs often.
             const orthoText  = Na__LeOrtho__Label('Toggle', 'Ortho');
             const orthoTitle = Na__LeOrtho__Label('ToggleTitle', 'Ortho Mode (F8): restricts the cursor to horizontal and vertical from the last point. Hold Shift to draw one at an angle.');
-            if (ortho.textContent !== orthoText) ortho.textContent = orthoText;
-            if (ortho.title !== orthoTitle) ortho.title = orthoTitle;
+            Na__LeToolbar__Words(ortho, orthoText, orthoTitle);
         }
         const draft = Na__LeToolbar__Root.querySelector('[data-na-toolbar="draft"]');
         if (draft) {
@@ -264,8 +317,7 @@
             // sync runs often.
             const text  = Na__LeDraft__Label('Toggle', 'Draft');
             const title = Na__LeDraft__Label('ToggleTitle', 'Draft mode (K): only the vector linework, every line a hairline, no fills and no raster pictures.');
-            if (draft.textContent !== text) draft.textContent = text;
-            if (draft.title !== title) draft.title = title;
+            Na__LeToolbar__Words(draft, text, title);
         }
         // GRID AND GRID SNAP | Lit while on; the words re-read, because the grid
         // config can land after the toolbar is built, and written only when
@@ -277,9 +329,8 @@
             button.classList.toggle('na-le-toolbar__btn--active', entry[1]);
             button.setAttribute('aria-pressed', String(entry[1]));
             const words = Na__LeGrid__Label(entry[2], entry[3]);
-            const title = Na__LeGrid__Label(entry[4], button.title);
-            if (button.textContent !== words) button.textContent = words;
-            if (button.title !== title) button.title = title;
+            const title = Na__LeGrid__Label(entry[4], Na__LeToolbar__TitleOf(button));
+            Na__LeToolbar__Words(button, words, title);
         });
         // DRAWING AXES OVERLAY | Lit while on; the words re-read, because the
         // axes config can land after the toolbar is built, and written only
@@ -289,9 +340,8 @@
             axes.classList.toggle('na-le-toolbar__btn--active', Na__LeAxes__IsOn());
             axes.setAttribute('aria-pressed', String(Na__LeAxes__IsOn()));
             const axesText  = Na__LeAxes__Label('Toggle', 'Axes');
-            const axesTitle = Na__LeAxes__Label('ToggleTitle', axes.title);
-            if (axes.textContent !== axesText) axes.textContent = axesText;
-            if (axes.title !== axesTitle) axes.title = axesTitle;
+            const axesTitle = Na__LeAxes__Label('ToggleTitle', Na__LeToolbar__TitleOf(axes));
+            Na__LeToolbar__Words(axes, axesText, axesTitle);
         }
         const raster = Na__LeToolbar__Root.querySelector('[data-na-toolbar="raster"]');
         if (raster && raster.value !== Na__LeRaster__Get()) raster.value = Na__LeRaster__Get();
@@ -371,7 +421,7 @@
         Na__LeToolbar__Editable  = !!(options && options.editable);
         Na__LeToolbar__ShowToast = (options && options.showToast) || null;
         const root = document.createElement('div');
-        root.className = 'na-le-toolbar';
+        root.className = 'na-le-toolbar na-le-toolbar--icons';
 
         const name = document.createElement('span');
         name.className = 'na-le-toolbar__name';
@@ -379,47 +429,59 @@
         root.appendChild(Na__LeToolbar__Gap());
 
         if (Na__LeToolbar__Editable) {
+            // THE FOURTH FIELD IS THE ICON (Na__LayoutEditor__ToolIcons__.js);
+            // the word and the title are the tip's name and instructions.
+            // ------------------------------------
             [ [ Na__LeTools__TOOL_SELECT, Na__LeCfg__GetLabel('ToolSelect', 'Select'),
-                  Na__LeCfg__GetLabel('ToolSelectTitle', 'Select (V or space): click to pick, drag from bare paper to box-select. Double-click a group, a vector or a dimension to edit inside it. Press M to move things.') ],
+                  Na__LeCfg__GetLabel('ToolSelectTitle', 'Select (V or space): click to pick, drag from bare paper to box-select. Double-click a group, a vector or a dimension to edit inside it. Press M to move things.'), 'Select' ],
               [ Na__LeTools__TOOL_MOVE, Na__LeCfg__GetLabel('ToolMove', 'Move'),
-                  Na__LeCfg__GetLabel('ToolMoveTitle', 'Move tool (M): drag to move whatever is under the pointer. With the Select tool a drag moves nothing, so nothing is shifted by accident; Escape puts every tool down.') ],
-              [ Na__LeTools__TOOL_TEXT, Na__LeCfg__GetLabel('ToolText', 'Text'), 'Place text (T)' ],
-              [ Na__LeTools__TOOL_LEADER, Na__LeCfg__GetLabel('ToolLeader', 'Leader'), Na__LeCfg__GetLabel('ToolLeaderTitle', 'Place a leader (E): click the point it marks, then where its note or bubble goes - or drag from one to the other.') ],
-              [ Na__LeTools__TOOL_DIMENSION, Na__LeCfg__GetLabel('ToolDimension', 'Dimension'), Na__LeCfg__GetLabel('ToolDimensionTitle', 'Place a dimension in three clicks (D): start, end, then where the line sits. Hold Shift while placing the line for a horizontal or vertical dimension.') ],
-              [ Na__LeTools__TOOL_DRAW, Na__LeCfg__GetLabel('ToolDraw', 'Draw'), 'Draw lines and polygons: click points, click the first point to close, Enter to finish (L)' ],
-              [ Na__LeTools__TOOL_RECT, Na__LeCfg__GetLabel('ToolRectangle', 'Rectangle'), Na__LeCfg__GetLabel('ToolRectangleTitle', 'Draw a rectangle (R): click one corner then the opposite corner, or drag from one to the other. Shift keeps it square, Esc abandons it.') ],
-              [ Na__LeTools__TOOL_EYEDROP, Na__LeCfg__GetLabel('ToolEyedropper', 'Eyedropper'), Na__LeCfg__GetLabel('ToolEyedropperTitle', 'Match properties (B): click the object to copy FROM, then each object to copy ONTO. Alt+click picks a new source, Esc finishes.') ] ].forEach((entry) => {
+                  Na__LeCfg__GetLabel('ToolMoveTitle', 'Move tool (M): drag to move whatever is under the pointer. With the Select tool a drag moves nothing, so nothing is shifted by accident; Escape puts every tool down.'), 'Move' ],
+              [ Na__LeTools__TOOL_TEXT, Na__LeCfg__GetLabel('ToolText', 'Text'), 'Place text (T)', 'Text' ],
+              [ Na__LeTools__TOOL_LEADER, Na__LeCfg__GetLabel('ToolLeader', 'Leader'), Na__LeCfg__GetLabel('ToolLeaderTitle', 'Place a leader (E): click the point it marks, then where its note or bubble goes - or drag from one to the other.'), 'Leader' ],
+              [ Na__LeTools__TOOL_DIMENSION, Na__LeCfg__GetLabel('ToolDimension', 'Dimension'), Na__LeCfg__GetLabel('ToolDimensionTitle', 'Place a dimension in three clicks (D): start, end, then where the line sits. Hold Shift while placing the line for a horizontal or vertical dimension.'), 'Dimension' ],
+              [ Na__LeTools__TOOL_DRAW, Na__LeCfg__GetLabel('ToolDraw', 'Draw'), 'Draw lines and polygons: click points, click the first point to close, Enter to finish (L)', 'Draw' ],
+              [ Na__LeTools__TOOL_RECT, Na__LeCfg__GetLabel('ToolRectangle', 'Rectangle'), Na__LeCfg__GetLabel('ToolRectangleTitle', 'Draw a rectangle (R): click one corner then the opposite corner, or drag from one to the other. Shift keeps it square, Esc abandons it.'), 'Rectangle' ],
+              [ Na__LeTools__TOOL_EYEDROP, Na__LeCfg__GetLabel('ToolEyedropper', 'Eyedropper'), Na__LeCfg__GetLabel('ToolEyedropperTitle', 'Match properties (B): click the object to copy FROM, then each object to copy ONTO. Alt+click picks a new source, Esc finishes.'), 'Eyedropper' ] ].forEach((entry) => {
                 // The eyedropper arms through its own call so the button behaves
                 // exactly as the B key does: with something selected it comes up
                 // already loaded from that selection. Shift+click is Shift+B, the
                 // palette.
                 // ------------------------------------
                 const pick   = (event) => (entry[0] !== Na__LeTools__TOOL_EYEDROP ? Na__LeTools__SetTool(entry[0]) : ((event && event.shiftKey) ? Na__LeTools__ArmPalette() : Na__LeTools__ArmEyedropper()));
-                const button = Na__LeToolbar__Button(entry[1], 'tool-' + entry[0], entry[2], pick);
+                const button = Na__LeToolbar__Button(entry[1], 'tool-' + entry[0], entry[2], pick, entry[3]);
                 button.setAttribute('data-na-tool', entry[0]);
+                // ONE STRIP IN BOTH APPS (contract v0.0.5): TrueVision's groups,
+                // [Select, Move] | [Text, Leader, Dimension] | [Draw, Rectangle]
+                // | [Eyedropper], each started by a rule.
+                // ------------------------------------
+                if (entry[0] === Na__LeTools__TOOL_TEXT || entry[0] === Na__LeTools__TOOL_DRAW || entry[0] === Na__LeTools__TOOL_EYEDROP) root.appendChild(Na__LeToolbar__Gap());
                 root.appendChild(button);
             });
-            root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('SnapToggle', 'Snap'), 'snap', Na__LeCfg__GetLabel('SnapToggleTitle', 'Snap dimensions to the linework endpoints and midpoints (F3)'), () => Na__LeOsnap__Toggle()));
+            // THE DRAFTING TOGGLES are a group of their own, after a rule: they
+            // change how points land or what the sheet shows, not what is drawn.
+            // ------------------------------------
+            root.appendChild(Na__LeToolbar__Gap());
+            root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('SnapToggle', 'Snap'), 'snap', Na__LeCfg__GetLabel('SnapToggleTitle', 'Snap dimensions to the linework endpoints and midpoints (F3)'), () => Na__LeOsnap__Toggle(), 'Snap'));
             // DRAFT | K, as in LayOut: a view of the sheet, not a setting of it,
             // so it sits with the other toggles and is lit while it is on.
             // ------------------------------------
-            root.appendChild(Na__LeToolbar__Button(Na__LeDraft__Label('Toggle', 'Draft'), 'draft', Na__LeDraft__Label('ToggleTitle', 'Draft mode (K): only the vector linework, every line a hairline, no fills and no raster pictures.'), () => Na__LeDraft__Toggle()));
+            root.appendChild(Na__LeToolbar__Button(Na__LeDraft__Label('Toggle', 'Draft'), 'draft', Na__LeDraft__Label('ToggleTitle', 'Draft mode (K): only the vector linework, every line a hairline, no fills and no raster pictures.'), () => Na__LeDraft__Toggle(), 'Draft'));
             // GRID AND GRID SNAP | F6 and F7, SketchUp LayOut's Show Grid and
             // Grid Snap: two switches, as there, each lit while it is on.
             // ------------------------------------
-            root.appendChild(Na__LeToolbar__Button(Na__LeGrid__Label('ToolbarGrid', 'Grid'), 'grid', Na__LeGrid__Label('ToolbarGridTitle', 'Show grid (F6): points every millimetre across the whole sheet, heavier every 10 mm. Never printed.'), () => Na__LeGrid__ToggleShow()));
-            root.appendChild(Na__LeToolbar__Button(Na__LeGrid__Label('ToolbarSnap', 'Grid Snap'), 'grid-snap', Na__LeGrid__Label('ToolbarSnapTitle', 'Grid snap (F7): every point placed or dragged lands on the nearest grid point.'), () => Na__LeGrid__ToggleSnap()));
+            root.appendChild(Na__LeToolbar__Button(Na__LeGrid__Label('ToolbarGrid', 'Grid'), 'grid', Na__LeGrid__Label('ToolbarGridTitle', 'Show grid (F6): points every millimetre across the whole sheet, heavier every 10 mm. Never printed.'), () => Na__LeGrid__ToggleShow(), 'Grid'));
+            root.appendChild(Na__LeToolbar__Button(Na__LeGrid__Label('ToolbarSnap', 'Grid Snap'), 'grid-snap', Na__LeGrid__Label('ToolbarSnapTitle', 'Grid snap (F7): every point placed or dragged lands on the nearest grid point.'), () => Na__LeGrid__ToggleSnap(), 'GridSnap'));
             // ORTHO | F8, as in AutoCAD: a way of drawing, lit while it is on,
             // like AutoCAD's Ortho Mode button on its status bar.
             // ------------------------------------
-            root.appendChild(Na__LeToolbar__Button(Na__LeOrtho__Label('Toggle', 'Ortho'), 'ortho', Na__LeOrtho__Label('ToggleTitle', 'Ortho Mode (F8): restricts the cursor to horizontal and vertical from the last point. Hold Shift to draw one at an angle.'), () => Na__LeOrtho__Toggle()));
+            root.appendChild(Na__LeToolbar__Button(Na__LeOrtho__Label('Toggle', 'Ortho'), 'ortho', Na__LeOrtho__Label('ToggleTitle', 'Ortho Mode (F8): restricts the cursor to horizontal and vertical from the last point. Hold Shift to draw one at an angle.'), () => Na__LeOrtho__Toggle(), 'Ortho'));
             // AXES | F9, the key after Ortho's: the Drawing Axes Overlay,
             // SketchUp's red and green axes carried by the cursor out to the
             // edges of the sheet, lit while it is on, like the grid and Ortho
             // beside it. One short word on the strip; the full name opens its
             // hover text.
             // ------------------------------------
-            root.appendChild(Na__LeToolbar__Button(Na__LeAxes__Label('Toggle', 'Axes'), 'axes', Na__LeAxes__Label('ToggleTitle', 'Drawing Axes Overlay (F9): a red horizontal and a green vertical line through the cursor, run out to the edges of the sheet, as SketchUp draws its red and green axes. Never printed.'), () => Na__LeAxes__Toggle()));
+            root.appendChild(Na__LeToolbar__Button(Na__LeAxes__Label('Toggle', 'Axes'), 'axes', Na__LeAxes__Label('ToggleTitle', 'Drawing Axes Overlay (F9): a red horizontal and a green vertical line through the cursor, run out to the edges of the sheet, as SketchUp draws its red and green axes. Never printed.'), () => Na__LeAxes__Toggle(), 'Axes'));
 
             // EYEDROPPER HINT | What the dropper is holding and what to do next.
             // It lives beside the tool buttons because that is where the eye
@@ -440,18 +502,27 @@
             scopeHint.setAttribute('data-na-toolbar', 'scope-hint');
             scopeHint.hidden = true;
             root.appendChild(scopeHint);
-            root.appendChild(Na__LeToolbar__Gap());
         }
+        root.appendChild(Na__LeToolbar__Spacer());
+        root.appendChild(Na__LeToolbar__Gap());
 
-        // RASTER | The working resolution of the viewport pictures; the PDF ignores it
+        // RASTER | The working resolution of the viewport pictures; the PDF
+        // ignores it. Its word is its icon now; the list and its levels are
+        // unchanged, and both carry the same tip.
+        // ------------------------------------
+        const rasterWord  = Na__LeCfg__GetLabel('RasterLabel', 'Raster');
+        const rasterTip   = Na__LeTip__FromTitle(rasterWord, Na__LeCfg__GetLabel('RasterTitle', 'Working resolution of the viewport pictures on screen. The PDF always exports at High.'));
         const rasterLabel = document.createElement('span');
-        rasterLabel.className   = 'na-le-toolbar__label';
-        rasterLabel.textContent = Na__LeCfg__GetLabel('RasterLabel', 'Raster');
+        rasterLabel.className = 'na-le-toolbar__label';
+        Na__LeIcon__Put(rasterLabel, 'Raster', rasterWord);
+        rasterLabel.classList.add('na-le-icon-label');
+        Na__LeTip__Attach(rasterLabel, rasterTip);
         root.appendChild(rasterLabel);
         const raster = document.createElement('select');
         raster.className = 'na-le-toolbar__select';
-        raster.title     = Na__LeCfg__GetLabel('RasterTitle', 'Working resolution of the viewport pictures on screen. The PDF always exports at High.');
         raster.setAttribute('data-na-toolbar', 'raster');
+        raster.setAttribute('aria-label', rasterWord);
+        Na__LeTip__Attach(raster, rasterTip);
         Na__LeRaster__LEVELS.forEach((level) => {
             const option = document.createElement('option');
             option.value       = level;
@@ -464,14 +535,14 @@
         root.appendChild(Na__LeToolbar__Gap());
 
         if (Na__LeToolbar__Editable) {
-            root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('SaveSheets', 'Save Sheets'), 'save', Na__LeCfg__GetLabel('SaveSheetsTitle', 'Save every sheet to the project, and sync the project specification when it has changes'), () => { void Na__LeToolbar__Save(); }));
+            root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('SaveSheets', 'Save Sheets'), 'save', Na__LeCfg__GetLabel('SaveSheetsTitle', 'Save every sheet to the project, and sync the project specification when it has changes'), () => { void Na__LeToolbar__Save(); }, 'SaveSheets', 'Ctrl+S'));
         } else {
             const note = document.createElement('span');
             note.className   = 'na-le-toolbar__note';
             note.textContent = Na__LeCfg__GetLabel('ReadOnlyNote', 'Read-only on the web build.');
             root.appendChild(note);
         }
-        root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('DownloadPdf', 'Download PDF'), 'pdf', 'Export this sheet as a PDF at paper size', () => { void Na__LeToolbar__Pdf(); }));
+        root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('DownloadPdf', 'Download PDF'), 'pdf', 'Export this sheet as a PDF at paper size', () => { void Na__LeToolbar__Pdf(); }, 'DownloadPdf'));
 
         container.appendChild(root);
         Na__LeToolbar__Root = root;

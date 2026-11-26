@@ -26,6 +26,11 @@
 //   up is lit, exactly as its toolbar button is, and every button's tooltip is
 //   its whole instruction, key included - so the panel itself carries no
 //   paragraphs (the Vectors panel took its own out for the same reason).
+// - EVERY TOOL IS AN ICON (26-Nov-2026), its name, key and instruction in the
+//   Layout Editor's hover tip (Na__LayoutEditor__ToolTip__.js) rather than the
+//   browser's title, its old word kept as its aria-label. Adam, 26-Nov-2026:
+//   "removing text based tooling replacing with svg icons and hover over
+//   tooltips".
 // - ONE LINE SAYS WHAT THE TOOL WANTS NEXT ("Arc: click where it ends."). It
 //   comes from the tool (Na__LeVec__GetHint) and changes as the clicks land.
 // - ONLY THE SETTINGS THAT MATTER NOW ARE SHOWN: the count of sides for Circle
@@ -53,11 +58,22 @@
 // - Parity        : verbatim
 // - Divergences   :
 //   - Banner reads ValeVision3D. (No console output in this file.)
+//   - Since 1.1.1 the buttons are icons with the shared tip; TrueVision3D's twin
+//     took the same change the same day (contract of the Layout Editor icon job,
+//     26-Nov-2026), so the two still match apart from this note and the banner.
 // - Back-port     : none.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.7)
+// - Every tool button shows its icon (Na__LayoutEditor__ToolIcons__.js: the
+//   Line, Rectangle, Circle and Arc, the seven Edit tools and the six Boolean
+//   tools) instead of its word. Its name, key and instruction show in the
+//   shared hover tip; aria-label keeps the word. The words are re-read on
+//   every refresh as before, now into the tip. Hooks (data-na-control,
+//   data-na-role, data-na-label) and the lit class are unchanged.
+//
 // 22-Sep-2026 - Version 1.1.0
 // - Under the Edit row, a rule and a Boolean section: Union, Subtract, Trim,
 //   Intersect, Split and Outer Shell, lit as every other tool is, their whole
@@ -115,6 +131,8 @@
     import { Na__LeVecCfg__Label, Na__LeVecCfg__Ready } from './Na__LayoutEditor__VectorTools__Setup__.js';
     import { Na__LeVecCurve__KIND_CIRCLE, Na__LeVecCurve__CirclePoints, Na__LeVecCurve__ArcPoints, Na__LeVecCurve__Describe } from './Na__LayoutEditor__VectorTools__Curves__.js';
     import { Na__LeVecSize__WholeSides, Na__LeVecSize__ArcSides } from './Na__LayoutEditor__VectorTools__OffsetTool__.js';
+    import { Na__LeIcon__Put } from '../40__Ui__Panels/Na__LayoutEditor__ToolIcons__.js';
+    import { Na__LeTip__Set, Na__LeTip__FromTitle } from '../40__Ui__Panels/Na__LayoutEditor__ToolTip__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -130,14 +148,15 @@
     // tools the editor already had; they sit beside Circle and Arc here.
     // ------------------------------------------------------------
     const Na__LePanelVec__ID   = 'vector-tools';
-    const Na__LePanelVec__DRAW = [ [ 'draw', 'ToolDraw', 'Line' ], [ 'rectangle', 'ToolRectangle', 'Rectangle' ], [ Na__LeVec__TOOL_CIRCLE, 'ToolCircle', 'Circle' ], [ Na__LeVec__TOOL_ARC, 'ToolArc', 'Arc' ] ];
-    const Na__LePanelVec__EDIT = [ [ Na__LeVec__TOOL_TRIM, 'ToolTrim', 'Trim' ], [ Na__LeVec__TOOL_EXTEND, 'ToolExtend', 'Extend' ], [ Na__LeVec__TOOL_JOIN, 'ToolJoin', 'Join' ], [ Na__LeVec__TOOL_SPLIT, 'ToolSplit', 'Split' ],
-                                   [ Na__LeVec__TOOL_OFFSET, 'ToolOffset', 'Offset' ], [ Na__LeVec__TOOL_FILLET, 'ToolFillet', 'Fillet' ], [ Na__LeVec__TOOL_CHAMFER, 'ToolChamfer', 'Chamfer' ] ];
+    // The fourth field is the icon's name (Na__LayoutEditor__ToolIcons__.js).
+    const Na__LePanelVec__DRAW = [ [ 'draw', 'ToolDraw', 'Line', 'Line' ], [ 'rectangle', 'ToolRectangle', 'Rectangle', 'Rectangle' ], [ Na__LeVec__TOOL_CIRCLE, 'ToolCircle', 'Circle', 'Circle' ], [ Na__LeVec__TOOL_ARC, 'ToolArc', 'Arc', 'Arc' ] ];
+    const Na__LePanelVec__EDIT = [ [ Na__LeVec__TOOL_TRIM, 'ToolTrim', 'Trim', 'Trim' ], [ Na__LeVec__TOOL_EXTEND, 'ToolExtend', 'Extend', 'Extend' ], [ Na__LeVec__TOOL_JOIN, 'ToolJoin', 'Join', 'Join' ], [ Na__LeVec__TOOL_SPLIT, 'ToolSplit', 'Split', 'Split' ],
+                                   [ Na__LeVec__TOOL_OFFSET, 'ToolOffset', 'Offset', 'Offset' ], [ Na__LeVec__TOOL_FILLET, 'ToolFillet', 'Fillet', 'Fillet' ], [ Na__LeVec__TOOL_CHAMFER, 'ToolChamfer', 'Chamfer', 'Chamfer' ] ];
     // THE BOOLEAN TOOLS, in the order Adam named them ("union, subtract,
     // trim etc") and then SketchUp's other three. Trim and Split here are the
     // shape tools, under their own heading, as they are in SketchUp.
-    const Na__LePanelVec__BOOLEAN = [ [ Na__LeVec__TOOL_UNION, 'ToolUnion', 'Union' ], [ Na__LeVec__TOOL_SUBTRACT, 'ToolSubtract', 'Subtract' ], [ Na__LeVec__TOOL_BOOL_TRIM, 'ToolBoolTrim', 'Trim' ],
-                                      [ Na__LeVec__TOOL_INTERSECT, 'ToolIntersect', 'Intersect' ], [ Na__LeVec__TOOL_BOOL_SPLIT, 'ToolBoolSplit', 'Split' ], [ Na__LeVec__TOOL_OUTER_SHELL, 'ToolOuterShell', 'Outer Shell' ] ];
+    const Na__LePanelVec__BOOLEAN = [ [ Na__LeVec__TOOL_UNION, 'ToolUnion', 'Union', 'Union' ], [ Na__LeVec__TOOL_SUBTRACT, 'ToolSubtract', 'Subtract', 'Subtract' ], [ Na__LeVec__TOOL_BOOL_TRIM, 'ToolBoolTrim', 'Trim', 'BooleanTrim' ],
+                                      [ Na__LeVec__TOOL_INTERSECT, 'ToolIntersect', 'Intersect', 'Intersect' ], [ Na__LeVec__TOOL_BOOL_SPLIT, 'ToolBoolSplit', 'Split', 'BooleanSplit' ], [ Na__LeVec__TOOL_OUTER_SHELL, 'ToolOuterShell', 'Outer Shell', 'OuterShell' ] ];
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | Wired Once a Session
@@ -151,6 +170,21 @@
 // -----------------------------------------------------------------------------
 // REGION | Building
 // -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Write a Tool Button's Name and Instruction Into Its Tip
+    // ------------------------------------------------------------
+    // Called at build and on every refresh (the config can land after the
+    // section is built), so it writes only when the words changed.
+    // ------------------------------------------------------------
+    function Na__LePanelVec__Words(button, words, title) {
+        const source = words + '\n' + title;
+        if (button.getAttribute('data-na-tip-source') === source) return;
+        button.setAttribute('data-na-tip-source', source);
+        button.setAttribute('aria-label', words);
+        Na__LeTip__Set(button, Na__LeTip__FromTitle(words, title));
+    }
+    // ------------------------------------------------------------
+
 
     // HELPER FUNCTION | One Row of Tool Buttons Under a Subhead
     // ------------------------------------------------------------
@@ -168,8 +202,10 @@
             button.setAttribute('data-na-control', 'vec-tool');
             button.setAttribute('data-na-role', entry[0]);
             button.setAttribute('data-na-label', entry[1]);
-            button.textContent = Na__LeVecCfg__Label(entry[1], entry[2]);
-            button.title       = Na__LeVecCfg__Label(entry[1] + 'Title', entry[2]);
+            button.setAttribute('data-na-word', entry[2]);                       // <-- The fallback word, as the old textContent was
+            const words = Na__LeVecCfg__Label(entry[1], entry[2]);
+            Na__LeIcon__Put(button, entry[3], words);
+            Na__LePanelVec__Words(button, words, Na__LeVecCfg__Label(entry[1] + 'Title', entry[2]));
             if (!Na__LePanels__IsEditable()) button.disabled = true;
             row.appendChild(button);
         });
@@ -291,12 +327,13 @@
             const active = button.getAttribute('data-na-role') === tool;
             button.classList.toggle('na-le-btn--active', active);
             button.setAttribute('aria-pressed', String(active));
-            // THE WORDS ARE RE-READ: the config can land after the section is built.
-            const key   = button.getAttribute('data-na-label');
-            const words = Na__LeVecCfg__Label(key, button.textContent);
-            const title = Na__LeVecCfg__Label(key + 'Title', button.title);
-            if (button.textContent !== words) button.textContent = words;
-            if (button.title !== title) button.title = title;
+            // THE WORDS ARE RE-READ: the config can land after the section is
+            // built. They go to the tip and the aria-label; the icon stays.
+            const key      = button.getAttribute('data-na-label');
+            const fallback = button.getAttribute('data-na-word') || '';
+            const words    = Na__LeVecCfg__Label(key, fallback);
+            const title    = Na__LeVecCfg__Label(key + 'Title', fallback);
+            Na__LePanelVec__Words(button, words, title);
         });
 
         const hint = find('vec-hint');

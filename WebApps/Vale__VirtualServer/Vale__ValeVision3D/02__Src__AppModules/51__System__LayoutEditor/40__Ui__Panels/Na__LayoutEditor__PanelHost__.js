@@ -47,6 +47,9 @@
 //                   differences)
 // - Divergences   :
 //   - Banner reads ValeVision3D. (No console output in this file.)
+//   - Since 1.6.1 the section headers carry icons and the sections an (i); TrueVision3D's twin
+//     took the same change the same day (the Layout Editor icon job's contract v0.0.6, 26-Nov-2026),
+//     each with its own SECTION_ICONS rows.
 // - Back-port     : none. TrueVision's log has no entry for the slider's number box (SliderRow and
 //                   ShowSlider, in its commit d76d7638 of 21-Sep-2026, with v2.123.0): a records note
 //                   for the TrueVision lane (WT-04), not made here.
@@ -54,6 +57,20 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.6.1 (ValeVision3D v2.99.7)
+// - EVERY SECTION HEADER HAS ITS ICON: triangle, a 16 px icon, then the words,
+//   which stay. Adam, 26-Nov-2026: "Add icons to each of these too for easy
+//   identifcation but these have icon and the text". One table,
+//   Na__LePanels__SECTION_ICONS, maps a section's key to its icon's name; the
+//   paths are literal in Na__LayoutEditor__ToolIcons__.js. The icon is
+//   aria-hidden: the header is still named by its words.
+// - Na__LePanels__SectionInfo(body, key, text, label): a section's standing
+//   notes go into ONE (i) at the right-hand end of its header, beside it
+//   rather than in it, instead of paragraphs in the body. Parts are kept by
+//   key and joined; an empty text takes a part away, and with none the (i)
+//   hides. The design principle, Adam, 26-Nov-2026: "no overwhelming notes in
+//   the UI, info is tghere if you need it by hoveer over intuitivie tooltips".
+//
 // 21-Sep-2026 - Version 1.6.0
 // - Every colour input made by Na__LePanels__Input is handed to the Colour
 //   Palette (54__Feature__ColourPalette), so every colour field in every
@@ -125,12 +142,51 @@
     import { Na__ColourPalette__Attach } from '../../54__Feature__ColourPalette/Na__ColourPalette__.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | The Section Headers' Icons and the Section (i)
+    // ------------------------------------------------------------
+    import { Na__LeIcon__Make } from './Na__LayoutEditor__ToolIcons__.js';
+    import { Na__LeTip__Info, Na__LeTip__SetInfo } from './Na__LayoutEditor__ToolTip__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
 // -----------------------------------------------------------------------------
 // REGION | Module Constants and State
 // -----------------------------------------------------------------------------
+
+    // MODULE CONSTANTS | Each Section's Icon, by the Section's Key
+    // ------------------------------------------------------------
+    // Contract v0.0.6: a section about a tool reuses that tool's icon; the
+    // rest have their own. Every name is in Na__LayoutEditor__ToolIcons__.js's
+    // table, with its literal path. A key not here has no icon.
+    // ------------------------------------------------------------
+    const Na__LePanels__SECTION_ICONS = {
+        'sheet'                   : 'Sheet',
+        'layers'                  : 'Layers',
+        'styles'                  : 'RenderComposites',
+        'modellayers'             : 'ModelLayers',
+        'siteplan-composites'     : 'SitePlan',
+        'drawing-grid'            : 'Grid',
+        'margin'                  : 'MarginNotes',
+        'scrapbook-specification' : 'SpecificationScrapbook',
+        'viewport'                : 'Viewport',
+        'text'                    : 'Text',
+        'leaders'                 : 'Leader',
+        'dimensions'              : 'Dimension',
+        'shapes'                  : 'Vectors',
+        'vector-tools'            : 'VectorTools',
+        'images'                  : 'Image',
+        'patterns'                : 'Patterns',
+        'floor-areas'             : 'FloorArea',
+        'parametric-element'      : 'ParametricElement',
+        'scrapbook'               : 'Scrapbook',
+        'scrapbook-custom'        : 'ScrapbookCustom',
+        'scrapbook-parametric'    : 'ParametricScrapbook'
+    };
+    const Na__LePanels__InfoParts = new WeakMap();                              // <-- section element -> Map of its (i)'s parts, by key
+    // ------------------------------------------------------------
+
 
     // MODULE CONSTANTS | Storage Keys and CSS Properties
     // ------------------------------------------------------------
@@ -434,6 +490,11 @@
         header.className = 'na-le-section__header';
         header.innerHTML = '<span class="na-le-section__chevron" aria-hidden="true"></span><span class="na-le-section__title"></span>';
         header.querySelector('.na-le-section__title').textContent = spec.title || spec.id;
+        if (Object.prototype.hasOwnProperty.call(Na__LePanels__SECTION_ICONS, spec.id)) {
+            const icon = Na__LeIcon__Make(Na__LePanels__SECTION_ICONS[spec.id], '');   // <-- No letters in a header while its file is missing: CSS hides it
+            icon.classList.add('na-le-section__icon');
+            header.insertBefore(icon, header.querySelector('.na-le-section__title'));
+        }
 
         const body = document.createElement('div');
         body.className = 'na-le-section__body';
@@ -468,6 +529,40 @@
         if (typeof spec.build === 'function') spec.build(body, Na__LePanels__Context);
         if (!folded && !root.classList.contains('is-off-tab') && typeof spec.refresh === 'function') spec.refresh(body, Na__LePanels__Context);
         return entry;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Section's Standing Notes, in One (i) at the End of Its Header
+    // ------------------------------------------------------------
+    // body : the section's body (or anything inside the section). key : names
+    // this part, so a refresh can change or take away its own words. text :
+    // the notes ('' removes the part). label : the tip's head, the section's
+    // title by default. Returns the (i), or null when there is none.
+    // ------------------------------------------------------------
+    function Na__LePanels__SectionInfo(body, key, text, label) {
+        const root = (body && typeof body.closest === 'function') ? body.closest('.na-le-section') : null;
+        if (!root) return null;
+        let parts = Na__LePanels__InfoParts.get(root);
+        if (!parts) { parts = new Map(); Na__LePanels__InfoParts.set(root, parts); }
+        const words = String(text || '').trim();
+        if (words) parts.set(key, words);
+        else parts.delete(key);
+        const joined = Array.from(parts.values()).join(' ');
+        const titleEl = root.querySelector('.na-le-section__title');
+        const title   = label || (titleEl ? titleEl.textContent : '');
+        let info = root.querySelector(':scope > .na-le-info--section');
+        if (!info && !joined) return null;
+        if (!info) {
+            info = Na__LeTip__Info(joined, title);
+            info.classList.add('na-le-info--section');
+            const header = root.querySelector(':scope > .na-le-section__header');
+            root.insertBefore(info, header ? header.nextSibling : root.firstChild);
+            root.classList.add('na-le-section--has-info');
+        }
+        Na__LeTip__SetInfo(info, joined, title);
+        root.classList.toggle('na-le-section--has-info', !!joined);
+        return info;
     }
     // ------------------------------------------------------------
 
@@ -880,6 +975,7 @@
         Na__LePanels__FillSelect,
         Na__LePanels__Button,
         Na__LePanels__Note,
+        Na__LePanels__SectionInfo,
         Na__LePanels__LinkedPairRow,
         Na__LePanels__ShowLink,
         Na__LePanels__SliderRow,

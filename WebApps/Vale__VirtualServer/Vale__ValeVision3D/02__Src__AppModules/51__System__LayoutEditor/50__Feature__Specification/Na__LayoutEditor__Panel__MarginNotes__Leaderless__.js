@@ -66,6 +66,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.7)
+// - The Leaderless Notes intro (ticking groups, what prints first, dragging
+//   by the grip) is in the Margin Notes section's (i) at the end of its
+//   header, not a paragraph under its rule (PanelHost 1.6.1, contract
+//   v0.0.7). Adam, 26-Nov-2026: "no overwhelming notes in the UI, info is
+//   tghere if you need it by hoveer over intuitivie tooltips".
+//
 // 22-Sep-2026 - Version 1.0.0
 // - Initial implementation.
 //
@@ -89,7 +96,8 @@
         Na__LePanels__IsEditable,
         Na__LePanels__Row,
         Na__LePanels__Input,
-        Na__LePanels__Note
+        Na__LePanels__Note,
+        Na__LePanels__SectionInfo
     } from '../40__Ui__Panels/Na__LayoutEditor__PanelHost__.js';
     // ------------------------------------------------------------
 
@@ -174,7 +182,7 @@
         const rule = document.createElement('hr');
         rule.className = 'na-le-rule';
         section.appendChild(rule);
-        section.appendChild(Na__LePanels__Note(L('LeaderlessIntro', 'Tick a group to list all of its notes on this sheet, bubble or no bubble. Ticked groups print first, before the notes the bubbles link to, top of the stack first: drag a group by its grip to move it.')));
+        Na__LePanels__SectionInfo(body, 'leaderless', L('LeaderlessIntro', 'Tick a group to list all of its notes on this sheet, bubble or no bubble. Ticked groups print first, before the notes the bubbles link to, top of the stack first: drag a group by its grip to move it.'));   // <-- In the Margin Notes (i) (contract v0.0.7)
         const lists = document.createElement('div');
         lists.setAttribute('data-na-block', 'leaderless-lists');
         section.appendChild(lists);

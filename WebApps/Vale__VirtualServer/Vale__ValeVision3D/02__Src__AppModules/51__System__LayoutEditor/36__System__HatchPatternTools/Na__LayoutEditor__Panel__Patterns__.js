@@ -45,6 +45,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.7)
+// - The intro (repeating hatches, site plan layers, where a vector takes its
+//   hatch) is in the section's (i) at the end of its header (PanelHost
+//   1.6.1). Adam, 26-Nov-2026: "no overwhelming notes in the UI, info is
+//   tghere if you need it by hoveer over intuitivie tooltips".
+//
 // 21-Sep-2026 - Version 1.1.0
 // - Line pt and Line colour for the layer's hatch, under Rotation deg, and a
 //   Standard button that shows once either is set - the same two controls, with
@@ -79,7 +85,8 @@
         Na__LePanels__FillSelect,
         Na__LePanels__Input,
         Na__LePanels__Button,
-        Na__LePanels__Note
+        Na__LePanels__Note,
+        Na__LePanels__SectionInfo
     } from '../40__Ui__Panels/Na__LayoutEditor__PanelHost__.js';
     import {
         Na__LeModel__CHANGED_EVENT,
@@ -171,9 +178,8 @@
         // THE LIBRARY NOW HOLDS BUILDING HATCHES TOO (Construction Materials), and
         // those go on a drawn vector, which this panel does not set - so the
         // intro says where that is done instead of leaving the tiles a dead end.
-        const intro = Na__LePanels__Note(Na__LeCfg__GetLabel('PatternsIntro',
-            'Repeating hatches. On a site plan viewport a layer is hatched from the tag standards by default; change it here for this viewport only. A drawn vector takes its hatch in the Vectors panel: tick Hatch there and choose the pattern.'));
-        body.appendChild(intro);
+        Na__LePanels__SectionInfo(body, 'intro', Na__LeCfg__GetLabel('PatternsIntro',
+            'Repeating hatches. On a site plan viewport a layer is hatched from the tag standards by default; change it here for this viewport only. A drawn vector takes its hatch in the Vectors panel: tick Hatch there and choose the pattern.'));   // <-- In the section's (i) (contract v0.0.6)
 
         const layerRow = Na__LePanels__Row(Na__LeCfg__GetLabel('PatternsLayer', 'Layer'), Na__LePanels__Select('patterns-layer', [], ''));
         layerRow.setAttribute('data-na-block', 'patterns-layer-row');

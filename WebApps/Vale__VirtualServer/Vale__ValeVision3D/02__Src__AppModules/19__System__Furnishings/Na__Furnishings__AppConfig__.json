@@ -2,7 +2,7 @@
     "Furnishings__AppConfig__Meta": {
         "Meta__FileName"    : "Na__Furnishings__AppConfig__.json",
         "Meta__Description" : "The furnishings system's defaults. A project's Furnishings__SceneData is born with a full copy of the scene data block, and from then on the project's own values win. Nothing here is fetched on a project with nothing placed, unless staff open the menu.",
-        "Meta__Version"     : "0.0.1",
+        "Meta__Version"     : "0.0.2",
         "Meta__Created"     : "25-Nov-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
 
@@ -60,7 +60,9 @@
         "Furnishings__Panel__CategoryTabStyle"        : "Labelled",
         "Furnishings__Panel__CategoryTabStyleNote"    : "Labelled: a 20 px glyph and the label, wrapping (the default). IconsOnly: 24 px glyphs, the label as a tooltip, and the chosen category's label above the cards. Adam to choose.",
         "Furnishings__Panel__ShowEmptyCategories"     : false,
-        "Furnishings__Panel__ShowEmptyCategoriesNote" : "False: a tab only for a category with pieces in the library, so no tab opens on nothing."
+        "Furnishings__Panel__ShowEmptyCategoriesNote" : "False: a tab only for a category with pieces in the library, so no tab opens on nothing.",
+        "Furnishings__Panel__DefaultCategory"         : "OutdoorFurniture",
+        "Furnishings__Panel__DefaultCategoryNote"     : "The category tab the panel opens on, a Category__Key of the library index, or All. Adam, 26-Nov-2026: outdoor furniture first. A default with no pieces opens on All."
     },
 
     "Furnishings__Ring__Config": {

@@ -15,16 +15,24 @@
 // - Gated behind Na__DevGate__IsAuthoringEnabled(); completely invisible
 //   on production/hosted builds.
 // - Renders inside the static #naPmDevEditorPanel container (declared in
-//   index.html Dev Tools section): a collapsible Scene Groups section at the
-//   top (owned by the group editor module), then the scene rows clustered
-//   under fold-down group headings, then the cross-section capture toggle and
-//   the global actions.
+//   index.html Dev Tools section), which Initialize moves into a panel of its
+//   own docked on the left (Na__PresentationMode__DevMenu__SceneManagerShell__):
+//   Add Scene From Camera and the save state in the panel's bar, one tab per
+//   scene group, that group's scene rows, then two folds - Scene Groups (the
+//   group editor module) and All Scenes (the cross-section capture toggle,
+//   the batch walks, Export JSON and Clear All Scenes).
 // - Per-scene controls are built by Na__PresentationMode__DevMenu__SceneRowBuilders__:
-//   drag handle, position title, move up/down, Name, Group, Nav Mode (Orbit |
-//   Fly | Walk), FOV with live lens-mm readout, Move Speed, Easing, Position,
-//   then Update Camera, Regen Thumb, Save Scene and Delete.
-// - Update Camera and Add Scene From Camera record the live navigation mode
-//   with the camera, so a view framed in fly is shown in fly.
+//   drag handle, picture, position title, move up/down, Name, Group, Nav Mode
+//   (Orbit | Fly | Walk), FOV with live lens-mm readout, Move Speed, then
+//   Advanced (Position, Easing, layout only, Lighting), Go To Scene, Update
+//   Scene, Add As Video Keyframe and Delete.
+// - EVERY CHANGE SAVES ITSELF. A field is written a moment after it settles,
+//   without a rebuild; the Nav Mode switch is written at once and, on the
+//   scene on screen, switches the view as well. Save All To Project is gone:
+//   nothing waits for it.
+// - Update Scene and Add Scene From Camera record the live navigation mode
+//   with the camera, so a view framed in fly is shown in fly, and Update
+//   Scene's question says which mode it is about to keep.
 // - They record the live lighting too (Na__Scene__PerSceneLighting__), as the
 //   smallest override that reproduces it, or none when it is the default. The
 //   Lighting subsection's Save Lighting raises the 'lighting' row action,
@@ -33,9 +41,10 @@
 //   own group; the Group dropdown is the only way to move a scene between
 //   groups. Scene Order restarts at 1 inside every group and is renumbered
 //   before every save.
-// - Global controls: Add New Scene From Camera (filed into the group the
-//   carousel is showing), Export JSON, Save All To Project (R2-first two-phase
-//   save), Clear All Scenes.
+// - Global controls: Add Scene From Camera (filed into the group the
+//   carousel is showing), Update All Thumbnails, Download All Images, Export
+//   JSON, Clear All Scenes. Every save is R2-first and two-phase, one at a
+//   time in the order they were made.
 // - Video Studio conversions, both one-off copies that are never kept in
 //   step: a keyframe made into a scene arrives through AddSceneFromRecord and
 //   is filed like Add Scene From Camera; a row's Presentation Scene To
@@ -83,6 +92,27 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.5.1 (Presentation Mode Scenes panel, v2.99.4)
+// - THE NAV MODE FIX. Adam: "Updating scenes navigation mode does not do
+//   anything, it reverts back to orbit mode and fails despiite showing a fake
+//   update toast". The switch wrote only the working copy; the one press that
+//   seemed to save it, Update Scene, captured the viewport's own mode (orbit)
+//   over it, saved that and said "saved". The switch now saves on the press
+//   (SaveNavigationMode) and, on the scene on screen, enters that mode in
+//   place, so the toolbar's Orbit | Walk | Fly changes with it. Update
+//   Scene's question names the mode it will keep.
+// - Its own panel (SceneManagerShell__ 0.0.1), group tabs in place of the
+//   fold-down group headings, the batch tools folded under All Scenes, the
+//   row of the scene on screen marked.
+// - Field edits save themselves (QueueEditSave, no rebuild); every write goes
+//   through one queue (SaveToFlask) and paints the save state in the bar.
+//   Save All To Project and the square + are gone.
+// - A commit of its own no longer rebuilds the panel through the
+//   scenes-loaded event (detail.source); each action rebuilds when it needs to.
+// - A commit keeps the carousel's scene (CommitWorkingScenes carries the
+//   active id across SetActiveConfig; the carousel 1.4.1 keeps it), so a save
+//   no longer moves the highlight to the default card.
+//
 // 07-Oct-2026 - Version 1.5.0 (keyframe <-> Presentation scene, v2.74.0)
 // - AddSceneFromRecord: the Video Studio's Keyframe To Presentation Scene
 //   files its scene here, through the tail Add Scene From Camera now shares
@@ -148,7 +178,9 @@
     import {
         Na__PresentationMode__ProjectJson__GetActiveConfig,
         Na__PresentationMode__ProjectJson__SetActiveConfig,
-        Na__PresentationMode__ProjectJson__GetActiveSceneId
+        Na__PresentationMode__ProjectJson__GetActiveSceneId,
+        Na__PresentationMode__ProjectJson__SetActiveSceneId,
+        Na__PresentationMode__ProjectJson__GetSceneById
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
@@ -191,17 +223,35 @@
     // ------------------------------------------------------------
     import {
         Na__PresentationMode__KEY__NAVIGATION_MODE,
-        Na__PresentationMode__Camera__BuildSceneCameraJson
+        Na__PresentationMode__Camera__BuildSceneCameraJson,
+        Na__PresentationMode__Camera__ResolveSceneNavigationMode,
+        Na__PresentationMode__Camera__IsTransitioning
     } from './Na__PresentationMode__Camera__SceneTransition.js';
     // ------------------------------------------------------------
 
-    // MODULE IMPORTS | Live Navigation Mode (captured with the camera)
+    // MODULE IMPORTS | Live Navigation Mode (captured with the camera, switched by the Nav Mode row)
     // @delegate: ../10__NavigationAndCameras/Na__NavigationModes__Switcher.js
     // ------------------------------------------------------------
     import {
         Na__NavigationModes__GetActiveMode,
-        Na__NavigationModes__IsFreeLookMode
+        Na__NavigationModes__IsFreeLookMode,
+        Na__NavigationModes__GetModeLabel,
+        Na__NavigationModes__ReleaseToOrbit,
+        Na__NavigationModes__EnterModeAtPose
     } from '../10__NavigationAndCameras/Na__NavigationModes__Switcher.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | The Panel of Its Own, Docked on the Left
+    // @delegate: ./Na__PresentationMode__DevMenu__SceneManagerShell__.js
+    // ------------------------------------------------------------
+    import {
+        Na__PmShell__Initialize,
+        Na__PmShell__Open,
+        Na__PmShell__Close,
+        Na__PmShell__IsOpen,
+        Na__PmShell__SetCount,
+        Na__PmShell__SetStatus
+    } from './Na__PresentationMode__DevMenu__SceneManagerShell__.js';
     // ------------------------------------------------------------
 
     // NOTE | Carousel refresh happens via the 'na-presentation-mode-scenes-loaded'
@@ -324,9 +374,20 @@
 
     // MODULE CONSTANTS | DOM Identifiers
     // ------------------------------------------------------------
-    const Na__PmDev__PANEL_ID  = 'naPmDevEditorPanel';    // <-- Content container (static in index.html)
+    const Na__PmDev__PANEL_ID  = 'naPmDevEditorPanel';    // <-- Content container (static in index.html, moved into its own panel)
     const Na__PmDev__ITEM_ID   = 'naPmDevEditorItem';     // <-- Dev menu wrapper li
     const Na__PmDev__TOGGLE_ID = 'naPmDevEditorToggle';   // <-- Open/close button
+    // ------------------------------------------------------------
+
+    // MODULE CONSTANTS | The Panel's Words, and How Saves Are Made
+    // ------------------------------------------------------------
+    const Na__PmDev__PANEL_TITLE        = 'Presentation Mode Scenes';
+    const Na__PmDev__COMMIT_SOURCE      = 'presentation-scenes-editor';      // <-- detail.source on its own scenes-loaded: no rebuild from the event
+    const Na__PmDev__EDIT_SAVE_DELAY_MS = 600;                               // <-- A field is written this long after it settles
+    const Na__PmDev__HOW_TO             = 'Pick a card in the carousel, or a scene here, to open it. Every change saves as you make it. '
+                                        + 'Nav Mode is how the carousel shows the scene; on the scene you are looking at it switches the view as well. '
+                                        + 'Update Scene puts the live view into the scene: camera, FOV, model layers, navigation mode, lighting and thumbnail. '
+                                        + 'Drag the handle or use the arrows to reorder a group.';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -348,8 +409,22 @@
 
     // MODULE VARIABLES | Panel UI State
     // ------------------------------------------------------------
-    const Na__PmDev__OpenGroupIds    = new Set();   // <-- Group headings the author has unfolded; survives rebuilds
+    let   Na__PmDev__ShownGroupId    = null;        // <-- The group tab on show; survives rebuilds (null: the carousel's group, else the first)
+    let   Na__PmDev__AllScenesOpen   = false;       // <-- The All Scenes fold; survives rebuilds
     const Na__PmDev__AdvancedOpenIds = new Set();   // <-- Scene ids whose Advanced section is expanded; survives rebuilds
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | The Save Queue
+    // ------------------------------------------------------------
+    // ONE WRITE AT A TIME. Each save sends the whole scenes block, so two in
+    // flight could land in the wrong order and the older one would win. They
+    // are chained, and the bar shows Saving... until the last one is back.
+    // ------------------------------------------------------------
+    let Na__PmDev__SaveChain      = Promise.resolve();
+    let Na__PmDev__SavesInFlight  = 0;
+    let Na__PmDev__LastSaveFailed = false;
+    let Na__PmDev__EditSaveTimer  = 0;              // <-- A settled field waiting to be written
     // ------------------------------------------------------------
 
 
@@ -430,12 +505,23 @@
             config.PresentationMode__SavedCameraScenes__DefaultSceneId = updatedScenes[0]?.PresentationMode__Scene__Id || null;
         }
 
+        // THE SCENE ON SHOW SURVIVES THE COMMIT | SetActiveConfig clears it, and
+        // the carousel keeps a still-valid one only if it is still there to read
+        const activeId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
         Na__PresentationMode__ProjectJson__SetActiveConfig(config, Na__PmDev__ProjectCode); // <-- Re-register updated config
+        if (activeId && updatedScenes.some(s => s.PresentationMode__Scene__Id === activeId)) {
+            Na__PresentationMode__ProjectJson__SetActiveSceneId(activeId);
+        }
 
         // LIVE UI REFRESH | Re-dispatch the scenes event (or cleared event when empty)
+        // ------------------------------------------------------------
+        // source marks it as this editor's own, so its listener below does not
+        // rebuild the panel: a field that saves itself must keep its caret,
+        // and every action that changes the rows rebuilds them itself.
+        // ------------------------------------------------------------
         if (updatedScenes.length > 0) {
             window.dispatchEvent(new CustomEvent('na-presentation-mode-scenes-loaded', {
-                detail : { sceneConfig: config, projectCode: Na__PmDev__ProjectCode, skipCameraApply: true }  // <-- skipCameraApply: don't jump camera mid-edit
+                detail : { sceneConfig: config, projectCode: Na__PmDev__ProjectCode, skipCameraApply: true, source: Na__PmDev__COMMIT_SOURCE }  // <-- skipCameraApply: don't jump camera mid-edit
             }));
         } else {
             window.dispatchEvent(new CustomEvent('na-presentation-mode-scenes-cleared')); // <-- Restore legacy bottom-toolbar layout
@@ -576,22 +662,120 @@
 // REGION | Persistence Wrappers
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | Save the Working Scenes to project.json (R2-First)
+    // HELPER FUNCTION | A Toast for Problems Only
     // ------------------------------------------------------------
+    // Handed to the persistence calls whose success the caller announces in
+    // words of its own ('"Exterior 01" now opens in Fly. Saved.'), so one
+    // press never stacks two or three toasts saying different things.
+    // ------------------------------------------------------------
+    function Na__PmDev__ToastProblemsOnly(message, isError) {
+        if (isError === true && Na__PmDev__ShowToast) Na__PmDev__ShowToast(message, true);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Save the Working Scenes to project.json (R2-First), One at a Time
+    // ------------------------------------------------------------
+    // Every write the panel makes comes through here: chained behind the one
+    // before it, painting Saving... in the bar while any is out, and All
+    // changes saved or Not saved when the last is back. quiet keeps the
+    // success toast back for a caller that says something more exact.
+    // Resolves true when this one saved.
     // @delegate: ./Na__PresentationMode__DevMenu__ScenePersistence__.js
     // ------------------------------------------------------------
-    function Na__PmDev__SaveToFlask(updatedScenes) {
-        return Na__PresentationMode__DevMenu__SaveScenesToProject(updatedScenes, Na__PmDev__ProjectCode, Na__PmDev__ShowToast);
+    function Na__PmDev__SaveToFlask(updatedScenes, quiet) {
+        const toast = (quiet === true) ? Na__PmDev__ToastProblemsOnly : Na__PmDev__ShowToast;
+        const run   = () => Na__PresentationMode__DevMenu__SaveScenesToProject(updatedScenes, Na__PmDev__ProjectCode, toast);
+
+        Na__PmDev__CancelQueuedSave();                                       // <-- Any write carries a field already committed
+        Na__PmDev__SavesInFlight += 1;
+        Na__PmShell__SetStatus('saving');
+
+        const result = Na__PmDev__SaveChain.then(run, run);
+        Na__PmDev__SaveChain = result.then(() => {}, () => {});              // <-- A failure never jams the queue
+
+        return result.then(
+            (saved) => saved === true,
+            (error) => {
+                console.error('[ValeVision3D] Presentation scenes save failed:', error);
+                return false;
+            }
+        ).then((saved) => {
+            Na__PmDev__SavesInFlight  = Math.max(0, Na__PmDev__SavesInFlight - 1);
+            Na__PmDev__LastSaveFailed = !saved;
+            if (Na__PmDev__SavesInFlight === 0 && !Na__PmDev__EditSaveTimer) {
+                Na__PmShell__SetStatus(Na__PmDev__LastSaveFailed ? 'failed' : 'saved');
+            }
+            return saved;
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Scenes the Live Config Holds Now
+    // ------------------------------------------------------------
+    // What a delayed save writes. After this editor's commit it IS the
+    // working array; if another module (a drawing's own panel) has put a new
+    // array in since, that one already holds this editor's committed edits,
+    // and writing the working array instead would undo its change.
+    // ------------------------------------------------------------
+    function Na__PmDev__GetLiveScenes() {
+        const config = Na__PresentationMode__ProjectJson__GetActiveConfig();
+        const scenes = config && config.PresentationMode__SavedCameraScenes__Scenes;
+        return Array.isArray(scenes) ? scenes : Na__PmDev__WorkingScenes;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Field Has Settled: Commit It Now, Write It in a Moment
+    // ------------------------------------------------------------
+    // THE FIELDS SAVE THEMSELVES (26-Nov-2026). Name, FOV, Move and Easing
+    // edited only the working copy, which Save All To Project wrote, and any
+    // rebuild before that press threw the edit away. The commit happens at
+    // once (the carousel's card shows a new name straight away, and a rebuild
+    // now reads the edit back from the config); the write waits a moment so a
+    // run of nudges is one save. No rebuild, so the caret stays put.
+    // ------------------------------------------------------------
+    function Na__PmDev__QueueEditSave() {
+        Na__PmDev__CommitWorkingScenes(Na__PmDev__WorkingScenes);
+        window.clearTimeout(Na__PmDev__EditSaveTimer);
+        Na__PmShell__SetStatus('pending');
+        Na__PmDev__EditSaveTimer = window.setTimeout(() => {
+            Na__PmDev__EditSaveTimer = 0;
+            Na__PmDev__SaveToFlask(Na__PmDev__GetLiveScenes(), true);
+        }, Na__PmDev__EDIT_SAVE_DELAY_MS);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Drop a Waiting Field Save (a fuller save is about to carry it)
+    // ------------------------------------------------------------
+    function Na__PmDev__CancelQueuedSave() {
+        if (!Na__PmDev__EditSaveTimer) return;
+        window.clearTimeout(Na__PmDev__EditSaveTimer);
+        Na__PmDev__EditSaveTimer = 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Write a Waiting Field Save Now (the panel is closing, the page is going)
+    // ------------------------------------------------------------
+    function Na__PmDev__FlushQueuedSave() {
+        if (!Na__PmDev__EditSaveTimer) return Promise.resolve(true);
+        Na__PmDev__CancelQueuedSave();
+        return Na__PmDev__SaveToFlask(Na__PmDev__GetLiveScenes(), true);
     }
     // ------------------------------------------------------------
 
 
     // HELPER FUNCTION | Render and Upload One Scene's Thumbnail
     // ------------------------------------------------------------
+    // Quiet when it works: the press that asked for it says so in its own
+    // words. A failed upload still says so.
     // @delegate: ./Na__PresentationMode__DevMenu__ScenePersistence__.js
     // ------------------------------------------------------------
     function Na__PmDev__RegenerateThumbnail(scene) {
-        return Na__PresentationMode__DevMenu__RegenerateThumbnail(scene, Na__PmDev__ProjectCode, Na__PmDev__ShowToast);
+        return Na__PresentationMode__DevMenu__RegenerateThumbnail(scene, Na__PmDev__ProjectCode, Na__PmDev__ToastProblemsOnly);
     }
     // ------------------------------------------------------------
 
@@ -646,7 +830,9 @@
     // existing building switched off came back with whatever the viewer
     // happened to be showing.
     //
-    // Does NOT commit or save; the caller owns persistence.
+    // Does NOT commit or save; the caller owns persistence. Returns false when
+    // there was nothing to capture, else { thumbnailSaved }, so the caller's
+    // message can say when the picture did not make it.
     // ------------------------------------------------------------
     async function Na__PmDev__CaptureLiveViewIntoScene(scene) {
         if (!Na__PmDev__Camera) return false;
@@ -665,8 +851,92 @@
         Na__SceneLighting__CaptureIntoScene(scene);                          // <-- The light the thumbnail is about to be rendered in; no block when it is the default
         Na__PmDev__CaptureCrossSectionIfEnabled(scene);                      // <-- Bind the live section state (toggle-gated, default OFF)
 
-        await Na__PmDev__RegenerateThumbnail(scene);                         // <-- Render + upload, sets ThumbnailUrl
-        return true;
+        const thumbnailSaved = await Na__PmDev__RegenerateThumbnail(scene);  // <-- Render + upload, sets ThumbnailUrl
+        return { thumbnailSaved : thumbnailSaved === true };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Show a Scene's Navigation Mode at Once, When It Is the One on Screen
+    // ------------------------------------------------------------
+    // "On screen" is the scene the carousel last went to. Entering fly or
+    // walk happens exactly where the camera is, and orbit takes over in
+    // place, so the toolbar's Orbit | Walk | Fly changes with the switch and
+    // an Update Scene pressed next captures the mode the switch shows.
+    //
+    // Left alone while a drawing holds the view (its camera is the drawing's)
+    // and during a flight (which lands in the mode it set off for).
+    //
+    // Returns true when the live view is in the scene's mode afterwards.
+    // ------------------------------------------------------------
+    function Na__PmDev__ApplyNavModeToViewport(scene) {
+        if (!Na__PmDev__Camera || !scene) return false;
+        if (Na__PresentationMode__ProjectJson__GetActiveSceneId() !== scene.PresentationMode__Scene__Id) return false;
+        if (Na__DrawView__IsActive() || Na__PresentationMode__Camera__IsTransitioning()) return false;
+
+        const mode = Na__PresentationMode__Camera__ResolveSceneNavigationMode(scene);
+        if (mode === Na__NavigationModes__GetActiveMode()) return true;
+
+        if (mode === 'orbit') {
+            Na__NavigationModes__ReleaseToOrbit(Na__PmDev__Camera, Na__PmDev__Controls);
+        } else {
+            Na__NavigationModes__EnterModeAtPose(mode, Na__PmDev__Camera, Na__PmDev__Controls);
+        }
+        return Na__NavigationModes__GetActiveMode() === mode;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Keep a Scene's New Navigation Mode: Save It, and Show It
+    // ------------------------------------------------------------
+    // THE BUG THIS FIXES (Adam, 26-Nov-2026): "Updating scenes navigation
+    // mode does not do anything, it reverts back to orbit mode and fails
+    // despiite showing a fake update toast". The switch wrote the working
+    // copy and nothing saved it, so the only press that seemed to was Update
+    // Scene - which captures the viewport's own mode, orbit, over the
+    // switch, saves that and says "saved". The switch's press is now the
+    // save, and the toast says what was kept.
+    // ------------------------------------------------------------
+    async function Na__PmDev__SaveNavigationMode(scene) {
+        const name  = scene.PresentationMode__Scene__Name || scene.PresentationMode__Scene__Id;
+        const label = Na__NavigationModes__GetModeLabel(Na__PresentationMode__Camera__ResolveSceneNavigationMode(scene));
+
+        Na__PmDev__ApplyNavModeToViewport(scene);                            // <-- The scene on screen switches with it
+
+        Na__PmDev__CommitWorkingScenes(Na__PmDev__WorkingScenes);           // <-- The carousel lands in it from now on
+        const saved = await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes, true);
+
+        if (saved && Na__PmDev__ShowToast) {
+            Na__PmDev__ShowToast('"' + name + '" now opens in ' + label + '. Saved.');
+        }
+        return saved;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Words Update Scene's Question Adds About Mode and Place
+    // ------------------------------------------------------------
+    // Update Scene keeps the viewport's navigation mode, so when that is not
+    // the mode the scene opens in now, the question says so before anything
+    // is overwritten. It also says when the carousel is on another scene:
+    // the commonest way to overwrite the wrong one.
+    // ------------------------------------------------------------
+    function Na__PmDev__DescribeUpdate(scene) {
+        const liveMode  = Na__NavigationModes__GetActiveMode();
+        const savedMode = Na__PresentationMode__Camera__ResolveSceneNavigationMode(scene);
+        const liveLabel = Na__NavigationModes__GetModeLabel(liveMode);
+
+        let words = (liveMode === savedMode)
+            ? ' It will still open in ' + liveLabel + '.'
+            : ' It will open in ' + liveLabel + ', not ' + Na__NavigationModes__GetModeLabel(savedMode) + ' as it does now.';
+
+        const activeId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
+        if (activeId && activeId !== scene.PresentationMode__Scene__Id) {
+            const active = Na__PresentationMode__ProjectJson__GetSceneById(Na__PresentationMode__ProjectJson__GetActiveConfig(), activeId);
+            const activeName = (active && active.PresentationMode__Scene__Name) || activeId;
+            words += ' The carousel is on "' + activeName + '", not this scene.';
+        }
+        return words;
     }
     // ------------------------------------------------------------
 
@@ -675,11 +945,26 @@
     // ------------------------------------------------------------
     // Every action ends the same way - renumber, commit, write to R2,
     // rebuild - so that tail lives in exactly one place. Only the mutation
-    // itself differs.
+    // itself differs. A field edit and the Nav Mode switch are the two that
+    // end early: they save without a rebuild.
     // ------------------------------------------------------------
     async function Na__PmDev__HandleRowMutation(action, targetScene) {
         const sceneId   = targetScene.PresentationMode__Scene__Id;
         const sceneName = targetScene.PresentationMode__Scene__Name || sceneId;
+        let   updatedMode    = null;                                         // <-- Set by an update: the mode it kept
+        let   thumbnailSaved = true;
+
+        if (action === 'edit') {
+            Na__PmDev__FocusedSceneId = sceneId;
+            Na__PmDev__QueueEditSave();                                      // <-- Committed now, written in a moment
+            return;
+        }
+
+        if (action === 'navmode') {
+            Na__PmDev__FocusedSceneId = sceneId;
+            await Na__PmDev__SaveNavigationMode(targetScene);
+            return;
+        }
 
         if (action === 'delete') {
             const ok = await Na__PresentationMode__DevMenu__Confirm({
@@ -707,8 +992,9 @@
             const ok = await Na__PresentationMode__DevMenu__Confirm({
                 title         : 'Overwrite "' + sceneName + '"?',
                 message       : 'This replaces the scene\'s saved camera, field of view, model layers, navigation '
-                              + 'mode, lighting and thumbnail with whatever the viewport is showing right now, and saves it. '
-                              + 'There is no undo.',
+                              + 'mode, lighting and thumbnail with whatever the viewport is showing right now, and saves it.'
+                              + Na__PmDev__DescribeUpdate(targetScene)
+                              + ' There is no undo.',
                 confirmLabel  : 'Overwrite Scene',
                 cancelLabel   : 'Cancel',
                 isDestructive : true
@@ -716,7 +1002,10 @@
             if (!ok) return;
 
             Na__PmDev__FocusedSceneId = sceneId;                             // <-- Come back to this row after the rebuild
-            if (!await Na__PmDev__CaptureLiveViewIntoScene(targetScene)) return;
+            const captured = await Na__PmDev__CaptureLiveViewIntoScene(targetScene);
+            if (!captured) return;
+            updatedMode    = Na__PresentationMode__Camera__ResolveSceneNavigationMode(targetScene);
+            thumbnailSaved = captured.thumbnailSaved;
         } else if (action === 'flag' || action === 'lighting') {
             // The row already wrote the change to its working copy (the
             // layout-only flag, or the Lighting subsection's Save Lighting);
@@ -728,7 +1017,13 @@
 
         Na__PmDev__NormaliseSceneOrder(Na__PmDev__WorkingScenes);            // <-- Renumber 1..N inside each affected group
         Na__PmDev__CommitWorkingScenes(Na__PmDev__WorkingScenes);            // <-- Refresh carousel + selector bar
-        await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes);
+
+        const isUpdate = (updatedMode !== null);
+        const saved    = await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes, isUpdate);   // <-- An update says it in its own words
+        if (isUpdate && saved && Na__PmDev__ShowToast) {
+            Na__PmDev__ShowToast('"' + sceneName + '" updated and saved. It opens in ' + Na__NavigationModes__GetModeLabel(updatedMode) + '.'
+                + (thumbnailSaved ? '' : ' Its thumbnail did not upload, so its card keeps the old picture.'), !thumbnailSaved);
+        }
         Na__PmDev__RenderEditorPanel();                                      // <-- Rows may have moved between group blocks
     }
     // ------------------------------------------------------------
@@ -761,19 +1056,25 @@
     // throw away any half-typed name and re-fetch every thumbnail for the
     // privilege.
     //
-    // Every group's rows ARE in the document already - a folded group is a
-    // hidden container, not an absent one - so folding is entirely a matter of
-    // which elements carry is-open.
+    // Every group's rows ARE in the document already - a group whose tab is
+    // not picked is a hidden container, not an absent one - so folding is
+    // entirely a matter of which elements carry is-open.
+    //
+    // It also marks the row of the scene the carousel is on (is-on-screen),
+    // so a row opened by hand that is NOT the view in front of you says so
+    // before its Update Scene is pressed.
     // ------------------------------------------------------------
     function Na__PmDev__ApplyFocusToDom(shouldScroll) {
         const panel = document.getElementById(Na__PmDev__PANEL_ID);
         if (!panel) return;
 
+        const activeId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
         let focusedRow = null;
 
         panel.querySelectorAll('.na-pm-dev__scene-row').forEach((row) => {
             const isFocused = row.dataset.sceneId === Na__PmDev__FocusedSceneId;
             row.classList.toggle('is-open', isFocused);
+            row.classList.toggle('is-on-screen', Boolean(activeId) && row.dataset.sceneId === activeId);
 
             const header = row.querySelector('.na-pm-dev__scene-header');
             if (header) header.setAttribute('aria-expanded', String(isFocused));
@@ -781,35 +1082,70 @@
             if (isFocused) focusedRow = row;
         });
 
+        // ONE GROUP ON SHOW | Its tab lit, its rows shown
+        const shownId = Na__PmDev__ResolveShownGroupId();
         panel.querySelectorAll('.na-pm-dev__group-scenes').forEach((body) => {
-            const isOpen = Na__PmDev__OpenGroupIds.has(body.dataset.groupId);
-            body.classList.toggle('is-open', isOpen);
-
-            const heading = body.previousElementSibling;
-            if (heading && heading.classList.contains('na-pm-dev__group-heading')) {
-                heading.setAttribute('aria-expanded', String(isOpen));
-            }
+            body.classList.toggle('is-open', body.dataset.groupId === shownId);
+        });
+        panel.querySelectorAll('.na-pm-dev__tab').forEach((tab) => {
+            const isShown = tab.dataset.groupId === shownId;
+            tab.classList.toggle('is-active', isShown);
+            tab.setAttribute('aria-selected', String(isShown));
         });
 
-        if (focusedRow && shouldScroll !== false) {
+        if (focusedRow && shouldScroll !== false && focusedRow.offsetParent) {
             focusedRow.scrollIntoView({ block : 'nearest' });                // <-- Instant: this fires mid-flight, a smooth scroll would still be travelling
         }
     }
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Which Group's Tab Is on Show?
+    // ------------------------------------------------------------
+    // The one picked, while it is still an enabled group; else the group the
+    // carousel is showing; else the first. Null on an ungrouped project.
+    // ------------------------------------------------------------
+    function Na__PmDev__ResolveShownGroupId() {
+        const config = Na__PresentationMode__ProjectJson__GetActiveConfig();
+        const groups = Na__PresentationMode__SceneGroups__IsEnabled()
+            ? Na__PresentationMode__SceneGroups__GetEnabledGroups(config)
+            : [];
+        if (groups.length === 0) return null;
+
+        const ids = groups.map((group) => group.PresentationMode__Group__Id);
+        if (Na__PmDev__ShownGroupId && ids.indexOf(Na__PmDev__ShownGroupId) !== -1) return Na__PmDev__ShownGroupId;
+
+        const carouselGroupId = Na__PresentationMode__SceneGroups__GetActiveGroupId();
+        if (carouselGroupId && ids.indexOf(carouselGroupId) !== -1) return carouselGroupId;
+
+        return ids[0];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Show One Group's Tab
+    // ------------------------------------------------------------
+    // Only the panel's list changes: the camera and the carousel stay as they
+    // are. The open row stays open, out of sight, until another is opened.
+    // ------------------------------------------------------------
+    function Na__PmDev__ShowGroup(groupId) {
+        Na__PmDev__ShownGroupId = groupId || null;
+        Na__PmDev__ApplyFocusToDom(false);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Open Exactly One Scene and Fold Everything Else
     // ------------------------------------------------------------
-    // Opening a scene also opens ITS group and closes the others, because a
-    // scene focused inside a folded group would be a row nobody can see -
-    // which is indistinguishable from the focus not having happened.
+    // Opening a scene also shows ITS group's tab, because a scene focused in
+    // a group that is not on show would be a row nobody can see - which is
+    // indistinguishable from the focus not having happened.
     // ------------------------------------------------------------
     function Na__PmDev__FocusScene(sceneId, shouldScroll) {
         Na__PmDev__FocusedSceneId = sceneId || null;
 
         const groupId = Na__PmDev__ResolveGroupIdForSceneId(sceneId);
-        Na__PmDev__OpenGroupIds.clear();
-        if (groupId) Na__PmDev__OpenGroupIds.add(groupId);
+        if (groupId) Na__PmDev__ShownGroupId = groupId;
 
         Na__PmDev__ApplyFocusToDom(shouldScroll);
     }
@@ -822,35 +1158,35 @@
 // REGION | Editor Panel Render
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | Build a Collapsible Group Heading for the Scene List
+    // HELPER FUNCTION | Build One Group Tab for the Scene List
     // ------------------------------------------------------------
-    // The heading is the fold control for its group. Groups start folded, so
-    // the panel opens as a short list of group names rather than every scene on
-    // the project expanded at once.
+    // ONE GROUP AT A TIME, AS THE CAROUSEL SHOWS THEM. The fold-down group
+    // headings stacked every group's name, count and rows down one column, so
+    // the scene you wanted sat under the scenes you did not. A tab shows one
+    // group's rows; reordering and dragging never cross a group anyway, and
+    // the Group dropdown still moves a scene between them.
     // ------------------------------------------------------------
-    function Na__PmDev__BuildGroupHeading(groupName, sceneCount, isOpen) {
-        const heading = document.createElement('button');
-        heading.type      = 'button';
-        heading.className = 'na-pm-dev__group-heading';
-        heading.setAttribute('aria-expanded', String(isOpen));
-
-        const arrow = document.createElement('span');
-        arrow.className = 'na-pm-dev__group-heading-arrow';
-        arrow.innerHTML = '&#9662;';                                          // <-- Rotates via CSS on aria-expanded
-        arrow.setAttribute('aria-hidden', 'true');
-        heading.appendChild(arrow);
+    function Na__PmDev__BuildGroupTab(groupName, groupId, sceneCount) {
+        const tab = document.createElement('button');
+        tab.type            = 'button';
+        tab.className       = 'na-pm-dev__tab';
+        tab.dataset.groupId = groupId;
+        tab.title           = groupName + ': ' + Na__PresentationMode__SceneGroups__FormatViewCount(sceneCount);
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', 'false');
 
         const nameEl = document.createElement('span');
-        nameEl.className   = 'na-pm-dev__group-heading-name';
+        nameEl.className   = 'na-pm-dev__tab-name';
         nameEl.textContent = groupName;
-        heading.appendChild(nameEl);
+        tab.appendChild(nameEl);
 
         const countEl = document.createElement('span');
-        countEl.className   = 'na-pm-dev__group-heading-count';
-        countEl.textContent = Na__PresentationMode__SceneGroups__FormatViewCount(sceneCount);
-        heading.appendChild(countEl);
+        countEl.className   = 'na-pm-dev__tab-count';
+        countEl.textContent = String(sceneCount);
+        tab.appendChild(countEl);
 
-        return heading;
+        tab.addEventListener('click', () => Na__PmDev__ShowGroup(groupId));
+        return tab;
     }
     // ------------------------------------------------------------
 
@@ -904,37 +1240,34 @@
             return;
         }
 
-        // GROUPED PROJECT | A fold-down heading, then that group's own run of rows
+        // GROUPED PROJECT | A tab per group, then each group's own run of rows
+        // (only the shown group's run is visible; the focus pass decides which)
+        const tabs = document.createElement('div');
+        tabs.className = 'na-pm-dev__tabs';
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', 'Scene groups');
+        panel.appendChild(tabs);
+
         groups.forEach((group) => {
             const groupId = group.PresentationMode__Group__Id;
             const inGroup = Na__PmDev__WorkingScenes.filter(scene =>
                 Na__PresentationMode__SceneGroups__ResolveSceneGroupId(scene, config) === groupId
             );
 
-            const isOpen  = Na__PmDev__OpenGroupIds.has(groupId);            // <-- Folded unless the author opened it
-            const heading = Na__PmDev__BuildGroupHeading(
-                group.PresentationMode__Group__Name || groupId,
-                inGroup.length,
-                isOpen
-            );
+            tabs.appendChild(Na__PmDev__BuildGroupTab(group.PresentationMode__Group__Name || groupId, groupId, inGroup.length));
 
             const body = document.createElement('div');
             body.className       = 'na-pm-dev__group-scenes';
-            body.dataset.groupId = groupId;                                  // <-- The focus pass folds by this
-            body.classList.toggle('is-open', isOpen);
+            body.dataset.groupId = groupId;                                  // <-- The focus pass shows and hides by this
+            body.setAttribute('role', 'tabpanel');
 
-            heading.addEventListener('click', () => {
-                const willOpen = !body.classList.contains('is-open');
-                body.classList.toggle('is-open', willOpen);
-                heading.setAttribute('aria-expanded', String(willOpen));
-                if (willOpen) {
-                    Na__PmDev__OpenGroupIds.add(groupId);                    // <-- Survives the rebuild after a reorder or save
-                } else {
-                    Na__PmDev__OpenGroupIds.delete(groupId);
-                }
-            });
+            if (inGroup.length === 0) {
+                const empty = document.createElement('p');
+                empty.className   = 'na-pm-dev__empty';
+                empty.textContent = 'No scenes in this group yet.';
+                body.appendChild(empty);
+            }
 
-            panel.appendChild(heading);
             inGroup.forEach((scene, index) => appendRow(body, scene, index, inGroup.length));
             panel.appendChild(body);
         });
@@ -944,14 +1277,13 @@
 
     // HELPER FUNCTION | Build the Cross Section Capture Toggle Row
     // ------------------------------------------------------------
-    // Default OFF every session; while ON, Update Camera / Add Scene / Save
-    // Scene / Save All bind the live cross-section state (geometry + style)
-    // to that scene for R2 / web playback.
+    // Default OFF every session; while ON, Update Scene and Add Scene From
+    // Camera bind the live cross-section state (geometry + style) to that
+    // scene for R2 / web playback.
     // ------------------------------------------------------------
     function Na__PmDev__BuildCaptureToggleRow() {
         const row = document.createElement('label');
-        row.style.cssText = 'display:flex;align-items:center;gap:6px;margin:8px 0 4px 0;'
-            + 'font-family:"Open Sans",sans-serif;font-size:0.75rem;color:#172b3a;cursor:pointer;';
+        row.className = 'na-pm-dev__capture-row';
 
         const check = document.createElement('input');
         check.type      = 'checkbox';
@@ -963,7 +1295,7 @@
 
         const text = document.createElement('span');
         text.textContent = 'Capture Cross Sections On Scene Update';
-        text.title       = 'While ticked, Update Camera / Add Scene / Save Scene / Save All also save the current cross-section planes and style against that scene.';
+        text.title       = 'While ticked, Update Scene and Add Scene From Camera also save the current cross-section planes and style against that scene.';
 
         row.appendChild(check);
         row.appendChild(text);
@@ -972,56 +1304,73 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Build the Global Action Buttons Row
+    // HELPER FUNCTION | Build the Add Scene From Camera Button for the Panel's Bar
     // ------------------------------------------------------------
-    // A TWO-COLUMN GRID, not a wrapping row. Six buttons of six different
-    // widths wrapped into a ragged block where nothing lined up with anything
-    // and the pairing was accidental - which button sat next to Clear All
-    // Scenes depended on the panel's width. A grid pairs them on purpose:
-    // make and save on the first line, the two batch walks on the second,
-    // export on its own.
+    // THE MAIN ACTION, WHERE IT TAKES NO TRAVEL TO REACH. It used to be at the
+    // foot of the list, three screens of scrolling from the view just framed
+    // on a twenty-scene project, with an unlabelled square + at the top that
+    // sat beside "Scene Groups" and read as "add a group". Now it is one
+    // labelled button in the bar, which never scrolls away.
+    // ------------------------------------------------------------
+    function Na__PmDev__BuildAddSceneButton() {
+        const addBtn = document.createElement('button');
+        addBtn.type        = 'button';
+        addBtn.className   = 'na-pm-dev__btn na-pm-dev__btn--primary na-pm-dev__btn--add';
+        addBtn.textContent = '+ Add Scene From Camera';
+        addBtn.title       = 'Capture the current camera, model layers, navigation mode and lighting as a new scene, '
+                           + 'in the group the carousel is showing';
+        addBtn.addEventListener('click', () => Na__PmDev__AddSceneFromCamera());
+        return addBtn;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build the All Scenes Fold (batch walks, export, clear)
+    // ------------------------------------------------------------
+    // FOLDED, BELOW THE LIST. Everything in it acts on every scene at once and
+    // is used a few times a project, so none of it earns a place beside the
+    // scene being edited. Its fold is remembered across rebuilds. Save All To
+    // Project is gone: every change saves as it is made, and the bar says so.
+    // ------------------------------------------------------------
+    function Na__PmDev__BuildAllScenesSection() {
+        const section = document.createElement('div');
+        section.className = 'na-pm-dev__fold';
+
+        const toggle = document.createElement('button');
+        toggle.type      = 'button';
+        toggle.className = 'na-pm-dev__fold-toggle';
+        toggle.setAttribute('aria-expanded', String(Na__PmDev__AllScenesOpen));
+        toggle.innerHTML = 'All Scenes <span class="na-pm-dev__advanced-arrow">&#9662;</span>';
+
+        const body = document.createElement('div');
+        body.className = 'na-pm-dev__fold-body';
+        body.classList.toggle('is-open', Na__PmDev__AllScenesOpen);
+
+        toggle.addEventListener('click', () => {
+            Na__PmDev__AllScenesOpen = !body.classList.contains('is-open');
+            body.classList.toggle('is-open', Na__PmDev__AllScenesOpen);
+            toggle.setAttribute('aria-expanded', String(Na__PmDev__AllScenesOpen));
+        });
+
+        body.appendChild(Na__PmDev__BuildCaptureToggleRow());
+        body.appendChild(Na__PmDev__BuildGlobalActions());
+        body.appendChild(Na__PmDev__BuildDangerActions());
+
+        section.appendChild(toggle);
+        section.appendChild(body);
+        return section;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build the All Scenes Buttons
+    // ------------------------------------------------------------
+    // A TWO-COLUMN GRID, not a wrapping row, so the pairing is on purpose:
+    // the two batch walks on the first line, export on its own.
     // ------------------------------------------------------------
     function Na__PmDev__BuildGlobalActions() {
         const globalActions = document.createElement('div');
         globalActions.className = 'na-pm-dev__global-actions';
-
-        // ADD NEW SCENE | Spans both columns: it is the primary action here
-        const addBtn = document.createElement('button');
-        addBtn.type        = 'button';
-        addBtn.className   = 'na-pm-dev__btn na-pm-dev__btn--primary na-pm-dev__btn--wide';
-        addBtn.textContent = '+ Add Scene From Camera';
-        addBtn.title       = 'Capture the current camera, model layers, navigation mode and lighting as a new scene';
-        addBtn.addEventListener('click', () => Na__PmDev__AddSceneFromCamera());
-        globalActions.appendChild(addBtn);
-
-        // SAVE ALL
-        const saveAllBtn = document.createElement('button');
-        saveAllBtn.type        = 'button';
-        saveAllBtn.className   = 'na-pm-dev__btn';
-        saveAllBtn.textContent = 'Save All To Project';
-        saveAllBtn.title       = 'Write every in-row edit to the project in one save';
-        saveAllBtn.addEventListener('click', async () => {
-            // CAPTURE ACTIVE SCENE | Style + geometry for the carousel selection
-            const activeId    = Na__PresentationMode__ProjectJson__GetActiveSceneId();
-            const activeScene = activeId
-                ? Na__PmDev__WorkingScenes.find(s => s.PresentationMode__Scene__Id === activeId)
-                : null;
-            Na__PmDev__CaptureCrossSectionIfEnabled(activeScene);
-
-            Na__PmDev__NormaliseSceneOrder(Na__PmDev__WorkingScenes);        // <-- Explicit group ids + clean 1..N per group
-            Na__PmDev__CommitWorkingScenes(Na__PmDev__WorkingScenes);        // <-- Include all in-row edits + refresh UI
-            await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes);
-        });
-        globalActions.appendChild(saveAllBtn);
-
-        // EXPORT JSON
-        const exportBtn = document.createElement('button');
-        exportBtn.type        = 'button';
-        exportBtn.className   = 'na-pm-dev__btn';
-        exportBtn.textContent = 'Export JSON';
-        exportBtn.title       = 'Download this project\'s PresentationMode block as a JSON file';
-        exportBtn.addEventListener('click', () => Na__PmDev__ExportJson());
-        globalActions.appendChild(exportBtn);
 
         // UPDATE ALL THUMBNAILS
         const thumbsBtn = document.createElement('button');
@@ -1040,6 +1389,15 @@
         imagesBtn.title       = 'Walk every scene and export a full-size image of each, at the current Image Export settings';
         imagesBtn.addEventListener('click', () => Na__PmDev__DownloadAllImages());
         globalActions.appendChild(imagesBtn);
+
+        // EXPORT JSON | On its own line: it changes nothing
+        const exportBtn = document.createElement('button');
+        exportBtn.type        = 'button';
+        exportBtn.className   = 'na-pm-dev__btn na-pm-dev__btn--wide';
+        exportBtn.textContent = 'Export JSON';
+        exportBtn.title       = 'Download this project\'s PresentationMode block as a JSON file';
+        exportBtn.addEventListener('click', () => Na__PmDev__ExportJson());
+        globalActions.appendChild(exportBtn);
 
         return globalActions;
     }
@@ -1088,39 +1446,20 @@
 
         panel.innerHTML = '';                                                // <-- Clear and rebuild
 
-        // SCENE GROUPS SECTION | Collapsible, at the very top of this panel
+        // SCENE GROUPS SECTION | Rendered first, placed last
         // ------------------------------------------------------------
+        // The group editor seeds the default groups into the live config on
+        // its first render, and the tabs below read them, so it is drawn
+        // before the list. It goes at the foot of the panel, folded: groups
+        // are set up once a project and edited rarely after.
+        //
         // The group editor owns everything inside this container. It mutates
         // the shared live config and raises its changed event, which this
         // module answers with the one normalise -> commit -> save path.
         // @delegate: ./Na__PresentationMode__DevMenu__GroupEditor__.js
         // ------------------------------------------------------------
-        // PANEL HEAD | The group editor, and a square + beside it
-        // ------------------------------------------------------------
-        // The + is the same action as Add Scene From Camera at the foot of the
-        // panel, put where it takes no travel to reach. On a project with
-        // twenty scenes the button that makes the twenty-first was three
-        // screens of scrolling away from the view you had just framed, which
-        // made adding a scene feel like a chore in a panel that exists to make
-        // adding scenes easy. Two doors into one room, by design.
-        // ------------------------------------------------------------
-        const panelHead = document.createElement('div');
-        panelHead.className = 'na-pm-dev__panel-head';
-
         const groupContainer = document.createElement('div');
         groupContainer.className = 'na-pm-dev__group-container';
-        panelHead.appendChild(groupContainer);
-
-        const quickAddBtn = document.createElement('button');
-        quickAddBtn.type        = 'button';
-        quickAddBtn.className   = 'na-pm-dev__square-btn';
-        quickAddBtn.textContent = '+';
-        quickAddBtn.title       = 'Add a new scene from the current camera position';
-        quickAddBtn.setAttribute('aria-label', 'Add a new scene from the current camera position');
-        quickAddBtn.addEventListener('click', () => Na__PmDev__AddSceneFromCamera());
-        panelHead.appendChild(quickAddBtn);
-
-        panel.appendChild(panelHead);
         Na__PresentationMode__DevMenu__RenderGroupEditor(groupContainer, Na__PmDev__ShowToast);
 
         // SORT ONCE INTO THE WORKING ARRAY so array index == displayed position.
@@ -1129,19 +1468,20 @@
         // group-aware, so a group's scenes always form one unbroken run.
         Na__PmDev__WorkingScenes = Na__PmDev__SortScenesByOrder(Na__PmDev__GetWorkingScenes());
         Na__PmDev__NormaliseSceneOrder(Na__PmDev__WorkingScenes);            // <-- Collapse to a clean 1..N inside each group
+        Na__PmShell__SetCount(Na__PmDev__WorkingScenes.length);
 
         if (Na__PmDev__WorkingScenes.length === 0) {
             const empty = document.createElement('p');
             empty.className   = 'na-pm-dev__empty';
-            empty.textContent = 'No scenes defined. Add a scene below.';
+            empty.textContent = 'No scenes yet. Frame a view, then Add Scene From Camera.';
             panel.appendChild(empty);
         } else {
             Na__PmDev__RenderSceneRowsGroupedByGroup(panel);
         }
 
-        panel.appendChild(Na__PmDev__BuildCaptureToggleRow());
-        panel.appendChild(Na__PmDev__BuildGlobalActions());
-        panel.appendChild(Na__PmDev__BuildDangerActions());
+        // BELOW THE LIST | Two folds: the groups, and what acts on every scene
+        panel.appendChild(groupContainer);
+        panel.appendChild(Na__PmDev__BuildAllScenesSection());
 
         Na__PmDev__ApplyFocusToDom(false);                                   // <-- Restore the open row after any rebuild
     }
@@ -1372,7 +1712,7 @@
 
         Na__PmDev__WorkingScenes  = [];                                      // <-- Empty the shared array
         Na__PmDev__FocusedSceneId = null;
-        Na__PmDev__OpenGroupIds.clear();
+        Na__PmDev__ShownGroupId   = null;
         Na__PmDev__CommitWorkingScenes(Na__PmDev__WorkingScenes);
         await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes);
         Na__PmDev__RenderEditorPanel();
@@ -1583,28 +1923,52 @@
 
         menuItem.style.display = '';                                         // <-- Reveal the dev section
 
+        // ITS OWN PANEL | Out of the Dev Tools list, docked on the left
+        // ------------------------------------------------------------
+        // The Dev Tools row stays as the switch. The panel stays open while
+        // the carousel and the model are used, and closes with its own Close.
+        // @delegate: ./Na__PresentationMode__DevMenu__SceneManagerShell__.js
+        // ------------------------------------------------------------
+        const shell = Na__PmShell__Initialize({
+            panel,
+            toggleButton : toggleBtn,
+            title        : Na__PmDev__PANEL_TITLE,
+            infoText     : Na__PmDev__HOW_TO,
+            onClose      : () => { Na__PmDev__FlushQueuedSave(); }           // <-- A field still waiting is written now
+        });
+        if (shell && shell.barMain) shell.barMain.appendChild(Na__PmDev__BuildAddSceneButton());
+
         toggleBtn.addEventListener('click', () => {
-            const isOpen = panel.classList.contains('is-open');
-            panel.classList.toggle('is-open', !isOpen);
-            toggleBtn.setAttribute('aria-expanded', String(!isOpen));
-
-            if (!isOpen) {
-                // OPEN ON THE SCENE THE VIEWPORT IS ALREADY SHOWING. Opening
-                // the panel is almost always the second half of "this view
-                // needs changing", so it starts pointed at that view rather
-                // than at a wall of folded group names.
-                Na__PmDev__ProjectCode    = Na__AppUtils__GetProjectCodeFromUrl();
-                Na__PmDev__FocusedSceneId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
-
-                Na__PmDev__RenderEditorPanel();                              // <-- Rebuild on each open so data is fresh
-                Na__PmDev__FocusScene(Na__PmDev__FocusedSceneId, true);      // <-- Unfold that scene's group and scroll to it
+            if (Na__PmShell__IsOpen()) {
+                Na__PmShell__Close();
+                return;
             }
+
+            // OPEN ON THE SCENE THE VIEWPORT IS ALREADY SHOWING. Opening
+            // the panel is almost always the second half of "this view
+            // needs changing", so it starts pointed at that view rather
+            // than at a list to search.
+            Na__PmDev__ProjectCode    = Na__AppUtils__GetProjectCodeFromUrl();
+            Na__PmDev__FocusedSceneId = Na__PresentationMode__ProjectJson__GetActiveSceneId();
+
+            Na__PmShell__Open();
+            Na__PmDev__RenderEditorPanel();                                  // <-- Rebuild on each open so data is fresh
+            Na__PmDev__FocusScene(Na__PmDev__FocusedSceneId, true);          // <-- Show that scene's group and scroll to it
         });
 
-        // RE-RENDER WHEN SCENES LOAD (project switch during same session)
+        // A FIELD STILL WAITING WHEN THE PAGE GOES | Best effort: write it now
+        window.addEventListener('pagehide', () => { Na__PmDev__FlushQueuedSave(); });
+
+        // RE-RENDER WHEN SCENES LOAD (project switch, a drawing's own card)
+        // ------------------------------------------------------------
+        // Not for this editor's own commits (detail.source): each of its
+        // actions rebuilds when it needs to, and a field that saves itself
+        // must keep its caret.
+        // ------------------------------------------------------------
         window.addEventListener('na-presentation-mode-scenes-loaded', (event) => {
             const detail = event.detail || {};
             if (detail.projectCode) Na__PmDev__ProjectCode = detail.projectCode;
+            if (detail.source === Na__PmDev__COMMIT_SOURCE) return;
             if (panel.classList.contains('is-open')) {
                 Na__PmDev__RenderEditorPanel();                              // <-- Refresh if panel already open
             }
@@ -1627,7 +1991,11 @@
         window.addEventListener(Na__PresentationMode__UI__SCENE_SELECTED_EVENT, (event) => {
             if (!panel.classList.contains('is-open')) return;                // <-- Nothing rendered to fold
             const sceneId = event.detail && event.detail.sceneId;
-            if (!sceneId || sceneId === Na__PmDev__FocusedSceneId) return;   // <-- Already there; do not re-scroll mid-flight
+            if (!sceneId) return;
+            if (sceneId === Na__PmDev__FocusedSceneId) {
+                Na__PmDev__ApplyFocusToDom(false);                           // <-- Already there: only the on-screen mark moves, no re-scroll mid-flight
+                return;
+            }
             Na__PmDev__FocusScene(sceneId, true);
         });
 

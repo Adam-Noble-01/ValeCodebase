@@ -66,6 +66,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.4.1 (Presentation Mode Scenes panel, v2.99.4)
+// - A scenes-loaded re-dispatch with skipCameraApply keeps the scene the
+//   carousel was on, for the same project and while that scene still exists,
+//   and shows its group; only a fresh load or a gone scene falls back to the
+//   default. Every editor save re-dispatches, and since the editor's fields
+//   save themselves each edit moved the highlight to the default card while
+//   the camera stayed where it was.
+//
 // 16-Sep-2026 - Version 1.4.0
 // - NavigateToScene now flashes the carousel wake state itself, so PageUp /
 //   PageDown and the number-key scene-jump hotkeys go opaque exactly like a
@@ -134,6 +142,7 @@
         Na__PresentationMode__ProjectJson__ResolveThumbnailUrlPair,
         Na__PresentationMode__ProjectJson__SetActiveSceneId,
         Na__PresentationMode__ProjectJson__GetActiveSceneId,
+        Na__PresentationMode__ProjectJson__GetActiveProjectCode,
         Na__PresentationMode__ProjectJson__ShouldTrustSceneOrbitTarget
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
@@ -789,10 +798,26 @@
             const projectCode     = detail.projectCode || null;
             const skipCameraApply = detail.skipCameraApply === true;
 
+            // THE SCENE ON SHOW BEFORE THIS | Read first: SetActiveConfig clears it
+            const Na__PreviousSceneId   = Na__PresentationMode__ProjectJson__GetActiveSceneId();
+            const Na__PreviousProjectId = Na__PresentationMode__ProjectJson__GetActiveProjectCode();
+
             Na__PresentationMode__ProjectJson__SetActiveConfig(sceneConfig, projectCode); // <-- Store in data layer
 
             // SET DEFAULT SCENE
             const defaultScene = Na__PresentationMode__ProjectJson__GetDefaultScene(sceneConfig);
+
+            // KEEP A STILL-VALID SCENE ON A MID-EDIT RE-DISPATCH
+            // ------------------------------------------------------------
+            // The same reasoning as the group below: every dev-editor save
+            // re-dispatches this event, and resetting to the default scene
+            // each time moved the highlight off the card the camera was still
+            // showing. Kept only for the same project (SketchUp scene ids such
+            // as su_scene_1 repeat across projects) and only while it exists.
+            // ------------------------------------------------------------
+            const Na__KeptScene = (skipCameraApply && Na__PreviousSceneId && Na__PreviousProjectId === projectCode)
+                ? Na__PresentationMode__ProjectJson__GetSceneById(sceneConfig, Na__PreviousSceneId)
+                : null;
 
             // RESOLVE OPENING GROUP | The group holding the default scene, so
             // the opening camera position always has its own thumbnail visible
@@ -807,13 +832,22 @@
             const Na__GroupStillValid = Na__PresentationMode__SceneGroups__GetEnabledGroups(sceneConfig)
                 .some(group => group.PresentationMode__Group__Id === Na__CurrentGroupId);
 
-            if (!Na__GroupStillValid) {
+            if (Na__KeptScene) {
+                // THE KEPT SCENE'S OWN GROUP | So its card is in the strip, even
+                // when the edit was the Group dropdown moving it
+                const Na__KeptGroupId = Na__PresentationMode__SceneGroups__ResolveSceneGroupId(Na__KeptScene, sceneConfig);
+                if (Na__KeptGroupId && Na__KeptGroupId !== Na__CurrentGroupId) {
+                    Na__PresentationMode__SceneGroups__SetActiveGroupId(Na__KeptGroupId);
+                }
+            } else if (!Na__GroupStillValid) {
                 Na__PresentationMode__SceneGroups__SetActiveGroupId(
                     Na__PresentationMode__SceneGroups__ResolveOpeningGroupId(defaultScene, sceneConfig)
                 );
             }
 
-            if (defaultScene) {
+            if (Na__KeptScene) {
+                Na__PresentationMode__ProjectJson__SetActiveSceneId(Na__PreviousSceneId);   // <-- The card the camera is still showing
+            } else if (defaultScene) {
                 Na__PresentationMode__ProjectJson__SetActiveSceneId(defaultScene.PresentationMode__Scene__Id);
                 if (!skipCameraApply) {
                     Na__PresentationMode__Camera__ApplySceneCameraState(camera, controls, defaultScene); // <-- Frame the default scene's own view

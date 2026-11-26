@@ -17,7 +17,8 @@
 // - CARDS ARE PICTURES, drawn by ValeVision's own whitecard engine when each asset was converted
 //   (F05), so a card shows exactly what lands. An asset with no picture yet shows its name alone.
 // - CATEGORY TABS ACROSS THE TOP, in the register's order (Lounge, Dining, Kitchen...), each with its
-//   graphic (F03, F04); a missing graphic shows the label alone. All shows every category.
+//   graphic (F03, F04); a missing graphic shows the label alone. All shows every category. The panel
+//   opens on Furnishings__Panel__DefaultCategory (Outdoor Furniture), or All if that has no pieces.
 // - DRAG A CARD ON. Further than the threshold is a drag, and the piece follows the pointer; less is
 //   a click, which arms the card for the next click on the model. Pointer events, not HTML drag and
 //   drop: the drag runs over a WebGL canvas with its own listeners.
@@ -36,6 +37,12 @@
 // DEVELOPMENT LOG:
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__Entourage__AssetBrowser__.js.
+//
+// 26-Nov-2026 - Version 0.0.2 (ValeVision3D v2.99.3)
+// - Opens on the config's default category (Outdoor Furniture), falling back to All when it has
+//   no pieces. All, Lounge and Dining still work.
+// - The instruction paragraph under the search is gone: the same words are the tooltip of an (i)
+//   beside the search (../../22__System__SceneAssets/Na__SceneAssets__InfoTip__.js). The line under the search shows only while a clicked card is armed.
 //
 // =============================================================================
 
@@ -72,6 +79,7 @@
         Na__SceneChanges__Draw
     } from '../../22__System__SceneAssets/Na__SceneAssets__ChangesPanel__.js';
     import { Na__SceneHub__Create } from '../../22__System__SceneAssets/Na__SceneAssets__Hub__.js';
+    import { Na__SceneInfo__Tip } from '../../22__System__SceneAssets/Na__SceneAssets__InfoTip__.js';
     import { Na__FurnRun__GetSceneData, Na__FurnRun__GetContext, Na__FurnRun__SyncItems } from '../03__System__SceneLayer/Na__Furnishings__Runtime__.js';
     import { Na__FurnLayer__CentreWorld } from '../03__System__SceneLayer/Na__Furnishings__SceneLayer__.js';
     import { Na__RenderLoop__RequestRender } from '../../05__RenderPipeline/Na__RenderLoop__Invalidation.js';
@@ -232,14 +240,23 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Say What the Model Will Do
+    // MODULE CONSTANTS | How to Use the Panel, Said by the (i) Beside the Search
+    // ------------------------------------------------------------
+    const Na__FurnCards__HOW_TO = 'Drag a card onto the model, or click a card then click the model. Drag a piece to move it, its handle to turn it (R turns 90), and right-click to replace or delete.';
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Say What the Model Will Do, Only While a Card Is Armed
+    // ------------------------------------------------------------
+    // The standing instructions are the (i)'s tooltip (Adam, 26-Nov-2026, the paragraph struck
+    // out); the line under the search shows only while a clicked card waits for the model.
     // ------------------------------------------------------------
     function Na__FurnCards__WriteHint() {
         const hint = Na__FurnCards__State.hintEl;
         if (!hint) return;
-        hint.textContent = Na__FurnTool__ArmedId()
-            ? 'Click the model to drop one. Escape or the card again to stop.'
-            : 'Drag a card onto the model, or click a card then click the model. Drag a piece to move it, its handle to turn it (R turns 90), and right-click to replace or delete.';
+        const armed = !!Na__FurnTool__ArmedId();
+        hint.textContent = armed ? 'Click the model to drop one. Escape or the card again to stop.' : '';
+        hint.hidden = !armed;
     }
     // ------------------------------------------------------------
 
@@ -341,9 +358,26 @@
     function Na__FurnCards__PanelConfig() {
         const panel = (Na__FurnShell__Config() || {}).Furnishings__Panel__Config || {};
         return {
-            iconsOnly : panel.Furnishings__Panel__CategoryTabStyle === 'IconsOnly',
-            showEmpty : panel.Furnishings__Panel__ShowEmptyCategories === true
+            iconsOnly       : panel.Furnishings__Panel__CategoryTabStyle === 'IconsOnly',
+            showEmpty       : panel.Furnishings__Panel__ShowEmptyCategories === true,
+            defaultCategory : panel.Furnishings__Panel__DefaultCategory || Na__FurnCards__ALL
         };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Category the Panel Opens On: the Config's, or All When It Has No Tab
+    // ------------------------------------------------------------
+    // A default with no pieces in the library would have no tab (ShowEmptyCategories false) and
+    // open on nothing, so it falls back to All.
+    // ------------------------------------------------------------
+    function Na__FurnCards__OpeningCategory() {
+        const look = Na__FurnCards__PanelConfig();
+        const key = look.defaultCategory;
+        const known = Na__FurnCards__State.categories.some((category) => category.Category__Key === key);
+        if (!known) return Na__FurnCards__ALL;
+        if (!look.showEmpty && Na__FurnCards__RowsIn(key).length === 0) return Na__FurnCards__ALL;
+        return key;
     }
     // ------------------------------------------------------------
 
@@ -416,6 +450,8 @@
             Na__FurnCards__DrawMatches(matches);
         });
         finding.appendChild(search);
+        finding.appendChild(Na__SceneInfo__Tip(Na__FurnCards__HOW_TO, 'How to place furnishings'));
+        finding.classList.add('na-scene-info-row');
         holder.appendChild(finding);
 
         state.hintEl = Na__FurnShell__El('p', 'na-veg-panel__hint');
@@ -793,6 +829,7 @@
         }
         state.categories = index.categories;
         state.assets = index.assets.filter((row) => (row.Asset__Status || 'Active') === 'Active' && !!Na__FurnLib__PinFromRow(row));
+        state.category = Na__FurnCards__OpeningCategory();
         await Na__FurnCards__CheckNewer();
         Na__SceneChanges__AddStyles();
 

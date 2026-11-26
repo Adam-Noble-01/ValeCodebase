@@ -17,17 +17,24 @@
 //   array, never saves and never talks to R2. Splitting it out keeps the scene
 //   editor inside the house line budget now that grouping, reordering and drag
 //   and drop live there.
-// - A ROW FOLDS. Collapsed it is a header strip (drag handle, "#N - Name"
-//   where N is the position WITHIN the scene's group, a LAYOUT chip when the
+// - A ROW FOLDS. Collapsed it is a header strip (drag handle, the scene's
+//   small picture, "#N - Name" where N is the position WITHIN the scene's
+//   group, a FLY or WALK chip for its navigation mode, a LAYOUT chip when the
 //   scene is hidden from the viewer, and the move up/down arrows). The body is
 //   built either way and hidden by a class, which is what lets the editor
 //   re-point the panel from a carousel click without rebuilding it.
 // - Open, a row reads: the scene's saved thumbnail beside the Name field and
-//   the Group dropdown; the FOV slider with live viewport preview and the move
-//   speed value box on the same line; then Advanced (collapsed) holding
-//   Position, the Nav Mode switch, Easing, the layout-editor-only flag and the
-//   Lighting subsection (built by SceneLightingRows__); then Preview, Update
-//   Scene and Delete; then, under a rule, Presentation Scene To Keyframe.
+//   the Group dropdown; the Nav Mode switch; the FOV slider with live
+//   viewport preview and the move speed value box on the same line; then
+//   Advanced (collapsed) holding Position, Easing, the layout-editor-only
+//   flag and the Lighting subsection (built by SceneLightingRows__); then Go
+//   To Scene and Update Scene; then, under a rule, Add As Video Keyframe and
+//   Delete.
+// - EVERY FIELD SAVES ITSELF (26-Nov-2026). Name, FOV, Move and Easing raise
+//   onMutate('edit') once they settle, and the Nav Mode switch raises
+//   onMutate('navmode') the moment it is pressed. They used to edit only the
+//   working copy, which nothing but Save All To Project wrote - so a switch
+//   set to Fly and followed by Update Scene came back as Orbit.
 // - The drag handle is the ONLY thing that arms a drag on the row, so the
 //   sliders stay usable and selecting text in the name field never starts a
 //   drag.
@@ -41,7 +48,7 @@
 // - handlers.onPreview(sceneId)          : fly to this scene (routed, so drawings open their own mode)
 // - handlers.onMoveByOffset(sceneId, +-1): reorder arrows
 // - handlers.onMoveToPosition(sceneId, n): Position field, 1-based within the group
-// - handlers.onMutate(action, scene)     : 'regroup' | 'update' | 'flag' | 'lighting' | 'delete'
+// - handlers.onMutate(action, scene)     : 'regroup' | 'update' | 'flag' | 'lighting' | 'delete' | 'edit' | 'navmode'
 // - handlers.onSceneToKeyframe(sceneId)  : make a Video Studio keyframe from this scene; absent hides the button
 //
 // INTEGRATION:
@@ -69,6 +76,16 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.4.1 (Presentation Mode Scenes panel, v2.99.4)
+// - Nav Mode leaves Advanced for the open row's body and saves the moment it
+//   is pressed (onMutate 'navmode'). Adam: "Updating scenes navigation mode
+//   does not do anything, it reverts back to orbit mode".
+// - Name, FOV, Move and Easing save themselves once they settle (onMutate
+//   'edit'); nothing in a row waits for Save All To Project any more.
+// - A folded row shows the scene's small picture and a FLY or WALK chip.
+// - Preview is Go To Scene; Presentation Scene To Keyframe is Add As Video
+//   Keyframe and shares the line under the rule with Delete.
+//
 // 07-Oct-2026 - Version 1.4.0 (keyframe <-> Presentation scene, v2.74.0)
 // - Presentation Scene To Keyframe, the last thing on an open row, under a
 //   rule: hands the scene to handlers.onSceneToKeyframe, which the editor
@@ -304,7 +321,10 @@
 
     // HELPER FUNCTION | Build the FOV Slider Row, With Move Speed Beside It
     // ------------------------------------------------------------
-    function Na__PmRows__BuildFovRow(scene, onFovChange, onMoveSpeedChange) {
+    // onFovChange runs on every movement (the live viewport preview);
+    // onFovCommit once the slider is let go, which is when it is saved.
+    // ------------------------------------------------------------
+    function Na__PmRows__BuildFovRow(scene, onFovChange, onMoveSpeedChange, onFovCommit) {
         const currentFov = (scene.PresentationMode__Scene__CameraPosition
             && scene.PresentationMode__Scene__CameraPosition.Camera__DefaultMisc
             && scene.PresentationMode__Scene__CameraPosition.Camera__DefaultMisc.Camera__DefaultMisc__Fov)
@@ -334,6 +354,10 @@
             const lenMm = Math.round(Na__PmRows__FovToFocalMm(fov));
             valueDisplay.textContent = `${fov.toFixed(1)}° / ${lenMm}mm`;          // <-- Live readout
             onFovChange(fov);
+        });
+
+        slider.addEventListener('change', () => {
+            if (typeof onFovCommit === 'function') onFovCommit(parseFloat(slider.value)); // <-- Let go: keep it
         });
 
         row.appendChild(slider);
@@ -507,8 +531,9 @@
     // ------------------------------------------------------------
     // Orbit | Fly | Walk, the same switch as the Video Studio keyframe menu.
     // It is the mode the Views carousel lands the camera in when this scene is
-    // picked, and Update Camera resets it to whatever mode the camera is in.
-    // Like the other fields here it edits the working copy; Save Scene keeps it.
+    // picked, and Update Scene resets it to whatever mode the camera is in.
+    // A press is saved at once: onChange hands it to the editor, which writes
+    // it and, on the scene on screen, switches the view to it too.
     //
     // Modes switched off for the model are shown disabled rather than hidden,
     // so the switch keeps its shape on every project and says why.
@@ -609,10 +634,50 @@
 // REGION | Scene Row Builder
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Build the Small Picture a Folded Row Leads With
+    // ------------------------------------------------------------
+    // Decorative, inside the title button: the row is found by its picture
+    // before its name is read. Lazy, so the rows of a group not on show cost
+    // nothing until their tab is picked.
+    // ------------------------------------------------------------
+    function Na__PmRows__BuildMiniThumb(scene) {
+        const frame = document.createElement('span');
+        frame.className = 'na-pm-dev__mini-thumb';
+        frame.setAttribute('aria-hidden', 'true');
+
+        const thumbUrl = Na__PresentationMode__ProjectJson__ResolveThumbnailUrl(scene);
+        if (!thumbUrl) {
+            frame.classList.add('na-pm-dev__mini-thumb--empty');
+            return frame;
+        }
+
+        const img = document.createElement('img');
+        img.src      = thumbUrl;
+        img.alt      = '';
+        img.loading  = 'lazy';
+        img.decoding = 'async';
+        img.addEventListener('error', () => {
+            img.remove();                                                    // <-- Stored path, no image (yet)
+            frame.classList.add('na-pm-dev__mini-thumb--empty');
+        });
+        frame.appendChild(img);
+        return frame;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Build the Header Strip (drag handle, fold title, reorder arrows)
     // ------------------------------------------------------------
     // The title is the FOLD CONTROL for this row. Everything below the header
     // is built but hidden until this row is the focused one.
+    //
+    // A FOLDED ROW SAYS WHAT THE SCENE IS: its picture, its number and name,
+    // and a chip for anything that is not the default - FLY or WALK for its
+    // navigation mode, LAYOUT when the viewer never sees it - so a column of
+    // folded rows can be read without opening one.
+    //
+    // Returns { titleEl, setMode }: the title the Name field rewrites, and
+    // the call that repaints the mode chip when the Nav Mode switch moves.
     // ------------------------------------------------------------
     function Na__PmRows__BuildHeader(wrapper, scene, indexInGroup, countInGroup, handlers, isFocused) {
         const sceneId      = scene.PresentationMode__Scene__Id;
@@ -644,10 +709,26 @@
         arrow.setAttribute('aria-hidden', 'true');
         titleBtn.appendChild(arrow);
 
+        titleBtn.appendChild(Na__PmRows__BuildMiniThumb(scene));
+
         const titleEl = document.createElement('strong');
         titleEl.className   = 'na-pm-dev__scene-title';
         titleEl.textContent = `#${indexInGroup + 1} - ${scene.PresentationMode__Scene__Name || sceneId}`;
         titleBtn.appendChild(titleEl);
+
+        // MODE CHIP | Only for a mode that is not the default, like LAYOUT
+        const modeChip = document.createElement('span');
+        modeChip.className = 'na-pm-dev__scene-badge na-pm-dev__scene-badge--mode';
+        titleBtn.appendChild(modeChip);
+
+        const setMode = (mode) => {
+            const isFreeLook = (mode === 'walk' || mode === 'fly');
+            const label      = Na__NavigationModes__GetModeLabel(mode);
+            modeChip.hidden      = !isFreeLook;
+            modeChip.textContent = isFreeLook ? label.toUpperCase() : '';
+            modeChip.title       = isFreeLook ? 'The carousel shows this scene in ' + label + ' mode' : '';
+        };
+        setMode(Na__PresentationMode__Camera__ResolveSceneNavigationMode(scene));
 
         // LAYOUT-ONLY BADGE | Readable on a FOLDED row, which is the only place
         // it can do its job: telling you at a glance which of twenty collapsed
@@ -691,19 +772,20 @@
         header.appendChild(moveDownBtn);
 
         wrapper.appendChild(header);
-        return titleEl;
+        return { titleEl, setMode };
     }
     // ------------------------------------------------------------
 
 
     // HELPER FUNCTION | Build the Action Buttons Row
     // ------------------------------------------------------------
-    // THREE BUTTONS, NOT FOUR. Update Camera, Regen Thumb and Save Scene were
-    // three presses for one gesture - "I have reframed this view" - and every
-    // ordering of those presses saved a slightly different subset. They are
-    // now one Update Scene that recaptures the pose, the FOV, the model layers
-    // and the navigation mode, re-renders the thumbnail and saves, matching
-    // TrueVision. Preview takes the place they left.
+    // TWO BUTTONS: GO TO SCENE, THEN UPDATE SCENE, the main action on the
+    // right. Update Camera, Regen Thumb and Save Scene were three presses for
+    // one gesture - "I have reframed this view" - and every ordering of those
+    // presses saved a slightly different subset. They are one Update Scene
+    // that recaptures the pose, the FOV, the model layers and the navigation
+    // mode, re-renders the thumbnail and saves, matching TrueVision. Delete
+    // is not here: it sits under a rule with Add As Video Keyframe.
     //
     // A DRAWING SCENE'S CAMERA IS DERIVED, NOT CAPTURED. A floor plan or
     // elevation scene holds the pose its own definition produces, and that
@@ -718,12 +800,12 @@
 
         const isDrawingScene = Boolean(scene.PresentationMode__Scene__FloorPlanId || scene.PresentationMode__Scene__ElevationId);
 
-        // PREVIEW | Go and look at it
+        // GO TO SCENE | Go and look at it
         const previewBtn = document.createElement('button');
         previewBtn.type        = 'button';
         previewBtn.className   = 'na-pm-dev__btn';
-        previewBtn.textContent = 'Preview';
-        previewBtn.title       = 'Fly the viewport to this scene without changing anything';
+        previewBtn.textContent = 'Go To Scene';
+        previewBtn.title       = 'Fly the viewport to this scene, in its own navigation mode, without changing anything';
         previewBtn.addEventListener('click', () => { if (typeof onPreview === 'function') onPreview(); });
         actionsRow.appendChild(previewBtn);
 
@@ -746,66 +828,64 @@
         });
         actionsRow.appendChild(updateBtn);
 
-        // DELETE | Given its own line so it is never the button beside the one
-        // that was aimed at.
-        const deleteBtn = document.createElement('button');
-        deleteBtn.type        = 'button';
-        deleteBtn.className   = 'na-pm-dev__btn na-pm-dev__btn--danger na-pm-dev__btn--trailing';
-        deleteBtn.textContent = 'Delete';
-        deleteBtn.title       = 'Delete this scene from the project';
-        deleteBtn.addEventListener('click', () => onMutate('delete', scene));
-        actionsRow.appendChild(deleteBtn);
-
         return actionsRow;
     }
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Build the Presentation Scene To Keyframe Row
+    // HELPER FUNCTION | Build the Line Under the Rule: Add As Video Keyframe and Delete
     // ------------------------------------------------------------
-    // The last thing on an open row, on a line of its own under a rule: it
-    // does not change this scene, it makes something new from it, so it is
-    // kept apart from the buttons that do. The keyframe joins the end of the
-    // path open in the Video Studio; the editor's handler says so if none is.
+    // The last thing on an open row, under a rule, away from Update Scene.
+    // Neither changes how this scene looks: one makes something new from it,
+    // the other removes it, and Delete asks first.
     //
-    // Withheld on a floor plan or elevation card, whose camera belongs to its
-    // drawing and is not a shot anyone would fly a film through.
-    //
-    // Returns null when no handler is registered, so a build without the
-    // Video Studio shows rows exactly as before.
+    // ADD AS VIDEO KEYFRAME (was Presentation Scene To Keyframe) joins the end
+    // of the path open in the Video Studio; the editor's handler says so if
+    // none is. Only offered once the Video Studio has registered a handler,
+    // and withheld on a floor plan or elevation card, whose camera belongs to
+    // its drawing and is not a shot anyone would fly a film through.
     // ------------------------------------------------------------
-    function Na__PmRows__BuildSceneToKeyframeRow(scene, onSceneToKeyframe) {
-        if (typeof onSceneToKeyframe !== 'function') return null;
-
+    function Na__PmRows__BuildRowFoot(scene, onMutate, onSceneToKeyframe) {
         const isDrawingScene = Boolean(scene.PresentationMode__Scene__FloorPlanId || scene.PresentationMode__Scene__ElevationId);
 
         const wrap = document.createElement('div');
+        wrap.className = 'na-pm-dev__row-foot';
 
         const rule = document.createElement('hr');
         rule.className = 'na-pm-dev__rule';
         wrap.appendChild(rule);
 
         const row = document.createElement('div');
-        row.className = 'na-pm-dev__actions';
+        row.className = 'na-pm-dev__foot-actions';
 
-        const button = document.createElement('button');
-        button.type        = 'button';
-        button.className   = 'na-pm-dev__btn na-pm-dev__btn--wide';
-        button.textContent = 'Presentation Scene To Keyframe';
-        button.title       = 'Add this scene as a new keyframe at the end of the path open in the Video Studio: '
-                           + 'its camera, lens, navigation mode and move time. A one-off copy; the two are not kept in step.';
+        if (typeof onSceneToKeyframe === 'function') {
+            const button = document.createElement('button');
+            button.type        = 'button';
+            button.className   = 'na-pm-dev__btn';
+            button.textContent = 'Add As Video Keyframe';
+            button.title       = 'Add this scene as a new keyframe at the end of the path open in the Video Studio: '
+                               + 'its camera, lens, navigation mode and move time. A one-off copy; the two are not kept in step.';
 
-        if (isDrawingScene) {
-            button.disabled = true;
-            button.title    = 'This is a drawing scene. Its camera belongs to the drawing, so it cannot become a video keyframe.';
+            if (isDrawingScene) {
+                button.disabled = true;
+                button.title    = 'This is a drawing scene. Its camera belongs to the drawing, so it cannot become a video keyframe.';
+            }
+
+            button.addEventListener('click', () => {
+                if (button.disabled) return;
+                onSceneToKeyframe(scene.PresentationMode__Scene__Id);
+            });
+            row.appendChild(button);
         }
 
-        button.addEventListener('click', () => {
-            if (button.disabled) return;
-            onSceneToKeyframe(scene.PresentationMode__Scene__Id);
-        });
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type        = 'button';
+        deleteBtn.className   = 'na-pm-dev__btn na-pm-dev__btn--danger na-pm-dev__btn--trailing';
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.title       = 'Delete this scene from the project (asks first)';
+        deleteBtn.addEventListener('click', () => onMutate('delete', scene));
+        row.appendChild(deleteBtn);
 
-        row.appendChild(button);
         wrap.appendChild(row);
         return wrap;
     }
@@ -839,7 +919,8 @@
         };
 
         // HEADER STRIP
-        const titleEl = Na__PmRows__BuildHeader(wrapper, scene, indexInGroup, countInGroup, safeHandlers, isFocused);
+        const header  = Na__PmRows__BuildHeader(wrapper, scene, indexInGroup, countInGroup, safeHandlers, isFocused);
+        const titleEl = header.titleEl;
 
         // SCENE BODY | Everything the fold hides
         const body = document.createElement('div');
@@ -882,7 +963,10 @@
         });
 
         nameInput.addEventListener('change', () => {
-            if (!ownedByDrawing) return;
+            if (!ownedByDrawing) {
+                onMutate('edit', scene);                                     // <-- Typed and left: saved, no rebuild
+                return;
+            }
             const next = nameInput.value.trim();
             const settle = () => {
                 nameInput.value    = scene.PresentationMode__Scene__Name || '';
@@ -911,6 +995,22 @@
         identity.appendChild(identityFields);
         body.appendChild(identity);
 
+        // NAV MODE SWITCH | Out of Advanced, and saved the moment it is pressed
+        // ------------------------------------------------------------
+        // It decides how every viewer sees the scene, so it is not an advanced
+        // setting. Orbit is the absent key, so older scenes read as orbit.
+        // ------------------------------------------------------------
+        const navModeRow = Na__PmRows__BuildNavigationModeRow(scene, (newMode) => {
+            if (newMode === 'walk' || newMode === 'fly') {
+                scene[Na__PresentationMode__KEY__NAVIGATION_MODE] = newMode;
+            } else {
+                delete scene[Na__PresentationMode__KEY__NAVIGATION_MODE];
+            }
+            header.setMode(Na__PresentationMode__Camera__ResolveSceneNavigationMode(scene));
+            onMutate('navmode', scene);                                      // <-- The editor saves it and, on screen, switches the view
+        });
+        if (navModeRow) body.appendChild(navModeRow);
+
         // FOV SLIDER | With the move speed value box on the same line
         body.appendChild(Na__PmRows__BuildFovRow(
             scene,
@@ -931,14 +1031,18 @@
             },
             (newMs) => {
                 scene.PresentationMode__Scene__TransitionTimeToNextSceneMs = newMs;
+                onMutate('edit', scene);                                     // <-- A typed time is kept
+            },
+            () => {
+                onMutate('edit', scene);                                     // <-- The slider let go: the FOV is kept
             }
         ));
 
         // ADVANCED SECTION | Collapsed by default to keep each row readable
         // ------------------------------------------------------------
         // Holds the settings that are set once and rarely revisited: exact
-        // position, navigation mode, easing curve, whether the viewer sees
-        // this scene at all, and its lighting. Open/closed state is remembered across panel
+        // position, easing curve, whether the viewer sees this scene at all,
+        // and its lighting. Open/closed state is remembered across panel
         // rebuilds so a reorder or a save does not collapse the section the
         // user is working in.
         //
@@ -977,28 +1081,19 @@
             Na__PmRows__BuildPositionRow(sceneId, indexInGroup, countInGroup, safeHandlers.onMoveToPosition)
         );
 
-        // NAV MODE SWITCH | Orbit is the absent key, so older scenes read as orbit
-        const navModeRow = Na__PmRows__BuildNavigationModeRow(scene, (newMode) => {
-            if (newMode === 'walk' || newMode === 'fly') {
-                scene[Na__PresentationMode__KEY__NAVIGATION_MODE] = newMode;
-            } else {
-                delete scene[Na__PresentationMode__KEY__NAVIGATION_MODE];
-            }
-        });
-        if (navModeRow) advancedBody.appendChild(navModeRow);
-
         // EASING DROPDOWN
         advancedBody.appendChild(Na__PmRows__BuildEasingRow(scene, (newEasing) => {
             scene.PresentationMode__Scene__TransitionEasing = newEasing;
+            onMutate('edit', scene);                                         // <-- Saved, no rebuild
         }));
 
         // LAYOUT EDITOR ONLY TOGGLE
         // ------------------------------------------------------------
-        // Saved the instant it is toggled, unlike its neighbours in Advanced.
-        // Those change how a scene BEHAVES when you arrive at it; this one
-        // changes whether the scene is in the carousel at all, and a flag
-        // whose whole effect is "the strip looks different now" has to make
-        // the strip look different now or you cannot tell it worked.
+        // Saved the instant it is toggled, like every field now, and with a
+        // rebuild: it changes whether the scene is in the carousel at all,
+        // and a flag whose whole effect is "the strip looks different now"
+        // has to make the strip look different now or you cannot tell it
+        // worked.
         // ------------------------------------------------------------
         advancedBody.appendChild(Na__PmRows__BuildLayoutOnlyRow(scene, (layoutOnly) => {
             if (layoutOnly) {
@@ -1012,9 +1107,9 @@
         // LIGHTING SUBSECTION | This scene's own sun and fill light
         // ------------------------------------------------------------
         // Rotation, Height, Sun, Ambient and Shadows, previewed live in the
-        // viewport as they move. Like Nav Mode and Easing they edit the working
-        // copy; unlike them the subsection has its own Save Lighting, because
-        // "preview, then keep" is the whole gesture. Null for a drawing card.
+        // viewport as they move. The one part of a row that does not save by
+        // itself: it has its own Save Lighting, because "preview, then keep"
+        // is the whole gesture. Null for a drawing card.
         // @delegate: ./Na__PresentationMode__DevMenu__SceneLightingRows__.js
         // ------------------------------------------------------------
         const lightingSection = Na__PresentationMode__DevMenu__BuildSceneLightingSection(scene, () => {
@@ -1026,12 +1121,11 @@
         advanced.appendChild(advancedBody);
         body.appendChild(advanced);
 
-        // ACTION BUTTONS
+        // ACTION BUTTONS | Go To Scene, Update Scene
         body.appendChild(Na__PmRows__BuildActions(scene, onMutate, previewScene));
 
-        // PRESENTATION SCENE TO KEYFRAME | Last, and only with a Video Studio to receive it
-        const toKeyframeRow = Na__PmRows__BuildSceneToKeyframeRow(scene, safeHandlers.onSceneToKeyframe);
-        if (toKeyframeRow) body.appendChild(toKeyframeRow);
+        // UNDER THE RULE | Add As Video Keyframe (with a Video Studio to receive it) and Delete
+        body.appendChild(Na__PmRows__BuildRowFoot(scene, onMutate, safeHandlers.onSceneToKeyframe));
 
         wrapper.appendChild(body);
         return wrapper;

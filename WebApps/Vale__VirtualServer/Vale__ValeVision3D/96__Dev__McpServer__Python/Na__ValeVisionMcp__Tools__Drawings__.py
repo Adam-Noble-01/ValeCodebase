@@ -1,0 +1,372 @@
+# =============================================================================
+# VALEVISION 3D MCP - TOOLS - THE DRAWING SET (LAYOUT EDITOR, PLANS, ELEVATIONS)
+# =============================================================================
+#
+# FILE       : Na__ValeVisionMcp__Tools__Drawings__.py
+# PURPOSE    : Make a project's drawing set in the open sandbox page the way the app's own panels
+#              make it: Layout Mode, Layout Editor sheets, viewports, sheet markup (text, leaders,
+#              dimensions, vectors), floor plans and elevations with their scenes
+# CREATED    : 26-Nov-2026 (64481 Telfer-Smith), ported from TrueVision's
+#              Na__TrueVisionMcp__Tools__Drawings__.py of 18-Nov-2026
+#
+# DESCRIPTION:
+# - Adam, 26-Nov-2026: "If you are lacking any MCP tools for operating ValeVision 3D Layout
+#   Editor Check the skills related to TrueVision 3D Layout editor its basically the same app".
+#   Before these, a sheet, a viewport or a drawing could only be made by clicking, or by a long
+#   vv3d_eval script written afresh each time. Each tool here runs one function of
+#   Na__ValeVisionMcp__PageDrawings__.js in the open page, which calls the app's own exports in
+#   the order its panels call them, so the records come out exactly as a click makes them.
+# - WRITES ON THE SANDBOX ONLY. vv3d_open opens nothing but this server's sandbox, and the saves
+#   are the app's own (Na__LeModel__Save, Na__DrawData__Save), so they land in the sandbox's copy.
+#   vv3d_promote_to_real makes the keys real when the person asks; vv3d_drawings only reads.
+# - PLANS AND ELEVATIONS NEED THE MODEL. They are framed from the loaded model, as the Dev menu
+#   frames them. Their new scenes are Layout editor only unless layout_only is false, so a
+#   drawing set never changes what a client's carousel shows.
+# - A HOUSE STYLE IS COPIED, NEVER GUESSED. like: "64135__Washington/Sheet_001" reads that sheet
+#   from the project's record on this PC (read only) and takes its paper, title block,
+#   lineweights, margin notes and Drawn By; for a viewport, its scale, frame, styles and weights.
+#
+# =============================================================================
+
+import Na__ValeVisionMcp__Server__Core__ as Na__Core
+import Na__ValeVisionMcp__Tools__LiveApp__ as Na__LiveApp
+from Na__ValeVisionMcp__Server__Core__ import Na__Result__Data, Na__Tool, Na__ToolError
+
+NA_DRAW_JS = Na__Core.NA_HERE / 'Na__ValeVisionMcp__PageDrawings__.js'
+NA_PROJECT_ARG = {'type': 'string', 'description': 'Optional guard: refused unless the open page holds this project.'}
+NA_FRAME = {'type': 'object', 'description': 'Paper mm from the sheet\'s top left: {x, y, width, height}.',
+            'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'}, 'width': {'type': 'number'}, 'height': {'type': 'number'}}}
+NA_XY = {'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2}
+
+
+# -----------------------------------------------------------------------------
+# REGION | Helpers
+# -----------------------------------------------------------------------------
+
+def Na__Draw__Page(project=None):
+    """The open sandbox page, holding the project asked for."""
+    page = Na__LiveApp.Na__Browser__RequirePage()
+    opened = Na__LiveApp.NA_STATE['open'] or {}
+    if project and Na__Core.Na__Project__Find(project).name != opened.get('project'):
+        raise Na__ToolError('The open page holds %s, not %s.' % (opened.get('project'), project), 'vv3d_open the project first.')
+    if opened.get('as') not in ('AppAdmin', None):
+        raise Na__ToolError('The open page is signed in as %s, and only an app admin authors drawings.' % opened.get('as'), 'vv3d_open the project as AppAdmin (the default).')
+    return page
+
+
+def Na__Draw__Call(function, spec, project=None):
+    """Run one function of window.Na__VvMcpDraw in the page, with the script problems it caused."""
+    page = Na__Draw__Page(project)
+    errors = Na__LiveApp.NA_STATE['errors']
+    mark = len(errors)
+    Na__LiveApp.Na__Browser__Helpers(page)                                      # <-- window.Na__VvMcp, for the tools that look afterwards
+    try:
+        page.evaluate(NA_DRAW_JS.read_text(encoding='utf-8') + '\ntrue;')
+        answer = page.evaluate('async ([name, spec]) => await window.Na__VvMcpDraw[name](spec)', [function, spec])
+    except Exception as error:
+        raise Na__ToolError('The page answered: %s' % str(error).splitlines()[0][:900])
+    page.wait_for_timeout(400)
+    answer = answer if isinstance(answer, dict) else {'value': answer}
+    answer['scriptProblems'] = [row for row in errors[mark:] if 'favicon' not in row and 'DeployStamp' not in row][:10]
+    return answer
+
+
+def Na__Draw__Like(like):
+    """A sheet (and optionally one of its viewports) of another project, read from its record on this PC: "64135__Washington/Sheet_001[/Viewport_001]"."""
+    parts = [part.strip() for part in str(like or '').split('/') if part.strip()]
+    if len(parts) < 2:
+        raise Na__ToolError('like needs a project and a sheet: "64135__Washington/Sheet_001" or "64135__Washington/Sheet_001/Viewport_002".')
+    folder = Na__Core.Na__Project__Find(parts[0])
+    record = Na__Core.Na__Project__Read(Na__Core.Na__Project__RecordPath(folder)) or {}
+    sheets = (record.get('LayoutEditor__DrawingsData') or {}).get('LayoutEditor__DrawingsData__Sheets') or []
+    sheet = next((row for row in sheets if row.get('Sheet__Id') == parts[1]), None) or next((row for row in sheets if row.get('Sheet__Name') == parts[1]), None)
+    if not sheet:
+        raise Na__ToolError('%s has no sheet %s.' % (folder.name, parts[1]), 'Its sheets: %s.' % (', '.join('%s %s' % (row.get('Sheet__Id'), row.get('Sheet__Name')) for row in sheets) or 'none'))
+    viewport = None
+    viewports = sheet.get('Sheet__Viewports') or []
+    if len(parts) > 2:
+        viewport = next((row for row in viewports if row.get('Viewport__Id') == parts[2] or row.get('Viewport__Name') == parts[2]), None)
+        if not viewport:
+            raise Na__ToolError('%s %s has no viewport %s.' % (folder.name, sheet.get('Sheet__Id'), parts[2]),
+                                'Its viewports: %s.' % ', '.join('%s %s' % (row.get('Viewport__Id'), row.get('Viewport__Name')) for row in viewports))
+    elif viewports:
+        viewport = viewports[0]
+    return folder, sheet, viewport
+
+
+def Na__Draw__SheetStyle(sheet):
+    notes = sheet.get('Sheet__MarginNotes') or {}
+    style = {'paperSize': sheet.get('Sheet__PaperSize'), 'orientation': sheet.get('Sheet__Orientation'), 'titleBlockStyle': sheet.get('Sheet__TitleBlockStyle'),
+             'drawingType': 'siteplan' if sheet.get('Sheet__DrawingType') == 'siteplan' else 'architectural'}
+    weights = sheet.get('Sheet__Lineweights') or {}
+    if weights:
+        style['lineweights'] = {'viewportPt': weights.get('ViewportPt'), 'dimensionPt': weights.get('DimensionPt')}
+    if notes:
+        style['marginNotes'] = {key: notes[source] for key, source in (('enabled', 'Enabled'), ('widthMm', 'WidthMm'), ('heading', 'Heading'), ('textSizeMm', 'TextSizeMm'),
+                                                                        ('includeGeneral', 'IncludeGeneral'), ('groupHeadings', 'GroupHeadings')) if source in notes}
+    drawn_by = (sheet.get('Sheet__Fields') or {}).get('Sheet__Fields__DrawnBy')
+    if drawn_by:
+        style['fields'] = {'DrawnBy': drawn_by}
+    return style
+
+
+def Na__Draw__ViewportStyle(viewport):
+    frame = viewport.get('Viewport__FrameMm') or {}
+    style = {'scaleDenominator': viewport.get('Viewport__ScaleDenominator'), 'styles': viewport.get('Viewport__Styles'),
+             'compositeWeights': viewport.get('Viewport__CompositeWeights'), 'showScaleLabel': viewport.get('Viewport__ShowScaleLabel'),
+             'markupMode': viewport.get('Viewport__MarkupMode')}
+    if viewport.get('Viewport__ShowFrame') is False:
+        style['showFrame'] = False
+    if all(isinstance(frame.get(key), (int, float)) for key in ('X', 'Y', 'WidthMm', 'HeightMm')):
+        style['frameMm'] = {key: round(float(frame[key]), 2) for key in ('X', 'Y', 'WidthMm', 'HeightMm')}
+    return {key: value for key, value in style.items() if value is not None}
+
+
+def Na__Draw__Frame(frame):
+    if not frame:
+        return None
+    missing = [key for key in ('x', 'y', 'width', 'height') if not isinstance(frame.get(key), (int, float))]
+    if missing:
+        raise Na__ToolError('frame_mm needs x, y, width and height (paper mm); %s missing.' % ', '.join(missing))
+    if frame['width'] <= 0 or frame['height'] <= 0:
+        raise Na__ToolError('A viewport frame needs a width and a height above 0.')
+    return {'X': float(frame['x']), 'Y': float(frame['y']), 'WidthMm': float(frame['width']), 'HeightMm': float(frame['height'])}
+
+
+def Na__Draw__Camel(item):
+    """A markup item from snake_case to the page's camelCase, nested rect_mm included."""
+    out = {}
+    for key, value in item.items():
+        parts = key.split('_')
+        name = parts[0] + ''.join(part[:1].upper() + part[1:] for part in parts[1:])
+        if name == 'rectMm' and isinstance(value, dict):
+            value = {'x': value.get('x'), 'y': value.get('y'), 'width': value.get('width'), 'height': value.get('height')}
+        out[name] = value
+    return out
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Reading, Layout Mode and Opening a Sheet
+# -----------------------------------------------------------------------------
+
+@Na__Tool('vv3d_drawings', 'The drawing set the open page holds',
+          'What the open page holds now, saved or not: Layout Mode (on, offered, editable), the pack\'s common fields, every Layout Editor sheet (number, document '
+          'id, paper, title block, fields, layers, viewports with their drawing, scene, scale, frame, pan, styles and 3D zoom, and counts of text, leaders, '
+          'dimensions and vectors), the floor plans and elevations (datum, cut, azimuth, scene), and the scene groups with the drawing scenes. self_check: '
+          'also whether the drawing helpers\' imports still load (the first thing to run when the app has moved on).',
+          {'self_check': {'type': 'boolean'}, 'project': NA_PROJECT_ARG}, read_only=True)
+def Na__Tool__Drawings(arguments):
+    answer = Na__Draw__Call('read', {}, arguments.get('project'))
+    if arguments.get('self_check'):
+        checked = Na__Draw__Call('selfCheck', {})
+        answer['selfCheck'] = {'allOk': all(row.get('ok') for row in checked.values() if isinstance(row, dict)),
+                               'modules': {key: value for key, value in checked.items() if isinstance(value, dict)}}
+    return Na__Result__Data(answer)
+
+
+@Na__Tool('vv3d_layout_mode', 'Switch a project\'s Layout Mode on or off',
+          'Sets the project\'s Layout Mode (LayoutEditor__DrawingsData__LayoutModeEnabled, D65) as the Dev section\'s switch does, and saves the drawings '
+          'block. The Drawings tab is offered only while it is on and a sheet exists; a client link never loads the editor either way. Sandbox pages only.',
+          {'enabled': {'type': 'boolean'}, 'project': NA_PROJECT_ARG}, required=['enabled'], destructive=True)
+def Na__Tool__LayoutMode(arguments):
+    return Na__Result__Data(Na__Draw__Call('layoutMode', {'enabled': arguments['enabled'] is True}, arguments.get('project')))
+
+
+@Na__Tool('vv3d_sheet_show', 'Open a sheet in the Layout Editor, or leave it',
+          'Opens the Layout Editor on a sheet as a drawing tab\'s press does (Layout Mode must be on), so vv3d_screenshot can take the sheet; leave: true goes back to '
+          'the 3D model. The first open of a session renders every viewport from the model: give it settle_ms (default 6000) before a picture.',
+          {'sheet': {'type': 'string', 'description': 'Its id (Sheet_001), name or drawing number. Empty: the first sheet.'},
+           'leave': {'type': 'boolean'}, 'settle_ms': {'type': 'integer'}, 'project': NA_PROJECT_ARG})
+def Na__Tool__SheetShow(arguments):
+    answer = Na__Draw__Call('sheetShow', {'sheet': arguments.get('sheet'), 'leave': arguments.get('leave') is True}, arguments.get('project'))
+    Na__LiveApp.Na__Browser__RequirePage().wait_for_timeout(int(arguments.get('settle_ms') or (500 if arguments.get('leave') else 6000)))
+    return Na__Result__Data(answer)
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Sheets, Viewports and Markup
+# -----------------------------------------------------------------------------
+
+@Na__Tool('vv3d_sheet_create', 'Make a Layout Editor sheet',
+          'Makes a sheet as the Sheet panel does (or brings the sheet of that name to the spec), sets its title block fields and margin notes, and saves as Save '
+          'Sheets saves. like copies another project\'s sheet from its record on this PC: paper, orientation, title block, lineweights, margin notes and Drawn By; '
+          'anything given here wins. Fields are the title block\'s: Title, DrawingNumber, Revision, Status, Phase, DrawnBy, Date, Client, SiteAddress (null '
+          'restores the default); Client and SiteAddress are the whole pack\'s while a sheet is on Common (the default). Papers A4 to A1; title block modern '
+          '(the Vale strip) or classic (the office scan). Sandbox pages only.',
+          {'name': {'type': 'string', 'description': 'The sheet\'s tab name, such as Sketch Proposals.'},
+           'like': {'type': 'string', 'description': 'A sheet to copy the style of: "64135__Washington/Sheet_001".'},
+           'paper_size': {'type': 'string', 'enum': ['A4', 'A3', 'A2', 'A1']},
+           'orientation': {'type': 'string', 'enum': ['landscape', 'portrait']},
+           'title_block': {'type': 'string', 'enum': ['modern', 'classic']},
+           'drawing_type': {'type': 'string', 'enum': ['architectural', 'siteplan']},
+           'fields': {'type': 'object', 'description': '{Title: "Sketch Proposals", DrawingNumber: "SK001", Status: "FOR COMMENT", ...}'},
+           'margin_notes': {'type': 'object', 'description': '{enabled, width_mm, heading, text_size_mm, include_general, group_headings}'},
+           'lineweights': {'type': 'object', 'description': '{viewport_pt, dimension_pt}'},
+           'if_exists': {'type': 'string', 'enum': ['reuse', 'new'], 'description': 'reuse (default) brings a sheet of that name to the spec; new always adds one.'},
+           'project': NA_PROJECT_ARG},
+          required=['name'], destructive=True)
+def Na__Tool__SheetCreate(arguments):
+    spec = {'name': arguments['name'], 'ifExists': arguments.get('if_exists') or 'reuse'}
+    if arguments.get('like'):
+        folder, sheet, _viewport = Na__Draw__Like(arguments['like'])
+        spec.update(Na__Draw__SheetStyle(sheet))
+        spec['styleFrom'] = '%s %s %s' % (folder.name, sheet.get('Sheet__Id'), sheet.get('Sheet__Name'))
+    for key, target in (('paper_size', 'paperSize'), ('orientation', 'orientation'), ('title_block', 'titleBlockStyle'), ('drawing_type', 'drawingType')):
+        if arguments.get(key):
+            spec[target] = arguments[key]
+    if arguments.get('fields'):
+        spec['fields'] = dict(spec.get('fields') or {}, **arguments['fields'])
+    notes = arguments.get('margin_notes')
+    if notes:
+        spec['marginNotes'] = dict(spec.get('marginNotes') or {}, **{target: notes[key] for key, target in (('enabled', 'enabled'), ('width_mm', 'widthMm'), ('heading', 'heading'),
+                                                                                                          ('text_size_mm', 'textSizeMm'), ('include_general', 'includeGeneral'),
+                                                                                                          ('group_headings', 'groupHeadings')) if key in notes})
+    weights = arguments.get('lineweights')
+    if weights:
+        spec['lineweights'] = dict(spec.get('lineweights') or {}, **{target: weights[key] for key, target in (('viewport_pt', 'viewportPt'), ('dimension_pt', 'dimensionPt')) if key in weights})
+    answer = Na__Draw__Call('sheetCreate', spec, arguments.get('project'))
+    if spec.get('styleFrom'):
+        answer['styleFrom'] = spec['styleFrom']
+    return Na__Result__Data(answer)
+
+
+@Na__Tool('vv3d_viewport_add', 'Put a plan, elevation or 3D scene on a sheet',
+          'Adds a viewport as the Viewport panel\'s Add does (the drawing\'s scene, its kind, the app\'s default frame, centred on the drawing), then the scale, frame, '
+          'pan and styles asked for, and saves. drawing is a floor plan or elevation (id or name); scene is any scene (id or name, SketchUp\'s su_scene_N '
+          'included). pan_mm is the drawing mm at the window\'s centre (Y down; on a plan X and Z of three.js, on an elevation along the plane and minus the '
+          'height): given, it wins over centring. image_zoom and image_offset_mm crop a 3D picture. like copies another project\'s viewport. A drawing whose scene '
+          'is not made yet is refused unless unlinked: true. A viewport of the same drawing (and name) on the sheet is brought to the spec unless if_exists is new. '
+          'Sandbox pages only.',
+          {'sheet': {'type': 'string', 'description': 'The sheet: its id (Sheet_001), name or drawing number.'},
+           'drawing': {'type': 'string', 'description': 'A floor plan or elevation: FloorPlan_001, "Ground Floor Plan", Elevation_002...'},
+           'scene': {'type': 'string', 'description': 'A scene by id or name: a 3D view, or a plan\'s or elevation\'s own scene.'},
+           'scale': {'type': 'integer', 'description': 'The scale\'s denominator: 100 is 1:100.'},
+           'frame_mm': NA_FRAME,
+           'pan_mm': {'type': 'object', 'description': 'Drawing mm at the window\'s centre: {x, y}.', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'}}},
+           'name': {'type': 'string', 'description': 'The viewport\'s title. Empty: the drawing\'s name.'},
+           'like': {'type': 'string', 'description': 'A viewport to copy the style of: "64135__Washington/Sheet_001/Viewport_002".'},
+           'styles': {'type': 'object', 'description': 'Render switches: baseImage, projectedLinework, profileLinework, glassOpaque, whitecard, hiddenLines, enhanceWhitecard, contextLayer, depthFog, vegetation.'},
+           'composite_weights': {'type': 'object', 'description': 'Such as {baseImage: 1.5, profileLinework: 1}.'},
+           'model_layers': {'type': 'object', 'description': 'Categories to hide in this viewport only: {"ValeVision__LandscapeEnvironment": false}.'},
+           'image_zoom': {'type': 'number', 'description': 'A 3D picture\'s zoom (1 is the whole scene in the frame).'},
+           'image_offset_mm': {'type': 'object', 'description': 'A 3D picture\'s offset in paper mm: {x, y}.', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'}}},
+           'show_scale_label': {'type': 'boolean'}, 'show_frame': {'type': 'boolean'}, 'locked': {'type': 'boolean'},
+           'unlinked': {'type': 'boolean', 'description': 'Allow a placeholder for a drawing with no scene yet: it draws once the drawing is linked.'},
+           'centre': {'type': 'boolean', 'description': 'Centre the frame on the drawing. Default true for a new 2D viewport without pan_mm.'},
+           'if_exists': {'type': 'string', 'enum': ['reuse', 'new']},
+           'project': NA_PROJECT_ARG},
+          required=['sheet'], destructive=True)
+def Na__Tool__ViewportAdd(arguments):
+    if not arguments.get('drawing') and not arguments.get('scene'):
+        raise Na__ToolError('Say what the viewport shows.', 'Give drawing (a floor plan or elevation) or scene.')
+    spec = {'sheet': arguments['sheet'], 'ifExists': arguments.get('if_exists') or 'reuse'}
+    for key, target in (('drawing', 'drawing'), ('scene', 'scene'), ('scale', 'scale'), ('name', 'name'), ('styles', 'styles'), ('composite_weights', 'compositeWeights'),
+                        ('model_layers', 'modelLayers'), ('show_scale_label', 'showScaleLabel'), ('show_frame', 'showFrame'), ('locked', 'locked'),
+                        ('unlinked', 'unlinked'), ('centre', 'centre'), ('image_zoom', 'imageZoom')):
+        if arguments.get(key) is not None:
+            spec[target] = arguments[key]
+    if arguments.get('frame_mm'):
+        spec['frameMm'] = Na__Draw__Frame(arguments['frame_mm'])
+    if arguments.get('pan_mm'):
+        spec['panMm'] = {'X': float(arguments['pan_mm']['x']), 'Y': float(arguments['pan_mm']['y'])}
+    if arguments.get('image_offset_mm'):
+        spec['imageOffsetMm'] = {'X': float(arguments['image_offset_mm']['x']), 'Y': float(arguments['image_offset_mm']['y'])}
+    style_from = None
+    if arguments.get('like'):
+        folder, sheet, viewport = Na__Draw__Like(arguments['like'])
+        if not viewport:
+            raise Na__ToolError('%s %s has no viewport to copy.' % (folder.name, sheet.get('Sheet__Id')))
+        spec['style'] = Na__Draw__ViewportStyle(viewport)
+        style_from = '%s %s %s %s' % (folder.name, sheet.get('Sheet__Id'), viewport.get('Viewport__Id'), viewport.get('Viewport__Name') or '')
+    answer = Na__Draw__Call('viewportAdd', spec, arguments.get('project'))
+    if style_from:
+        answer['styleFrom'] = style_from.strip()
+    return Na__Result__Data(answer)
+
+
+@Na__Tool('vv3d_sheet_markup', 'Put text, leaders, dimensions and vectors on a sheet',
+          'Writes sheet markup in paper mm (from the sheet\'s top left, y down) as the editor\'s own tools write it, then saves. Each item has a kind: '
+          'text {at, text, size_mm, align, font_weight, colour, rotation_deg}; leader {tip, anchor, text, text_size_mm, type (text or bubble), line_pt, '
+          'line_colour, text_colour, endpoint_filled}; dimension {start, end, viewport (attaches it: measured at that viewport\'s scale), offset_mm, '
+          'orientation (aligned, horizontal, vertical), override_text, text_size_mm, round_up}; shape {points, closed, holes, stroke_pt, stroke_colour, '
+          'fill_colour, fill_opacity, stroked, dash}; circle {centre, radius_mm, stroke_pt, stroke_colour, fill_colour} as the Circle tool draws one; mask '
+          '{rect_mm {x, y, width, height}, centre, radius_mm}: a paper-coloured frame with a round hole, which hides what lies under it outside the circle '
+          '(a round detail over a 3D viewport). Unset values take the editor\'s setup defaults. clear: true removes every text, leader, dimension and vector on '
+          'the sheet first, so a re-run replaces. Sandbox pages only.',
+          {'sheet': {'type': 'string', 'description': 'The sheet: its id (Sheet_001), name or drawing number.'},
+           'items': {'type': 'array', 'items': {'type': 'object', 'properties': {
+               'kind': {'type': 'string', 'enum': ['text', 'leader', 'dimension', 'shape', 'circle', 'mask']}, 'label': {'type': 'string'},
+               'at': NA_XY, 'tip': NA_XY, 'anchor': NA_XY, 'start': NA_XY, 'end': NA_XY, 'centre': NA_XY,
+               'text': {'type': 'string'}, 'size_mm': {'type': 'number'}, 'text_size_mm': {'type': 'number'}, 'align': {'type': 'string'},
+               'viewport': {'type': 'string'}, 'radius_mm': {'type': 'number'}, 'points': {'type': 'array'}, 'rect_mm': {'type': 'object'}}},
+               'description': 'The items, in the order they are written.'},
+           'clear': {'type': 'boolean'},
+           'project': NA_PROJECT_ARG},
+          required=['sheet', 'items'], destructive=True)
+def Na__Tool__SheetMarkup(arguments):
+    items = [Na__Draw__Camel(item) for item in arguments['items']]
+    for index, item in enumerate(items):
+        if item.get('kind') not in ('text', 'leader', 'dimension', 'shape', 'circle', 'mask'):
+            raise Na__ToolError('Item %d: kind is text, leader, dimension, shape, circle or mask.' % (index + 1))
+    return Na__Result__Data(Na__Draw__Call('markupAdd', {'sheet': arguments['sheet'], 'items': items, 'clear': arguments.get('clear') is True}, arguments.get('project')))
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Plans and Elevations
+# -----------------------------------------------------------------------------
+
+@Na__Tool('vv3d_plan_create', 'Make floor plans with their scenes',
+          'Makes each floor plan as the Dev menu\'s Add Plan does (the record, then its scene framed from the loaded model) and saves the drawings block. A plan of '
+          'that name already there keeps its record: a datum, cut or view depth given is set, a missing scene is made, and a changed one is re-framed. Datum is the '
+          'floor level in model mm (three.js Y; GFFL 0); the cut is that far above it (the app\'s default 1200). A new plan\'s scene is Layout editor only (kept for '
+          'sheets, out of the carousel) unless layout_only is false. Needs the model loaded. Sandbox pages only.',
+          {'plans': {'type': 'array', 'items': {'type': 'object', 'properties': {'id': {'type': 'string'}, 'name': {'type': 'string'}, 'floor_datum_mm': {'type': 'number'},
+                                                                                'cut_offset_mm': {'type': 'number'}, 'view_depth_mm': {'type': 'number'},
+                                                                                'layout_only': {'type': 'boolean'}}}},
+           'project': NA_PROJECT_ARG},
+          required=['plans'], destructive=True)
+def Na__Tool__PlanCreate(arguments):
+    plans = []
+    for row in arguments['plans']:
+        if not row.get('name') and not row.get('id'):
+            raise Na__ToolError('Each plan needs a name (or the id of one already there).')
+        plans.append({key: row[source] for key, source in (('id', 'id'), ('name', 'name'), ('floorDatumMm', 'floor_datum_mm'), ('cutOffsetMm', 'cut_offset_mm'),
+                                                            ('viewDepthMm', 'view_depth_mm'), ('layoutOnly', 'layout_only')) if row.get(source) is not None})
+    return Na__Result__Data(Na__Draw__Call('planCreate', {'plans': plans}, arguments.get('project')))
+
+
+@Na__Tool('vv3d_elevation_create', 'Make elevations or sections with their scenes',
+          'Makes elevations as the Dev menu does (centred on the building, or on plane_origin_mm, each with its scene framed from the loaded model) and saves the '
+          'drawings block. Azimuth 0 stands to the model\'s north (-Z in three.js, SketchUp\'s +Y) looking back at the building, 90 to +X, 180 to +Z. mode '
+          'section makes a section: the plane cuts at plane_origin_mm and keeps what lies beyond it. An elevation of that name already there is kept (its scene made '
+          'if missing). A new one\'s scene is Layout editor only unless layout_only is false. Needs the model loaded. Sandbox pages only.',
+          {'elevations': {'type': 'array', 'items': {'type': 'object', 'properties': {
+               'azimuth_deg': {'type': 'number'}, 'name': {'type': 'string'}, 'view_depth_mm': {'type': 'number'},
+               'mode': {'type': 'string', 'enum': ['elevation', 'section']},
+               'plane_origin_mm': {'type': 'object', 'description': '{x, z}: three.js mm on the plan.', 'properties': {'x': {'type': 'number'}, 'z': {'type': 'number'}}},
+               'layout_only': {'type': 'boolean'}}}},
+           'project': NA_PROJECT_ARG},
+          required=['elevations'], destructive=True)
+def Na__Tool__ElevationCreate(arguments):
+    rows = []
+    for row in arguments['elevations']:
+        if not isinstance(row.get('azimuth_deg'), (int, float)):
+            raise Na__ToolError('Each elevation needs azimuth_deg.', '0 looks from the model\'s north (-Z), 90 from +X, 180 from +Z.')
+        out = {key: row[source] for key, source in (('azimuthDeg', 'azimuth_deg'), ('name', 'name'), ('viewDepthMm', 'view_depth_mm'), ('mode', 'mode'),
+                                                    ('layoutOnly', 'layout_only')) if row.get(source) is not None}
+        if row.get('plane_origin_mm'):
+            out['planeOriginMm'] = {'x': float(row['plane_origin_mm']['x']), 'z': float(row['plane_origin_mm']['z'])}
+        rows.append(out)
+    return Na__Result__Data(Na__Draw__Call('elevationCreate', {'elevations': rows}, arguments.get('project')))
+
+# endregion -------------------------------------------------------------------
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

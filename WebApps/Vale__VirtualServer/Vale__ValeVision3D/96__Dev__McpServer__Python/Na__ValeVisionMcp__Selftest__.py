@@ -141,6 +141,20 @@ def na_main():
     refused, text = Na__Refused(client.tool('vv3d_api_call', {'method': 'GET', 'path': 'projects'}))
     Na__Check('an API call with no testing server is refused', refused and 'vv3d_sandbox_start' in text, text)
 
+    # THE DRAWING SET (MCP 1.2.2): every tool needs an open sandbox page, and the bad specs are refused before the page is asked
+    for name, arguments in (('vv3d_drawings', {}), ('vv3d_layout_mode', {'enabled': True}), ('vv3d_sheet_show', {}),
+                            ('vv3d_sheet_create', {'name': 'Selftest'}), ('vv3d_viewport_add', {'sheet': 'Sheet_001', 'scene': 'su_scene_1'}),
+                            ('vv3d_sheet_markup', {'sheet': 'Sheet_001', 'items': [{'kind': 'text', 'at': [10, 10], 'text': 'Selftest'}]}),
+                            ('vv3d_plan_create', {'plans': [{'name': 'Selftest Plan'}]}), ('vv3d_elevation_create', {'elevations': [{'azimuth_deg': 180}]})):
+        refused, text = Na__Refused(client.tool(name, arguments))
+        Na__Check('%s with no page is refused' % name, refused and 'vv3d_open' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_viewport_add', {'sheet': 'Sheet_001'}))
+    Na__Check('a viewport that shows nothing is refused', refused and 'Say what the viewport shows' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_sheet_markup', {'sheet': 'Sheet_001', 'items': [{'kind': 'sticker'}]}))
+    Na__Check('a markup item of no known kind is refused', refused and 'kind is' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_elevation_create', {'elevations': [{'name': 'Unaimed'}]}))
+    Na__Check('an elevation with no azimuth is refused', refused and 'azimuth_deg' in text, text)
+
     # WHO PLACED WHAT
     refused, text = Na__Refused(client.tool('vv3d_scene_changes', {'project': project, 'system': 'Entourage', 'target': 'real', 'action': 'approve'}))
     Na__Check('approving on real data is refused', refused and 'person' in text, text)

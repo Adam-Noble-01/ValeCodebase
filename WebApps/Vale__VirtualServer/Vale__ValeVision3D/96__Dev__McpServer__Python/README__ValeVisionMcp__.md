@@ -65,6 +65,13 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_shot_compare`, `vv3d_contact_sheet` | Two pictures with what differs in red and how many pixels, or several on one labelled sheet. No page needed |
 | `vv3d_shot_series` | The same views shot one after another (saved scenes or cameras in mm), with a module run before each, for before-and-after sets |
 | `vv3d_linework_survey` | With no browser: which line segments of one project, or of the whole library, the ornament fade draws lightly, where they are and which GLB nodes hold them |
+| `vv3d_drawings` | The drawing set the open page holds, saved or not: Layout Mode, the pack's fields, sheets with their viewports and markup counts, plans, elevations, the drawing scenes. `self_check` for the helpers' imports (MCP 1.2.2) |
+| `vv3d_layout_mode` | Switch a project's Layout Mode on or off and save: the Drawings tab is offered only while it is on and a sheet exists |
+| `vv3d_sheet_create` | A Layout Editor sheet as the Sheet panel makes it: paper A4 to A1, the Vale strip (`modern`) or the office scan (`classic`), title block fields, margin notes; `like` copies another project's sheet |
+| `vv3d_viewport_add` | A plan, elevation or scene (SketchUp's `su_scene_N` included) on a sheet as the Viewport panel's Add makes it, then the scale, frame, pan (drawing mm), styles, frame and scale tab, and a 3D picture's zoom and offset |
+| `vv3d_sheet_markup` | Text, leaders, dimensions (attached to a viewport, measured at its scale) and vectors in paper mm, as the editor's tools write them; `circle`, and `mask` for a round detail over a viewport; `clear` replaces |
+| `vv3d_plan_create`, `vv3d_elevation_create` | Floor plans, elevations and sections with their scenes, framed from the loaded model as the Dev menu frames them; new scenes are Layout editor only, out of the carousel |
+| `vv3d_sheet_show` | Open a sheet in the editor as a drawing tab's press does, for `vv3d_screenshot` with `selector: ".na-le-paper"`; `leave` goes back to the model |
 | `vv3d_scene_changes` | Who placed what and what waits for an admin. Reads sandbox or real. Approve and revert on the sandbox only |
 | `vv3d_consumers` | Every file naming a key, function or event: the app, API, developer tools, Gallery, Server Manager, Cloud Sync, GLB Builder |
 | `vv3d_patch_file` | Anchored edits keeping each file's line endings, every anchor checked before anything is written. Refuses client data |
@@ -92,6 +99,14 @@ Agents never sign in on real data. The real record is written with the API's own
 3. `vv3d_furnishings_import_skp` with the codes and that window's `pid`, into a scratch `library` first if the piece is new to you, then the real one.
 4. Look at the card pictures, then close the window (it holds only your own erase: discard it).
 
+**Make a drawing sheet** (first done on 64481 Telfer-Smith, 26-Nov-2026: SK001 recreated from a sketch sheet on IdeaSpace):
+
+1. `vv3d_server_collect_project`, `vv3d_sandbox_start`, `vv3d_sandbox_load_project`, `vv3d_open` with `gpu: true`, then `vv3d_drawings` with `self_check`.
+2. `vv3d_plan_create` (datum the floor level, three.js Y) and `vv3d_elevation_create` (azimuth 180 looks from +Z, 90 from +X): each scene is Layout editor only. The app switches the Floor Plans or Elevations group on as it adds the first; with only layout-only scenes in it the carousel then shows an empty group, so switch it back off as the record had it.
+3. `vv3d_sheet_create`, `vv3d_layout_mode {enabled: true}`, then `vv3d_viewport_add` per view. Adam's 2D viewports draw projected and profile linework. To put a drawing where a reference sheet has it: paper = frame centre + (drawing mm - pan) / scale; a plan's drawing mm are three.js (X, Z), an elevation's are (its run along the right axis, minus the height).
+4. `vv3d_sheet_markup`, `vv3d_sheet_show`, `vv3d_screenshot {selector: ".na-le-paper"}` (a `clip` needs `hide_ui: false`). Look at every 3D frame: the first picture of a fresh page can hold the planting and people alone.
+5. Only on the person's word: `vv3d_promote_to_real` with `LayoutEditor__DrawingsData` and `PresentationMode__SavedCameraScenes`, then `vv3d_server_push_project`. A 3D frame's stored picture is user data and never pushes: live renders it again from the model.
+
 **Test a change as each person would** (Adam tests too, but this finds what a synthetic event hides):
 
 1. `vv3d_check`, and `vv3d_consumers` for any key or function that changed.
@@ -107,7 +122,8 @@ Agents never sign in on real data. The real record is written with the API's own
 - **Nothing here deletes on the server or forces a push.** Those take the person's own word, through the `vgh-app-server` skill. An API push is not here: it needs a service restart.
 - **Every viewer opens a project at its saved Show and Transparency** (v2.98.4). `transparency_percent` and `show_by_default` on `vv3d_vegetation_edit` and `vv3d_entourage_edit` set them, as a staff member does by moving the slider or tick and saving. Devices no longer remember a choice.
 - **The plant sums are the app's own modules, in Node.** `Na__ValeVisionMcp__VegetationSums__.mjs` imports them. There is no copy to keep in step.
-- **`Na__ValeVisionMcp__PageHelpers__.js` goes on an agent's page only.** Nothing in the app loads it. It reaches the app by importing the same module URLs, which gives the same instances.
+- **`Na__ValeVisionMcp__PageHelpers__.js` goes on an agent's page only.** Nothing in the app loads it. It reaches the app by importing the same module URLs, which gives the same instances. `Na__ValeVisionMcp__PageDrawings__.js` is the same kind of file.
+- **A tool added by `vv3d_reload_tools` can be on the server and still missing from the session's own list** (26-Nov-2026: the eight drawing tools). Until the next session, run a page script through `vv3d_run_module`: a copy of it with `export default async (a) => window.Na__VvMcpDraw[a.fn](a.spec)` appended runs the very same code.
 - **The 404 for `/ValeApps__DeployStamp__.json` on the testing server is expected:** only the live server has that file.
 - **A child process of this server gets `stdin=subprocess.DEVNULL`.** One that inherits the server's stdin, the MCP pipe, is killed (exit 143, no output) on this PC, though the same call runs from a shell.
 - **A furnishings piece may have no linework.** When every edge is soft, smooth or hidden the GLB Builder writes no linework file and returns false, as for a failure; the exporter counts the hard edges itself to tell the two apart, and the version's `Version__LineworkFile` is null.
@@ -138,6 +154,8 @@ Agents never sign in on real data. The real record is written with the API's own
 | `Na__ValeVisionMcp__Tools__Linework__.py` | The linework survey tool |
 | `Na__ValeVisionMcp__LineworkSurvey__.mjs` | The ornament fade's own sums (`Na__RenderEffect__OrnamentFade__Core__.js`) over linework GLBs, in Node |
 | `Na__ValeVisionMcp__PageHelpers__.js` | What runs on the page |
+| `Na__ValeVisionMcp__Tools__Drawings__.py` | Layout Mode, sheets, viewports, sheet markup, plans and elevations (ported from TrueVision's `Na__TrueVisionMcp__Tools__Drawings__.py`) |
+| `Na__ValeVisionMcp__PageDrawings__.js` | What those tools run on the page: `window.Na__VvMcpDraw`, the app's own exports in the order its panels call them, through the loader's `Na__LeLoad__Require` |
 | `Na__ValeVisionMcp__VegetationSums__.mjs` | The app's plant sums, in Node |
 | `Na__ValeVisionMcp__EntourageSums__.mjs` | The app's figure sums, in Node |
 | `Na__ValeVisionMcp__Selftest__.py` | The protocol and the refusals |

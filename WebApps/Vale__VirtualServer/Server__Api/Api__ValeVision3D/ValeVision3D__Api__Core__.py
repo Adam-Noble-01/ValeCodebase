@@ -49,6 +49,11 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 27-Nov-2026 - Version 1.4.2 (ValeVision3D v2.99.14)
+# - Layout Editor grants: named Employees in Server__UserAccountData's
+#   UserAccountData__Vv3dLayoutEditorAccess__.json use it too; drawings_grant_codes(), user_may_draw(),
+#   require_drawings.
+#
 # 26-Nov-2026 - Version 1.4.1 (ValeVision3D v2.99.11)
 # - DRAWINGS_LEVEL (Management, VALEVISION3D_DRAWINGS_LEVEL): who uses every Layout Editor tool,
 #   with DRAWINGS_RECORD_KEYS, the record keys its save merges, and user_at_level().
@@ -80,6 +85,7 @@
 # REGION | Imports
 # -----------------------------------------------------------------------------
 
+import functools
 import hashlib
 import json
 import mimetypes
@@ -135,6 +141,17 @@ TEMP_SUFFIX              = '.tmp'
 FILE_MODE                = 0o664                                                  # <-- Every file a route writes: what UMask=0002 gives a plain open(), so nginx (www-data) can send it and a Collect (adam) read it
 AUTHOR_LEVEL             = os.environ.get('VALEVISION3D_AUTHOR_LEVEL') or 'AppAdmin'   # <-- Who may write: the same level that sees the Dev Tools menu
 DRAWINGS_LEVEL           = os.environ.get('VALEVISION3D_DRAWINGS_LEVEL') or 'Management'   # <-- Who may use every Layout Editor tool: managers and app admins (Adam, 26-Nov-2026); never set it stricter than AUTHOR_LEVEL
+
+# LAYOUT EDITOR GRANTS | Named people below DRAWINGS_LEVEL who use every Layout Editor tool too
+# (Adam, 27-Nov-2026). Beside the users register: git-ignored, never web-served, synced to the
+# server as the register is. Only an Employee or above counts; a grant gives the editor and
+# nothing else (the same limits as a manager's).
+GRANTS_FILE              = VALE_ROOT / 'Server__UserAccountData' / 'UserAccountData__Vv3dLayoutEditorAccess__.json'
+GRANTS_KEY               = 'UserAccountData__Vv3dLayoutEditorAccess__Grants'
+GRANT_CODE_KEY           = 'LayoutEditorGrant__UserCode'
+GRANT_ENABLED_KEY        = 'LayoutEditorGrant__Enabled'
+GRANT_MIN_LEVEL          = 'Employee'
+_GRANTS_CACHE            = {'stamp': None, 'codes': frozenset()}
 KEEP_REVISIONS           = 50
 
 # DRAWINGS RECORD KEYS | What a Layout Editor save merges into the record. Below AUTHOR_LEVEL a
@@ -189,6 +206,51 @@ def user_at_level(level):
     if not user:
         return False
     return Na__Auth__Level(user) <= Na__Auth__Ranks().get(level, NA__AUTH__DEFAULT_RANKS.get(level, 0))
+
+
+def drawings_grant_codes():
+    """The user codes the grants file names and has not switched off, re-read when the file changes."""
+    try:
+        stat = GRANTS_FILE.stat()
+    except OSError:
+        return frozenset()
+    stamp = (stat.st_mtime_ns, stat.st_size)
+    if _GRANTS_CACHE['stamp'] != stamp:
+        document = read_json_file(str(GRANTS_FILE))
+        rows = document.get(GRANTS_KEY) if isinstance(document, dict) else None
+        codes = set()
+        for row in rows if isinstance(rows, list) else []:
+            if isinstance(row, dict) and row.get(GRANT_ENABLED_KEY, True) is not False:
+                code = str(row.get(GRANT_CODE_KEY) or '').strip()
+                if code:
+                    codes.add(code)
+        _GRANTS_CACHE.update(stamp=stamp, codes=frozenset(codes))
+    return _GRANTS_CACHE['codes']
+
+
+def user_may_draw():
+    """May the signed-in user use every Layout Editor tool? DRAWINGS_LEVEL and up, or an Employee and up named in the grants file."""
+    user = Na__Auth__CurrentUser()
+    if not user or user.get('mustChangePassword'):
+        return False
+    if user_at_level(DRAWINGS_LEVEL):
+        return True
+    return user_at_level(GRANT_MIN_LEVEL) and (user.get('code') or '') in drawings_grant_codes()
+
+
+def require_drawings(view):
+    """@Na__Auth__Require for the Layout Editor's writes: DRAWINGS_LEVEL, or a grant."""
+    @functools.wraps(view)
+    def inner(*args, **kwargs):
+        user = Na__Auth__CurrentUser()
+        if not user:
+            return jsonify({'ok': False, 'error': 'sign-in required'}), 401
+        if user.get('mustChangePassword'):
+            return jsonify({'ok': False, 'error': 'choose a new password first', 'mustChangePassword': True}), 403
+        if not user_may_draw():
+            return jsonify({'ok': False, 'error': f'needs {DRAWINGS_LEVEL} permission or a Layout Editor grant'}), 403
+        return view(*args, **kwargs)
+    return inner
 
 
 def json_404(message='no such API route', **extra):

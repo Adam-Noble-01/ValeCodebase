@@ -208,11 +208,13 @@
     },
 
     "LayoutEditor__Raster__Config": {
-        "LayoutEditor__Raster__Description": "Resolution of the viewport pictures (the 2D underlay and the 3D snapshot) in pixels per paper millimetre, with a longest-side cap per level. Low is 152 dpi, Medium 305 dpi (print quality at paper size) and High 508 dpi, so a picture stays sharp zoomed in. The working level is global, remembered per browser and starts at DefaultLevel; the PDF and the Dev bakes always use ExportLevel. ScaleWithDevicePixelRatio multiplies the working levels by the screen density (up to 2x) so a high-density screen stays sharp.",
+        "LayoutEditor__Raster__Description": "Resolution of the viewport pictures (the 2D underlay and the 3D snapshot) in pixels per paper millimetre, with a longest-side cap per level. Low is 152 dpi, Medium 305 dpi (print quality at paper size) and High 508 dpi, so a picture stays sharp zoomed in. The working level is global, remembered per browser and starts at DefaultLevel; the PDF and the Dev bakes always use ExportLevel. ScaleWithDevicePixelRatio multiplies the working levels by the screen density (up to 2x, rounded up to DevicePixelRatioStep) so a high-density screen stays sharp.",
         "LayoutEditor__Raster__AntiAliasNote": "AntiAliasSamples renders each tile that many times with sub-pixel jitter and averages the results, so a shallow eaves or glazing bar reads as a gradient instead of a staircase. Resolution alone cannot do this: a bigger picture has smaller steps, not fewer. Only 1 (off), 2, 4, 8 and 16 exist; anything else rounds down. The cost is linear - 16 samples is 16 renders - so Low stays at 1 for fast drafting and High carries 16 because it is also the level the PDF and the Dev bakes always use.",
         "LayoutEditor__Raster__DefaultLevel": "medium",
         "LayoutEditor__Raster__ExportLevel": "high",
         "LayoutEditor__Raster__ScaleWithDevicePixelRatio": true,
+        "LayoutEditor__Raster__DevicePixelRatioStepNote": "The screen density the working pictures are rendered for is rounded UP to a multiple of this step, between 1 and 2: with 0.5, a 100% screen renders at 1x, 110% to 150% (Windows scaling or browser zoom) at 1.5x, and 175% and over at 2x. So every screen in one band asks for the same picture size, and the viewport cache's picture names (which carry the size) are shared by every machine in that band instead of one set per scaling. Rounding up never renders softer than the screen needs. 0 renders at the exact density, as before v2.99.16.",
+        "LayoutEditor__Raster__DevicePixelRatioStep": 0.5,
         "LayoutEditor__Raster__Levels": {
             "low":    { "PixelsPerMm": 6,  "MaxPixels": 3072, "AntiAliasSamples": 1  },
             "medium": { "PixelsPerMm": 12, "MaxPixels": 5120, "AntiAliasSamples": 4  },
@@ -724,6 +726,7 @@
         "LayoutEditor__Labels__SnapToggle": "Snap",
         "LayoutEditor__Labels__SnapToggleTitle": "Snap to endpoints and midpoints of the linework and the sheet's own vectors and dimensions (F3)",
         "LayoutEditor__Labels__ProjectingLinework": "Projecting linework",
+        "LayoutEditor__Labels__LoadingLinework": "Loading linework",
         "LayoutEditor__Labels__Undo": "Undo",
         "LayoutEditor__Labels__Redo": "Redo",
         "LayoutEditor__Labels__MenuEditView": "Edit viewport content",

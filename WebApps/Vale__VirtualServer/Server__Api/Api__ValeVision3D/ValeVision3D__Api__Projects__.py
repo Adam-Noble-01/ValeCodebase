@@ -55,6 +55,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 27-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.14)
+# - The Layout Editor routes take vv_shared.require_drawings: Management, or a named Layout Editor grant.
+#
 # 26-Nov-2026 - Version 1.3.1 (ValeVision3D v2.99.11)
 # - Managers use the Layout Editor: the PATCH, drawing notes and assets take DRAWINGS_LEVEL,
 #   held below AUTHOR_LEVEL to the drawing keys, the drawing notes and LayoutEditor/ paths.
@@ -250,7 +253,7 @@ def save_project(token):
 
 
 @valevision_projects_api.patch('/api/projects/<path:token>')
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def merge_project_keys(token):
     """
     Merge top-level keys into the record AS IT IS ON THE SERVER, in one locked
@@ -353,7 +356,7 @@ def read_project_file(token, name):
 
 
 @valevision_projects_api.post('/api/projects/<path:token>/files/<name>')
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def write_project_file(token, name):
     if name != DRAWING_NOTES_FILE and not vv_shared.user_at_level(vv_shared.AUTHOR_LEVEL):
         return jsonify({'error': f'Only an {vv_shared.AUTHOR_LEVEL} may write {name}'}), 403   # <-- A manager writes the specification, not the Statement Writer's index
@@ -366,7 +369,7 @@ def read_drawing_notes(token):
 
 
 @valevision_projects_api.post('/api/projects/<path:token>/drawing-notes')
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def write_drawing_notes(token):
     return _sibling_file(token, DRAWING_NOTES_FILE, 'Drawing notes')
 
@@ -378,7 +381,7 @@ def write_drawing_notes(token):
 # -----------------------------------------------------------------------------
 
 @valevision_projects_api.post('/api/projects/<path:token>/assets')
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def save_project_asset(token):
     """
     One binary asset (multipart: path, file). Paths are the app's own, relative

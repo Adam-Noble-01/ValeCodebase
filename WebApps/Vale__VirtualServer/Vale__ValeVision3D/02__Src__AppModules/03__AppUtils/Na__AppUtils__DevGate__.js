@@ -42,6 +42,11 @@
 //   stay with app admins. A client link never draws; an admin previewing the client view does not
 //   either. The server's DRAWINGS_LEVEL checks again, and holds a manager's record merge to the
 //   drawing keys.
+// - NAMED PEOPLE DRAW TOO (27-Nov-2026). Adam: "Ensure Martin, Nick, Tom can use the layout editor
+//   full tools too", then chose a per-person grant. An Employee or above named in the server's
+//   Layout Editor grants file (beside the users register) draws as a manager does. The page learns
+//   it once at sign-in (Na__UserSession__Start asks the API, then Na__DevGate__SetDrawingsGrant),
+//   before anything asks this gate.
 //
 // - STAFF AND CREATING (05-Nov-2026). Adam: "Employees should be able to create entourage and
 //   foliage". Na__DevGate__IsStaff() is an Employee or above, and it is what shows them work still
@@ -63,6 +68,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 2.2.2 (ValeVision3D v2.99.14)
+// - Na__DevGate__SetDrawingsGrant(): a named Employee granted the Layout Editor on the server draws.
+//
 // 26-Nov-2026 - Version 2.2.1 (ValeVision3D v2.99.11)
 // - Na__DevGate__IsDrawingsAuthoringEnabled(): managers (Management) and app admins use every
 //   Layout Editor tool. Employees keep the viewer for now.
@@ -116,6 +124,7 @@
     let Na__DevGate__Resolved = null;
     let Na__DevGate__ResolvedStaff = null;
     let Na__DevGate__ResolvedDrawings = null;
+    let Na__DevGate__DrawingsGrant = false;                                      // <-- The server's answer for this person (Na__DevGate__SetDrawingsGrant), set at sign-in
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -220,12 +229,24 @@
             else {
                 const login = window.ValeUserLogin;
                 try {
-                    drawings = !!login && typeof login.HasLevel === 'function' && login.HasLevel(Na__DevGate__DRAWINGS_LEVEL) === true && !Na__DevGate__IsLockedHere();
+                    const level = !!login && typeof login.HasLevel === 'function'
+                        && (login.HasLevel(Na__DevGate__DRAWINGS_LEVEL) === true || (Na__DevGate__DrawingsGrant && login.HasLevel(Na__DevGate__STAFF_LEVEL) === true));
+                    drawings = level && !Na__DevGate__IsLockedHere();
                 } catch (error) { drawings = false; }
             }
         }
         Na__DevGate__ResolvedDrawings = drawings;
         return drawings;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Hand Over the Server's Layout Editor Grant (at sign-in, before the gate is asked)
+    // ------------------------------------------------------------
+    function Na__DevGate__SetDrawingsGrant(granted) {
+        if (Na__DevGate__ResolvedDrawings !== null) return false;                // <-- Too late: the page is already built for the first answer
+        Na__DevGate__DrawingsGrant = granted === true;
+        return true;
     }
     // ------------------------------------------------------------
 
@@ -299,6 +320,7 @@
     export {
         Na__DevGate__IsAuthoringEnabled,
         Na__DevGate__IsDrawingsAuthoringEnabled,
+        Na__DevGate__SetDrawingsGrant,
         Na__DevGate__IsClientLink,
         Na__DevGate__IsStaff,
         Na__DevGate__CanCreateAssets,

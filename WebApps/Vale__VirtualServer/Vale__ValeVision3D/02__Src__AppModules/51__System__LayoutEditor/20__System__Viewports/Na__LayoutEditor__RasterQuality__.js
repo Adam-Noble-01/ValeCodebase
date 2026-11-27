@@ -38,6 +38,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.16)
+// - The working levels' screen density is rounded up to the Raster block's DevicePixelRatioStep (0.5:
+//   1x, 1.5x or 2x), so screens at different scalings ask for the same picture size and share the
+//   viewport cache's pictures (Na__LeRaster__Density). 0 keeps the exact density. Export is unchanged.
+//
 // 10-Sep-2026 - Version 1.0.0
 // - Initial implementation.
 //
@@ -66,6 +71,7 @@
     const Na__LeRaster__STORAGE_KEY   = 'Na__LayoutEditor__RasterLevel';
     const Na__LeRaster__CHANGED_EVENT = 'na-layouteditor-raster-changed';
     const Na__LeRaster__MAX_DPR       = 2;         // <-- A 3x screen does not need a 3x picture
+    const Na__LeRaster__DPR_TOLERANCE = 0.02;      // <-- Of one step: a density this close over a step stays on it
     const Na__LeRaster__MIN_PX        = 16;
     // ------------------------------------------------------------
 
@@ -121,12 +127,32 @@
 // REGION | Profiles
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | The Screen Density a Working Picture Is Rendered For
+    // ------------------------------------------------------------
+    // ONE PICTURE SIZE PER BAND OF SCREENS, NOT PER SCREEN. The viewport cache
+    // (LE/91) names a picture by its pixel size, and the size followed the exact
+    // device pixel ratio: a 100%, a 125% and a 150% screen (or a zoomed browser,
+    // or Adam's window moved to his other screen) each asked for, rendered and
+    // stored their own copy of the same picture. Rounded UP to the config step
+    // (0.5: 1x, 1.5x, 2x), every screen in a band shares one, and none is
+    // rendered softer than it needs. TOLERANCE absorbs a density a hair over a
+    // step (1.0000001 is 1x, not 1.5x). step 0 keeps the exact density.
+    // ------------------------------------------------------------
+    function Na__LeRaster__Density(step) {
+        const exact = Math.min(Na__LeRaster__MAX_DPR, Math.max(1, window.devicePixelRatio || 1));
+        if (!(step > 0)) return exact;
+        const steps = Math.ceil((exact / step) - Na__LeRaster__DPR_TOLERANCE);
+        return Math.min(Na__LeRaster__MAX_DPR, Math.max(1, steps * step));
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | The Numbers Behind a Level
     // ------------------------------------------------------------
     function Na__LeRaster__Profile(level, scaleWithDpr) {
         const setup = Na__LeCfg__GetRasterSetup();
         const spec  = setup.levels[level] || setup.levels.medium;
-        const dpr   = scaleWithDpr && setup.scaleWithDpr ? Math.min(Na__LeRaster__MAX_DPR, Math.max(1, window.devicePixelRatio || 1)) : 1;
+        const dpr   = scaleWithDpr && setup.scaleWithDpr ? Na__LeRaster__Density(setup.dprStep) : 1;
         return {
             level            : level,
             pixelsPerMm      : spec.pixelsPerMm * dpr,

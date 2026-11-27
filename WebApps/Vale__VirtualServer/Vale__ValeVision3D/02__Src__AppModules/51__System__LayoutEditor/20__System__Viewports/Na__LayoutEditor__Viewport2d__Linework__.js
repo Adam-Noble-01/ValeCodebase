@@ -56,6 +56,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.2.2 (ValeVision3D v2.99.16)
+// - EnsureLinework tells every caller waiting on a drawing, with an empty phase, the moment the stored
+//   copies have all missed and this machine starts projecting, then hands them the pipeline's phases
+//   (Na__LeVp2d__LineworkWaiters). The frame's badge says Loading linework until then and Projecting
+//   linework after, so a cache hit no longer looks like a render; a second viewport of the same drawing,
+//   which shares the promise, hears it too.
+//
 // 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.10)
 // - The viewport cache (LE/91). EnsureLinework asks the project's cache folder on the server after this
 //   device's copy and the baked asset, and before projecting: a block another machine stored is checked
@@ -135,6 +142,34 @@
 
 
 // -----------------------------------------------------------------------------
+// REGION | Who Waits on Each Linework Promise
+// -----------------------------------------------------------------------------
+
+    // MODULE VARIABLES | cacheKey -> { listeners : Set of onPhase, projecting : true once it projects }
+    // ------------------------------------------------------------
+    // TWO VIEWPORTS OF ONE DRAWING SHARE ONE PROMISE (Na__LeVp2d__Linework), so the
+    // second caller's onPhase was never called: its badge could not hear that a
+    // projection had started. Every caller's onPhase is kept here for as long as
+    // the promise runs, and each is told, with an empty phase, the moment the
+    // stored copies have all missed and the projection begins.
+    // ------------------------------------------------------------
+    const Na__LeVp2d__LineworkWaiters = new Map();
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Add One Caller's onPhase to a Promise Already Running
+    // ------------------------------------------------------------
+    function Na__LeVp2d__AddWaiter(waiters, onPhase) {
+        if (!waiters || typeof onPhase !== 'function') return;
+        waiters.listeners.add(onPhase);
+        if (waiters.projecting) onPhase('');                                    // <-- Joined late: it is projecting already
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Linework
 // -----------------------------------------------------------------------------
 
@@ -159,8 +194,17 @@
         if (cached && Na__PlOwners__Has(cached)) return Promise.resolve(cached);
         const key     = Na__PlView__CacheKey(definition, modelFp);
         if (force === true) { Na__LeVp2d__Linework.delete(key); Na__LeVp2d__ForgetPaths(key); }
-        if (Na__LeVp2d__Linework.has(key)) return Na__LeVp2d__Linework.get(key);
+        if (Na__LeVp2d__Linework.has(key)) {
+            Na__LeVp2d__AddWaiter(Na__LeVp2d__LineworkWaiters.get(key), onPhase);   // <-- This caller's badge hears when it projects too
+            return Na__LeVp2d__Linework.get(key);
+        }
         const fingerprint = Na__PlView__Fingerprint(definition, modelFp);
+        const waiters = { listeners : new Set(), projecting : false };
+        Na__LeVp2d__LineworkWaiters.set(key, waiters);
+        Na__LeVp2d__AddWaiter(waiters, onPhase);
+        const tellAll = (phase) => waiters.listeners.forEach((listener) => {
+            try { listener(phase); } catch (listenerError) { /* A badge never stops a projection */ }
+        });
         const promise = (async () => {
             try {
                 // THE BAKED ASSET IS SKIPPED WHEN FORCED. Reading it back is the
@@ -180,7 +224,11 @@
                 const startedAt = performance.now();
                 const root   = phaseId ? Na__LeSnap__GetModelRoot(phaseId) : undefined;
                 if (phaseId && !root) return null;                                                  // <-- Let go meanwhile: never project the live model under this key
-                const result = await Na__PlPipe__RenderDefinition(definition, null, null, onPhase, root);
+                // EVERY STORED COPY MISSED: THIS MACHINE PROJECTS. Until now each waiting badge said
+                // Loading linework; from here they say Projecting linework, with the pipeline's phases.
+                waiters.projecting = true;
+                tellAll('');
+                const result = await Na__PlPipe__RenderDefinition(definition, null, null, tellAll, root);
                 if (result && result.Classes) {
                     Na__PlPipe__Remember(result.CacheKey, definition, result.Classes, result.Fingerprint, 'render');
                     void Na__PlStore__RememberRender(definition, result);                          // <-- A reload paints from IndexedDB
@@ -196,6 +244,7 @@
                 return null;
             } finally {
                 Na__LeVp2d__Linework.delete(key);
+                if (Na__LeVp2d__LineworkWaiters.get(key) === waiters) Na__LeVp2d__LineworkWaiters.delete(key);   // <-- A forced render's newer promise keeps its own
             }
         })();
         Na__LeVp2d__Linework.set(key, promise);

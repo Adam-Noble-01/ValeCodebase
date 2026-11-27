@@ -75,6 +75,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 27-Nov-2026 - Version 1.2.2 (ValeVision3D v2.99.14)
+# - GET user-config/layout-editor-access ({drawings, author}), asked by the page at sign-in; the dictionary takes vv_shared.require_drawings.
+#
 # 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.11)
 # - Adding or removing a word takes vv_shared.DRAWINGS_LEVEL (Management): the Layout Editor's word bar
 #   is one of its tools.
@@ -358,8 +361,16 @@ def spellings_read():
     })
 
 
+@valevision_user_config_api.route('/api/valevision/user-config/layout-editor-access', methods=['GET'])
+def layout_editor_access():
+    """May the signed-in user use every Layout Editor tool? Asked once by the page at sign-in (the guard keeps it to signed-in staff)."""
+    response = jsonify({'status': 'ok', 'drawings': vv_shared.user_may_draw(), 'author': vv_shared.user_at_level(vv_shared.AUTHOR_LEVEL)})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 @valevision_user_config_api.route('/api/valevision/user-config/spellings', methods=['POST'])
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def spellings_change():
     """Add one word to the dictionary, or take one out."""
     if request.content_length is not None and request.content_length > MAX_BODY_BYTES:

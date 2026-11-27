@@ -148,7 +148,8 @@ def na_main():
                             ('vv3d_plan_create', {'plans': [{'name': 'Selftest Plan'}]}), ('vv3d_elevation_create', {'elevations': [{'azimuth_deg': 180}]}),
                             ('vv3d_sheet_edit', {'sheet': 'Sheet_001', 'fields': {'Status': 'FOR APPROVAL'}}),          # <-- MCP 1.2.3
                             ('vv3d_cut_fills', {'sheet': 'Sheet_001', 'viewport': 'Viewport_003'}),
-                            ('vv3d_elevation_edit', {'elevation': 'Elevation_001', 'ground_cut': True, 'plane': 'front_of_building'})):
+                            ('vv3d_elevation_edit', {'elevation': 'Elevation_001', 'ground_cut': True, 'plane': 'front_of_building'}),
+                            ('vv3d_elevation_finish', {'sheet': 'Sheet_001', 'viewport': 'Viewport_001', 'dry_run': True})):   # <-- MCP 1.2.4
         refused, text = Na__Refused(client.tool(name, arguments))
         Na__Check('%s with no page is refused' % name, refused and 'vv3d_open' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_viewport_add', {'sheet': 'Sheet_001'}))
@@ -163,6 +164,12 @@ def na_main():
     Na__Check('an elevation edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_elevation_edit', {'elevation': 'Elevation_001', 'plane': 'behind_it'}))
     Na__Check('an elevation plane that is neither in front nor a point is refused', refused and 'front_of_building' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_elevation_finish', {'sheet': 'Sheet_001', 'viewport': 'Viewport_001', 'fades': 'middle'}))
+    Na__Check('an elevation finish with no known fades is refused', refused and 'fades is auto' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_elevation_finish', {'sheet': 'Sheet_001', 'viewport': 'Viewport_001', 'fade_width_mm': 400}))
+    Na__Check('a fade wider than 120 mm is refused', refused and 'fade_width_mm' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_elevation_finish', {'sheet': 'Sheet_001', 'viewport': 'Viewport_001', 'darkness': 255}))
+    Na__Check('an ink darkness that reads white as ink is refused', refused and 'darkness' in text, text)
 
     # WHO PLACED WHAT
     refused, text = Na__Refused(client.tool('vv3d_scene_changes', {'project': project, 'system': 'Entourage', 'target': 'real', 'action': 'approve'}))

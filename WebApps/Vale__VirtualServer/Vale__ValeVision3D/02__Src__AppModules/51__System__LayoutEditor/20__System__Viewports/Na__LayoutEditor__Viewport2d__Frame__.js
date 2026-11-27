@@ -25,7 +25,7 @@
 //   ScheduleUnderlay reads. A let cannot be assigned through an import, so
 //   the state and the only function that writes it stay together.
 // - ShowProgress and HideProgress: the badge in the frame while the
-//   linework is computed.
+//   linework is loaded (Loading linework) or computed (Projecting linework).
 //
 // INTEGRATION:
 // - Imports the Window unit only. The Linework unit reads the class order,
@@ -63,6 +63,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.5.2 (ValeVision3D v2.99.16)
+// - ShowProgress takes a mode: 'loading' says Loading linework while the stored copies are looked in,
+//   'projecting' says Projecting linework once this machine works it out. A viewport cache hit had
+//   shown Projecting linework on every frame, so a load from the cache looked like a render.
+//
 // 26-Nov-2026 - Version 1.5.1 (ValeVision3D v2.99.10)
 // - Every picture this file renders, the underlay, the depth fog and the plants, goes through the
 //   viewport cache (LE/91, Na__LeVpCache__RenderPicture): fetched from the project's cache folder on
@@ -559,22 +564,34 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | A Badge in the Frame While the Linework Is Computed
+    // HELPER FUNCTION | A Badge in the Frame While the Linework Is Loaded or Computed
     // ------------------------------------------------------------
-    function Na__LeVp2d__ShowProgress(state, phase) {
+    // mode 'loading': the stored copies are being looked in (this device, the
+    // baked asset, the server's viewport cache), which is most loads now.
+    // mode 'projecting': this machine is working the linework out. Until
+    // v2.99.16 the badge said Projecting linework for both, so a cache hit
+    // looked exactly like a render. Omitted, the mode already shown is kept
+    // (the one-second tick), else Projecting as before.
+    // ------------------------------------------------------------
+    function Na__LeVp2d__ShowProgress(state, phase, mode) {
         if (!state.progress) return;
+        if (mode === 'loading' || mode === 'projecting') state.progressMode = mode;
         if (!state.progressTimer) {
             state.progressStarted = performance.now();
             state.progressTimer   = window.setInterval(() => Na__LeVp2d__ShowProgress(state, state.progressPhase || ''), 1000);
         }
         state.progressPhase = phase || state.progressPhase || '';
         const seconds = Math.round((performance.now() - state.progressStarted) / 1000);
-        state.progress.textContent = Na__LeCfg__GetLabel('ProjectingLinework', 'Projecting linework') + (state.progressPhase ? ': ' + state.progressPhase : '') + (seconds > 0 ? ' (' + seconds + ' s)' : '');
+        const label   = state.progressMode === 'loading'
+            ? Na__LeCfg__GetLabel('LoadingLinework', 'Loading linework')
+            : Na__LeCfg__GetLabel('ProjectingLinework', 'Projecting linework');
+        state.progress.textContent = label + (state.progressPhase ? ': ' + state.progressPhase : '') + (seconds > 0 ? ' (' + seconds + ' s)' : '');
         state.progress.hidden = false;
     }
     function Na__LeVp2d__HideProgress(state) {
         if (state.progressTimer) { window.clearInterval(state.progressTimer); state.progressTimer = null; }
         state.progressPhase = '';
+        state.progressMode  = null;
         if (state.progress) state.progress.hidden = true;
     }
     // ------------------------------------------------------------

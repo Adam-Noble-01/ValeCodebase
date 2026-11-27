@@ -52,6 +52,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 27-Nov-2026 - Version 0.0.4 (ValeVision3D v2.99.14)
+# - A forced replace asks vv_shared.user_may_draw (Management, or a Layout Editor grant).
+#
 # 26-Nov-2026 - Version 0.0.3 (ValeVision3D v2.99.11)
 # - A forced render's ?replace=1 is for vv_shared.DRAWINGS_LEVEL (Management), who now save sheets.
 #
@@ -154,7 +157,7 @@ def _remove(path):
 
 
 def _may_replace():
-    return Na__Auth__Level(Na__Auth__CurrentUser()) <= Na__Auth__Ranks().get(vv_shared.DRAWINGS_LEVEL, 2)   # <-- Whoever saves sheets: managers and app admins
+    return vv_shared.user_may_draw()                                             # <-- Whoever saves sheets: managers, app admins and granted people
 
 
 def _entries(cache):
@@ -247,7 +250,7 @@ def viewport_cache_write(token):
         return error
     replace = request.args.get('replace') == '1'
     if replace and not _may_replace():
-        return jsonify({'error': f'Only {vv_shared.DRAWINGS_LEVEL} and above may replace a cached file'}), 403
+        return jsonify({'error': f'Only {vv_shared.DRAWINGS_LEVEL} and above, or a Layout Editor grant, may replace a cached file'}), 403
     path = os.path.join(cache, name)
     if os.path.isfile(path) and not replace:
         return jsonify({'success': True, 'name': name, 'exists': True})

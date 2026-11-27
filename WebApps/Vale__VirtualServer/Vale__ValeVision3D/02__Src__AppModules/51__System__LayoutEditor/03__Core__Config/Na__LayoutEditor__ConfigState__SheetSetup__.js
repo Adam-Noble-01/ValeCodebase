@@ -59,6 +59,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.10.1 (ValeVision3D v2.99.16)
+// - GetRasterSetup answers dprStep (Raster DevicePixelRatioStep, 0.5; 0 for the exact density): the
+//   step the working pictures' screen density is rounded up to, so the viewport cache's pictures are
+//   shared by every screen in one band.
+//
 // 04-Nov-2026 - Version 1.10.0 (ValeVision3D v2.85.0)
 // - The vegetation style's default: off, so no existing plan or elevation changes.
 //
@@ -390,6 +395,16 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | The Screen Density Step: a Positive Number up to 1, or 0 for the Exact Density
+    // ------------------------------------------------------------
+    function Na__LeCfg__RasterDprStep(value) {
+        const step = Number(value);
+        if (!Number.isFinite(step) || step <= 0) return 0;
+        return Math.min(1, step);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Raster Levels for the Viewport Pictures
     // ------------------------------------------------------------
     function Na__LeCfg__GetRasterSetup() {
@@ -410,6 +425,7 @@
             defaultLevel : Na__LeCfg__Val('Raster', 'DefaultLevel', 'medium'),
             exportLevel  : Na__LeCfg__Val('Raster', 'ExportLevel', 'high'),
             scaleWithDpr : Na__LeCfg__Val('Raster', 'ScaleWithDevicePixelRatio', true) !== false,
+            dprStep      : Na__LeCfg__RasterDprStep(Na__LeCfg__Val('Raster', 'DevicePixelRatioStep', 0.5)),   // <-- 0: the exact density, as before v2.99.16
             levels       : {
                 low    : level('low',     4, 2048,  1),
                 medium : level('medium',  8, 4096,  4),

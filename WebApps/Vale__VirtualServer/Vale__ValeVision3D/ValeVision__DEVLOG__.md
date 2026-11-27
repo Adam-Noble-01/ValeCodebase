@@ -1,6 +1,82 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.16 - 27-Nov-2026 - A Viewport Loaded From the Cache Says Loading Linework, and Screens at Different Scalings Share the Cache's Pictures
+### Adam: "In ValeVision 3D Layout Editor was the Drawing Caching system ever completed? we built it yesterday but the drawings still require client side rendereing each load weirdly? check the cahched files are actrually loaded and they arent being unecessarily recompited", then, shown that a cache hit still said Projecting linework and that each screen scaling kept its own pictures: "Yes, fix both"
+
+**What was found first (nothing wrong in the cache itself):**
+- The v2.99.10 cache works. On the sandbox a second load of 64481 SK001 took all 9 layers (four pictures, two plant layers, three drawings' linework) from the cache, none worked out, painted 0.2 s and pictured 0.6 s after the sheet appeared; the keys are the same load after load.
+- On the live server no cache file had been read yet. Its nginx log for 64481 had lists and stores only: the 08:59 load found the cache empty and stored each layer as it landed; the SketchUp sync at 09:06:50 (`MainBuildingModel__Existing__LineworkModel`) changed every key, so the 09:29 load worked everything out again, stored by the 09:33:22 save; nobody had opened a live sheet since. The PC mirror and Adam's 8032 test server have no cache folder at all.
+
+**What was wrong:**
+- Every viewport showed Projecting linework while its linework was only being fetched from this device, the baked asset or the server's cache, so a load from the cache looked exactly like a render. A second viewport of the same drawing (SK001's Viewport_005 with Viewport_001) shares one projection and never heard its phases.
+- A picture's cache name carries its pixel size, which followed the exact screen density: a 100 %, 125 % and 150 % screen (or browser zoom, or a window moved to another screen) each rendered and stored their own copy of the same picture. Adam's live pictures were stored at 150 %, so a 125 % laptop could never use them.
+
+**Now:**
+- **The badge says what is happening.** Loading linework while the stored copies are looked in; Projecting linework, with the projection's phases, only from the moment this machine starts working it out. Every viewport waiting on that drawing is told, so a shared drawing's second viewport shows the phases too. Force Render says Projecting linework from the start.
+- **Pictures are rendered for a band of screens, not one screen.** The working density is rounded up to `LayoutEditor__Raster__DevicePixelRatioStep` (0.5): a 100 % screen renders at 1x, 110 % to 150 % at 1.5x, 175 % and over at 2x (never more than 2x, as before). Every screen in a band asks for the same picture size, so it shares the cache's pictures; rounding up never draws softer than the screen needs. 0 keeps the exact density. The PDF and the bakes are unchanged (always the export level, no density). The 3D viewports' snapshots size from the same working profile, so they follow the bands too.
+- No KeyVersion bump: the names already carry the size, so nothing stored is wrong. 1x, 1.5x and 2x screens keep their names (Adam's 09:33 pictures among them); a screen between bands works its pictures out once more under its band's name.
+
+**Changed:**
+- `02__Src__AppModules/51__System__LayoutEditor/20__System__Viewports/Na__LayoutEditor__Viewport2d__Frame__.js` 1.5.1 -> 1.5.2: `Na__LeVp2d__ShowProgress(state, phase, mode)`, 'loading' or 'projecting'.
+- `.../20__System__Viewports/Na__LayoutEditor__Viewport2d__Linework__.js` 1.2.1 -> 1.2.2: `Na__LeVp2d__LineworkWaiters`, every caller's onPhase told when the projection starts.
+- `.../20__System__Viewports/Na__LayoutEditor__Viewport2d__.js` 1.17.1 -> 1.17.2: Fill starts the badge as loading, Force Render as projecting.
+- `.../20__System__Viewports/Na__LayoutEditor__RasterQuality__.js` 1.0.0 -> 1.0.1: `Na__LeRaster__Density`.
+- `.../03__Core__Config/Na__LayoutEditor__ConfigState__SheetSetup__.js` 1.10.0 -> 1.10.1: `GetRasterSetup` answers `dprStep`.
+- `.../03__Core__Config/Na__LayoutEditor__AppConfig__.json`: `LayoutEditor__Raster__DevicePixelRatioStep` 0.5 with its note; `LayoutEditor__Labels__LoadingLinework`.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, every import resolves, 0 undeclared names (ESLint from the scratchpad). The rounding in Node: 1 and 1.0000001 give 1x; 1.1, 1.25, 1.375 and 1.5 give 1.5x; 1.6, 1.75, 2 and 3 give 2x; below 1 gives 1x. On the MCP sandbox (port 8042, AppAdmin, 64481 SK001, real graphics card): a page at a 125 % density rendered its four pictures and two plant layers at 1.5x (18 px/mm at Medium), under exactly the names Adam's machine stored on live at 09:33, and stored them as they landed; a fresh page at 140 % then took all 9 layers from the cache, 0 worked out, everything in 0.55 s, the badges saying Loading linework. With SK001's three linework files moved out of the sandbox cache, all four badges said Loading linework, then Projecting linework when the projection started, Viewport_005 following Viewport_001's phases (Clipping edges, Clipping authored linework); the three files were stored again under the same names.
+
+**Not checked:** the live server (nothing pushed); a real 125 % laptop, and a window dragged between screens of different scaling while a sheet is open (no re-render is asked for on a density change, as before); the 3D viewports' snapshots at the new bands; why the projecting run spent about 5 s on Loading linework before its stored-copy checks finished (the cache list answers in 7 to 26 ms; the same path took 0.15 to 0.2 s in the other runs). In two sandbox runs the sheet reported unsaved changes about a second after opening with no edit; it coincided with a sheet image the sandbox lacks (404) and did not happen in the run without it, so probably a sandbox artefact, unproven.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.15 - 27-Nov-2026 - An Agent Gives Any Elevation on a Sheet Adam's Ground and Fades in One Call
+### Adam: "Yes, build it" (an MCP tool that draws the ground and the fades on any elevation in one call), after "Its critical this is the standard accross all of my elevastions drawing draftsmen skills that use TrueVision 3D and ValeVision 3D"
+
+**What was wrong:**
+- Adam redrew 64481 SK001's elevation finish by hand: a white whiteout below the ground, a 1 pt `#333333` ground line above it, and white gradient fades at the ends the frame cuts the building off (the skill's note 15d is the standard). An agent could only copy it piece by piece: `vv3d_sheet_markup` wrote no gradient, and the ground had to be traced off the picture by hand.
+
+**Now (the MCP server, PC only; the app itself is unchanged):**
+- `vv3d_elevation_finish {sheet, viewport}` reads the elevation viewport's own picture: each 1 mm column's lowest dark pixel in its lower part, strays more than 1.5 mm off their neighbours' median dropped, gaps bridged, simplified to 0.12 mm, ends on the frame. The picture is placed through the page's own rectangles: `Viewport__ImageMm` can be stale (Viewport_001 said 127 mm high on a 133 mm frame).
+- It draws the whiteout (frame wide, down past the frame's bottom), the ground line on its top edge, and a 34.4 mm fade at each cut-off end (opacity 0 to 1, blend 30, angle 180 left, 0 right, from just above the picture's highest point to just below the ground), in that order, then saves once.
+- `replace` (default) first takes this viewport's earlier finish away, a hand-drawn one too, by its look; the new one takes the old one's place in the draw order, so the sheet's own vectors that lay above it (a round detail's ring and mask) stay above. With no earlier finish, every other vector over the frame stays above it.
+- `fades`: `auto` keeps the ends an earlier finish faded, else fades where the picture runs into the frame's side above the ground; or `left`, `right`, `both`, `none`. `dry_run` says what it would draw and take away, writing nothing.
+- `vv3d_sheet_markup`'s shapes take a `gradient` (`Shape__Gradient`'s own keys); `vv3d_cut_fills` takes `all` (every cut wall filled, the plan in one grey), which its page side already had.
+
+**Changed:**
+- `96__Dev__McpServer__Python/`: `Na__ValeVisionMcp__PageDrawings__.js` (`elevationFinish`), `Na__ValeVisionMcp__Tools__Drawings__.py` (`vv3d_elevation_finish`, the markup `gradient`, cut fills' `all`), `Na__ValeVisionMcp__Server__Main__.py` (the server 1.2.3 -> 1.2.4), `Na__ValeVisionMcp__Selftest__.py` (four checks), `README__ValeVisionMcp__.md` (the tool's row and the sheet job's step 5).
+
+**Checked:** the MCP self-test: 79 checks, 0 failed. `vv3d_check` changed: syntax and JSON clean, 0 undeclared names, every import resolves. On the MCP sandbox (port 8042, AppAdmin, the sandbox copy of 64481 rev 32, Adam's hand finish on it): dry runs on the Front and Right Elevations named his eight finish shapes to take away and the same fade ends he drew; the real runs took them away and drew one whiteout, one ground line and one fade per elevation. Against his sheet, screen pictures of both elevations differ in 0.48 % of pixels, all along the line: the ground line lies within one screen pixel (0.21 mm on paper) of his along both, and the round detail's ring still draws over the whiteout. The first real run had sent the whiteout over that ring, hiding its top; that was fixed before this release.
+
+**Not checked:** the call through `vv3d_elevation_finish` itself from a session (this session's client did not list the reloaded tool, so the page function was run with `vv3d_run_module`; the self-test reaches the tool through the server); an elevation with no earlier finish on a real project; TrueVision (no such tool there). Nothing pushed: the server's MCP is PC only, and the sandbox copy is not promoted.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.14 - 27-Nov-2026 - Named People Below Management Can Be Given Every Layout Editor Tool
+### Adam: "Ensure Martin, Nick, Tom can use the layout editor full tools too", then, asked how, chose a per-person grant over moving them to Management
+
+**What was wrong:**
+- Since v2.99.11 the Layout Editor's tools went by level alone: Management and up. Nick is at Management, so he already had them; Martin and Tom are Employees, so they had the viewer, and the only way to give them the editor was to raise their level, which also brings Management's other rights.
+
+**Now:**
+- A grants file beside the users register, `Server__UserAccountData/UserAccountData__Vv3dLayoutEditorAccess__.json` (git-ignored, never web-served, synced to the server with the register): one row per person, by user code, with a name note, the date, who granted it and `Enabled`. Martin and Tom are in it. Only an Employee or above counts, and a grant gives the Layout Editor and nothing else, with a manager's limits (drawing keys only, no scene thumbnails, no whole-record save). To take a grant away, set `Enabled` false; the server reads the file again when it changes.
+- The server's Layout Editor routes take `vv_shared.require_drawings` in place of `@Na__Auth__Require(DRAWINGS_LEVEL)`: Management and up, or a granted Employee. `GET api/valevision/user-config/layout-editor-access` answers `{drawings, author}` for the signed-in person.
+- The page asks it once at sign-in, before anything asks the gate (`Na__UserSession__Start`, at most 6 s, no answer meaning no grant), and hands it to `Na__DevGate__SetDrawingsGrant`. A sign-in change that changes the answer reloads the page.
+- Every other Employee keeps the viewer.
+
+**Changed:**
+- `03__AppUtils/Na__AppUtils__DevGate__.js` 2.2.1 -> 2.2.2: `Na__DevGate__SetDrawingsGrant()`.
+- `03__AppUtils/Na__AppUtils__UserSession__.js` 1.1.1 -> 1.1.2: `Na__UserSession__AskDrawingsGrant()`; `Na__UserSession__Rights` takes the grant.
+- `Server__Api/Api__ValeVision3D/`: `ValeVision3D__Api__Core__.py` 1.4.1 -> 1.4.2 (`GRANTS_FILE`, `drawings_grant_codes()`, `user_may_draw()`, `require_drawings`), `..Projects__.py` 1.3.1 -> 1.3.2, `..Scrapbook__.py` 1.2.1 -> 1.2.2, `..SheetImages__.py` 1.1.2 -> 1.1.3, `..UserConfig__.py` 1.2.1 -> 1.2.2 (the access route), `..ViewportCache__.py` 0.0.3 -> 0.0.4.
+- `ValeVision__README__.md`: the Managers row names the grants file.
+- New user data (not in git): the grants file, with Martin and Tom.
+
+**Checked:** `vv3d_check` changed: syntax clean, 0 undeclared names, every import resolves. API sandbox `smoke` OK. With the fake Employee and Affiliate both granted: the access route says drawings for the Employee, not the Affiliate; the Employee's drawings PATCH, Layout Editor asset, sheet picture and cache replace 200, its `projectName` PATCH, scene thumbnail and whole-record POST 403; the Affiliate refused throughout; the scrapbook writable for the Employee only. With the grant switched off, and with no file, the Employee refused again. The gate in Node: a granted Employee draws, a granted Affiliate does not, nor a granted Employee on a client link or with the client view locked. On a testing server of its own (port 8047, sandbox data) as the fake Employee with a grant, 64481 SK001: the full editor and a drawings save landed.
+
+**Not checked:** Martin's and Tom's real accounts.
+
+**Live, 27-Nov-2026 10:01 UTC:** pushed by this session, on Adam's word. `server-api` scoped to `Api__ValeVision3D`: the six API files above (v2.99.11's changes with them), no deletes; `vale@ValeVision3D` restarted at 10:00:28 UTC, active, health 200. `useraccounts`: the grants file only (the register identical both ways, nothing collected). `valevision3d` scoped to `02__Src__AppModules/03__AppUtils`: the gate and the session module (v2.99.11's page files were already live from an earlier push). The live gate holds `Na__DevGate__SetDrawingsGrant`; the deploy stamp is 10:01:06. Not pushed to GitHub.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.13 - 27-Nov-2026 - The Layout Editor Opens With Every Panel Section Folded, and Either Whole Side Panel Folds Away
 ### Adam: "Currently when loading ALL sections in left menu and ALL sections of Right Menu are shown unfolded, which is overwhelming for users, the Init behaviour is to tidily have them all nested when the app is first loaded and the layout editor initilises. do not remeber folding / unfolding between app sessions, only remnber users preference for each menus width" and "NEW UI Feature - Add the ability to be able to fold the enire left or right menus out so users can if make the drawing workspace the full size if required as only 1 menu is used sometimes or during revierw and markup sessions none may be used sometimes."
 

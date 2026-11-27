@@ -78,6 +78,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 27-Nov-2026 - Version 1.1.3 (ValeVision3D v2.99.14)
+# - Upload and reconcile take vv_shared.require_drawings (Management, or a Layout Editor grant).
+#
 # 26-Nov-2026 - Version 1.1.2 (ValeVision3D v2.99.11)
 # - Upload and reconcile take vv_shared.DRAWINGS_LEVEL (Management): managers use every Layout Editor tool.
 #
@@ -310,7 +313,7 @@ def sheet_images_list():
 # -----------------------------------------------------------------------------
 
 @valevision_sheet_images_api.route('/api/valevision/sheet-images/upload', methods=['POST', 'PUT'])
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def sheet_images_upload():
     """
     One stored picture, as raw bytes, into 05__Layout__DrawingDocs__Images/<folder>/<name>.
@@ -380,7 +383,7 @@ def sheet_images_upload():
 
 
 @valevision_sheet_images_api.route('/api/valevision/sheet-images/reconcile', methods=['POST'])
-@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
+@vv_shared.require_drawings
 def sheet_images_reconcile():
     """
     Body: { keep: [{ folder, file, from: [folder, ...] }], archive: bool }.

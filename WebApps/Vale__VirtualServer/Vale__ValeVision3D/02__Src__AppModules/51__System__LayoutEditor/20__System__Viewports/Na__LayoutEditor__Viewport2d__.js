@@ -80,6 +80,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.17.2 (ValeVision3D v2.99.16)
+// - Fill's badge starts as Loading linework and turns to Projecting linework only when EnsureLinework
+//   starts a projection; Force Render's says Projecting linework from the start.
+//
 // 26-Nov-2026 - Version 1.17.1 (ValeVision3D v2.99.10)
 // - The viewport cache (LE/91). Fill installs its save-time bake once; Force Render renders all three
 //   pictures with force, so none is read from the cache, each is marked to replace the server's copy at
@@ -500,8 +504,8 @@
                 const classes = (cachedClasses && Na__PlOwners__Has(cachedClasses)) ? cachedClasses : null;   // <-- Untagged: fall through, EnsureLinework re-renders it tagged
                 if (classes) { Na__LeVp2d__PaintLinework(state, viewport, cacheKey, classes, ppm); state.paintedFp = modelFp; }
                 else {
-                    Na__LeVp2d__ShowProgress(state, '');
-                    Na__LeVp2d__EnsureLinework(described.definition, (phase) => Na__LeVp2d__ShowProgress(state, phase), false, modelSource).then((loaded) => {
+                    Na__LeVp2d__ShowProgress(state, '', 'loading');                     // <-- Looking in this device, the baked asset and the server's cache first
+                    Na__LeVp2d__EnsureLinework(described.definition, (phase) => Na__LeVp2d__ShowProgress(state, phase, 'projecting'), false, modelSource).then((loaded) => {   // <-- Called only once this machine projects
                         Na__LeVp2d__HideProgress(state);
                         if (!loaded || (!state.parked && Na__LeVp2d__States.get(viewport.Viewport__Id) !== state) || !state.lastArgs) return;   // <-- Parked meanwhile: painted all the same, ready for when its sheet is shown
                         Na__LeVp2d__PaintLinework(state, state.lastArgs.viewport, cacheKey, loaded, state.lastArgs.ppm);
@@ -596,8 +600,8 @@
 
         // VECTORS | Re-project, ignoring every cache and the baked asset
         if (styles.projectedLinework !== false) {
-            Na__LeVp2d__ShowProgress(state, '');
-            const classes = await Na__LeVp2d__EnsureLinework(described.definition, (phase) => { Na__LeVp2d__ShowProgress(state, phase); if (onPhase) onPhase(phase); }, true, described.modelSource);
+            Na__LeVp2d__ShowProgress(state, '', 'projecting');                      // <-- Forced: no stored copy is read, so it projects from the start
+            const classes = await Na__LeVp2d__EnsureLinework(described.definition, (phase) => { Na__LeVp2d__ShowProgress(state, phase, 'projecting'); if (onPhase) onPhase(phase); }, true, described.modelSource);
             Na__LeVp2d__HideProgress(state);
             if (classes && Na__LeVp2d__States.get(viewport.Viewport__Id) === state) {
                 Na__LeVp2d__PaintLinework(state, viewport, Na__PlView__CacheKey(described.definition, Na__LeSnap__GetPipelineFingerprint(phaseId)), classes, ppm);

@@ -36,6 +36,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.1.2 (ValeVision3D v2.99.14)
+// - Start asks the API whether this person has a Layout Editor grant before it resolves, and a
+//   sign-in change that changes the answer reloads the page.
+//
 // 26-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.11)
 // - A sign-in change that changes who may draw in the Layout Editor (Management) reloads the page too.
 //
@@ -55,7 +59,7 @@
 // REGION | Module Imports
 // -----------------------------------------------------------------------------
 
-    import { Na__DevGate__IsAuthoringEnabled } from './Na__AppUtils__DevGate__.js';   // <-- Asked only on a menu click, long after the gate has resolved
+    import { Na__DevGate__IsAuthoringEnabled, Na__DevGate__SetDrawingsGrant } from './Na__AppUtils__DevGate__.js';   // <-- IsAuthoringEnabled is asked only on a menu click; the grant is handed over before anything asks
 
 // endregion -------------------------------------------------------------------
 
@@ -73,6 +77,8 @@
     const Na__UserSession__DEV_MENU_ID  = 'naDevToolsMenu';                      // <-- The Dev Tools <details> in index.html
     const Na__UserSession__AUTHOR_LEVEL = 'AppAdmin';
     const Na__UserSession__DRAWINGS_LEVEL = 'Management';                       // <-- Na__DevGate__DRAWINGS_LEVEL: who uses every Layout Editor tool
+    const Na__UserSession__ACCESS_URL   = Na__UserSession__API_BASE + 'valevision/user-config/layout-editor-access';   // <-- { drawings, author }: a manager, or a named grant
+    const Na__UserSession__ACCESS_MS    = 6000;                                  // <-- Never hold the page up longer than this: no answer means no grant
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -101,11 +107,28 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Does the Server Grant This Person the Layout Editor? (resolves true or false, never throws)
+    // ------------------------------------------------------------
+    async function Na__UserSession__AskDrawingsGrant(user) {
+        if (!user) return false;
+        const stop = new AbortController();
+        const timer = setTimeout(() => stop.abort(), Na__UserSession__ACCESS_MS);
+        try {
+            const response = await fetch(Na__UserSession__ACCESS_URL, { cache : 'no-store', credentials : 'same-origin', signal : stop.signal });
+            const answer = response.ok ? await response.json() : null;
+            return !!answer && answer.drawings === true;
+        } catch (error) { return false; }
+        finally { clearTimeout(timer); }
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | What This User May Do Here: 'author', 'drawings' or 'viewer'
     // ------------------------------------------------------------
-    function Na__UserSession__Rights(user) {
+    function Na__UserSession__Rights(user, granted) {
         if (Na__UserSession__IsAuthor(user)) return 'author';
-        return (!!user && !!window.ValeUserLogin && window.ValeUserLogin.HasLevel(Na__UserSession__DRAWINGS_LEVEL)) ? 'drawings' : 'viewer';
+        if (!user || !window.ValeUserLogin) return 'viewer';
+        return (window.ValeUserLogin.HasLevel(Na__UserSession__DRAWINGS_LEVEL) || granted === true) ? 'drawings' : 'viewer';
     }
     // ------------------------------------------------------------
 
@@ -182,11 +205,14 @@
                 mountEl   : Na__UserSession__MOUNT,
                 required  : required,
                 menuItems : Na__UserSession__MenuItems(),
-                onReady   : (user) => {
+                onReady   : async (user) => {
                     started = true;
-                    const rightsAtStart = Na__UserSession__Rights(user);
-                    login.OnChange((now) => {                                    // <-- A different answer to "may I author" or "may I draw" rebuilds the page
-                        if (Na__UserSession__Rights(now) !== rightsAtStart) window.location.reload();
+                    const granted = await Na__UserSession__AskDrawingsGrant(user);
+                    Na__DevGate__SetDrawingsGrant(granted);                      // <-- Before index.html lets any module ask the gate
+                    const rightsAtStart = Na__UserSession__Rights(user, granted);
+                    login.OnChange(async (now) => {                              // <-- A different answer to "may I author" or "may I draw" rebuilds the page
+                        const grantedNow = await Na__UserSession__AskDrawingsGrant(now);
+                        if (Na__UserSession__Rights(now, grantedNow) !== rightsAtStart) window.location.reload();
                     });
                     resolve(user || null);
                 }

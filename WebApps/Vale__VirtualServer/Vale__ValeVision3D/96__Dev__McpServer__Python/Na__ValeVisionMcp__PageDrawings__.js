@@ -31,6 +31,8 @@
 //     an elevation     Na__ElevDev__CreateOne's steps, centred on the building as Add Elevation is
 //     its type, plane  Elevation__Mode, Na__ElevData__SetFrontCut (the ground cut), and the plane put through a
 //                      point or just in front of the building (Na__ElevFrame__GetFrontOfBuildingDistanceMm)
+//     an elevation's   the house ground and fades (skill note 15d): its picture's ground line read off the underlay,
+//     finish           a whiteout, a 1 pt ground line and gradient fades, Na__LeModel__CreateShape and Arrange
 //     sheet edits      Na__LeModel__UpdateLeader, UpdateDimension, UpdateAnnotation, UpdateViewport, SetField, the
 //                      Delete calls and Arrange (draw order), then Save
 //     cut fills        the cut solids a plan viewport leaves unfilled (true cut against the cap engine's), and
@@ -451,7 +453,8 @@
                     const s = M.le.Na__LeModel__CreateShape(sheet, points, Object.assign({
                         closed : item.kind !== 'shape' || item.closed === true, strokeColour : item.strokeColour, strokePt : item.strokePt,
                         fillColour : (typeof item.fillColour === 'string') ? item.fillColour : null, fillOpacity : item.fillOpacity, stroked : item.stroked !== false,
-                        dash : item.dash || null, curve, holes, layerId : item.layerId }, opts));
+                        dash : item.dash || null, curve, holes, layerId : item.layerId,
+                        gradient : (item.gradient && typeof item.gradient === 'object') ? item.gradient : null }, opts));   // <-- Shape__Gradient as the record writes it, for a fade
                     if (!s) throw new Error(label + ': the app made no shape');
                     made.push({ kind : item.kind, id : s.Shape__Id, label : item.label || null, holes : s.Shape__Holes || null });
                 } else {
@@ -461,6 +464,186 @@
             const t = toastCollector();
             const saved = (spec.save === false) ? null : await M.le.Na__LeModel__Save(t.toast);
             return { actions, made, saved, toasts : t.toasts, counts : sheetSummary(M, sheet).counts };
+        },
+
+        // FINISH AN ELEVATION | Adam's house standard, skill note 15d: a whiteout below the ground, a 1 pt #333333 ground line
+        // above it, and white gradient fades at the ends the frame cuts the building off, all read off the elevation's own
+        // picture. Adam, 27-Nov-2026: "Its critical this is the standard accross all of my elevastions drawing draftsmen
+        // skills that use TrueVision 3D and ValeVision 3D". replace (default) first takes away an earlier finish of this
+        // viewport, his hand-drawn one included; dryRun measures and says what it would draw, writing nothing.
+        async elevationFinish(spec) {
+            const M = await mods(['loader', 'dd', 'le']);
+            await editorReady(M);
+            const sheet = findSheet(M, spec.sheet);
+            const vp = findViewport(sheet, spec.viewport);
+            if (vp.Viewport__Kind !== '2d' || !/^Elevation_/.test(vp.Viewport__DrawingId || '')) throw new Error(vp.Viewport__Id + ' does not show an elevation or section (its drawing is ' + (vp.Viewport__DrawingId || 'none') + ')');
+            const frame = vp.Viewport__FrameMm;
+            const fx0 = frame.X, fx1 = frame.X + frame.WidthMm, fy0 = frame.Y, fy1 = frame.Y + frame.HeightMm;
+            const warnings = [];
+
+            // THE PICTURE | the sheet open, then this viewport's own underlay, as the editor laid it
+            await M.loader.Na__LeLoad__Enter(sheet.Sheet__Id);
+            const selector = '.na-le-frame[data-na-viewport-id="' + vp.Viewport__Id + '"] img.na-le-frame__underlay';
+            const waitMs = (finite(spec.waitS) ? spec.waitS : 240) * 1000;
+            const t0 = Date.now();
+            let img = null;
+            while (Date.now() - t0 < waitMs) {
+                img = document.querySelector(selector);
+                if (img && img.naturalWidth > 0 && (img.getAttribute('src') || '').length > 1000 && img.complete) break;
+                img = null;
+                await new Promise((r) => setTimeout(r, 2000));
+            }
+            if (!img) throw new Error(vp.Viewport__Id + "'s picture did not draw within " + Math.round(waitMs / 1000) + ' s: open the sheet and try again');
+            const W = img.naturalWidth, H = img.naturalHeight;
+            const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+            const g = canvas.getContext('2d'); g.drawImage(img, 0, 0);
+            const px = g.getImageData(0, 0, W, H).data;
+            // WHERE THE PICTURE LIES | read off the page, frame against picture: the record's Viewport__ImageMm can be stale
+            // (64481 Viewport_001 said 127 mm high on a 133 mm frame its picture fills)
+            const fRect = img.closest('.na-le-frame').getBoundingClientRect(), iRect = img.getBoundingClientRect();
+            const im = { x : fx0 + (iRect.left - fRect.left) / fRect.width * frame.WidthMm, y : fy0 + (iRect.top - fRect.top) / fRect.height * frame.HeightMm,
+                         w : iRect.width / fRect.width * frame.WidthMm, h : iRect.height / fRect.height * frame.HeightMm };
+            const toCol = (xMm) => Math.max(0, Math.min(W - 1, Math.round((xMm - im.x) / im.w * W)));
+            const toMmY = (row) => im.y + (row + 0.5) / H * im.h;
+            const darkMax = finite(spec.darkness) ? spec.darkness : 120;
+            const dark = (row, col) => { const i = (row * W + col) * 4; return px[i + 3] > 128 && (px[i] + px[i + 1] + px[i + 2]) / 3 < darkMax; };
+
+            // THE GROUND | each column's lowest dark pixel in the lower part, outliers against a running median dropped, gaps bridged
+            const step = 1;
+            const raw = [];
+            for (let x = fx0 + 0.5; x <= fx1 - 0.5; x += step) {
+                const col = toCol(x);
+                let found = null;
+                for (let row = H - 1; row > H * 0.35; row--) { if (dark(row, col)) { found = row; break; } }
+                raw.push([x, found === null ? null : toMmY(found)]);
+            }
+            const known = raw.filter((p) => p[1] !== null);
+            if (known.length < raw.length * 0.5) throw new Error(vp.Viewport__Id + ': no ground line could be read off the picture (fewer than half its columns have one). Is it a ground cut (vv3d_elevation_edit ground_cut)?');
+            const median = (a) => { const s = a.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+            const kept = raw.map((p, i) => {
+                if (p[1] === null) return null;
+                const near = raw.slice(Math.max(0, i - 6), i + 7).map((q) => q[1]).filter((v) => v !== null);
+                return Math.abs(p[1] - median(near)) <= 1.5 ? p : null;              // <-- A foundation line or a stray mark below the ground is not the ground
+            });
+            const filled = kept.map((p, i) => {
+                if (p) return p.slice();
+                let a = i - 1; while (a >= 0 && !kept[a]) a--;
+                let b = i + 1; while (b < kept.length && !kept[b]) b++;
+                const y = (a >= 0 && b < kept.length) ? kept[a][1] + (kept[b][1] - kept[a][1]) * (i - a) / (b - a) : (a >= 0 ? kept[a][1] : kept[b][1]);
+                return [raw[i][0], y];
+            });
+            const dp = (pts, tol) => {
+                if (pts.length < 3) return pts;
+                const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+                const len = Math.hypot(bx - ax, by - ay) || 1;
+                let worst = -1, at = -1;
+                for (let k = 1; k < pts.length - 1; k++) { const dd = Math.abs((bx - ax) * (ay - pts[k][1]) - (ax - pts[k][0]) * (by - ay)) / len; if (dd > worst) { worst = dd; at = k; } }
+                return worst <= tol ? [pts[0], pts[pts.length - 1]] : dp(pts.slice(0, at + 1), tol).slice(0, -1).concat(dp(pts.slice(at), tol));
+            };
+            let ground = dp(filled, 0.12).map(([x, y]) => [round2(x), round2(y)]);
+            ground[0][0] = fx0; ground[ground.length - 1][0] = fx1;                  // <-- End to end across the frame
+            const clipped = filled.filter((p) => p[1] >= fy1 - 0.6).length;
+            if (clipped > filled.length * 0.05) warnings.push('the ground runs along the frame bottom for ' + Math.round(clipped * step) + ' mm: deepen the frame (and shift its pan) and run again, or that stretch is the frame edge, not the ground');
+            const groundAt = (x) => { for (let k = 1; k < ground.length; k++) if (x <= ground[k][0]) { const [ax, ay] = ground[k - 1], [bx, by] = ground[k]; return ay + (by - ay) * (x - ax) / ((bx - ax) || 1); } return ground[ground.length - 1][1]; };
+
+            // THE FADES | where the picture runs into a side of the frame above the ground, the building is cut off there
+            const fadeW = finite(spec.fadeWidthMm) ? spec.fadeWidthMm : 34.4;
+            const edgeInk = (side) => {
+                const xs = side === 'left' ? [fx0 + 0.3, fx0 + 0.9, fx0 + 1.5] : [fx1 - 0.3, fx1 - 0.9, fx1 - 1.5];
+                let ink = 0, rows = 0;
+                xs.forEach((x) => { const col = toCol(x); const lastRow = Math.floor((groundAt(x) - 1 - im.y) / im.h * H); for (let row = 0; row < lastRow; row++) { rows++; if (dark(row, col)) ink++; } });
+                return rows ? ink / rows : 0;
+            };
+            let pictureTop = fy0;
+            for (let row = 0, hit = false; row < H && !hit; row++) for (let col = 0; col < W; col += 4) { if (dark(row, col)) { pictureTop = toMmY(row); hit = true; break; } }
+
+            // AN EARLIER FINISH | this viewport's whiteouts, ground lines and fades, his hand-drawn ones included, by their signature
+            // (never a mask, a hatched or holed shape, a picture or another viewport's)
+            const lc = (v) => String(v || '').toLowerCase();
+            const earlier = [];
+            (sheet.Sheet__Shapes || []).forEach((s) => {
+                const p = s.Shape__Points || []; if (p.length < 2) return;
+                const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
+                const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+                if (bx0 < fx0 - 4 || bx1 > fx1 + 4 || by1 < fy0 || by0 > fy1 + 4) return;
+                if ((s.Shape__Holes || []).length || s.Shape__Curve || s.Shape__Image || s.Shape__Area) return;
+                const wide = (bx1 - bx0) >= frame.WidthMm * 0.5, low = by0 >= fy0 + frame.HeightMm * 0.4;
+                const g2 = s.Shape__Gradient;
+                const fadeSide = (g2 && lc(g2.Gradient__StartColour) === '#ffffff' && lc(g2.Gradient__EndColour) === '#ffffff' && (bx1 - bx0) <= frame.WidthMm * 0.3)
+                    ? (bx0 <= fx0 + 3 ? 'left' : bx1 >= fx1 - 3 ? 'right' : null) : null;
+                const isWhiteout = !g2 && lc(s.Shape__FillColour) === '#ffffff' && s.Shape__Stroked === false && wide && low && by1 >= fy1 - 1;
+                const isLine = !g2 && !s.Shape__FillColour && s.Shape__Stroked !== false && lc(s.Shape__StrokeColour) === '#333333' && s.Shape__StrokePt >= 0.7 && s.Shape__StrokePt <= 1.5 && wide && low;
+                if (fadeSide) earlier.push({ id : s.Shape__Id, what : fadeSide + ' fade', side : fadeSide });
+                else if (isWhiteout) earlier.push({ id : s.Shape__Id, what : 'whiteout' });
+                else if (isLine) earlier.push({ id : s.Shape__Id, what : 'ground line' });
+            });
+
+            // WHICH ENDS FADE | named, or auto: the ends an earlier finish faded (Adam chose them), else where the picture runs
+            // into a side of the frame above the ground
+            const ink = { left : round2(edgeInk('left') * 1000) / 1000, right : round2(edgeInk('right') * 1000) / 1000 };
+            const want = spec.fades || 'auto';
+            const earlierSides = ['left', 'right'].filter((side) => earlier.some((e) => e.side === side));
+            let sidesFrom = 'named';
+            let sides = want === 'none' ? [] : (want === 'both' ? ['left', 'right'] : (want === 'left' || want === 'right') ? [want] : null);
+            if (!sides && spec.replace !== false && earlierSides.length) { sides = earlierSides; sidesFrom = 'the earlier fades'; }
+            if (!sides) { sides = ['left', 'right'].filter((side) => ink[side] > 0.004); sidesFrom = 'the picture (ink at the frame edge)'; }
+            const fades = sides.map((side) => {
+                const x0 = side === 'left' ? fx0 - 0.6 : fx1 + 0.8 - fadeW, x1 = x0 + fadeW;
+                const top = Math.max(fy0 - 1, pictureTop - 3);                   // <-- Roof to ground: from just above the picture's highest point, as Adam's are
+                let low = -Infinity; for (let x = Math.max(fx0, x0); x <= Math.min(fx1, x1); x += 1) low = Math.max(low, groundAt(x));
+                return { side, rect : [round2(x0), round2(top), round2(x1), round2(low + 1.5)], angle : side === 'right' ? 0 : 180 };
+            });
+
+            const plan = { ground : { points : ground.length, fromMm : [ground[0][0], ground[0][1]], toMm : ground[ground.length - 1], lowestMm : Math.max(...ground.map((p) => p[1])) },
+                           whiteout : [fx0 - 1, round2(Math.min(...ground.map((p) => p[1]))), fx1 + 1, round2(fy1 + 2)], fades, fadeSidesFrom : sidesFrom, edgeInk : ink, warnings };
+            if (spec.dryRun === true) return Object.assign({ viewport : vp.Viewport__Id, dryRun : true, wouldRemove : spec.replace === false ? [] : earlier.map((e) => e.id + ' (' + e.what + ')') }, plan);
+
+            // REPLACE | an earlier finish of this viewport, by its signature (never a mask, a hatch-free note box or another viewport's)
+            // THE SHEET'S OWN VECTORS OVER THIS FRAME | noted in their order now, put back above the finish after it is drawn. Replacing,
+            // the new finish takes the old one's slot: only what lay above its lowest piece goes back above
+            const earlierIds = new Set(earlier.map((e) => e.id));
+            const allShapes = sheet.Sheet__Shapes || [];
+            const slot = (spec.replace !== false && earlier.length) ? Math.min(...allShapes.map((s, i) => earlierIds.has(s.Shape__Id) ? i : Infinity)) : -1;
+            const over = allShapes.filter((s, i) => {
+                if (earlierIds.has(s.Shape__Id) || i < slot) return false;
+                const p = s.Shape__Points || []; if (!p.length) return false;
+                const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
+                return Math.max(...xs) >= fx0 - 4 && Math.min(...xs) <= fx1 + 4 && Math.max(...ys) >= fy0 - 4 && Math.min(...ys) <= fy1 + 4;
+            }).map((s) => s.Shape__Id);
+
+            const removed = [];
+            if (spec.replace !== false) earlier.forEach((e) => { if (M.le.Na__LeModel__DeleteShape(sheet, e.id)) removed.push(e.id + ' (' + e.what + ')'); });
+
+            // DRAW | whiteout, then the ground line above it, then the fades over both: each to the front of its layer in turn
+            const made = [];
+            const put = (points, opts, what) => {
+                const s = M.le.Na__LeModel__CreateShape(sheet, points, Object.assign({ layerId : spec.layerId }, opts));
+                if (!s) throw new Error('the app made no ' + what);
+                M.le.Na__LeModel__Arrange(sheet, 'shape', s.Shape__Id, 'front');
+                made.push(s.Shape__Id + ' (' + what + ')');
+                return s;
+            };
+            const whiteTop = [[fx0 - 1, ground[0][1]]].concat(ground, [[fx1 + 1, ground[ground.length - 1][1]]]);
+            const whiteout = put(whiteTop.concat([[fx1 + 1, fy1 + 2], [fx0 - 1, fy1 + 2]]), { closed : true, fillColour : '#FFFFFF', fillOpacity : 1, stroked : false }, 'whiteout');
+            put(ground, { closed : false, stroked : true, strokePt : 1, strokeColour : '#333333', fillColour : null }, 'ground line');
+            fades.forEach((f) => {
+                const [x0, y0, x1, y1] = f.rect;
+                put([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { closed : true, stroked : false, fillColour : null,
+                    gradient : { Gradient__StartColour : '#ffffff', Gradient__StartOpacity : 0, Gradient__EndColour : '#ffffff', Gradient__EndOpacity : 1,
+                                 Gradient__BlendPct : 30, Gradient__AngleDeg : f.angle } }, f.side + ' fade');
+            });
+            // The finish hides the picture, never the sheet's own markup: a round detail's ring and mask, or any other vector over
+            // the frame, goes back above it in the order it had (64481 SK001: the detail's ring sat over Adam's whiteout)
+            const layerId = whiteout.Shape__LayerId;
+            const keptAbove = over.filter((id) => {
+                const s = (sheet.Sheet__Shapes || []).find((q) => q.Shape__Id === id);
+                if (!s || s.Shape__LayerId !== layerId) return false;
+                M.le.Na__LeModel__Arrange(sheet, 'shape', id, 'front');          // <-- false only when it is already the front one
+                return true;
+            });
+            const t = toastCollector();
+            const saved = (spec.save === false) ? null : await M.le.Na__LeModel__Save(t.toast);
+            return Object.assign({ viewport : vp.Viewport__Id, removed, made, keptAbove, saved, toasts : t.toasts }, plan);
         },
 
         // CHANGE WHAT IS ON A SHEET | leaders, dimensions and texts by id through the sheet model's own Update calls, viewports'

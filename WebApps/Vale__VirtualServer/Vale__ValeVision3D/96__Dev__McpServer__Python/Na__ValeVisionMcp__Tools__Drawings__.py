@@ -293,7 +293,8 @@ def Na__Tool__ViewportAdd(arguments):
           'text {at, text, size_mm, align, font_weight, colour, rotation_deg}; leader {tip, anchor, text, text_size_mm, type (text or bubble), line_pt, '
           'line_colour, text_colour, endpoint_filled}; dimension {start, end, viewport (attaches it: measured at that viewport\'s scale), offset_mm, '
           'orientation (aligned, horizontal, vertical), override_text, text_size_mm, round_up}; shape {points, closed, holes, stroke_pt, stroke_colour, '
-          'fill_colour, fill_opacity, stroked, dash}; circle {centre, radius_mm, stroke_pt, stroke_colour, fill_colour} as the Circle tool draws one; mask '
+          'fill_colour, fill_opacity, stroked, dash, gradient {Gradient__StartColour, Gradient__StartOpacity, Gradient__EndColour, Gradient__EndOpacity, '
+          'Gradient__BlendPct, Gradient__AngleDeg} as the Gradient tool writes it (an elevation\'s fade: vv3d_elevation_finish makes the whole finish)}; circle {centre, radius_mm, stroke_pt, stroke_colour, fill_colour} as the Circle tool draws one; mask '
           '{rect_mm {x, y, width, height}, centre, radius_mm}: a paper-coloured frame with a round hole, which hides what lies under it outside the circle '
           '(a round detail over a 3D viewport). Unset values take the editor\'s setup defaults. clear: true removes every text, leader, dimension and vector on '
           'the sheet first, so a re-run replaces. Sandbox pages only.',
@@ -302,7 +303,8 @@ def Na__Tool__ViewportAdd(arguments):
                'kind': {'type': 'string', 'enum': ['text', 'leader', 'dimension', 'shape', 'circle', 'mask']}, 'label': {'type': 'string'},
                'at': NA_XY, 'tip': NA_XY, 'anchor': NA_XY, 'start': NA_XY, 'end': NA_XY, 'centre': NA_XY,
                'text': {'type': 'string'}, 'size_mm': {'type': 'number'}, 'text_size_mm': {'type': 'number'}, 'align': {'type': 'string'},
-               'viewport': {'type': 'string'}, 'radius_mm': {'type': 'number'}, 'points': {'type': 'array'}, 'rect_mm': {'type': 'object'}}},
+               'viewport': {'type': 'string'}, 'radius_mm': {'type': 'number'}, 'points': {'type': 'array'}, 'rect_mm': {'type': 'object'},
+               'gradient': {'type': 'object', 'description': 'Shape__Gradient: its Gradient__ keys as the record holds them.'}}},
                'description': 'The items, in the order they are written.'},
            'clear': {'type': 'boolean'},
            'project': NA_PROJECT_ARG},
@@ -401,19 +403,19 @@ def Na__Tool__SheetEdit(arguments):
           'against the Cross Sections engine\'s fill, and lists each gap (paper box, area). The engine can walk a whole wall network as one self-crossing loop and '
           'read it as a hole, leaving those walls unfilled. draw: true makes each gap a filled vector with no stroke (fill_colour, default #A0A0A0), inset_mm '
           '(paper, default 0.15) inside the cut faces so the drawn lines stay, sent to the back of its layer (under masks and dashed lines), one save; replace '
-          'takes earlier fills away first. map: true lays a picture over the page (grey filled, red gaps, green filled but not cut) for vv3d_screenshot '
+          'takes earlier fills away first. all: true fills every cut wall, not only the gaps, so the plan reads in one grey. map: true lays a picture over the page (grey filled, red gaps, green filled but not cut) for vv3d_screenshot '
           'selector #naVvMcpCutFillMap; map false takes it away. exclude (default Glass|DoorPanel) leaves panes and door leaves unfilled. Sandbox pages only.',
           {'sheet': {'type': 'string'}, 'viewport': {'type': 'string', 'description': 'A plan viewport: its id or its drawing.'},
            'draw': {'type': 'boolean'}, 'fill_colour': {'type': 'string'}, 'inset_mm': {'type': 'number'}, 'cell_mm': {'type': 'number', 'description': 'Model mm per cell. Default 5.'},
            'min_area_mm2': {'type': 'number', 'description': 'Paper mm2: smaller gaps are left. Default 1.'},
            'categories': {'type': 'string', 'description': 'Regex over the model categories that count as cut. Default MainBuildingModel.'},
-           'exclude': {'type': 'string'}, 'replace': {'type': 'array', 'items': {'type': 'string'}}, 'map': {'type': 'boolean'},
+           'exclude': {'type': 'string'}, 'replace': {'type': 'array', 'items': {'type': 'string'}}, 'map': {'type': 'boolean'}, 'all': {'type': 'boolean'},
            'project': NA_PROJECT_ARG},
           required=['sheet', 'viewport'], destructive=True)
 def Na__Tool__CutFills(arguments):
     spec = {'sheet': arguments['sheet'], 'viewport': arguments['viewport']}
     for key, target in (('draw', 'draw'), ('fill_colour', 'fillColour'), ('inset_mm', 'insetMm'), ('cell_mm', 'cellMm'), ('min_area_mm2', 'minAreaMm2'),
-                        ('categories', 'categories'), ('exclude', 'exclude'), ('replace', 'replace'), ('map', 'map')):
+                        ('categories', 'categories'), ('exclude', 'exclude'), ('replace', 'replace'), ('map', 'map'), ('all', 'all')):
         if arguments.get(key) is not None:
             spec[target] = arguments[key]
     return Na__Result__Data(Na__Draw__Call('cutFills', spec, arguments.get('project')))
@@ -446,6 +448,42 @@ def Na__Tool__ElevationEdit(arguments):
     if len(spec) == 1:
         raise Na__ToolError('Nothing to change.', 'Give mode, ground_cut or plane.')
     return Na__Result__Data(Na__Draw__Call('elevationEdit', spec, arguments.get('project')))
+
+
+NA_FINISH_FADES = ('auto', 'left', 'right', 'both', 'none')
+
+
+@Na__Tool('vv3d_elevation_finish', 'Give an elevation on a sheet its ground and fades (the house standard)',
+          'Draws Adam\'s elevation finish (skill note 15d) over an elevation or section viewport, read off its own picture: a white whiteout with no stroke from the '
+          'ground down past the frame bottom, a 1 pt #333333 ground line on its top edge (each 1 mm column\'s lowest dark pixel, strays dropped, simplified), '
+          'and a white gradient fade (opacity 0 to 1, blend 30, angle 180 left, 0 right, fade_width_mm wide, default 34.4) at each end the frame cuts the '
+          'building off, in that order on the Vectors layer, the fades last, then one save. fades auto keeps the ends an earlier finish faded, else fades where '
+          'the picture runs into the frame\'s side above the ground; left, right, both or none say. replace (default true) first takes away this viewport\'s '
+          'earlier whiteouts, ground lines and fades, hand-drawn ones included, by their look. dry_run measures and says what it would draw and take away, '
+          'writing nothing. Adam, 27-Nov-2026: "Its critical this is the standard accross all of my elevastions drawing draftsmen skills". Sandbox pages only.',
+          {'sheet': {'type': 'string', 'description': 'The sheet: its id (Sheet_001), name or drawing number.'},
+           'viewport': {'type': 'string', 'description': 'An elevation or section viewport: its id or its drawing.'},
+           'fades': {'type': 'string', 'enum': list(NA_FINISH_FADES)},
+           'fade_width_mm': {'type': 'number', 'description': 'Paper mm. Default 34.4, as Adam drew them on 64481 SK001.'},
+           'replace': {'type': 'boolean'}, 'dry_run': {'type': 'boolean'},
+           'darkness': {'type': 'number', 'description': 'A pixel darker than this (20 to 250, the mean of R, G, B) is ink. Default 120.'},
+           'project': NA_PROJECT_ARG},
+          required=['sheet', 'viewport'], destructive=True)
+def Na__Tool__ElevationFinish(arguments):
+    fades = arguments.get('fades', 'auto')
+    if fades not in NA_FINISH_FADES:
+        raise Na__ToolError('fades is auto, left, right, both or none.')
+    width = arguments.get('fade_width_mm')
+    if width is not None and (not isinstance(width, (int, float)) or not 5 <= width <= 120):
+        raise Na__ToolError('fade_width_mm is paper mm, 5 to 120.', 'Adam\'s on 64481 SK001 are 34.4.')
+    darkness = arguments.get('darkness')
+    if darkness is not None and (not isinstance(darkness, (int, float)) or not 20 <= darkness <= 250):
+        raise Na__ToolError('darkness is 20 to 250 (the default 120 reads the drawing\'s lines and leaves its grey fills).')
+    spec = {'sheet': arguments['sheet'], 'viewport': arguments['viewport'], 'fades': fades}
+    for key, target in (('fade_width_mm', 'fadeWidthMm'), ('replace', 'replace'), ('dry_run', 'dryRun'), ('darkness', 'darkness')):
+        if arguments.get(key) is not None:
+            spec[target] = arguments[key]
+    return Na__Result__Data(Na__Draw__Call('elevationFinish', spec, arguments.get('project')))
 
 # endregion -------------------------------------------------------------------
 

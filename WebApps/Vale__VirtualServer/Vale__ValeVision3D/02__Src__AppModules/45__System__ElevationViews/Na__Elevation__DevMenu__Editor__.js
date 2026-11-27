@@ -93,6 +93,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 2.1.2 (ValeVision: the ground cut, v2.99.6)
+// - The live plane drag recuts a ground cut as it does a section (IsCut).
+// - onFrontOfBuilding: the plane moved along the view to just in front of the
+//   building's front-most point (Na__ElevFrame__GetFrontOfBuildingDistanceMm,
+//   the drawing planes' building bounds, the configured clearance).
+//
 // 22-Oct-2026 - Version 2.1.1 (v2.76.4)
 // - The card's thumbnail is written through ApplyToScene (its path and
 //   version), so a re-captured elevation shows at once, not the cached copy.
@@ -201,18 +207,21 @@
         Na__ElevData__GetStyles,
         Na__ElevData__GetDepthFog,
         Na__ElevData__IsSection,
+        Na__ElevData__IsCut,
         Na__ElevData__FindSceneFor
     } from './Na__Elevation__ProjectJson__Data__.js';
     import {
         Na__ElevCfg__GetDirectionPresets,
         Na__ElevCfg__GetLabel,
         Na__ElevCfg__GetSceneGroupTarget,
-        Na__ElevCfg__GetSectionGroupTarget
+        Na__ElevCfg__GetSectionGroupTarget,
+        Na__ElevCfg__GetGroundCutClearanceMm
     } from './Na__Elevation__ConfigState__.js';
     import {
         Na__ElevFrame__MeasureModel,
         Na__ElevFrame__GetBounds,
-        Na__ElevFrame__GetCentredPlaneOriginMm
+        Na__ElevFrame__GetCentredPlaneOriginMm,
+        Na__ElevFrame__GetFrontOfBuildingDistanceMm
     } from './Na__Elevation__Framing__.js';
     import {
         Na__ElevRow__BuildElevationRow
@@ -485,13 +494,13 @@
 
     // HELPER FUNCTION | Push an Elevation's Live Plane Position to the Engine
     // ------------------------------------------------------------
-    // Only meaningful for a section - a plain elevation has no plane
-    // registered at all, which is why this is a no-op rather than a guarded
-    // write in that case.
+    // Only meaningful for a section or a ground cut - a plain elevation has
+    // no plane registered at all, which is why this is a no-op rather than a
+    // guarded write in that case.
     // ------------------------------------------------------------
     function Na__ElevDev__PushLiveCut(elevation, liveDrag) {
         if (!Na__ElevDev__IsPreviewing(elevation)) return;
-        if (!Na__ElevData__IsSection(elevation)) return;
+        if (!Na__ElevData__IsCut(elevation)) return;
 
         Na__DrawView__SectionAdapter__SetPlaneDistanceMm(
             Na__ElevDev__CUT_ID_PREFIX + elevation.Elevation__Id,
@@ -745,6 +754,19 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | The Ground Cut's Plane: Just in Front of the Building
+    // ------------------------------------------------------------
+    // ValeVision (26-Nov-2026). The building's bounds, not the landscape's,
+    // so the ground in front is all a Ground Cut takes away. Null with no model.
+    // ------------------------------------------------------------
+    function Na__ElevDev__FrontOfBuildingMm(elevation) {
+        const measured = Na__PlaneBounds__Measure(Na__ElevDev__ModelRoot);
+        if (!measured) return null;
+        return Na__ElevFrame__GetFrontOfBuildingDistanceMm(measured.box, elevation, Na__ElevCfg__GetGroundCutClearanceMm());
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Put an Elevation's Plane a Distance Along Its Own Normal
     // ------------------------------------------------------------
     // The record stores a POINT the plane passes through, which is what the two
@@ -960,6 +982,20 @@
                     return;
                 }
                 Na__ElevData__SetPlaneOriginMm(elevation, centred.xMm, centred.zMm);
+                Na__ElevDev__PushLiveCut(elevation, false);
+                Na__ElevDev__CommitGeometry(elevation);
+                Na__ElevDev__AfterEdit(elevation, false);
+            },
+
+            // VALEVISION | The ground cut's plane, just in front of the
+            // building's front-most point along this view (26-Nov-2026).
+            onFrontOfBuilding : () => {
+                const distanceMm = Na__ElevDev__FrontOfBuildingMm(elevation);
+                if (distanceMm === null) {
+                    Na__ElevDev__Toast(Na__ElevCfg__GetLabel('NoModelMessage', 'Load a model before adding elevations.'), true);
+                    return;
+                }
+                Na__ElevDev__MovePlaneTo(elevation, distanceMm);
                 Na__ElevDev__PushLiveCut(elevation, false);
                 Na__ElevDev__CommitGeometry(elevation);
                 Na__ElevDev__AfterEdit(elevation, false);

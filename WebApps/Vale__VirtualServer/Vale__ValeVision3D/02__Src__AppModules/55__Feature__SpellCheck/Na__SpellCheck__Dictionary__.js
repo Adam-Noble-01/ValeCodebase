@@ -82,6 +82,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.11)
+// - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
+//   Editor tool (Adam, 26-Nov-2026).
+//
 // 22-Sep-2026 - Version 1.0.0
 // - Initial implementation: the config and dictionary loads, the word rule,
 //   the matching, the known ranges of a text, Add and Remove, and why a
@@ -98,7 +102,7 @@
     // MODULE IMPORTS | Project URL Utilities (a leaf: it imports nothing)
     // ------------------------------------------------------------
     import { Na__AppUtils__ApiUrl } from '../03__AppUtils/Na__AppUtils__ProjectLoader.js';
-    import { Na__DevGate__IsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';   // <-- Only an author may add a word (the server checks too)
+    import { Na__DevGate__IsDrawingsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';   // <-- Only a drawings author (a manager or an app admin) may add a word (the server checks too)
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -393,7 +397,7 @@
                 const answer   = await response.json().catch(() => null);        // <-- An error carries a body too; a server without the route answers with a page that is not JSON
                 if (response.ok && answer && answer.status === 'ok') {
                     documentData = (answer.document && typeof answer.document === 'object') ? answer.document : null;
-                    writable     = answer.writable === true && documentData !== null && Na__DevGate__IsAuthoringEnabled();
+                    writable     = answer.writable === true && documentData !== null && Na__DevGate__IsDrawingsAuthoringEnabled();
                 } else if (answer && answer.unreadable === true) {
                     why    = Na__SpellCheck__WHY_UNREADABLE;                    // <-- Read as a file it would fail the same way, so it is not asked again
                     detail = String(answer.error || '');
@@ -464,9 +468,9 @@
     function Na__SpellCheck__ReadOnlyMessage() {
         const L = Na__SpellCheck__Label;
         if (Na__SpellCheck__Writable) return '';
-        if (Na__SpellCheck__Why === Na__SpellCheck__WHY_RESTART)    return L('Restart', 'Sign in as an app admin to add words to the dictionary.');
+        if (Na__SpellCheck__Why === Na__SpellCheck__WHY_RESTART)    return L('Restart', 'Sign in as a manager or an app admin to add words to the dictionary.');
         if (Na__SpellCheck__Why === Na__SpellCheck__WHY_UNREADABLE) return L('Unreadable', 'Words cannot be added until the dictionary file is put right: {reason}. Correct it in 50__ValeVision__UserConfig, then reload ValeVision.', { reason : Na__SpellCheck__WhyDetail });
-        return L('ReadOnly', 'Words can be added to the dictionary only by an app admin.');
+        return L('ReadOnly', 'Words can be added to the dictionary only by a manager or an app admin.');
     }
     // ------------------------------------------------------------
 
@@ -489,7 +493,7 @@
             const answer = await response.json().catch(() => null);
             if (response.ok && answer && answer.status === 'ok') return { ok : true, answer : answer, error : null };
             if (answer && answer.error) return { ok : false, answer : null, error : String(answer.error) };
-            if (response.status === 401) return { ok : false, answer : null, error : 'sign in as an app admin to add words to the dictionary' };
+            if (response.status === 401) return { ok : false, answer : null, error : 'sign in as a manager or an app admin to add words to the dictionary' };
             return { ok : false, answer : null, error : 'the ValeVision 3D server refused the dictionary change (' + response.status + ')' };
         } catch (error) {
             return { ok : false, answer : null, error : 'the ValeVision 3D server did not answer (' + ((error && error.message) || 'no answer') + ')' };

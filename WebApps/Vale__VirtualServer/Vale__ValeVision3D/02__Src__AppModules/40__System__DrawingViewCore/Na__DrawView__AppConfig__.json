@@ -24,11 +24,13 @@
     },
 
     "DrawingView__Section__Config": {
-        "DrawingView__Section__Description": "How the drawing cut is registered with the existing Cross Sections tool and how it looks. The drawing plane is named with the prefix below and its gizmo stays hidden. The cap fill and profile colours are the dark grey Doous section look, applied to every plan cut and section drawing while the tool is parked; the tool's own colours come back with its sections. DrawingView__Config__Section* in Na__AppConfig__Main.json overrides them.",
+        "DrawingView__Section__Description": "How the drawing cut is registered with the existing Cross Sections tool and how it looks. The drawing plane is named with the prefix below and its gizmo stays hidden. The cap fill and profile colours are the dark grey Doous section look, applied to every plan cut and section drawing while the tool is parked; the tool's own colours come back with its sections. DrawingView__Config__Section* in Na__AppConfig__Main.json overrides them. A plain elevation's ground cut (Elevation__FrontCut, 26-Nov-2026) draws its cut faces in the two GroundCut colours instead: white, so the ground in front of the building is whited out, with a near-black ground line.",
         "DrawingView__Section__PlaneNamePrefix": "DrawingCut__",
         "DrawingView__Section__FillColour": "#505050",
         "DrawingView__Section__LineColour": "#505050",
-        "DrawingView__Section__LineWidthPx": 2
+        "DrawingView__Section__LineWidthPx": 2,
+        "DrawingView__Section__GroundCutFillColour": "#ffffff",
+        "DrawingView__Section__GroundCutLineColour": "#1a1a1a"
     },
 
     "DrawingView__Transition__Config": {

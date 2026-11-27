@@ -1017,8 +1017,26 @@
     {
       "Timecard__Date": "2026-11-25",
       "Timcard__Clock-In__": "08:15",
+      "Timcard__Clock-Out__": "08:00",
+      "Timecard__AuthHash": "sha256__1d2ff4342bcae45aa62ebf6b943029880227206495a043c8aedad4b721f1ea08"
+    },
+    {
+      "Timecard__Date": "2026-11-26",
+      "Timcard__Clock-In__": "08:00",
+      "Timcard__Clock-Out__": "08:00",
+      "Timecard__AuthHash": "sha256__ee19ae7f1a417b57905c393f7b6c38dbb2efad20ead9122f248f492227d1bef0"
+    },
+    {
+      "Timecard__Date": "2026-11-26",
+      "Timcard__Clock-In__": "08:00",
       "Timcard__Clock-Out__": "",
-      "Timecard__AuthHash": "sha256__021f22d382024cd95fdcd9f5b6c4abb1560319ded0429cb9b3a4ed624be53e9e"
+      "Timecard__AuthHash": "sha256__166f5ab425b04839ec44f1ccc7f315502550236d60257961bb0251d2a2703459"
+    },
+    {
+      "Timecard__Date": "2026-11-27",
+      "Timcard__Clock-In__": "08:00",
+      "Timcard__Clock-Out__": "",
+      "Timecard__AuthHash": "sha256__20b8c6a722f349190e71c7fd5a8b772240c44be2c2296daeaab75e251102e5b4"
     }
   ]
 }

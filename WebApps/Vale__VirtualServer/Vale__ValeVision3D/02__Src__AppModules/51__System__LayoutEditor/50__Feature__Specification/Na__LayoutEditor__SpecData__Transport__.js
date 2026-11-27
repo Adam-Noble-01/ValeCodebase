@@ -73,6 +73,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.3.1 (ValeVision3D v2.99.11)
+// - Copy: a manager or an app admin saves here now (the Layout Editor's drawings gate).
+//
 // 29-Sep-2026 - Version 1.3.0
 // - The lockstep with the local file (Na__LayoutEditor__SpecData__Lockstep__).
 //   The file's queue, the stamped copy (FileCopy), the local mirror and
@@ -531,7 +534,7 @@
     async function Na__LeSpec__ReloadFromCloud() {
         if (Na__LeSpec__Syncing) return false;
         const setup = Na__LeCfg__GetSpecificationSetup();
-        if (!Na__LeSpec__CanReloadCloud()) { Na__LeSpec__Toast(Na__LeCfg__GetLabel('SpecReloadNoWorker', 'Sign in as an app admin to reload from the server.'), true); return false; }
+        if (!Na__LeSpec__CanReloadCloud()) { Na__LeSpec__Toast(Na__LeCfg__GetLabel('SpecReloadNoWorker', 'Sign in as a manager or an app admin to reload from the server.'), true); return false; }
         if (Na__LeSpec__IsDirty()) {
             const ok = await Na__AppUtils__ConfirmDialog__Show({
                 title         : Na__LeCfg__GetLabel('SpecReloadCloudTitle', 'Reload from the cloud?'),
@@ -638,7 +641,7 @@
         if (Na__LeSpec__Syncing) return false;
         if (!Na__LeSpec__Editable) { toast(Na__LeCfg__GetLabel('SpecSyncReadOnly', 'The specification is read-only here.'), true); return false; }
         if (!Na__LeSpec__IsLoaded()) { toast(Na__LeCfg__GetLabel('SpecSyncNotLoaded', 'The specification has not finished loading.'), true); return false; }
-        if (!Na__CfApi__IsConfigured()) { toast(Na__LeCfg__GetLabel('SpecSyncNoWorker', 'Sign in as an app admin to sync the specification.'), true); return false; }
+        if (!Na__CfApi__IsConfigured()) { toast(Na__LeCfg__GetLabel('SpecSyncNoWorker', 'Sign in as a manager or an app admin to sync the specification.'), true); return false; }
         if (Na__LeSpec__Conflict) {
             toast(Na__LeCfg__GetLabel('SpecSyncOutOfStep', 'The specification and its file on disk are out of step, so it was not synced. Choose which copy to keep first.'), true);
             Na__LeSpec__Dispatch('conflict');                                   // <-- The question comes back up

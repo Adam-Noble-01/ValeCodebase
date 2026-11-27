@@ -698,6 +698,36 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
                 quantity);
         }
 
+        // One 12mm plywood hip end cap board per hip corner, closing the open
+        // contoured hip assembly profile directly behind the sealed lead envelope.
+        var HipGeometry  =  window.VghLantern__Geometry__HipAssembly;
+        if (HipGeometry && typeof HipGeometry.VghLantern__HipAssembly__CornerClosureConfig === 'function') {
+            var closureCfg  =  HipGeometry.VghLantern__HipAssembly__CornerClosureConfig();
+            var hips        =  HipGeometry.VghLantern__HipAssembly__HipMembers(skeleton);
+            if (closureCfg && closureCfg.Enabled && hips.length > 0) {
+                var capSpec  =  closureCfg.EndCapBoardSpec || {};
+                VghLantern__QuantityTakeoff__PushComponent(rows, 'hipEndCapBoard',
+                    capSpec.PartName    || 'Hip End Cap Board (12mm Plywood)',
+                    capSpec.ProductCode || '48_2111',
+                    hips.length, quantity);
+            }
+        }
+
+        // HIP APEX LEAD COWL | Dressed 2mm lead weathering cowl at each hip apex
+        // (two on a hipped ridge, one on a pyramid).
+        var CowlGeometry  =  window.VghLantern__Geometry__HipApexCowl;
+        if (CowlGeometry && typeof CowlGeometry.VghLantern__HipApexCowl__Placements === 'function') {
+            var cowlCfg         =  CowlGeometry.VghLantern__HipApexCowl__Config();
+            var cowlPlacements  =  CowlGeometry.VghLantern__HipApexCowl__Placements(skeleton, lantern);
+            if (cowlCfg && cowlCfg.Enabled && cowlPlacements.length > 0) {
+                var cowlSpec  =  cowlCfg.Spec || {};
+                VghLantern__QuantityTakeoff__PushComponent(rows, 'hipApexCowl',
+                    cowlSpec.PartName    || 'Hip Apex Lead Cowl',
+                    cowlSpec.ProductCode || '48_2131',
+                    cowlPlacements.length, quantity);
+            }
+        }
+
         return rows;
     }
     // ------------------------------------------------------------

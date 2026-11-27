@@ -344,12 +344,15 @@ def Na__Tool__PlanCreate(arguments):
 @Na__Tool('vv3d_elevation_create', 'Make elevations or sections with their scenes',
           'Makes elevations as the Dev menu does (centred on the building, or on plane_origin_mm, each with its scene framed from the loaded model) and saves the '
           'drawings block. Azimuth 0 stands to the model\'s north (-Z in three.js, SketchUp\'s +Y) looking back at the building, 90 to +X, 180 to +Z. mode '
-          'section makes a section: the plane cuts at plane_origin_mm and keeps what lies beyond it. An elevation of that name already there is kept (its scene made '
-          'if missing). A new one\'s scene is Layout editor only unless layout_only is false. Needs the model loaded. Sandbox pages only.',
+          'section makes a section: the plane cuts at plane_origin_mm and keeps what lies beyond it. ground_cut makes a new elevation cut the ground at its plane '
+          '(white, with a ground line) and plane_in_front puts that plane clearance_mm in front of the building (vv3d_elevation_edit changes one already there). '
+          'An elevation of that name already there is kept (its scene made if missing). A new one\'s scene is Layout editor only unless layout_only is false. '
+          'Needs the model loaded. Sandbox pages only.',
           {'elevations': {'type': 'array', 'items': {'type': 'object', 'properties': {
                'azimuth_deg': {'type': 'number'}, 'name': {'type': 'string'}, 'view_depth_mm': {'type': 'number'},
                'mode': {'type': 'string', 'enum': ['elevation', 'section']},
                'plane_origin_mm': {'type': 'object', 'description': '{x, z}: three.js mm on the plan.', 'properties': {'x': {'type': 'number'}, 'z': {'type': 'number'}}},
+               'ground_cut': {'type': 'boolean'}, 'plane_in_front': {'type': 'boolean'}, 'clearance_mm': {'type': 'number'},
                'layout_only': {'type': 'boolean'}}}},
            'project': NA_PROJECT_ARG},
           required=['elevations'], destructive=True)
@@ -359,11 +362,90 @@ def Na__Tool__ElevationCreate(arguments):
         if not isinstance(row.get('azimuth_deg'), (int, float)):
             raise Na__ToolError('Each elevation needs azimuth_deg.', '0 looks from the model\'s north (-Z), 90 from +X, 180 from +Z.')
         out = {key: row[source] for key, source in (('azimuthDeg', 'azimuth_deg'), ('name', 'name'), ('viewDepthMm', 'view_depth_mm'), ('mode', 'mode'),
+                                                    ('groundCut', 'ground_cut'), ('planeInFront', 'plane_in_front'), ('clearanceMm', 'clearance_mm'),
                                                     ('layoutOnly', 'layout_only')) if row.get(source) is not None}
         if row.get('plane_origin_mm'):
             out['planeOriginMm'] = {'x': float(row['plane_origin_mm']['x']), 'z': float(row['plane_origin_mm']['z'])}
         rows.append(out)
     return Na__Result__Data(Na__Draw__Call('elevationCreate', {'elevations': rows}, arguments.get('project')))
+
+
+@Na__Tool('vv3d_sheet_edit', 'Change the leaders, dimensions, texts, viewports and fields already on a sheet',
+          'Changes what is on a sheet by id, through the sheet model\'s own Update calls, then saves once. leaders [{id, tip, anchor, fill_colour (null takes the '
+          'coloured backing off), text, text_size_mm, line_pt, line_style...}]; dimensions [{id, start, end, offset_mm, start_extension_mm, end_extension_mm, '
+          'override_text...}]; texts [{id, at, text, size_mm, align...}]; viewports [{id, pan_mm {x, y}, frame_mm, image_zoom, image_offset_mm, styles}]; fields '
+          '{Status: "FOR APPROVAL", Revision: "A", ...}; delete [ids]; order [{id, to: back, front, backward, forward}] within its layer. Points are paper mm from '
+          'the sheet\'s top left, y down. vv3d_drawings lists the ids. Sandbox pages only.',
+          {'sheet': {'type': 'string', 'description': 'The sheet: its id (Sheet_001), name or drawing number.'},
+           'leaders': {'type': 'array', 'items': {'type': 'object'}}, 'dimensions': {'type': 'array', 'items': {'type': 'object'}},
+           'texts': {'type': 'array', 'items': {'type': 'object'}}, 'viewports': {'type': 'array', 'items': {'type': 'object'}},
+           'fields': {'type': 'object'}, 'delete': {'type': 'array', 'items': {'type': 'string'}},
+           'order': {'type': 'array', 'items': {'type': 'object', 'properties': {'id': {'type': 'string'}, 'to': {'type': 'string', 'enum': ['back', 'front', 'backward', 'forward']}}}},
+           'project': NA_PROJECT_ARG},
+          required=['sheet'], destructive=True)
+def Na__Tool__SheetEdit(arguments):
+    spec = {'sheet': arguments['sheet']}
+    for key in ('leaders', 'dimensions', 'texts', 'viewports'):
+        if arguments.get(key):
+            spec[key] = [Na__Draw__Camel(row) for row in arguments[key]]
+    for key in ('fields', 'delete', 'order'):
+        if arguments.get(key):
+            spec[key] = arguments[key]
+    if len(spec) == 1:
+        raise Na__ToolError('Nothing to change.', 'Give leaders, dimensions, texts, viewports, fields, delete or order.')
+    return Na__Result__Data(Na__Draw__Call('sheetEdit', spec, arguments.get('project')))
+
+
+@Na__Tool('vv3d_cut_fills', 'Find the cut walls a plan viewport leaves unfilled, and fill them',
+          'Measures a floor plan viewport\'s cut: every visible mesh in the categories cut at the plan\'s height (its own oriented segments, the non-zero rule) '
+          'against the Cross Sections engine\'s fill, and lists each gap (paper box, area). The engine can walk a whole wall network as one self-crossing loop and '
+          'read it as a hole, leaving those walls unfilled. draw: true makes each gap a filled vector with no stroke (fill_colour, default #A0A0A0), inset_mm '
+          '(paper, default 0.15) inside the cut faces so the drawn lines stay, sent to the back of its layer (under masks and dashed lines), one save; replace '
+          'takes earlier fills away first. map: true lays a picture over the page (grey filled, red gaps, green filled but not cut) for vv3d_screenshot '
+          'selector #naVvMcpCutFillMap; map false takes it away. exclude (default Glass|DoorPanel) leaves panes and door leaves unfilled. Sandbox pages only.',
+          {'sheet': {'type': 'string'}, 'viewport': {'type': 'string', 'description': 'A plan viewport: its id or its drawing.'},
+           'draw': {'type': 'boolean'}, 'fill_colour': {'type': 'string'}, 'inset_mm': {'type': 'number'}, 'cell_mm': {'type': 'number', 'description': 'Model mm per cell. Default 5.'},
+           'min_area_mm2': {'type': 'number', 'description': 'Paper mm2: smaller gaps are left. Default 1.'},
+           'categories': {'type': 'string', 'description': 'Regex over the model categories that count as cut. Default MainBuildingModel.'},
+           'exclude': {'type': 'string'}, 'replace': {'type': 'array', 'items': {'type': 'string'}}, 'map': {'type': 'boolean'},
+           'project': NA_PROJECT_ARG},
+          required=['sheet', 'viewport'], destructive=True)
+def Na__Tool__CutFills(arguments):
+    spec = {'sheet': arguments['sheet'], 'viewport': arguments['viewport']}
+    for key, target in (('draw', 'draw'), ('fill_colour', 'fillColour'), ('inset_mm', 'insetMm'), ('cell_mm', 'cellMm'), ('min_area_mm2', 'minAreaMm2'),
+                        ('categories', 'categories'), ('exclude', 'exclude'), ('replace', 'replace'), ('map', 'map')):
+        if arguments.get(key) is not None:
+            spec[target] = arguments[key]
+    return Na__Result__Data(Na__Draw__Call('cutFills', spec, arguments.get('project')))
+
+
+@Na__Tool('vv3d_elevation_edit', 'Change an elevation: its type, its ground cut and its plane',
+          'Changes an elevation or section already there, through the record\'s own setters, and saves the drawings block. ground_cut: true makes an elevation '
+          'cut at its plane (Elevation__FrontCut): the ground in front is taken away and its cut drawn white with a ground line, and it stays an elevation. '
+          'plane: "front_of_building" moves the plane along the view to clear the building\'s front-most point by clearance_mm (the app\'s own sum, the Dev '
+          'menu\'s In front of building; default 300), or {x, z} puts it through that point. mode elevation or section. Adam, 26-Nov-2026: "add cuts slightly '
+          'forward of the building on each elevation". Needs the model loaded. Sandbox pages only.',
+          {'elevation': {'type': 'string', 'description': 'Its id (Elevation_001) or name.'},
+           'mode': {'type': 'string', 'enum': ['elevation', 'section']}, 'ground_cut': {'type': 'boolean'},
+           'plane': {'description': '"front_of_building", or {x, z} in three.js mm.'}, 'clearance_mm': {'type': 'number'},
+           'project': NA_PROJECT_ARG},
+          required=['elevation'], destructive=True)
+def Na__Tool__ElevationEdit(arguments):
+    spec = {'elevation': arguments['elevation']}
+    for key, target in (('mode', 'mode'), ('ground_cut', 'groundCut'), ('clearance_mm', 'clearanceMm')):
+        if arguments.get(key) is not None:
+            spec[target] = arguments[key]
+    plane = arguments.get('plane')
+    if plane is not None:
+        if plane == 'front_of_building':
+            spec['plane'] = plane
+        elif isinstance(plane, dict) and isinstance(plane.get('x'), (int, float)) and isinstance(plane.get('z'), (int, float)):
+            spec['plane'] = {'x': float(plane['x']), 'z': float(plane['z'])}
+        else:
+            raise Na__ToolError('plane is "front_of_building" or {x, z} in mm.')
+    if len(spec) == 1:
+        raise Na__ToolError('Nothing to change.', 'Give mode, ground_cut or plane.')
+    return Na__Result__Data(Na__Draw__Call('elevationEdit', spec, arguments.get('project')))
 
 # endregion -------------------------------------------------------------------
 

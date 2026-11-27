@@ -1,11 +1,11 @@
 # Vale Lantern Designer MCP Server
 
-Local PC-only Model Context Protocol (MCP) server for the **VghLantern Roof Lantern Designer**. It creates and configures Lantern Designer projects in `Vale__Projects__MasterLibrary` (or an isolated agent sandbox), runs the real shipped JavaScript geometry brain and SketchUp payload exporter in Node, and imports exported v1.2.0 build JSON files directly into an open SketchUp 2027 model through `Na__ValeLantern.na_import`.
+Local PC-only Model Context Protocol (MCP) server for the **VghLantern Roof Lantern Designer**. It creates and configures Lantern Designer projects in `Vale__Projects__MasterLibrary` (or an isolated agent sandbox), runs the real shipped JavaScript geometry brain and SketchUp payload exporter in Node, smoke-tests and opens the isolated testing server logged in as sandbox `AppAdmin`, and imports exported v1.3.0 build JSON files directly into an open SketchUp 2027 model through `Na__ValeLantern.na_import`.
 
 ## Architecture
 
 - **Zero pip dependencies:** Python 3 standard library for stdio JSON-RPC 2.0 MCP transport and `ValeShared__Library__` atomic file locking.
-- **One geometry brain:** `Na__LanternDesignerMcp__NodeRunner__Engine__.cjs` loads the real classic scripts from `02__Src__AppModules/` (`03__AppUtils`, `04__MathUtils__LanternGeometry`, `02__AppData`, `80__System__SketchUpExport`) with filesystem-backed `fetch()`, producing byte-identical geometry and SketchUp v1.2.0 payloads to the browser app.
+- **One geometry brain:** `Na__LanternDesignerMcp__NodeRunner__Engine__.cjs` loads the real classic scripts from `02__Src__AppModules/` (`03__AppUtils`, `04__MathUtils__LanternGeometry`, `02__AppData`, `80__System__SketchUpExport`) with filesystem-backed `fetch()`, producing byte-identical geometry and SketchUp v1.3.0 payloads to the browser app.
 - **PC-only:** `96__Dev__*/`, `*.py`, and `*.cjs` never sync to the live server and require no app version or service worker bump.
 
 ## Tools
@@ -19,10 +19,15 @@ Local PC-only Model Context Protocol (MCP) server for the **VghLantern Roof Lant
 | `vgh_lantern_project_create` | Create a new Master Library project (if needed) and start its seeded Lantern design |
 | `vgh_lantern_lantern_configure` | Update or append a lantern, run schema validation, plan size basis sync, finish sync, solve, and save |
 | `vgh_lantern_solve` | Read-only geometry solve (skeleton, glaze bars, glazing panels `RU01`..`RU##`, setting-out checks, takeoff) |
-| `vgh_lantern_export_sketchup` | Build and write `{ProjectCode}__{LanternTitle}__SketchUpBuild__.json` (v1.2.0 payload) |
-| `vgh_lantern_sketchup_import` | Import the build JSON into open SketchUp 2027 via `Na__ValeLantern.na_import`, optionally placing shared copies |
-| `vgh_lantern_sketchup_reload` | Hot-reload an existing `ValeLanternRoot` definition in place via `Na__ValeLantern.na_reload_lantern`, preserving all bay instances |
+| `vgh_lantern_export_sketchup` | Build and write `{ProjectCode}__{LanternTitle}__SketchUpBuild__.json` (v1.3.0 payload) |
+| `vgh_lantern_sketchup_import` | Import the build JSON into open SketchUp 2027 via `Na__ValeLantern.na_import` (supports `whitecard_materials`, `reload_plugin`, and shared bay placements) |
+| `vgh_lantern_sketchup_reload` | Hot-reload an existing `ValeLanternRoot` definition in place (root or nested) via `Na__ValeLantern.na_reload_lantern`, preserving all bay instances |
+| `vgh_lantern_sketchup_audit` | Read-only audit of all Vale lanterns in SketchUp (whitecard glass hygiene vs window glazing, ridge-merge check, manifoldness, unpainted edges, stamps) |
+| `vgh_lantern_sketchup_finish_reveal` | Hide reveal join seams and apply Vale Profile Path Tracer trims (`PRF90003` ceiling corner trim + `PRF90001`/`PRF90002` internal cornice) to all lantern openings |
+| `vgh_lantern_devchecks` | Run all `60__Dev__WebBuildUtils/VghLantern__DevCheck__*.{cjs,mjs}` regression tests plus optional `lantern_geometry_probe.cjs` in one call |
 | `vgh_lantern_test_start` / `_status` / `_stop` | Manage an isolated agent testing server (default port `8039`; refuses `8020`, `8030`, `8031`, `8032`) |
+| `vgh_lantern_test_smoke` | Run the headless pre-ship smoke check (overlay, static/module/worker crawl, deploy check, all 4 sandbox logins, API health) |
+| `vgh_lantern_test_open_admin` | Start (if needed) the isolated sandbox testing server and open it in the browser signed in as sandbox `AppAdmin` with a demo design and 3D viewport ready |
 | `vgh_lantern_reload_tools` | Hot-reload tool modules without restarting the MCP server |
 
 ## Quick Verification and CLI Mode

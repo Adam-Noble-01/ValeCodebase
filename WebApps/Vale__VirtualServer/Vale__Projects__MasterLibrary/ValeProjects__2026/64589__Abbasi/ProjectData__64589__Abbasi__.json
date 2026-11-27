@@ -2,15 +2,21 @@
     "projectName": "Abbasi",
     "projectCode": "64589",
     "productionData": {
-        "input": "NOT YET REVIEWED",
+        "input": "CAD File",
         "conceptArtist": "Amy",
         "designer": "Martin",
-        "additionalNotes": "Write a description here. Credit artists or add critique if work is subpar and caused issues."
+        "additionalNotes": "A tricky job, new column assets created and added to library, had to create a fair bit more existing building context, CAD input was a little constrained to the margins of the scheme, so fabrication of additional context was required."
     },
     "scheduleData": {
-        "dateReceived": "NOT YET REVIEWED",
+        "dateReceived": "23-Nov-2026",
         "dateFulfilled": "24-Nov-2026",
-        "timeTaken": "NOT YET REVIEWED"
+        "timeTaken": 5.5,
+        "timeAllocated": 2,
+        "timeAdjustments": {
+            "timeAdjustments__Description": "Hours inside timeTaken that fall outside the original job scope. Subtracted from timeTaken to give the net in-scope hours used for KPI reporting. All values are hours and support decimals.",
+            "timeAdjustments__ReusableAssets": 0.5,
+            "timeAdjustments__AdditionalContext": 3
+        }
     },
     "images": [
         "IMG01__3dView__MainShot____WhitecardImage__24-Nov-2026.png",
@@ -384,6 +390,6 @@
             "FogPlane__Config__PlaneB__NormalZ": 1
         }
     },
-    "_rev": 3,
+    "_rev": 4,
     "Navmode__OrbitMaxDistanceMm": 40000
 }

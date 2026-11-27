@@ -42,11 +42,16 @@
 // - Divergences   :
 //   - Console prefix and app name read ValeVision3D.
 //   - Adds GetSectionGroupTarget (D28), GetFacePickSetup and GetGripSetup (D16) for the ValeVision additions.
+//   - Adds GetGroundCutClearanceMm (26-Nov-2026) for the ground cut's In front of building.
 // - Back-port     : none pending.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - ValeVision3D v2.99.6 (the ground cut)
+// - GetGroundCutClearanceMm: how far in front of the building In front of
+//   building puts an elevation's plane (ElevationViews__Plane__GroundCutClearanceMm).
+//
 // 09-Sep-2026 - ValeVision3D v2.19.0 (port Phase 3)
 // - Ported from TrueVision3D for port Phase 3; logic unchanged, imports repointed.
 //
@@ -103,6 +108,7 @@
         originStepMm    : 50,
         viewDepthMm     : null,
         viewDepthMaxMm  : 100000,
+        groundCutClearanceMm : 300,                                          // <-- ValeVision: the ground cut's plane, in front of the building
         gizmoMarginMm   : 3000,
         gizmoFill       : '#2e7d4f',
         gizmoFillAlpha  : 0.07,
@@ -280,6 +286,17 @@
     // ------------------------------------------------------------
     function Na__ElevCfg__GetViewDepthMaxMm() {
         return Na__ElevCfg__Num(Na__ElevCfg__PLANE_BLOCK, 'ElevationViews__Plane__ViewDepthMaxMm', Na__ElevCfg__FALLBACKS.viewDepthMaxMm);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | How Far in Front of the Building a Ground Cut's Plane Goes
+    // ------------------------------------------------------------
+    // ValeVision (26-Nov-2026). "Slightly forward of the building": in front of
+    // its front-most point along the view, so only the ground is cut.
+    // ------------------------------------------------------------
+    function Na__ElevCfg__GetGroundCutClearanceMm() {
+        return Math.max(0, Na__ElevCfg__Num(Na__ElevCfg__PLANE_BLOCK, 'ElevationViews__Plane__GroundCutClearanceMm', Na__ElevCfg__FALLBACKS.groundCutClearanceMm));
     }
     // ------------------------------------------------------------
 
@@ -472,6 +489,7 @@
         Na__ElevCfg__GetPlaneOriginRangeMm,
         Na__ElevCfg__GetDefaultViewDepthMm,
         Na__ElevCfg__GetViewDepthMaxMm,
+        Na__ElevCfg__GetGroundCutClearanceMm,
         Na__ElevCfg__GetGizmoSetup,
         Na__ElevCfg__GetCameraSetup,
         Na__ElevCfg__GetStandOffMm,

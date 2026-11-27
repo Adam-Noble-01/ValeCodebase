@@ -49,6 +49,10 @@
 # -----
 #
 # DEVELOPMENT LOG:
+# 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.11)
+# - Save, delete and the index's writable flag take vv_shared.DRAWINGS_LEVEL (Management): managers
+#   use every Layout Editor tool.
+#
 # 06-Oct-2026 - Version 1.2.0
 # - Saves, deletes and index rebuilds hold one cross-process lock (Na__Library__Locked on the index):
 #   two workers can no longer pick the same free file name or interleave index writes.
@@ -278,7 +282,7 @@ def scrapbook_index():
 
     user   = Na__Auth__CurrentUser()
     author = bool(user) and not user.get('mustChangePassword') and \
-             Na__Auth__Level(user) <= Na__Auth__Ranks().get(vv_shared.AUTHOR_LEVEL, 1)
+             Na__Auth__Level(user) <= Na__Auth__Ranks().get(vv_shared.DRAWINGS_LEVEL, 2)
     return jsonify({
         'status'     : 'ok',
         'writable'   : os.path.isdir(SCRAPBOOK_DIR) and author,              # <-- Only an author is offered Save and Delete
@@ -304,7 +308,7 @@ def scrapbook_read_item():
 
 
 @valevision_scrapbook_api.route('/api/valevision/scrapbook/items', methods=['POST'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def scrapbook_save_item():
     """Save an item as a new file in an existing category folder."""
     if request.content_length is not None and request.content_length > MAX_ITEM_BYTES:
@@ -377,7 +381,7 @@ def _save_item_locked(category, category_dir, name, name_part, item):
 
 
 @valevision_scrapbook_api.route('/api/valevision/scrapbook/items/delete', methods=['POST'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def scrapbook_delete_item():
     """Move an item file into the quarantine folder. Nothing is unlinked."""
     body = request.get_json(silent=True)

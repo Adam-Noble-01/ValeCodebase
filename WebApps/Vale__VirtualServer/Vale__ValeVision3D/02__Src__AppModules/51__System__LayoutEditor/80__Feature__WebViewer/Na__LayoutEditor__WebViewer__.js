@@ -32,8 +32,10 @@
 //   the same order.
 // - WHAT IT SHOWS is a dock at the bottom of the screen: which document of how
 //   many, an arrow each side of it, and the controls for however the showing
-//   document is being looked at - Fit, zoom and PDF for a drawing, the page
-//   keys for the specification.
+//   document is being looked at - Fit, zoom, PDF and Share for a drawing, the
+//   page keys for the specification. Share copies the drawing's staff link for
+//   Vale colleagues (66__Feature__DocumentSharing), as the editor's toolbar
+//   Share does for those who author.
 // - WHAT IS NOT SHOWN AT ALL. The panel columns, the drawing toolbar, the
 //   measurements box and the specification's authoring bar. Not disabled: not
 //   built. The two view modules own the reading surfaces (Drawings, Spec) and
@@ -59,6 +61,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.1 (Share in the dock, v2.99.9)
+// - SHARE, BESIDE PDF. A reader who cannot author has no toolbar, so the dock
+//   carries the same Share as the editor's strip: the staff link to the
+//   drawing on screen, copied at once, in the Share box
+//   (Na__LayoutEditor__Share__Button__). Adam, 26-Nov-2026: "so Vale Users can
+//   share their drawings with colleagues quickly". Words: the ViewerShare and
+//   ViewerShareTitle labels.
+//
 // 18-Sep-2026 - Version 1.1.0
 // - The document bar and the document list are gone (Adam: "the tab system is
 //   too different, use regular tabs"). The tab strip does both jobs again - it
@@ -93,6 +103,7 @@
         Na__LeVwSpec__StepPage
     } from './Na__LayoutEditor__WebViewer__Spec__.js';
     import { Na__LeVwTouch__IsTouchDevice } from './Na__LayoutEditor__WebViewer__TouchControls__.js';
+    import { Na__LeShareUi__Open } from '../66__Feature__DocumentSharing/Na__LayoutEditor__Share__Button__.js';   // <-- Share, beside PDF: the staff link to the drawing on screen
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -273,6 +284,7 @@
         actions.appendChild(Na__LeVw__Button('−', 'zoom-out', Na__LeCfg__GetLabel('ViewerZoomOutTitle', 'Zoom out')));
         actions.appendChild(Na__LeVw__Button('+', 'zoom-in', Na__LeCfg__GetLabel('ViewerZoomInTitle', 'Zoom in')));
         actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerPdf', 'PDF'), 'pdf', Na__LeCfg__GetLabel('ViewerPdfTitle', 'Download this sheet as a PDF at paper size')));
+        actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerShare', 'Share'), 'share', Na__LeCfg__GetLabel('ViewerShareTitle', 'Copy a link to this drawing for Vale colleagues')));
     }
     // ------------------------------------------------------------
 
@@ -297,6 +309,17 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Share the Showing Sheet: Its Staff Link, Copied, in the Share Box
+    // ------------------------------------------------------------
+    // The box opens beside the button pressed; the same button again shuts it.
+    // ------------------------------------------------------------
+    function Na__LeVw__Share(button) {
+        const sheet = Na__LeModel__GetActiveSheet();
+        if (sheet) Na__LeShareUi__Open(button, { sheetId : sheet.Sheet__Id });
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | One Delegated Click Handler for the Whole Chrome
     // ------------------------------------------------------------
     function Na__LeVw__OnClick(event) {
@@ -310,6 +333,7 @@
             case 'zoom-in'    : Na__LeVwDraw__ZoomBy(Na__LeVw__ZOOM_STEP);                            break;
             case 'zoom-out'   : Na__LeVwDraw__ZoomBy(1 / Na__LeVw__ZOOM_STEP);                        break;
             case 'pdf'        : void Na__LeVw__Pdf();                                                 break;
+            case 'share'      : Na__LeVw__Share(target);                                              break;
             case 'page-up'    : Na__LeVwSpec__StepPage(-1);                                           break;
             case 'page-down'  : Na__LeVwSpec__StepPage(1);                                            break;
             default           : break;

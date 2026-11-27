@@ -68,6 +68,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.5 (v2.99.6)
+// - A plain elevation with its ground cut on (Elevation__FrontCut) cuts at its
+//   plane as a section does, in the ground cut's look: white, with a ground
+//   line. A plain elevation without it still has no plane at all.
+//
 // 12-Nov-2026 - Version 1.1.4 (v2.98.0)
 // - Leaving an elevation with no scene to fly to lights the 3D view its own
 //   way again (Na__SceneLighting__ApplyBase): an elevation keeps the app's
@@ -135,7 +140,9 @@
         Na__DrawView__SectionAdapter__RemovePlane,
         Na__DrawView__SectionAdapter__SuspendLiveTool,
         Na__DrawView__SectionAdapter__Release,
-        Na__DrawView__SectionAdapter__ReapplyClipping
+        Na__DrawView__SectionAdapter__ReapplyClipping,
+        Na__DrawView__SectionAdapter__LOOK_SECTION,
+        Na__DrawView__SectionAdapter__LOOK_GROUND
     } from '../40__System__DrawingViewCore/Na__DrawView__SectionAdapter__.js';
     import {
         Na__DrawView__RenderPreset__Enter,
@@ -197,7 +204,8 @@
         Na__ElevData__GetViewDepthMm,
         Na__ElevData__GetDepthFog,
         Na__ElevData__GetDepthFogPlane,
-        Na__ElevData__IsSection,
+        Na__ElevData__IsCut,
+        Na__ElevData__IsFrontCut,
         Na__ElevData__GetSavedView,
         Na__ElevData__SetSavedView,
         Na__ElevData__GetAnnotations,
@@ -360,11 +368,13 @@
     // A plain elevation shows the building whole, so there is no plane at all.
     // The live Cross Sections tool is still parked, otherwise a section the
     // author had bound to a 3D scene would sit in the middle of the drawing.
+    // ValeVision: a plain elevation with its ground cut on cuts at its plane
+    // like a section, in the ground cut's look (white, with a ground line).
     // ------------------------------------------------------------
     function Na__ElevMode__ApplyCut(elevation) {
         const cutId = Na__ElevMode__CutIdFor(elevation);
 
-        if (!Na__ElevData__IsSection(elevation)) {
+        if (!Na__ElevData__IsCut(elevation)) {
             Na__DrawView__SectionAdapter__RemovePlane(cutId);
             Na__DrawView__SectionAdapter__SuspendLiveTool();                     // <-- Whole building, no live sections either
             return null;
@@ -375,7 +385,8 @@
             cutId,
             axes.normalX, axes.normalZ,
             Na__ElevData__GetPlaneDistanceMm(elevation),
-            Na__ElevData__GetViewDepthMm(elevation)
+            Na__ElevData__GetViewDepthMm(elevation),
+            Na__ElevData__IsFrontCut(elevation) ? Na__DrawView__SectionAdapter__LOOK_GROUND : Na__DrawView__SectionAdapter__LOOK_SECTION
         );
         Na__DrawView__SectionAdapter__SetActivePlane(cutId);
         return cutId;

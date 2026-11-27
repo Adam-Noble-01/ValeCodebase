@@ -83,6 +83,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.6.1 (ValeVision3D v2.99.11)
+// - Copy: a manager or an app admin saves here now (the Layout Editor's drawings gate).
+//
 // 06-Oct-2026 - (the move to app.valegardenhouses.com)
 // - Save is one guarded merge into the record on the server
 //   (Na__LocalMirror__MergeKeys); the R2 write, R2 judging and the local copy
@@ -846,7 +849,7 @@
             return false;
         }
         if (!Na__CfApi__IsConfigured()) {
-            toast('Drawings cannot be saved: sign in as an app admin to save.', true);
+            toast('Drawings cannot be saved: sign in as a manager or an app admin to save.', true);
             return false;
         }
 

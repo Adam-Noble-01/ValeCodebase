@@ -74,6 +74,7 @@ import { VghLantern__Env3d__MeshBuilder__Glazing__Build } from './VghLantern__En
 import { VghLantern__Env3d__MeshBuilder__GlazeBarComposite__Build } from './VghLantern__Env3d__MeshBuilder__GlazeBarComposite__.mjs';
 import { VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build } from './VghLantern__Env3d__MeshBuilder__RidgeAssembly__.mjs';
 import { VghLantern__Env3d__MeshBuilder__HipAssembly__Build } from './VghLantern__Env3d__MeshBuilder__HipAssembly__.mjs';
+import { VghLantern__Env3d__MeshBuilder__HipApexCowl__Build } from './VghLantern__Env3d__MeshBuilder__HipApexCowl__.mjs';
 import { VghLantern__Env3d__MeshBuilder__RidgeBlock__Build, VghLantern__Env3d__MeshBuilder__RidgeBlock__ClearCache } from './VghLantern__Env3d__MeshBuilder__RidgeBlock__.mjs';
 import { VghLantern__Env3d__MeshBuilder__RidgeEndCap__Build } from './VghLantern__Env3d__MeshBuilder__RidgeEndCap__.mjs';
 import { VghLantern__Env3d__MeshBuilder__GlazeBarEndCap__Build } from './VghLantern__Env3d__MeshBuilder__GlazeBarEndCap__.mjs';
@@ -344,8 +345,9 @@ import {
         // modules because they are separate operations - a gable form will want
         // one without the other - and both land in the frame group alongside the
         // rest of the carcass.
-        surface.LastRidgeSummary  =  await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(solidFrameGroup, skeleton, lantern);
-        surface.LastHipSummary    =  await VghLantern__Env3d__MeshBuilder__HipAssembly__Build(solidFrameGroup, skeleton, lantern);
+        surface.LastRidgeSummary        =  await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(solidFrameGroup, skeleton, lantern);
+        surface.LastHipSummary          =  await VghLantern__Env3d__MeshBuilder__HipAssembly__Build(solidFrameGroup, skeleton, lantern);
+        surface.LastHipApexCowlSummary  =  await VghLantern__Env3d__MeshBuilder__HipApexCowl__Build(solidFrameGroup, skeleton, barSet, lantern);
 
         // The octagonal block the ridge and both hips die into. A placed mesh
         // component rather than a swept section, so it goes in the components
@@ -368,6 +370,7 @@ import {
         // hip for another would be the worst of the three options available.
         VghLantern__Env3d__RenderPipeline__ReportBuildWarnings('Ridge', surface.LastRidgeSummary);
         VghLantern__Env3d__RenderPipeline__ReportBuildWarnings('Hip', surface.LastHipSummary);
+        VghLantern__Env3d__RenderPipeline__ReportBuildWarnings('Hip apex cowl', surface.LastHipApexCowlSummary);
         VghLantern__Env3d__RenderPipeline__ReportBuildWarnings('Ridge block', surface.LastRidgeBlockSummary);
         VghLantern__Env3d__RenderPipeline__ReportBuildWarnings('Ridge end cap', surface.LastRidgeEndCapSummary);
         VghLantern__Env3d__RenderPipeline__ReportBuildWarnings('Glaze bar end cap', surface.LastGlazeBarEndCapSummary);

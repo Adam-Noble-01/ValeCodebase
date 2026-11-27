@@ -50,6 +50,13 @@
    expensive operation in the application on the critical path of every redraw,
    which is the opposite of what this experiment is testing.
 
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   26-Nov-2026 - Version 0.10.4 - Public handle gains SetAutoRenderHeld,
+                 IsAutoRenderHeld, IsWorking and WorkingEventName, for the
+                 Lantern Editor's pause toggle (a classic script).
+
    ============================================================================= */
 
 import {
@@ -63,7 +70,11 @@ import {
     VghLantern__ProjectedEdges__Pipeline__Show,
     VghLantern__ProjectedEdges__Pipeline__Hide,
     VghLantern__ProjectedEdges__Pipeline__Status,
-    VghLantern__ProjectedEdges__Pipeline__BuildDebugApi
+    VghLantern__ProjectedEdges__Pipeline__BuildDebugApi,
+    VghLantern__ProjectedEdges__Pipeline__SetAutoRenderHeld,
+    VghLantern__ProjectedEdges__Pipeline__IsAutoRenderHeld,
+    VghLantern__ProjectedEdges__Pipeline__IsRenderWorking,
+    VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT
 } from './VghLantern__ProjectedEdges__Pipeline__.mjs';
 
 import {
@@ -206,7 +217,20 @@ import {
         },
 
         VghLantern__ProjectedEdges__Show : VghLantern__ProjectedEdges__Pipeline__Show,
-        VghLantern__ProjectedEdges__Hide : VghLantern__ProjectedEdges__Pipeline__Hide
+        VghLantern__ProjectedEdges__Hide : VghLantern__ProjectedEdges__Pipeline__Hide,
+
+        // Hold the realtime loop while a caller's reason stands (26-Nov-2026, the
+        // Lantern Editor's pause toggle). Only automatic renders are held; a render
+        // a person asks for never is. The reason key is the caller's own.
+        VghLantern__ProjectedEdges__SetAutoRenderHeld : VghLantern__ProjectedEdges__Pipeline__SetAutoRenderHeld,
+        VghLantern__ProjectedEdges__IsAutoRenderHeld  : VghLantern__ProjectedEdges__Pipeline__IsAutoRenderHeld,
+
+        // The window event a render fires as it starts and ends, detail.IsWorking,
+        // published so classic scripts need not spell the string.
+        VghLantern__ProjectedEdges__WorkingEventName  : VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT,
+
+        // Whether a render is in progress right now, for a listener that arrives late.
+        VghLantern__ProjectedEdges__IsWorking : VghLantern__ProjectedEdges__Pipeline__IsRenderWorking
     };
 
     // The toolbar button waits for config, because its labels and its very presence

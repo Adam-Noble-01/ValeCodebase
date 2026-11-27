@@ -1,0 +1,209 @@
+/* ================================================================= */
+/* VALEVISION3D - LAYOUT EDITOR - DOCUMENT SHARING - THE SHARE BOX   */
+/* ================================================================= */
+/*                                                                   */
+/* FILE       : Na__LayoutEditor__Styles__Share__.css                */
+/* MODULE     : Layout Editor - Document Sharing                     */
+/* AUTHOR     : Adam Noble - Noble Architecture                      */
+/* PURPOSE    : The box Share opens: the drawing's staff link,       */
+/*              Copy Link and Share..., and who can open it          */
+/* CREATED    : 26-Nov-2026                                          */
+/*                                                                   */
+/* NOTES:                                                            */
+/* - Linked by Na__LayoutEditor__Share__Button__.js the first time a */
+/*   box opens: nothing to register in the loader's list. The app's  */
+/*   service worker is network first, so a new release is never      */
+/*   painted with the last one's sheet.                              */
+/* - The Share BUTTONS are not styled here: the toolbar and the web  */
+/*   viewer's dock each make theirs with their own button maker.     */
+/* - THE BOX SITS ABOVE THE EDITOR (600) AND ITS MENUS (1200), and   */
+/*   below the toasts (9999) and the tool tip (10000): a toast about */
+/*   the copy is never hidden behind the box that caused it.         */
+/* - The look is TrueVision3D's Share box (v2.166.0), in this app's  */
+/*   chrome tokens.                                                  */
+/*                                                                   */
+/* DEVELOPMENT LOG:                                                  */
+/* 26-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.9)                */
+/* - Initial build.                                                  */
+/*                                                                   */
+/* ================================================================= */
+
+
+/* ----------------------------------------------------------------- */
+/* REGION  |  The Box                                                */
+/* ----------------------------------------------------------------- */
+
+.na-le-share {
+    position                           : fixed;
+    top                                : 0;
+    left                               : 0;
+    z-index                            : 1300;
+    box-sizing                         : border-box;
+    width                              : 380px;
+    max-width                          : calc(100vw - 16px);
+    padding                            : 12px 14px 12px;
+    background                         : var(--Na_Le_Chrome, #ffffff);
+    border                             : 1px solid var(--Na_Le_ChromeRule, rgba(23, 43, 58, 0.14));
+    border-radius                      : 8px;
+    box-shadow                         : 0 10px 32px rgba(23, 43, 58, 0.22);
+    color                              : var(--Na_Le_Ink, #172b3a);
+    font-family                        : 'Open Sans', sans-serif;
+    font-size                          : 0.78rem;
+    line-height                        : 1.45;
+    text-align                         : left;
+}
+
+.na-le-share__head {
+    display                            : flex;
+    align-items                        : baseline;
+    gap                                : 8px;
+    margin-bottom                      : 8px;
+}
+
+.na-le-share__title {
+    flex                               : 0 0 auto;
+    font-size                          : 0.74rem;
+    font-weight                        : 600;
+    letter-spacing                     : 0.06em;
+    text-transform                     : uppercase;
+}
+
+.na-le-share__what {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    overflow                           : hidden;
+    color                              : var(--Na_Le_InkMuted, #6c757d);
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+.na-le-share__close {
+    flex                               : 0 0 auto;
+    align-self                         : center;
+    width                              : 26px;
+    height                             : 26px;
+    padding                            : 0;
+    border                             : 0;
+    border-radius                      : 5px;
+    background                         : transparent;
+    color                              : var(--Na_Le_InkMuted, #6c757d);
+    font-size                          : 1.15rem;
+    line-height                        : 1;
+    cursor                             : pointer;
+}
+
+.na-le-share__close:hover {
+    background                         : #e8edf3;
+    color                              : var(--Na_Le_Ink, #172b3a);
+}
+
+/* THE LINK ITSELF. Read-only and selectable: a reader whose browser
+   refuses the clipboard can still select it and copy it by hand.
+   Monospace, because a link is read character by character when it is
+   read at all. */
+
+.na-le-share__url {
+    display                            : block;
+    box-sizing                         : border-box;
+    width                              : 100%;
+    padding                            : 7px 8px;
+    border                             : 1px solid #ccd3d8;
+    border-radius                      : 5px;
+    background                         : #f7f9fa;
+    color                              : var(--Na_Le_Ink, #172b3a);
+    font-family                        : Consolas, 'SFMono-Regular', Menlo, monospace;
+    font-size                          : 0.74rem;
+    user-select                        : all;
+    -webkit-user-select                : all;
+}
+
+.na-le-share__url:focus {
+    outline                            : 2px solid rgba(26, 127, 196, 0.35);
+    outline-offset                     : 0;
+}
+
+/* endregion ------------------------------------------------------- */
+
+
+/* ----------------------------------------------------------------- */
+/* REGION  |  Actions, the Status Line and the Note                  */
+/* ----------------------------------------------------------------- */
+
+.na-le-share__actions {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    gap                                : 6px;
+    margin-top                         : 8px;
+}
+
+/* 32 px tall: the box opens on phones too, from the web viewer's dock. */
+
+.na-le-share__action {
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    box-sizing                         : border-box;
+    min-height                         : 32px;
+    padding                            : 0 12px;
+    border                             : 1px solid #ccd3d8;
+    border-radius                      : 5px;
+    background                         : #f4f6f8;
+    color                              : var(--Na_Le_Ink, #172b3a);
+    font-family                        : inherit;
+    font-size                          : 0.76rem;
+    font-weight                        : 600;
+    white-space                        : nowrap;
+    cursor                             : pointer;
+    -webkit-tap-highlight-color        : transparent;
+}
+
+.na-le-share__action:hover:not(:disabled) {
+    background                         : #e8edf3;
+}
+
+.na-le-share__action:disabled {
+    opacity                            : 0.5;
+    cursor                             : default;
+}
+
+.na-le-share__action--primary {
+    border-color                       : #1a7fc4;
+    background                         : #eef5fb;
+    color                              : #1a7fc4;
+}
+
+.na-le-share__status {
+    min-height                         : 1.45em;
+    margin                             : 8px 0 0;
+    color                              : var(--Na_Le_InkMuted, #6c757d);
+}
+
+.na-le-share__status[data-state="copied"] {
+    color                              : #2a7d4f;
+    font-weight                        : 600;
+}
+
+.na-le-share__status[data-state="manual"] {
+    color                              : #9a6a12;
+    font-weight                        : 600;
+}
+
+.na-le-share__note {
+    margin                             : 4px 0 0;
+    color                              : var(--Na_Le_InkMuted, #6c757d);
+}
+
+/* endregion ------------------------------------------------------- */
+
+
+/* ----------------------------------------------------------------- */
+/* REGION  |  Printing                                               */
+/* ----------------------------------------------------------------- */
+
+@media print {
+    .na-le-share {
+        display                        : none !important;
+    }
+}
+
+/* endregion ------------------------------------------------------- */

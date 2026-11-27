@@ -85,6 +85,72 @@
       "WhyThisMatchesTheGlass": "The glazing builder extends each pane's eaves corner along its own upslope boundary edge - which at a hip corner IS the hip - scaled so the slide's down-slope component equals the same cap extension. Sliding to the cap-end LEVEL and sliding until the down-slope component equals the extension are the same construction written two ways; they agree to the last decimal at every pitch. The covering therefore lands exactly on the glass corner rather than near it.",
       "AtTheAuthoredPitchMm": 231.45,
       "AtTheAuthoredPitchNote": "The oversail at the 22.5 degree standard, recorded so a reader can sanity check a build without running the arithmetic. It runs from about 238.6mm at 10 degrees down to about 208.2mm at 45."
+    },
+    "EavesCornerClosure": {
+      "Enabled": true,
+      "Mode": "plumbEavesCornerWithPlyCapAndLeadEnvelope",
+      "CapBoardThicknessMm": 12.0,
+      "LeadEnvelopeThicknessMm": 2.0,
+      "FallbackGlazingOuterFaceOffsetMm": 36.0,
+      "BlockingNoseSectionXMm": 24.886,
+      "FlashingWingRootSectionXMm": 29.736,
+      "SoftEdgeMaxAngleDegrees": 20.0,
+      "AppliesToParts": [
+        "blocking",
+        "endCapBoard",
+        "flashing"
+      ],
+      "EndCapBoardSpec": {
+        "PartKey": "endCapBoard",
+        "PartName": "Hip End Cap Board (12mm Plywood)",
+        "ProductCode": "48_2111",
+        "ElementType": "Trim",
+        "ElementRole": "End Cap Substrate",
+        "SpecMaterial": "12mm Marine Plywood",
+        "FinishPalette": "",
+        "Note": "Procedurally contoured 12mm plywood cap board derived from the pitch-adapted hip blocking and flashing sections, closing the open hip end directly behind the 2mm sealed lead envelope."
+      },
+      "Note": "At each hip eaves corner, the hip covering builds out cleanly to meet both outer glass eaves lines in a crisp 90 degree plumb corner: HipBlocking trims 14mm inboard (2mm lead + 12mm ply), a 12mm plywood cap board closes the full contoured hip profile between 2mm and 14mm inboard, and HipFlashing wraps seamlessly across the front and underside of the cap board to form a watertight sealed lead envelope flush with the outer glass eaves lines."
+    },
+    "ApexCowl": {
+      "Enabled": true,
+      "Mode": "polarPlanDrapeAndBossedLeadShell",
+      "LeadThicknessMm": 2.0,
+      "SurfaceClearanceMm": 0.7,
+      "ProfileMinClearPadMm": 1.1,
+      "ProfileShoulderPadMm": 2.2,
+      "ProfileShoulderRampMm": 2.5,
+      "OuterRadiusMm": 198.0,
+      "SideRadiusMm": 175.0,
+      "CornerFilletRadiusMm": 42.0,
+      "InnerCollarRadiusMm": 44.0,
+      "BossCollarRadiusMm": 64.0,
+      "BossSeatHeightMm": 56.8,
+      "BossMaxCapHeightMm": 74.0,
+      "RibPullbackFactor": 0.58,
+      "MaxRibPullbackMm": 20.0,
+      "RidgeSocketInsetMm": 70.0,
+      "RidgeGlassInsetMm": 62.0,
+      "RidgeLeadApronHalfWidthMm": 91.0,
+      "RadialRings": 34,
+      "AngularStepsFullCircle": 264,
+      "MaxBossingSlopeTan": 2.75,
+      "ProfileFilletRadiusMm": 4.2,
+      "RelaxationIterations": 7,
+      "RelaxationBlend": 0.40,
+      "FallbackGlazingOuterFaceOffsetMm": 36.0,
+      "SoftEdgeMaxAngleDegrees": 75.0,
+      "ApexCowlSpec": {
+        "PartKey": "apexCowl",
+        "PartName": "Hip Apex Lead Cowl",
+        "ProductCode": "48_2131",
+        "ElementType": "Flashing",
+        "ElementRole": "Flashing",
+        "SpecMaterial": "Lead",
+        "FinishPalette": "",
+        "Note": "Procedurally draped and bossed 2mm lead weathering cowl at each hip apex (two at the hipped ridge ends or one full 360 degree cowl at a pyramid apex), flashed over the converging hip flashings, glaze bar caps, and roof glazing below the ridge end cap."
+      },
+      "Note": "At each hip apex junction, a 2D polar plan footprint is draped down onto the solved roof glazing planes, pitch-adapted hip flashings, ridge flashing, nearby glaze bar caps, and the octagonal ridge end cap collar seat, relaxed with a constrained lead-bossing pass so the sheet bridges smoothly off raised ribs without penetrating any member below, and thickened along its smooth normal into a closed manifold 2mm lead shell."
     }
   },
   "VghLantern__HipSystem__Parts": [

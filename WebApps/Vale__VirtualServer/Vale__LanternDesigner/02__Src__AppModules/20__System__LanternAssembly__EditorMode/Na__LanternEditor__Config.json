@@ -100,6 +100,24 @@
             "ProfileTraceNote"         : "Profile traces are off by default in the editor because they read as clutter at configurator zoom levels. The drawing editor turns them on for the issued sheet."
         },
 
+        "VghLantern__LanternEditor__Config__DrawingPause": {
+            "Description"          : "The pause and play toggle at the right-hand end of the upper 2D view-tab strip (v0.10.4). Pause freezes both 2D panes on the drawing as it stood and holds the automatic 3D linework projection, so slider runs and 3D inspection stay quick; the 3D panel and the controls keep updating. Play draws the current lantern and runs one projection. The pause lives in memory only: every page load starts live, so nobody opens a project to frozen drawings. Enabled false removes the button and leaves the 2D exactly as it was before v0.10.4.",
+            "Enabled"              : true,
+            "IconPath"             : "01__AppAssets__VghLantern/07__UiIcons__ViewportControls/Icon__DrawingRegen__PausePlay__.svg",
+            "IconPathNote"         : "Relative to the app root, so it resolves under /lantern-designer/. The SVG is state driven: it is fetched once and inlined, and the host sets only data-vgh-drawing-state (live, busy or paused) on its root.",
+            "LabelPause"           : "Pause drawing updates",
+            "LabelResume"          : "Resume drawing updates",
+            "TitlePause"           : "Pause drawing updates",
+            "TitleResume"          : "Drawings paused - press to bring them up to date",
+            "FallbackTextPause"    : "Pause",
+            "FallbackTextResume"   : "Play",
+            "FallbackTextNote"     : "Shown inside the button only if the icon cannot be fetched, so the control always works.",
+            "ToastWhilePaused"     : "Drawings are paused. Press play to bring them up to date before editing a dimension on them.",
+            "ToastWhilePausedNote" : "A dimension clicked on the editor's paused drawing would edit a number the user cannot see change, so the click is stopped and this says why. The Drawing Editor's sheet is never paused.",
+            "KeepPausedInModes"    : ["LanternEditor", "Viewport3d"],
+            "KeepPausedInModesNote": "Modes a pause survives. Entering any other mode resumes the drawings first, so a paused drawing can never reach the Drawing Editor, Specification, Client Doc or Preview and Send. The 3D View is for inspecting, so the pause holds there."
+        },
+
         "VghLantern__LanternEditor__Config__Viewport3d": {
             "EnabledByDefault"     : false,
             "DefaultPreset"        : "isometric",

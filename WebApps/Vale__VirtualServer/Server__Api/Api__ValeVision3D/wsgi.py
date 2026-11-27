@@ -34,6 +34,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 26-Nov-2026 - ValeVision3D v2.99.10
+# - Registers the Layout Editor viewport cache routes (ValeVision3D__Api__ViewportCache__.py).
+#
 # 05-Nov-2026 - ValeVision3D v2.89.0
 # - Registers the placed-assets routes.
 #
@@ -81,6 +84,7 @@ from ValeVision3D__Api__Scrapbook__ import valevision_scrapbook_api             
 from ValeVision3D__Api__SheetImages__ import valevision_sheet_images_api          # noqa: E402
 from ValeVision3D__Api__Statements__ import valevision_statements_api             # noqa: E402
 from ValeVision3D__Api__UserConfig__ import valevision_user_config_api            # noqa: E402
+from ValeVision3D__Api__ViewportCache__ import valevision_viewport_cache_api      # noqa: E402
 
 
 def create_app() -> Flask:
@@ -96,7 +100,7 @@ def create_app() -> Flask:
     Na__Vv3dClientLinks__Install(app)                                             # <-- Every read: a sign-in, or a live client link for its project
     for bp in (valevision_projects_api, valevision_published_api, valevision_scrapbook_api, valevision_sheet_images_api,
                valevision_statements_api, valevision_user_config_api, valevision_email_api, valevision_page_layouts_api,
-               valevision_client_links_api, valevision_scene_assets_api):
+               valevision_client_links_api, valevision_scene_assets_api, valevision_viewport_cache_api):
         app.register_blueprint(bp)
 
     @app.errorhandler(404)

@@ -34,6 +34,15 @@
 //   Doous look, dark grey poche and profile) rather than the tool's current
 //   appearance. The tool's colours are part of the parked snapshot, so they
 //   come back with its sections.
+// - TWO LOOKS (ValeVision, 26-Nov-2026). A plan cut and a section draw their
+//   cut faces in the dark grey poche; a plain elevation's ground cut
+//   (Elevation__FrontCut) draws them white with a ground line, so the ground
+//   in front of the building is whited out instead of drawn across it. Each
+//   upsert says its look (UpsertVerticalPlane's sixth argument, LOOK_GROUND or
+//   LOOK_SECTION; a plan is always a section) and the colours are set before
+//   the cap is built. The tool's colours are global, which is fine: while a
+//   drawing cuts, its plane is the only section, and the next upsert says its
+//   look again.
 // - A PLAIN ELEVATION HOLDS THE TOOL WITHOUT A PLANE. SuspendLiveTool parks
 //   the tool and holds it parked, so a section the author bound to a 3D scene
 //   never appears across a whole-building drawing, and flipping between a
@@ -104,6 +113,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.3.1 (the ground cut's look, v2.99.6)
+// - UpsertVerticalPlane takes a sixth argument, the look: LOOK_GROUND colours
+//   the cut white with a ground line (DrawingView__Section__GroundCut*),
+//   LOOK_SECTION (and anything else) the dark grey poche. Every upsert parks
+//   the tool first and then sets its look, so a plan after a ground cut is
+//   grey again. LOOK_SECTION and LOOK_GROUND are exported.
+//
 // 02-Oct-2026 - Version 1.3.0 (the six section calls, v2.71.4)
 // - Serialize, Apply, GetOutlineWidthPx, SetOutlineWidthPx, SetModelRoot and
 //   RenderDepthInto beside the thirteen: the six names R6 F.8 C25 fixes for
@@ -199,6 +215,12 @@
     // ------------------------------------------------------------
     const Na__DrawSection__MODE_PLAN    = 'PLAN';            // <-- Horizontal cut, keeps everything below the plane
     const Na__DrawSection__MODE_UPRIGHT = 'UPRIGHT';         // <-- Vertical cut, keeps the viewer's side
+    // ------------------------------------------------------------
+
+    // MODULE CONSTANTS | How a Cut Is Drawn (ValeVision, 26-Nov-2026)
+    // ------------------------------------------------------------
+    const Na__DrawSection__LOOK_SECTION = 'section';         // <-- Plans and sections: the dark grey poche
+    const Na__DrawSection__LOOK_GROUND  = 'ground';          // <-- A plain elevation's ground cut: white, with a ground line
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -313,10 +335,28 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Colour the Cut as Its Drawing Draws It
+    // ------------------------------------------------------------
+    // After the park, which sets the section colours, so a ground cut's white
+    // is not painted over. The width is left alone: a sheet viewport's Section
+    // Outline weight sets it around its own render.
+    // ------------------------------------------------------------
+    function Na__DrawSection__ApplyLook(look) {
+        const setup  = Na__DrawCfg__GetSectionSetup();
+        const ground = look === Na__DrawSection__LOOK_GROUND;
+        Na__CrossSection__SetFillColor(ground ? setup.groundCutFillColour : setup.fillColour);
+        Na__CrossSection__SetLineColor(ground ? setup.groundCutLineColour : setup.lineColour);
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Create, or Update in Place, One Plane
     // ------------------------------------------------------------
-    function Na__DrawSection__Upsert(planeId, normal, distanceMm, depthMm, mode, distanceSign) {
+    function Na__DrawSection__Upsert(planeId, normal, distanceMm, depthMm, mode, distanceSign, look) {
         if (!planeId || !Number.isFinite(distanceMm)) return false;
+
+        Na__DrawSection__Park();                                                 // <-- A no-op once parked; first, so the look below is the last word
+        Na__DrawSection__ApplyLook(look);
 
         const existing = Na__DrawSection__Planes.get(planeId);
         if (existing && Na__CrossSection__GetSectionById(existing.sectionId)) {
@@ -347,7 +387,7 @@
     // ------------------------------------------------------------
     function Na__DrawView__SectionAdapter__UpsertHorizontalPlane(planeId, cutHeightMm, depthMm) {
         const normal = new THREE.Vector3(0, -1, 0);
-        return Na__DrawSection__Upsert(planeId, normal, -cutHeightMm, depthMm, Na__DrawSection__MODE_PLAN);
+        return Na__DrawSection__Upsert(planeId, normal, -cutHeightMm, depthMm, Na__DrawSection__MODE_PLAN, undefined, Na__DrawSection__LOOK_SECTION);
     }
     // ------------------------------------------------------------
 
@@ -360,12 +400,15 @@
     // origin. The tool keeps the side its normal points at, and a section
     // must keep what lies BEYOND the plane, so the tool's normal is the view
     // normal reversed and the position along it is the distance negated.
+    // look (ValeVision): LOOK_GROUND for a plain elevation's ground cut, white
+    // with a ground line; anything else is a section's grey poche.
     // ------------------------------------------------------------
-    function Na__DrawView__SectionAdapter__UpsertVerticalPlane(planeId, viewNormalX, viewNormalZ, distanceMm, depthMm) {
+    function Na__DrawView__SectionAdapter__UpsertVerticalPlane(planeId, viewNormalX, viewNormalZ, distanceMm, depthMm, look) {
         const normal = new THREE.Vector3(-viewNormalX, 0, -viewNormalZ);         // <-- Kept side: away from the viewer
         if (normal.lengthSq() < 1e-9) return false;
         normal.normalize();
-        return Na__DrawSection__Upsert(planeId, normal, -distanceMm, depthMm, Na__DrawSection__MODE_UPRIGHT, -1);
+        const drawn = (look === Na__DrawSection__LOOK_GROUND) ? Na__DrawSection__LOOK_GROUND : Na__DrawSection__LOOK_SECTION;
+        return Na__DrawSection__Upsert(planeId, normal, -distanceMm, depthMm, Na__DrawSection__MODE_UPRIGHT, -1, drawn);
     }
     // ------------------------------------------------------------
 
@@ -613,6 +656,8 @@
     export {
         Na__DrawView__SectionAdapter__UpsertHorizontalPlane,
         Na__DrawView__SectionAdapter__UpsertVerticalPlane,
+        Na__DrawSection__LOOK_SECTION as Na__DrawView__SectionAdapter__LOOK_SECTION,   // <-- ValeVision: how a cut is drawn (26-Nov-2026)
+        Na__DrawSection__LOOK_GROUND  as Na__DrawView__SectionAdapter__LOOK_GROUND,
         Na__DrawView__SectionAdapter__SetPlaneDistanceMm,
         Na__DrawView__SectionAdapter__SetPlaneHeightMm,
         Na__DrawView__SectionAdapter__SetActivePlane,

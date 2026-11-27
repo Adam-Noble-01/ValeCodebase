@@ -85,29 +85,29 @@
                     "eye": {
                         "x": -10442.3935,
                         "y": -7794.1,
-                        "z": 3860.0
+                        "z": 3860
                     },
                     "target": {
                         "x": 12426.339,
                         "y": 14050.0004,
-                        "z": 3860.0
+                        "z": 3860
                     },
                     "target_source": "scene",
                     "up": {
                         "x": 0.000203,
                         "y": 0.000194,
-                        "z": 1.0
+                        "z": 1
                     },
                     "direction": {
                         "x": 0.723121,
                         "y": 0.690721,
-                        "z": 0.0
+                        "z": 0
                     },
                     "fov_degrees": 26.9915,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -146,8 +146,8 @@
                     "fov_degrees": 26.7845,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -165,29 +165,29 @@
                     "eye": {
                         "x": 50175.2668,
                         "y": -9044.5097,
-                        "z": 2860.0
+                        "z": 2860
                     },
                     "target": {
                         "x": 21480.3807,
                         "y": 15663.1961,
-                        "z": 2860.0
+                        "z": 2860
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.757792,
                         "y": 0.652496,
-                        "z": 0.0
+                        "z": 0
                     },
                     "fov_degrees": 26.7845,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -226,8 +226,8 @@
                     "fov_degrees": 26.7845,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -266,8 +266,8 @@
                     "fov_degrees": 26.9915,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -306,8 +306,8 @@
                     "fov_degrees": 26.9915,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -346,8 +346,8 @@
                     "fov_degrees": 26.9915,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -358,5 +358,30 @@
                 "section_planes": null
             }
         ]
+    },
+    "FogPlane__Config": {
+        "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
+        "FogPlane__Config__Enabled": true,
+        "FogPlane__Config__FalloffDistanceMm": 1000,
+        "FogPlane__Config__PlaneA": {
+            "FogPlane__Config__PlaneA__Active": true,
+            "FogPlane__Config__PlaneA__PositionMm": -33357,
+            "FogPlane__Config__PlaneA__NormalX": 0,
+            "FogPlane__Config__PlaneA__NormalZ": 1
+        },
+        "FogPlane__Config__PlaneB": {
+            "FogPlane__Config__PlaneB__Active": true,
+            "FogPlane__Config__PlaneB__PositionMm": 59912,
+            "FogPlane__Config__PlaneB__NormalX": -1,
+            "FogPlane__Config__PlaneB__NormalZ": 0
+        }
+    },
+    "_rev": 3,
+    "SceneLighting__ProjectOverrides": {
+        "SceneLighting__ProjectOverrides__Description": "This project's own lighting, set in the Dev menu's Project Lighting. It lights the 3D view and every scene without lighting of its own; plans, elevations and sheet pictures keep the app's default. Only the settings that differ from the app's default lighting (Scene__Default__LightingConfig) are stored, a section per light; anything absent follows the default. Sun RotationDeg turns the sun clockwise seen from above from the app's default direction; HeightDeg is its angle above the horizon.",
+        "SceneLighting__ProjectOverrides__SchemaVersion": 1,
+        "SceneLighting__ProjectOverrides__Sun": {
+            "SceneLighting__Sun__RotationDeg": 111
+        }
     }
 }

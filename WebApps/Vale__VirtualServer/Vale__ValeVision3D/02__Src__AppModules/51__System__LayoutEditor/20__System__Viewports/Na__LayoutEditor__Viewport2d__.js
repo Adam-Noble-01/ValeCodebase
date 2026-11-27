@@ -66,9 +66,11 @@
 // - Ported on     : 02-Oct-2026 for ValeVision3D v2.71.4, the whole file. This app's copy before it
 //                   was its own 1.8.1 (hunk replays of TrueVision3D up to the Model Source call shapes). TrueVision
 //                   1.6.0 to 1.16.0 come across under DR-01 (c); none is recorded as tried by Adam in TrueVision.
-// - Parity        : verbatim (the code is TrueVision 1.16.0's; the banner and this note are the only differences)
+// - Parity        : adapted (TrueVision 1.16.0's code, with ValeVision's plants layer of 1.17.0 and viewport cache of 1.17.1)
 // - Divergences   :
 //   - Banner reads ValeVision3D. (No console output in this file.)
+//   - The viewport cache (LE/91, 1.17.1): Fill installs Na__LeVpCacheBake__Install, and Force Render's three
+//     picture renders pass force. TrueVision has no viewport cache.
 //   - Live but dormant here: design phases (the phase library is never initialised, DR-09 (a), so every
 //     Model Source resolves to the live model and renderId is null) and site plan viewports (no sheet is a
 //     site plan until LayoutEditor__Sheet__SitePlanDrawingsEnabled is on and a Vale data pipeline exists,
@@ -78,6 +80,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.17.1 (ValeVision3D v2.99.10)
+// - The viewport cache (LE/91). Fill installs its save-time bake once; Force Render renders all three
+//   pictures with force, so none is read from the cache, each is marked to replace the server's copy at
+//   the next save, and the underlay's cacheName is kept as the debounced render keeps it.
+//
 // 04-Nov-2026 - Version 1.17.0 (ValeVision3D v2.85.0)
 // - The plants layer: filled, forced and redrawn with a viewport's other layers, off unless the viewport's
 //   Vegetation style is ticked, and RenderPlantsForExport for the PDF.
@@ -288,6 +295,12 @@
     import { Na__LeVp2d__SitePlanDrawing, Na__LeVp2d__SitePlanLegend, Na__LeVp2d__FillSitePlan, Na__LeVp2d__SitePlanStoreId } from './Na__LayoutEditor__Viewport2d__SitePlan__.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | The Viewport Cache (LE/91): pictures through it, and its save-time bake
+    // ------------------------------------------------------------
+    import { Na__LeVpCache__RenderPicture } from '../91__System__ViewportCache/Na__LayoutEditor__ViewportCache__.js';
+    import { Na__LeVpCacheBake__Install } from '../91__System__ViewportCache/Na__LayoutEditor__ViewportCache__Bake__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -334,6 +347,7 @@
     // FUNCTION | Fill (or Refresh) the Body of a 2D Frame
     // ------------------------------------------------------------
     function Na__LeVp2d__Fill(body, sheet, viewport, ppm) {
+        Na__LeVpCacheBake__Install();                                            // <-- Once: listen for saves, hand the cache its fill gate
         const state     = Na__LeVp2d__State(body, viewport.Viewport__Id);
         if (Na__LeModel__IsSitePlanViewport(viewport)) {                         // <-- Site plan data: its own path, before any drawing or design phase check
             state.lastArgs = { sheet : sheet, viewport : viewport, ppm : ppm };
@@ -599,12 +613,13 @@
             state.inFlight = true;
             let result = null;
             try {
-                result = await Na__LeSnap__Render2d(described.definition, window0, styles, px.w, px.h, Na__LeDoors__RasterLayers(viewport), px.samples, Na__LeVp2d__RasterWeights(viewport), phaseId);
+                result = await Na__LeVpCache__RenderPicture('Underlay', state.wantedKey, px, () => Na__LeSnap__Render2d(described.definition, window0, styles, px.w, px.h, Na__LeDoors__RasterLayers(viewport), px.samples, Na__LeVp2d__RasterWeights(viewport), phaseId), { force : true });   // <-- Never from the cache, and it replaces the server's copy at the next save
             } finally {
                 state.inFlight = false;
             }
             if (result && Na__LeVp2d__States.get(viewport.Viewport__Id) === state) {
                 state.underlay.src   = result.dataUrl;
+                state.underlayCacheName = result.cacheName || null;
                 state.renderedFp     = Na__LeSnap__GetPipelineFingerprint(phaseId);
                 state.renderedWindow = { OriginX : window0.OriginX, OriginY : window0.OriginY, WidthMm : window0.WidthMm, HeightMm : window0.HeightMm };
                 state.renderedKey    = state.wantedKey;
@@ -621,14 +636,14 @@
         } else {
             if (state.fogTimer) { window.clearTimeout(state.fogTimer); state.fogTimer = null; }
             state.fogRenderedKey = null; state.fogRenderedWindow = null;
-            await Na__LeVp2d__RenderFog(state, viewport.Viewport__Id, viewport, described, fog, state.fogWantedKey, Na__LeRaster__Working());
+            await Na__LeVp2d__RenderFog(state, viewport.Viewport__Id, viewport, described, fog, state.fogWantedKey, Na__LeRaster__Working(), undefined, true);
         }
 
         // PLANTS | And the fourth, for the same reason
         if (Na__LeVp2d__AssetLayerStamp(styles)) {
             if (state.plantsTimer) { window.clearTimeout(state.plantsTimer); state.plantsTimer = null; }
             state.plantsRenderedKey = null; state.plantsRenderedWindow = null;
-            await Na__LeVp2d__RenderPlants(state, viewport.Viewport__Id, viewport, described, state.plantsWantedKey, Na__LeRaster__Working());
+            await Na__LeVp2d__RenderPlants(state, viewport.Viewport__Id, viewport, described, state.plantsWantedKey, Na__LeRaster__Working(), undefined, true);
         } else {
             Na__LeVp2d__ClearPlants(state);
         }

@@ -1,0 +1,15 @@
+{
+    "Meta__Version"                     : "0.0.2",
+    "ViewportCache__Description"        : "The Layout Editor's viewport cache: what one machine works out for a sheet's plan and elevation viewports (the base picture, the depth fog, the plants and the projected linework) is kept in the project's ServerData__LayoutEditor__ViewportCache folder on the server, so the next person to open the sheet loads it instead of working it out again. Read by Na__LayoutEditor__ViewportCache__.js as it loads; the server's side is Server__Api/Api__ValeVision3D/ValeVision3D__Api__ViewportCache__.py.",
+    "ViewportCache__Enabled"            : true,
+
+    "ViewportCache__KeyVersionNote"     : "Part of every file's name. Bump it when a change to the drawing renderer alters a picture or a projection without altering its key (a shader, a line weight rule): every viewport is then asked for under a new name, worked out once more, and the old files age out on the server.",
+    "ViewportCache__KeyVersion"         : "2026-11-26-a",
+
+    "ViewportCache__FillOnRenderNote"   : "Step 2. On: a machine that had to work a viewport out stores it on the server straight away, when its person may (an Employee or an admin) and the sheet has no unsaved changes. Off: only an admin's sheet save stores (step 1).",
+    "ViewportCache__FillOnRender"       : true,
+
+    "ViewportCache__LimitsNote"         : "MaxHeldPictures: pictures rendered on this page kept in memory for the next save to store (the oldest go first). RequestTimeoutMs: how long one cache request may take before the viewport is worked out instead.",
+    "ViewportCache__MaxHeldPictures"    : 48,
+    "ViewportCache__RequestTimeoutMs"   : 20000
+}

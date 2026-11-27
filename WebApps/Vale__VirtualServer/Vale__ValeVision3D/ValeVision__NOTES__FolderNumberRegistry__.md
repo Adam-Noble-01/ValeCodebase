@@ -195,7 +195,7 @@ between ValeVision Gallery and ValeVision would have to take a number registered
 TrueVision names every Layout Editor subfolder (K2 N4). The two apps aligned their subfolders on 15-Sep-2026 (ValeVision
 v2.47.0, TrueVision v2.55.0); no Layout Editor folder is renumbered by this programme. ValeVision's only extra is
 `LE/01__Core__Loader`. A future ValeVision-only Layout Editor subfolder would take a number in LE/91-99 (R1 A.2.7's
-proposal); none exists. Numbers with no row are free for TrueVision.
+proposal); LE/91 `91__System__ViewportCache` (v2.99.10) is the first. Numbers with no row are free for TrueVision.
 
 | No. | TrueVision (`b2aa9151`) | ValeVision (now) | Class | Rule and note |
 | --- | --- | --- | --- | --- |
@@ -231,9 +231,10 @@ proposal); none exists. Numbers with no row are free for TrueVision.
 | LE/59 | `59__Feature__FloorAreas` | `59__Feature__FloorAreas` | shared | TV subfolder; VV gains it at TV's number: Floor Areas (W1-27, W3-10) |
 | LE/60 | `60__Feature__PdfExport` | `60__Feature__PdfExport` | shared | Same name and number in both apps (aligned 15-Sep-2026: VV v2.47.0, TV v2.55.0) |
 | LE/65 | `65__Feature__DocumentPublishing` | - | shared | TV subfolder; VV gains it at TV's number: Document publishing (W4-03, W4-07) |
-| LE/66 | `66__Feature__DocumentSharing` | - | shared | TV subfolder; VV gains it at TV's number: Document sharing (W4-07, W4-08) |
+| LE/66 | `66__Feature__DocumentSharing` | `66__Feature__DocumentSharing` | shared | TV subfolder; VV has it at TV's number since v2.99.9 (26-Nov-2026), with code of its own: a staff link to one drawing (`?project=&open=<sheet id>`) from Share on the strip and the viewer's dock. Not TV's module: no public resolver, no share link record |
 | LE/70 | `70__DevTools__DevMenu` | `70__DevTools__DevMenu` | shared | Same name and number in both apps (aligned 15-Sep-2026: VV v2.47.0, TV v2.55.0) |
 | LE/80 | `80__Feature__WebViewer` | `80__Feature__WebViewer` | shared | Same name and number in both apps (aligned 15-Sep-2026: VV v2.47.0, TV v2.55.0) |
+| LE/91 | - | `91__System__ViewportCache` | VV-reserved | VV-only: the viewport cache (v2.99.10), a sheet's 2D viewport pictures and linework kept on the server for the next person. In LE/91-99, the ValeVision-only band (R1 A.2.7); it talks to ValeVision's own API, which TrueVision does not have |
 
 TrueVision has 34 Layout Editor subfolders at the pin; ValeVision has 18 now (17 shared, 1 VV-reserved), and gains the
 17 TrueVision-only ones at TrueVision's numbers as their ports land.
@@ -260,6 +261,7 @@ TrueVision has 34 Layout Editor subfolders at the pin; ValeVision has 18 now (17
 | 04-Nov-2026 | 24 `24__System__Vegetation` registered as `VV-reserved`, under rule 1 (systems that put objects in the 3D scene are the 20s); it was TrueVision growth, free. App root: `53__Vegetation__AssetLibrary/` | Vegetation plan, Stage 1 | Adam: "Yes, start Stage 1"; the number under his "Band numbers are fine" |
 | 05-Nov-2026 | 22 `22__System__SceneAssets` registered as `VV-reserved`, under rule 1; it was TrueVision growth, free |
 | 25-Nov-2026 | 19 `19__System__Furnishings` registered as `VV-reserved`, under rule 1 (the 20s band for scene-object systems is full; 19 is beside it); it was TrueVision growth, free. App root: `55__Furnishings__AssetLibrary/`. Section 2.2 put right: 22 and 23 had stayed in the growth list after they were taken | Furnishings plan, section 5.1 | Adam's answers of 25-Nov-2026 ("1. Yes ..."), the number under his "Band numbers are fine" |
+| 26-Nov-2026 | LE/91 `91__System__ViewportCache` registered as `VV-reserved`: the first ValeVision-only Layout Editor subfolder, in LE/91-99 as section 3 proposed. Server side: `<project>/ValeVision3D/ServerData__LayoutEditor__ViewportCache/` | Viewport cache, v2.99.10 | Adam: "Yes build it out ensure it builds out in my style of folder naming" |
 | 05-Nov-2026 | 23 `23__System__Entourage` registered as `VV-reserved`, under rule 1; it was TrueVision growth, free. App root: `54__Entourage__AssetLibrary/` | Entourage plan, section 1 (E06) |
 | 04-Nov-2026 | App root: `96__Dev__McpServer__Python/`, the MCP server that lets an agent work the app. PC only: the sync map's `9?__Dev__*/` and `*.py` | ValeVision 3D MCP, v2.87.0 | Adam: "Create MCP tools to orchestrate and control ValeVision 3D" |
 | 04-Nov-2026 | App root: `80__Testing__LocalTestServer/`, the testing server's config and overlay, the same name as the Lantern Designer's. PC only: the sync map's `8?__Testing*/` | Testing server, v2.84.1 | Adam: "Create a dev mode like the lantern designer with fake users" |

@@ -56,6 +56,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.11)
+// - Copy: a manager or an app admin saves here now (the Layout Editor's drawings gate).
+//
 // 20-Sep-2026 - Version 1.0.0
 // - Ported from TrueVision3D's 1.0.0.
 //
@@ -236,7 +239,7 @@
             const answer = await response.json().catch(() => null);
             if (response.ok && answer && answer.status === 'ok') return { ok : true, answer : answer, error : null };
             if (answer && answer.error) return { ok : false, answer : null, error : String(answer.error) };
-            if (response.status === 401) return { ok : false, answer : null, error : 'sign in as an app admin to save to the scrapbook' };
+            if (response.status === 401) return { ok : false, answer : null, error : 'sign in as a manager or an app admin to save to the scrapbook' };
             return { ok : false, answer : null, error : 'the ValeVision 3D server refused the scrapbook request (' + response.status + ')' };
         } catch (error) {
             return { ok : false, answer : null, error : 'the ValeVision 3D server did not answer (' + ((error && error.message) || 'no answer') + ')' };

@@ -91,6 +91,15 @@ const VghLantern__Geometry__HipAssembly = (function() {
     const FALLBACK_PLUMB_INSET_MM        =  18;
     const FALLBACK_CORE_EXTENSION_MM     =  42.5;
     const FALLBACK_CAP_EXTENSION_MM      =  170;
+    const FALLBACK_CAP_BOARD_THICK_MM    =  12.0;
+    const FALLBACK_LEAD_ENVELOPE_MM      =  2.0;
+    const FALLBACK_GLAZING_OUTER_OFF_MM  =  36.0;
+    const FALLBACK_BLOCKING_NOSE_X_MM    =  24.886;
+    const FALLBACK_FLASHING_ROOT_X_MM    =  29.736;
+    const FALLBACK_SOFT_EDGE_MAX_DEG     =  20.0;
+    const SECTION_AXIS_EPSILON           =  1e-4;
+    const PLANE_PARALLEL_EPSILON         =  1e-6;
+    const VECTOR_LENGTH_EPSILON          =  1e-9;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -153,6 +162,63 @@ const VghLantern__Geometry__HipAssembly = (function() {
             EavesPlumbCutInsetMm      : (ends && ends.EavesEnd) ? Number(ends.EavesEnd.PlumbCutInsetMm)   : FALLBACK_PLUMB_INSET_MM,
             CoreExtensionAlongPitchMm : coreExtension,
             CapExtensionAlongPitchMm  : capExtension
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Eaves Corner Closure Settings (synchronous)
+    // ------------------------------------------------------------
+    // Reads the 12mm plywood cap board and 2mm sealed lead envelope settings
+    // from the hip system index, and resolves the glazing outer face offset
+    // from the glaze bar system index so the hip corner aligns to the outer
+    // top edge of the glazing panels at every roof pitch.
+    function VghLantern__HipAssembly__CornerClosureConfig() {
+        var loader   =  VghLantern__HipAssembly__Loader();
+        var closure  =  (loader && typeof loader.VghLantern__HipSystemLoader__EavesCornerClosure === 'function')
+            ? loader.VghLantern__HipSystemLoader__EavesCornerClosure()
+            : null;
+
+        var glazingOffset  =  (closure && typeof closure.FallbackGlazingOuterFaceOffsetMm === 'number')
+            ? closure.FallbackGlazingOuterFaceOffsetMm
+            : FALLBACK_GLAZING_OUTER_OFF_MM;
+
+        var GlazeBarLoader  =  window.VghLantern__AppData__GlazeBarSystemLoader || null;
+        if (GlazeBarLoader && typeof GlazeBarLoader.VghLantern__GlazeBarSystemLoader__GlazingInterface === 'function') {
+            var iface  =  GlazeBarLoader.VghLantern__GlazeBarSystemLoader__GlazingInterface();
+            if (iface) {
+                var bed    =  Number(iface.BeddingOffsetMm);
+                var thick  =  Number(iface.UnitThicknessMm);
+                if (isFinite(bed) && isFinite(thick) && (bed + thick) > 0) {
+                    glazingOffset  =  bed + thick;
+                }
+            }
+        }
+
+        var spec  =  (closure && closure.EndCapBoardSpec) ? closure.EndCapBoardSpec : {
+            PartKey       : 'endCapBoard',
+            PartName      : 'Hip End Cap Board (12mm Plywood)',
+            ProductCode   : '48_2111',
+            ElementType   : 'Trim',
+            ElementRole   : 'End Cap Substrate',
+            SpecMaterial  : '12mm Marine Plywood',
+            FinishPalette : ''
+        };
+
+        return {
+            Enabled                    : closure ? (closure.Enabled !== false) : true,
+            CapBoardThicknessMm        : (closure && Number(closure.CapBoardThicknessMm) > 0)
+                                             ? Number(closure.CapBoardThicknessMm) : FALLBACK_CAP_BOARD_THICK_MM,
+            LeadEnvelopeThicknessMm    : (closure && Number(closure.LeadEnvelopeThicknessMm) > 0)
+                                             ? Number(closure.LeadEnvelopeThicknessMm) : FALLBACK_LEAD_ENVELOPE_MM,
+            GlazingOuterFaceOffsetMm   : glazingOffset,
+            BlockingNoseSectionXMm     : (closure && Number(closure.BlockingNoseSectionXMm) > 0)
+                                             ? Number(closure.BlockingNoseSectionXMm) : FALLBACK_BLOCKING_NOSE_X_MM,
+            FlashingWingRootSectionXMm : (closure && Number(closure.FlashingWingRootSectionXMm) > 0)
+                                             ? Number(closure.FlashingWingRootSectionXMm) : FALLBACK_FLASHING_ROOT_X_MM,
+            SoftEdgeMaxAngleDegrees    : (closure && typeof closure.SoftEdgeMaxAngleDegrees === 'number')
+                                             ? Number(closure.SoftEdgeMaxAngleDegrees) : FALLBACK_SOFT_EDGE_MAX_DEG,
+            EndCapBoardSpec            : spec
         };
     }
     // ------------------------------------------------------------
@@ -495,6 +561,853 @@ const VghLantern__Geometry__HipAssembly = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Eaves Corner Closure - Mitred Blocking, 12mm Ply Cap and Sealed Lead
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Vector Operations in Model Millimetres
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__Dot(a, b) {
+        return (a.x * b.x) + (a.y * b.y) + (a.z * b.z);
+    }
+
+    function VghLantern__HipAssembly__Cross(a, b) {
+        return {
+            x : (a.y * b.z) - (a.z * b.y),
+            y : (a.z * b.x) - (a.x * b.z),
+            z : (a.x * b.y) - (a.y * b.x)
+        };
+    }
+
+    function VghLantern__HipAssembly__Normalise(v) {
+        var len  =  Math.sqrt((v.x * v.x) + (v.y * v.y) + (v.z * v.z));
+        if (len < VECTOR_LENGTH_EPSILON) return null;
+        return { x : v.x / len, y : v.y / len, z : v.z / len };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Right-Handed Local Basis for One Hip Member
+    // ------------------------------------------------------------
+    // Matches the shared section frame across Env3d and SketchUpExport:
+    //     XAxis = Across  (horizontal across the hip, section +x)
+    //     YAxis = Up      (perpendicular up through the roof, section +y)
+    //     ZAxis = Along   (up-slope along the hip datum from Start to End)
+    // det([Across, Up, Along]) = +1 on every hip, with no reflection.
+    function VghLantern__HipAssembly__MemberBasis(hip) {
+        if (!hip || !hip.Start || !hip.End) return null;
+
+        var dx   =  hip.End.x - hip.Start.x;
+        var dy   =  hip.End.y - hip.Start.y;
+        var dz   =  hip.End.z - hip.Start.z;
+        var len  =  Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
+        if (len < MIN_HIP_LENGTH_MM) return null;
+
+        var along   =  { x : dx / len, y : dy / len, z : dz / len };
+        var across  =  VghLantern__HipAssembly__Normalise(
+                           VghLantern__HipAssembly__Cross({ x : 0, y : 0, z : 1 }, along));
+        if (!across) return null;
+
+        var up  =  VghLantern__HipAssembly__Normalise(
+                       VghLantern__HipAssembly__Cross(along, across));
+        if (!up) return null;
+
+        return {
+            Origin   : { x : hip.Start.x, y : hip.Start.y, z : hip.Start.z },
+            Along    : along,
+            Across   : across,
+            Up       : up,
+            LengthMm : len
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Convert One Model-Space Plane to Hip-Local Coordinates
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__PlaneToLocal(planeMm, basis) {
+        var rel  =  {
+            x : planeMm.Point.x - basis.Origin.x,
+            y : planeMm.Point.y - basis.Origin.y,
+            z : planeMm.Point.z - basis.Origin.z
+        };
+        return {
+            Point : {
+                x : VghLantern__HipAssembly__Dot(rel, basis.Across),
+                y : VghLantern__HipAssembly__Dot(rel, basis.Up),
+                z : VghLantern__HipAssembly__Dot(rel, basis.Along)
+            },
+            Normal : {
+                x : VghLantern__HipAssembly__Dot(planeMm.Normal, basis.Across),
+                y : VghLantern__HipAssembly__Dot(planeMm.Normal, basis.Up),
+                z : VghLantern__HipAssembly__Dot(planeMm.Normal, basis.Along)
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Slide a Hip-Local Section Point (sx, sy) Along Local +Z Onto a Local Plane
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__SlideLocalToPlane(sx, sy, localPlane) {
+        var nz  =  localPlane.Normal.z;
+        if (Math.abs(nz) < PLANE_PARALLEL_EPSILON) return { x : sx, y : sy, z : 0 };
+
+        var num  =  ((localPlane.Point.x - sx) * localPlane.Normal.x)
+                  + ((localPlane.Point.y - sy) * localPlane.Normal.y)
+                  + (localPlane.Point.z * localPlane.Normal.z);
+
+        return { x : sx, y : sy, z : num / nz };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Vertical Plumb Corner Closure Planes for One Hip
+    // ------------------------------------------------------------
+    // Resolves the two orthogonal vertical eaves planes (Pos for section x >= 0,
+    // Neg for section x <= 0) at three stations from the outer glazing edge:
+    //     Outer  flush with the outer top edge of the glazing panels (lead exterior)
+    //     Inner  recessed 2mm inboard (front of 12mm ply cap board / inside lead)
+    //     Back   recessed 14mm inboard (back of 12mm ply cap board / end of blocking)
+    // Works automatically for all four quadrants, both orientations and pyramids.
+    function VghLantern__HipAssembly__EavesCornerPlanes(hip, pitchDegrees) {
+        var basis  =  VghLantern__HipAssembly__MemberBasis(hip);
+        if (!basis) return null;
+
+        var pitch  =  Number(pitchDegrees);
+        if (!isFinite(pitch) || pitch <= 0) return null;
+
+        var ends     =  VghLantern__HipAssembly__EndTreatments();
+        var closure  =  VghLantern__HipAssembly__CornerClosureConfig();
+        var pRad     =  pitch * DEG_TO_RAD;
+
+        var outboardMm  =  (ends.CapExtensionAlongPitchMm * Math.cos(pRad))
+                         + (closure.GlazingOuterFaceOffsetMm * Math.sin(pRad));
+
+        var nX  =  { x : (basis.Along.x >= 0 ? -1 : 1), y : 0, z : 0 };
+        var nY  =  { x : 0, y : (basis.Along.y >= 0 ? -1 : 1), z : 0 };
+
+        var xIsPos  =  VghLantern__HipAssembly__Dot(basis.Across, nX) >= 0;
+        var nPos    =  xIsPos ? nX : nY;
+        var nNeg    =  xIsPos ? nY : nX;
+
+        function makeCornerPair(recessMm) {
+            var dist  =  outboardMm - recessMm;
+            var pt    =  {
+                x : hip.Start.x + (nX.x * dist),
+                y : hip.Start.y + (nY.y * dist),
+                z : hip.Start.z
+            };
+            return {
+                Point : pt,
+                Pos   : { Point : pt, Normal : nPos },
+                Neg   : { Point : pt, Normal : nNeg }
+            };
+        }
+
+        var leadT  =  closure.LeadEnvelopeThicknessMm;
+        var plyT   =  closure.CapBoardThicknessMm;
+
+        var outer  =  makeCornerPair(0);
+        var inner  =  makeCornerPair(leadT);
+        var back   =  makeCornerPair(leadT + plyT);
+        var head   =  { Point : { x : hip.End.x, y : hip.End.y, z : hip.End.z }, Normal : basis.Along };
+
+        return {
+            Basis         : basis,
+            OutboardMm    : outboardMm,
+            OuterCornerMm : outer.Point,
+            Config        : closure,
+            Planes        : {
+                Outer : { Pos : outer.Pos, Neg : outer.Neg },
+                Inner : { Pos : inner.Pos, Neg : inner.Neg },
+                Back  : { Pos : back.Pos,  Neg : back.Neg  },
+                Head  : head
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Normalise a 2D Loop to CCW and Split Explicit x = 0 Crossings
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__PrepareSymmetricLoop(rawPoints) {
+        if (!Array.isArray(rawPoints) || rawPoints.length < 3) return null;
+
+        var copy  =  [];
+        var i, area = 0, a, b;
+
+        for (i = 0; i < rawPoints.length; i++) {
+            copy.push({ x : Number(rawPoints[i].x) || 0, y : Number(rawPoints[i].y) || 0 });
+        }
+
+        for (i = 0; i < copy.length; i++) {
+            a     =  copy[i];
+            b     =  copy[(i + 1) % copy.length];
+            area  += (a.x * b.y) - (b.x * a.y);
+        }
+        if (area < 0) copy.reverse();
+
+        var out  =  [];
+        var t;
+        for (i = 0; i < copy.length; i++) {
+            a  =  copy[i];
+            b  =  copy[(i + 1) % copy.length];
+            out.push({ x : (Math.abs(a.x) < SECTION_AXIS_EPSILON ? 0 : a.x), y : a.y });
+
+            if ((a.x < -SECTION_AXIS_EPSILON && b.x > SECTION_AXIS_EPSILON)
+                || (a.x > SECTION_AXIS_EPSILON && b.x < -SECTION_AXIS_EPSILON)) {
+                t  =  (0 - a.x) / (b.x - a.x);
+                out.push({ x : 0, y : a.y + (t * (b.y - a.y)) });
+            }
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Compute Newell Normal of a Face Loop Over Local Vertices
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__FaceNormal(vertices, loop) {
+        var nx = 0, ny = 0, nz = 0;
+        var i, a, b;
+
+        for (i = 0; i < loop.length; i++) {
+            a   =  vertices[loop[i]];
+            b   =  vertices[loop[(i + 1) % loop.length]];
+            nx  += (a.y - b.y) * (a.z + b.z);
+            ny  += (a.z - b.z) * (a.x + b.x);
+            nz  += (a.x - b.x) * (a.y + b.y);
+        }
+        return VghLantern__HipAssembly__Normalise({ x : nx, y : ny, z : nz });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Derive Soft / Smooth / Hard Edge Records From Face Dihedral Angles
+    // ------------------------------------------------------------
+    // Edges shared by two faces meeting shallower than softMaxDeg (the rounded
+    // crown arc and fillet curves) are marked Soft and Smooth so SketchUp renders
+    // curved leadwork cleanly while keeping mitred prow and wing arrises crisp.
+    function VghLantern__HipAssembly__ComputeEdgeStyles(vertices, faces, softMaxDeg) {
+        var normals    =  [];
+        var edgeMap    =  {};
+        var edgeOrder  =  [];
+        var f, loop, k, iA, iB, lo, hi, key, entry;
+
+        for (f = 0; f < faces.length; f++) {
+            normals.push(VghLantern__HipAssembly__FaceNormal(vertices, faces[f]));
+        }
+
+        for (f = 0; f < faces.length; f++) {
+            loop  =  faces[f];
+            for (k = 0; k < loop.length; k++) {
+                iA  =  loop[k];
+                iB  =  loop[(k + 1) % loop.length];
+                if (iA === iB) continue;
+
+                lo   =  iA < iB ? iA : iB;
+                hi   =  iA < iB ? iB : iA;
+                key  =  lo + '|' + hi;
+
+                if (!edgeMap[key]) {
+                    edgeMap[key]  =  { A : lo, B : hi, Faces : [f] };
+                    edgeOrder.push(key);
+                } else {
+                    edgeMap[key].Faces.push(f);
+                }
+            }
+        }
+
+        var cosLimit  =  Math.cos(softMaxDeg * DEG_TO_RAD);
+        var edges     =  [];
+        var n0, n1, dotVal, isSoft;
+
+        for (k = 0; k < edgeOrder.length; k++) {
+            entry   =  edgeMap[edgeOrder[k]];
+            isSoft  =  false;
+
+            if (entry.Faces.length === 2) {
+                n0  =  normals[entry.Faces[0]];
+                n1  =  normals[entry.Faces[1]];
+                if (n0 && n1) {
+                    dotVal  =  VghLantern__HipAssembly__Dot(n0, n1);
+                    if (dotVal > cosLimit) isSoft  =  true;
+                }
+            }
+
+            edges.push({
+                A              : entry.A,
+                B              : entry.B,
+                Soft           : isSoft,
+                Smooth         : isSoft,
+                Hidden         : false,
+                HasOwnMaterial : false
+            });
+        }
+
+        return edges;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build a Closed Manifold V-Mitred Extrusion in Hip-Local Space
+    // ------------------------------------------------------------
+    // Used for HipBlocking (V-mitred at Back, square at Head) and HipEndCapBoard
+    // (V-mitred at both Inner and Back, exact 12mm thickness perpendicular to both
+    // vertical eaves faces).
+    function VghLantern__HipAssembly__BuildVMitredSolid(rawLoop, startPosL, startNegL, endPosL, endNegL, softMaxDeg) {
+        var pts  =  VghLantern__HipAssembly__PrepareSymmetricLoop(rawLoop);
+        if (!pts) return null;
+
+        var n      =  pts.length;
+        var x0Idx  =  [];
+        var i;
+
+        for (i = 0; i < n; i++) {
+            if (Math.abs(pts[i].x) < SECTION_AXIS_EPSILON) x0Idx.push(i);
+        }
+        if (x0Idx.length !== 2) return null;
+
+        var iA     =  x0Idx[0];
+        var iB     =  x0Idx[1];
+        var half1  =  [];
+        var half2  =  [];
+        var k;
+
+        k  =  iA;
+        while (true) {
+            half1.push(k);
+            if (k === iB) break;
+            k  =  (k + 1) % n;
+        }
+        k  =  iB;
+        while (true) {
+            half2.push(k);
+            if (k === iA) break;
+            k  =  (k + 1) % n;
+        }
+
+        var sumX1  =  0;
+        for (i = 1; i < half1.length - 1; i++) sumX1 += pts[half1[i]].x;
+        var posHalf  =  sumX1 > 0 ? half1 : half2;
+        var negHalf  =  sumX1 > 0 ? half2 : half1;
+
+        var vertices  =  [];
+        for (i = 0; i < n; i++) {
+            vertices.push(VghLantern__HipAssembly__SlideLocalToPlane(
+                pts[i].x, pts[i].y, pts[i].x >= 0 ? startPosL : startNegL));
+        }
+        for (i = 0; i < n; i++) {
+            vertices.push(VghLantern__HipAssembly__SlideLocalToPlane(
+                pts[i].x, pts[i].y, pts[i].x >= 0 ? endPosL : endNegL));
+        }
+
+        var faces  =  [];
+        var j;
+        for (i = 0; i < n; i++) {
+            j  =  (i + 1) % n;
+            faces.push([i, j, n + j, n + i]);
+        }
+
+        // Start cap (normal points along -Z / outward)
+        if (startPosL === startNegL) {
+            var revAll  =  [];
+            for (i = n - 1; i >= 0; i--) revAll.push(i);
+            faces.push(revAll);
+        } else {
+            faces.push(posHalf.slice().reverse());
+            faces.push(negHalf.slice().reverse());
+        }
+
+        // End cap (normal points along +Z / outward)
+        if (endPosL === endNegL) {
+            var fwdAll  =  [];
+            for (i = 0; i < n; i++) fwdAll.push(n + i);
+            faces.push(fwdAll);
+        } else {
+            faces.push(posHalf.map(function(idx) { return n + idx; }));
+            faces.push(negHalf.map(function(idx) { return n + idx; }));
+        }
+
+        var minZ = vertices[0].z, maxZ = vertices[0].z;
+        for (i = 1; i < vertices.length; i++) {
+            if (vertices[i].z < minZ) minZ = vertices[i].z;
+            if (vertices[i].z > maxZ) maxZ = vertices[i].z;
+        }
+
+        return {
+            Vertices      : vertices,
+            Faces         : faces,
+            Edges         : VghLantern__HipAssembly__ComputeEdgeStyles(vertices, faces, softMaxDeg),
+            LocalLengthMm : maxZ - minZ
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Decompose Adapted Hip Flashing and Blocking Sections
+    // ------------------------------------------------------------
+    // Splits 48_2121 into symmetric Outer (O) and Inner (I) chains on +x and -x,
+    // locates the blocking-nose and wing-root anchors, and solves the exact
+    // underside apex heights so the 12mm ply cap board and 2mm lead sole fit
+    // cleanly at every roof pitch from 10 to 45 degrees.
+    function VghLantern__HipAssembly__DecomposeFlashingChains(flashingPtsRaw, blockingPtsRaw, closure) {
+        var fPts  =  VghLantern__HipAssembly__PrepareSymmetricLoop(flashingPtsRaw);
+        if (!fPts) return null;
+
+        var n    =  fPts.length;
+        var x0s  =  [];
+        var i;
+
+        for (i = 0; i < n; i++) {
+            if (Math.abs(fPts[i].x) < SECTION_AXIS_EPSILON) x0s.push(i);
+        }
+        if (x0s.length !== 2) return null;
+
+        var iTopOut  =  fPts[x0s[0]].y >= fPts[x0s[1]].y ? x0s[0] : x0s[1];
+        var iTopIn   =  fPts[x0s[0]].y >= fPts[x0s[1]].y ? x0s[1] : x0s[0];
+
+        var walkA  =  [];
+        var walkB  =  [];
+        var k;
+
+        k  =  iTopOut;
+        while (true) {
+            walkA.push(fPts[k]);
+            if (k === iTopIn) break;
+            k  =  (k + 1) % n;
+        }
+        k  =  iTopIn;
+        while (true) {
+            walkB.push(fPts[k]);
+            if (k === iTopOut) break;
+            k  =  (k + 1) % n;
+        }
+
+        var sumXB  =  0;
+        for (i = 1; i < walkB.length - 1; i++) sumXB += walkB[i].x;
+
+        var posWalk  =  sumXB > 0 ? walkB : walkA.slice().reverse();
+        var negWalk  =  sumXB > 0 ? walkA.slice().reverse() : walkB;
+
+        var maxX  =  0;
+        for (i = 0; i < posWalk.length; i++) {
+            if (posWalk[i].x > maxX) maxX = posWalk[i].x;
+        }
+
+        var idxWtbPos  =  -1;
+        var bestYPos   =  Infinity;
+        for (i = 0; i < posWalk.length; i++) {
+            if (posWalk[i].x > maxX - 1.5 && posWalk[i].y < bestYPos) {
+                bestYPos   =  posWalk[i].y;
+                idxWtbPos  =  i;
+            }
+        }
+        var idxWtbNeg  =  -1;
+        var bestYNeg   =  Infinity;
+        for (i = 0; i < negWalk.length; i++) {
+            if (negWalk[i].x < -(maxX - 1.5) && negWalk[i].y < bestYNeg) {
+                bestYNeg   =  negWalk[i].y;
+                idxWtbNeg  =  i;
+            }
+        }
+        if (idxWtbPos < 2 || idxWtbNeg < 2) return null;
+
+        var iPos  =  posWalk.slice(0, idxWtbPos + 1);
+        var oPos  =  posWalk.slice(idxWtbPos).reverse();
+        var iNeg  =  negWalk.slice(0, idxWtbNeg + 1);
+        var oNeg  =  negWalk.slice(idxWtbNeg).reverse();
+
+        var noseTargetX  =  closure.BlockingNoseSectionXMm;
+        var rootTargetX  =  closure.FlashingWingRootSectionXMm;
+
+        var kNosePos  =  0, bestNoseD  =  Infinity;
+        var kRootPos  =  0, bestRootD  =  Infinity;
+        for (i = 0; i < iPos.length; i++) {
+            var dn  =  Math.abs(iPos[i].x - noseTargetX);
+            if (dn < bestNoseD) { bestNoseD = dn; kNosePos = i; }
+            var dr  =  Math.abs(iPos[i].x - rootTargetX);
+            if (dr < bestRootD) { bestRootD = dr; kRootPos = i; }
+        }
+        var kNoseNeg  =  0, bestNoseDN  =  Infinity;
+        var kRootNeg  =  0, bestRootDN  =  Infinity;
+        for (i = 0; i < iNeg.length; i++) {
+            var dnn  =  Math.abs(Math.abs(iNeg[i].x) - noseTargetX);
+            if (dnn < bestNoseDN) { bestNoseDN = dnn; kNoseNeg = i; }
+            var drn  =  Math.abs(Math.abs(iNeg[i].x) - rootTargetX);
+            if (drn < bestRootDN) { bestRootDN = drn; kRootNeg = i; }
+        }
+        if (kNosePos < 1 || kRootPos <= kNosePos || kNoseNeg < 1 || kRootNeg <= kNoseNeg) return null;
+
+        // Solve blocking seating apex at x = 0 from the pitch-adapted blocking section
+        var yBlockingApex  =  iPos[kNosePos].y + 4.0;
+        if (Array.isArray(blockingPtsRaw) && blockingPtsRaw.length >= 3) {
+            var bHinge  =  null;
+            var bOuter  =  null;
+            for (i = 0; i < blockingPtsRaw.length; i++) {
+                var bp  =  blockingPtsRaw[i];
+                if (Math.abs(bp.x - 6.0) < 0.05 && bp.y < 45.0) bHinge = bp;
+                if (!bOuter || bp.x > bOuter.x) bOuter = bp;
+            }
+            if (bHinge && bOuter && (bOuter.x - bHinge.x) > 1.0) {
+                var bSlope     =  (bHinge.y - bOuter.y) / (bOuter.x - bHinge.x);
+                yBlockingApex  =  bHinge.y + (bHinge.x * bSlope);
+            }
+        }
+
+        // Wing underside plane extrapolated to x = 0 (forms the flush lead sole bottom)
+        var rPt     =  iPos[kRootPos];
+        var tPt     =  iPos[iPos.length - 1];
+        var wSlope  =  (rPt.y - tPt.y) / Math.max(1e-6, tPt.x - rPt.x);
+        var yWApeX  =  rPt.y + (rPt.x * wSlope);
+
+        // Keep ply bottom apex cleanly at least LeadEnvelopeThicknessMm above lead sole bottom
+        var yPlyApex  =  Math.max(yBlockingApex, yWApeX + closure.LeadEnvelopeThicknessMm);
+
+        // Solid 2D contour for the 12mm plywood cap board (nested inside iPos/iNeg)
+        var plyLoop  =  iPos.slice(0, kNosePos + 1);
+        plyLoop.push({ x : 0, y : yPlyApex });
+        for (i = kNoseNeg; i >= 1; i--) {
+            plyLoop.push(iNeg[i]);
+        }
+
+        return {
+            OPos      : oPos,
+            IPos      : iPos,
+            ONeg      : oNeg,
+            INeg      : iNeg,
+            KNosePos  : kNosePos,
+            KRootPos  : kRootPos,
+            KNoseNeg  : kNoseNeg,
+            KRootNeg  : kRootNeg,
+            YPlyApex  : yPlyApex,
+            YWingApex : yWApeX,
+            PlyLoop   : plyLoop
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Unified Sealed Hip Flashing Solid in Hip-Local Space
+    // ------------------------------------------------------------
+    // One continuous watertight closed manifold solid (V - E + F = 2, zero
+    // exterior seams, zero T-junctions, every face strictly planar):
+    //   - Outer crown, flanks, fillets and wings run straight from Head to Outer
+    //   - Front 2mm lead cheeks seal the entire hip contour flush at Outer
+    //   - Inner crown/flanks stop at Inner (2mm inboard, flush on the 12mm ply board)
+    //   - Underside 2mm lead sole wraps cleanly beneath the 12mm ply board to Back
+    function VghLantern__HipAssembly__BuildSealedFlashingSolid(chains, outPosL, outNegL, inPosL, inNegL, backPosL, backNegL, headL, softMaxDeg) {
+        var oPos      =  chains.OPos;
+        var iPos      =  chains.IPos;
+        var oNeg      =  chains.ONeg;
+        var iNeg      =  chains.INeg;
+        var kNosePos  =  chains.KNosePos;
+        var kRootPos  =  chains.KRootPos;
+        var kNoseNeg  =  chains.KNoseNeg;
+        var kRootNeg  =  chains.KRootNeg;
+        var yPlyApex  =  chains.YPlyApex;
+        var yWApeX    =  chains.YWingApex;
+
+        var mPos  =  oPos.length - 1;
+        var mNeg  =  oNeg.length - 1;
+        var kPos  =  iPos.length - 1;
+        var kNeg  =  iNeg.length - 1;
+
+        var vertices  =  [];
+        function addV(sx, sy, localPlane) {
+            var idx  =  vertices.length;
+            vertices.push(VghLantern__HipAssembly__SlideLocalToPlane(sx, sy, localPlane));
+            return idx;
+        }
+
+        var i;
+
+        // 1. Ridge head ring (single planar cap)
+        var hOTop  =  addV(oPos[0].x, oPos[0].y, headL);
+        var hOPos  =  [hOTop];
+        var hONeg  =  [hOTop];
+        for (i = 1; i <= mPos; i++) hOPos.push(addV(oPos[i].x, oPos[i].y, headL));
+        for (i = 1; i <= mNeg; i++) hONeg.push(addV(oNeg[i].x, oNeg[i].y, headL));
+
+        var hITop  =  addV(iPos[0].x, iPos[0].y, headL);
+        var hIPos  =  [hITop];
+        var hINeg  =  [hITop];
+        for (i = 1; i < kPos; i++) hIPos.push(addV(iPos[i].x, iPos[i].y, headL));
+        hIPos.push(hOPos[mPos]);
+        for (i = 1; i < kNeg; i++) hINeg.push(addV(iNeg[i].x, iNeg[i].y, headL));
+        hINeg.push(hONeg[mNeg]);
+
+        // 2. Outer eaves ring (flush with outer glass eaves lines)
+        var eOTop  =  addV(oPos[0].x, oPos[0].y, outPosL);
+        var eOPos  =  [eOTop];
+        var eONeg  =  [eOTop];
+        for (i = 1; i <= mPos; i++) eOPos.push(addV(oPos[i].x, oPos[i].y, outPosL));
+        for (i = 1; i <= mNeg; i++) eONeg.push(addV(oNeg[i].x, oNeg[i].y, outNegL));
+
+        var eWPos  =  [];
+        var eWNeg  =  [];
+        for (i = kRootPos; i < kPos; i++) eWPos.push(addV(iPos[i].x, iPos[i].y, outPosL));
+        eWPos.push(eOPos[mPos]);
+        for (i = kRootNeg; i < kNeg; i++) eWNeg.push(addV(iNeg[i].x, iNeg[i].y, outNegL));
+        eWNeg.push(eONeg[mNeg]);
+
+        var eSoleBot  =  addV(0, yWApeX, outPosL);
+
+        // 3. Inner front ring (2mm inboard, flush on the front of the 12mm ply cap board)
+        var inITop  =  addV(iPos[0].x, iPos[0].y, inPosL);
+        var inIPos  =  [inITop];
+        var inINeg  =  [inITop];
+        for (i = 1; i <= kNosePos; i++) inIPos.push(addV(iPos[i].x, iPos[i].y, inPosL));
+        for (i = 1; i <= kNoseNeg; i++) inINeg.push(addV(iNeg[i].x, iNeg[i].y, inNegL));
+        var inPlyApex  =  addV(0, yPlyApex, inPosL);
+
+        // 4. Back sole ring (14mm inboard, flush with the back of the 12mm ply cap board)
+        var bkFPos  =  [];
+        var bkFNeg  =  [];
+        for (i = kNosePos; i <= kRootPos; i++) bkFPos.push(addV(iPos[i].x, iPos[i].y, backPosL));
+        for (i = kNoseNeg; i <= kRootNeg; i++) bkFNeg.push(addV(iNeg[i].x, iNeg[i].y, backNegL));
+        var bkPlyApex  =  addV(0, yPlyApex, backPosL);
+        var bkSoleBot  =  addV(0, yWApeX,   backPosL);
+
+        var faces  =  [];
+
+        // A. Ridge head cap (outward normal = +Z)
+        var headLoop  =  hONeg.slice();
+        for (i = kNeg - 1; i >= 1; i--) headLoop.push(hINeg[i]);
+        headLoop.push(hITop);
+        for (i = 1; i < kPos; i++) headLoop.push(hIPos[i]);
+        for (i = mPos; i >= 1; i--) headLoop.push(hOPos[i]);
+        faces.push(headLoop);
+
+        // B. Outer shell quads (Ridge Head to Outer)
+        for (i = 0; i < mNeg; i++) {
+            faces.push([eONeg[i], eONeg[i + 1], hONeg[i + 1], hONeg[i]]);
+        }
+        for (i = 0; i < mPos; i++) {
+            faces.push([eOPos[i + 1], eOPos[i], hOPos[i], hOPos[i + 1]]);
+        }
+
+        // C. Wing underside strips (Ridge Head to Outer, carrying back-sole anchor on kRoot edge)
+        var nWNeg  =  eWNeg.length - 1;
+        for (i = 0; i < nWNeg; i++) {
+            var idxN  =  kRootNeg + i;
+            if (i === 0) {
+                faces.push([eWNeg[1], eWNeg[0], bkFNeg[bkFNeg.length - 1], hINeg[idxN], hINeg[idxN + 1]]);
+            } else {
+                faces.push([eWNeg[i + 1], eWNeg[i], hINeg[idxN], hINeg[idxN + 1]]);
+            }
+        }
+        var nWPos  =  eWPos.length - 1;
+        for (i = 0; i < nWPos; i++) {
+            var idxP  =  kRootPos + i;
+            if (i === 0) {
+                faces.push([eWPos[0], eWPos[1], hIPos[idxP + 1], hIPos[idxP], bkFPos[bkFPos.length - 1]]);
+            } else {
+                faces.push([eWPos[i], eWPos[i + 1], hIPos[idxP + 1], hIPos[idxP]]);
+            }
+        }
+
+        // D. Inner fillet quads (Ridge Head to Back)
+        for (i = 0; i < (kRootNeg - kNoseNeg); i++) {
+            var fnIdx  =  kNoseNeg + i;
+            faces.push([bkFNeg[i + 1], bkFNeg[i], hINeg[fnIdx], hINeg[fnIdx + 1]]);
+        }
+        for (i = 0; i < (kRootPos - kNosePos); i++) {
+            var fpIdx  =  kNosePos + i;
+            faces.push([bkFPos[i], bkFPos[i + 1], hIPos[fpIdx + 1], hIPos[fpIdx]]);
+        }
+
+        // E. Inner crown and flank strips (Ridge Head to Inner, carrying back-sole anchor on kNose edge)
+        for (i = 0; i < kNoseNeg; i++) {
+            if (i === kNoseNeg - 1) {
+                faces.push([inINeg[i + 1], inINeg[i], hINeg[i], hINeg[i + 1], bkFNeg[0]]);
+            } else {
+                faces.push([inINeg[i + 1], inINeg[i], hINeg[i], hINeg[i + 1]]);
+            }
+        }
+        for (i = 0; i < kNosePos; i++) {
+            if (i === kNosePos - 1) {
+                faces.push([inIPos[i], inIPos[i + 1], bkFPos[0], hIPos[i + 1], hIPos[i]]);
+            } else {
+                faces.push([inIPos[i], inIPos[i + 1], hIPos[i + 1], hIPos[i]]);
+            }
+        }
+
+        // F. Underside sole TOP faces (under the 12mm ply cap board, Inner to Back)
+        faces.push([inIPos[kNosePos], inPlyApex, bkPlyApex, bkFPos[0]]);
+        faces.push([inPlyApex, inINeg[kNoseNeg], bkFNeg[0], bkPlyApex]);
+
+        // G. Underside sole BOTTOM faces (exterior sealed lead bottom, Outer to Back)
+        faces.push([eSoleBot, eWPos[0], bkFPos[bkFPos.length - 1], bkSoleBot]);
+        faces.push([eWNeg[0], eSoleBot, bkSoleBot, bkFNeg[bkFNeg.length - 1]]);
+
+        // H. Back rim faces of the sole at Back (facing up-hip)
+        var backPosLoop  =  [bkPlyApex].concat(bkFPos).concat([bkSoleBot]).reverse();
+        var backNegLoop  =  [bkSoleBot].concat(bkFNeg.slice().reverse()).concat([bkPlyApex]).reverse();
+        faces.push(backPosLoop);
+        faces.push(backNegLoop);
+
+        // I. Inner front faces at Inner (facing up-hip against the 12mm ply cap board)
+        faces.push(inIPos.concat([inPlyApex]).reverse());
+        faces.push([inPlyApex].concat(inINeg.slice().reverse()).reverse());
+
+        // J. Outer sealed lead end faces at Outer (facing outward at the eaves corner)
+        var outPosLoop  =  eOPos.slice();
+        for (i = eWPos.length - 2; i >= 0; i--) outPosLoop.push(eWPos[i]);
+        outPosLoop.push(eSoleBot);
+        faces.push(outPosLoop);
+
+        var outNegLoop  =  [eSoleBot];
+        for (i = 0; i < eWNeg.length - 1; i++) outNegLoop.push(eWNeg[i]);
+        for (i = mNeg; i >= 0; i--) outNegLoop.push(eONeg[i]);
+        faces.push(outNegLoop);
+
+        var minZ = vertices[0].z, maxZ = vertices[0].z;
+        for (i = 1; i < vertices.length; i++) {
+            if (vertices[i].z < minZ) minZ = vertices[i].z;
+            if (vertices[i].z > maxZ) maxZ = vertices[i].z;
+        }
+
+        return {
+            Vertices      : vertices,
+            Faces         : faces,
+            Edges         : VghLantern__HipAssembly__ComputeEdgeStyles(vertices, faces, softMaxDeg),
+            LocalLengthMm : maxZ - minZ
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build the Three Closed Manifold Corner-Closure Solids for One Hip
+    // ------------------------------------------------------------
+    // Pure mm Z-up geometry brain shared by Env3d, ProjectedEdges and SketchUpExport:
+    //     blocking     HipBlocking extended and V-mitred 14mm inboard of the glass lines
+    //     endCapBoard  12mm plywood cap board cut to the hip blocking profile (2..14mm)
+    //     flashing     HipFlashing sealed into a watertight 2mm lead envelope flush with
+    //                  both outer glazing eaves lines
+    //
+    // Returned in hip-local millimetres with an orthonormal placement Transform so
+    // SketchUp shares one ComponentDefinition across all four identical hips while
+    // Env3d transforms those exact vertices straight into world space.
+    function VghLantern__HipAssembly__BuildCornerClosureSolids(hip, adaptedParts, pitchDegrees) {
+        if (!hip || !Array.isArray(adaptedParts)) return null;
+
+        var corner  =  VghLantern__HipAssembly__EavesCornerPlanes(hip, pitchDegrees);
+        if (!corner || !corner.Config || !corner.Config.Enabled) return null;
+
+        var blockingPart  =  null;
+        var flashingPart  =  null;
+        var i;
+
+        for (i = 0; i < adaptedParts.length; i++) {
+            if (!adaptedParts[i]) continue;
+            if (adaptedParts[i].PartKey === 'blocking') blockingPart = adaptedParts[i];
+            if (adaptedParts[i].PartKey === 'flashing') flashingPart = adaptedParts[i];
+        }
+        if (!blockingPart || !flashingPart) return null;
+        if (!blockingPart.Faces || blockingPart.Faces.length === 0) return null;
+        if (!flashingPart.Faces || flashingPart.Faces.length === 0) return null;
+
+        var basis     =  corner.Basis;
+        var closure   =  corner.Config;
+        var softDeg   =  closure.SoftEdgeMaxAngleDegrees;
+
+        var outPosL   =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Outer.Pos, basis);
+        var outNegL   =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Outer.Neg, basis);
+        var inPosL    =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Inner.Pos, basis);
+        var inNegL    =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Inner.Neg, basis);
+        var backPosL  =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Back.Pos,  basis);
+        var backNegL  =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Back.Neg,  basis);
+        var headL     =  VghLantern__HipAssembly__PlaneToLocal(corner.Planes.Head,      basis);
+
+        var bPtsRaw   =  blockingPart.Faces[0].Points;
+        var fPtsRaw   =  flashingPart.Faces[0].Points;
+
+        var chains  =  VghLantern__HipAssembly__DecomposeFlashingChains(fPtsRaw, bPtsRaw, closure);
+        if (!chains) return null;
+
+        var blockingSolid  =  VghLantern__HipAssembly__BuildVMitredSolid(
+            bPtsRaw, backPosL, backNegL, headL, headL, softDeg);
+        var capBoardSolid  =  VghLantern__HipAssembly__BuildVMitredSolid(
+            chains.PlyLoop, inPosL, inNegL, backPosL, backNegL, softDeg);
+        var flashingSolid  =  VghLantern__HipAssembly__BuildSealedFlashingSolid(
+            chains, outPosL, outNegL, inPosL, inNegL, backPosL, backNegL, headL, softDeg);
+
+        if (!blockingSolid || !capBoardSolid || !flashingSolid) return null;
+
+        // Guard against degenerate zero-length or inverted hips
+        if (!(blockingSolid.LocalLengthMm > MIN_HIP_LENGTH_MM) || !(flashingSolid.LocalLengthMm > MIN_HIP_LENGTH_MM)) {
+            return null;
+        }
+
+        var pitchTag  =  String(Math.round(Number(pitchDegrees) * 10)).replace('.', 'p');
+        var lenTag    =  String(Math.round(basis.LengthMm));
+
+        blockingSolid.PartKey        =  'blocking';
+        blockingSolid.DefinitionTag  =  'L' + lenTag + '_P' + pitchTag;
+        capBoardSolid.PartKey        =  'endCapBoard';
+        capBoardSolid.DefinitionTag  =  'P' + pitchTag + '_T' + Math.round(closure.CapBoardThicknessMm);
+        capBoardSolid.Spec           =  closure.EndCapBoardSpec;
+        flashingSolid.PartKey        =  'flashing';
+        flashingSolid.DefinitionTag  =  'L' + lenTag + '_P' + pitchTag;
+
+        return {
+            Transform : {
+                Origin      : basis.Origin,
+                XAxis       : basis.Across,
+                YAxis       : basis.Up,
+                ZAxis       : basis.Along,
+                ScaleFactor : 1.0
+            },
+            LengthMm   : basis.LengthMm,
+            PitchDeg   : Number(pitchDegrees),
+            OutboardMm : corner.OutboardMm,
+            Config     : closure,
+            Solids     : {
+                blocking    : blockingSolid,
+                endCapBoard : capBoardSolid,
+                flashing    : flashingSolid
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Transform One Hip-Local Solid Into Model Millimetre Coordinates
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__TransformSolidToModel(solid, transform) {
+        if (!solid || !transform || !Array.isArray(solid.Vertices)) return null;
+
+        var o    =  transform.Origin;
+        var ax   =  transform.XAxis;
+        var ay   =  transform.YAxis;
+        var az   =  transform.ZAxis;
+        var out  =  [];
+        var i, v;
+
+        for (i = 0; i < solid.Vertices.length; i++) {
+            v  =  solid.Vertices[i];
+            out.push({
+                x : o.x + (ax.x * v.x) + (ay.x * v.y) + (az.x * v.z),
+                y : o.y + (ax.y * v.x) + (ay.y * v.y) + (az.y * v.z),
+                z : o.z + (ax.z * v.x) + (ay.z * v.y) + (az.z * v.z)
+            });
+        }
+
+        return {
+            PartKey       : solid.PartKey,
+            Vertices      : out,
+            Faces         : solid.Faces,
+            Edges         : solid.Edges,
+            LocalLengthMm : solid.LocalLengthMm
+        };
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Public API
 // -----------------------------------------------------------------------------
 
@@ -505,14 +1418,19 @@ const VghLantern__Geometry__HipAssembly = (function() {
         VghLantern__HipAssembly__AppliedSectionAngleDegrees  : VghLantern__HipAssembly__AppliedSectionAngleDegrees,
         VghLantern__HipAssembly__AngleReference              : VghLantern__HipAssembly__AngleReference,
         VghLantern__HipAssembly__EndTreatments               : VghLantern__HipAssembly__EndTreatments,
+        VghLantern__HipAssembly__CornerClosureConfig         : VghLantern__HipAssembly__CornerClosureConfig,
         VghLantern__HipAssembly__SectionsForPitch            : VghLantern__HipAssembly__SectionsForPitch,
         VghLantern__HipAssembly__HipMembers                  : VghLantern__HipAssembly__HipMembers,
         VghLantern__HipAssembly__PlanDirection               : VghLantern__HipAssembly__PlanDirection,
+        VghLantern__HipAssembly__MemberBasis                 : VghLantern__HipAssembly__MemberBasis,
         VghLantern__HipAssembly__BeamEndPlanes               : VghLantern__HipAssembly__BeamEndPlanes,
         VghLantern__HipAssembly__ExtendedCoreFoot            : VghLantern__HipAssembly__ExtendedCoreFoot,
         VghLantern__HipAssembly__OversailFoot                : VghLantern__HipAssembly__OversailFoot,
         VghLantern__HipAssembly__OversailLengthMm            : VghLantern__HipAssembly__OversailLengthMm,
-        VghLantern__HipAssembly__RunForPart                  : VghLantern__HipAssembly__RunForPart
+        VghLantern__HipAssembly__RunForPart                  : VghLantern__HipAssembly__RunForPart,
+        VghLantern__HipAssembly__EavesCornerPlanes           : VghLantern__HipAssembly__EavesCornerPlanes,
+        VghLantern__HipAssembly__BuildCornerClosureSolids    : VghLantern__HipAssembly__BuildCornerClosureSolids,
+        VghLantern__HipAssembly__TransformSolidToModel       : VghLantern__HipAssembly__TransformSolidToModel
     };
 
 // endregion -------------------------------------------------------------------

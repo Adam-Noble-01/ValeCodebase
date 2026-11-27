@@ -1,5 +1,19 @@
 # Vale Virtual Server Manager: DEVLOG
 
+
+## Version 0.17.1, 26-Nov-2026: The Layout Editor Viewport Cache Is Never Synced
+
+**Asked:** ValeVision 3D v2.99.10's viewport cache: "a layout editor cache folder on the actual server" for what one machine
+works out for a sheet's viewports, so the next person loads it.
+
+**Changes:**
+- The projects mapping excludes `ServerData__LayoutEditor__ViewportCache/` (`01__AppData/VirtualServerManager__SyncMap__.json`).
+  The folder is written by the ValeVision 3D API on the server, can be emptied at any time, and is never wanted on the PC:
+  Collect leaves it there, Push never sends one, and Compare does not list it. Without the rule its `ServerData__` name
+  matches no lane pattern, so it would take the mapping's shared lane (both ways).
+- nginx needs nothing new: its deny rule for `UserData`, `UserConfig`, `ServerData` and `Revisions` folders already refuses
+  the folder by URL; the API streams each file to signed-in staff.
+
 ## Version 0.17.0, 18-Nov-2026: Tab 06, User Analytics (D3)
 
 **Asked:** "Build a User Analytics tab which contains charts, visuals etc for robust at a glance analytics for both

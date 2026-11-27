@@ -45,6 +45,8 @@
 //                   are the only differences)
 // - Divergences   :
 //   - Banner and console prefixes read ValeVision3D.
+//   - The fetch sends the sign-in cookie (credentials 'same-origin', 1.0.1); TrueVision's
+//     'omit' suits its public CDN, and the ValeVision 3D API refuses a read without it.
 //   - Both transport imports resolve to ValeVision's own modules at TrueVision's
 //     paths (K2 R6, DIV-4): Na__AppUtils__IsRunningOnLocalhost (ProjectLoader;
 //     also true on port 8000, the Flask server) and Na__CfApi__SheetImageLocation,
@@ -64,6 +66,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.8)
+// - FIX: a picture is fetched with the sign-in cookie (credentials
+//   'same-origin'). It was fetched with 'omit', TrueVision's read from its
+//   public R2 CDN, and since v2.77.0 the ValeVision 3D API answers every read
+//   without a sign-in 401: a saved picture showed only in the session it was
+//   dropped, as a grey missing box after a reload, and the PDF left it out.
+//   Adam, 26-Nov-2026: "investigate why the layout editor isnt saving and
+//   retriving this from the vale server".
+//
 // 21-Sep-2026 - Version 1.0.0
 // - Initial implementation.
 //
@@ -146,7 +157,7 @@
         const controller = (typeof AbortController === 'function') ? new AbortController() : null;
         const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : 0;
         try {
-            const response = await fetch(url, { mode : 'cors', credentials : 'omit', signal : controller ? controller.signal : undefined });
+            const response = await fetch(url, { mode : 'cors', credentials : 'same-origin', signal : controller ? controller.signal : undefined });   // <-- The API reads only with the sign-in cookie: 'omit' was TrueVision's public R2 read, and answered 401 here
             if (!response.ok) return null;
             const type = response.headers.get('Content-Type') || '';
             if (type && !/^image\//i.test(type) && !/octet-stream/i.test(type)) return null;

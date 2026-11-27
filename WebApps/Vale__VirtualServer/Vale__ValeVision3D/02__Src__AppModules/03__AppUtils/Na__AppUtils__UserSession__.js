@@ -22,9 +22,10 @@
 //   no account: they are sent a CLIENT LINK (?project=<id>&share=<token>),
 //   which never comes here. 93__Feature__ClientLinks opens it, with the guest
 //   bubble in place of this one.
-// - WHO AUTHORS: an AppAdmin (Na__AppUtils__DevGate__). The answer is fixed
-//   for the page, so signing in or out as someone with a different answer
-//   reloads the page and every panel is built for them.
+// - WHO AUTHORS: an AppAdmin (Na__AppUtils__DevGate__), and a manager draws in
+//   the Layout Editor (Management, since 26-Nov-2026). Both answers are fixed
+//   for the page, so signing in or out as someone with a different answer to
+//   either reloads the page and every panel is built for them.
 // - The bubble's menu carries this app's own items: the Gallery, a link to
 //   this project, and for app admins the Dev Tools and the client view.
 //
@@ -35,6 +36,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.11)
+// - A sign-in change that changes who may draw in the Layout Editor (Management) reloads the page too.
+//
 // 28-Oct-2026 - Version 1.1.0 (ValeVision3D v2.77.0, client links)
 // - The sign-in is required with a project too: a plain project link is a staff
 //   link. A client link (&share=) is opened by 93__Feature__ClientLinks instead.
@@ -68,6 +72,7 @@
     const Na__UserSession__GALLERY_URL  = '/project-gallery/';
     const Na__UserSession__DEV_MENU_ID  = 'naDevToolsMenu';                      // <-- The Dev Tools <details> in index.html
     const Na__UserSession__AUTHOR_LEVEL = 'AppAdmin';
+    const Na__UserSession__DRAWINGS_LEVEL = 'Management';                       // <-- Na__DevGate__DRAWINGS_LEVEL: who uses every Layout Editor tool
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -92,6 +97,15 @@
     // ------------------------------------------------------------
     function Na__UserSession__IsAuthor(user) {
         return !!user && !!window.ValeUserLogin && window.ValeUserLogin.HasLevel(Na__UserSession__AUTHOR_LEVEL);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | What This User May Do Here: 'author', 'drawings' or 'viewer'
+    // ------------------------------------------------------------
+    function Na__UserSession__Rights(user) {
+        if (Na__UserSession__IsAuthor(user)) return 'author';
+        return (!!user && !!window.ValeUserLogin && window.ValeUserLogin.HasLevel(Na__UserSession__DRAWINGS_LEVEL)) ? 'drawings' : 'viewer';
     }
     // ------------------------------------------------------------
 
@@ -170,9 +184,9 @@
                 menuItems : Na__UserSession__MenuItems(),
                 onReady   : (user) => {
                     started = true;
-                    const authorAtStart = Na__UserSession__IsAuthor(user);
-                    login.OnChange((now) => {                                    // <-- A different answer to "may I author" rebuilds the page
-                        if (Na__UserSession__IsAuthor(now) !== authorAtStart) window.location.reload();
+                    const rightsAtStart = Na__UserSession__Rights(user);
+                    login.OnChange((now) => {                                    // <-- A different answer to "may I author" or "may I draw" rebuilds the page
+                        if (Na__UserSession__Rights(now) !== rightsAtStart) window.location.reload();
                     });
                     resolve(user || null);
                 }

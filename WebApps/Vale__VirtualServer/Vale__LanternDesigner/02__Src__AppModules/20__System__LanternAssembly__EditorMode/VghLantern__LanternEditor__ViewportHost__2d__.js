@@ -50,6 +50,20 @@
    each pane pans and zooms entirely on its own - the shared scale is a starting
    point, not a lock.
 
+   THE DRAWING PAUSE (v0.10.4):
+   A pause and play toggle at the right of the upper strip freezes both panes on
+   a snapshot of the lantern and holds the ProjectedEdges realtime loop, so
+   editing stays quick while the 3D panel carries on. See the Drawing Pause
+   Toggle region for what is never paused and why.
+
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   26-Nov-2026 - Version 0.10.4 - Drawing pause toggle: snapshot redraws, the
+                 ProjectedEdges hold, the inlined state-driven SVG with its busy
+                 sweep, paused dimension clicks stopped with a toast, and resume
+                 on entering any mode outside KeepPausedInModes.
+
    ============================================================================= */
 
 // =============================================================================
@@ -106,6 +120,27 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     // ------------------------------------------------------------
 
 
+    // MODULE CONSTANTS | Drawing Pause Toggle (v0.10.4)
+    // ------------------------------------------------------------
+    const CSS_PAUSE_BTN           =  'VghLantern__Editor__DrawingPauseBtn';
+    const CSS_PAUSE_BTN_PAUSED    =  'VghLantern__Editor__DrawingPauseBtn--paused';
+    const CSS_PAUSE_BTN_TEXT      =  'VghLantern__Editor__DrawingPauseBtn--textFallback';
+    const ACTION_TOGGLE_PAUSE     =  'toggleDrawingPause';
+    const ATTR_DRAWING_STATE      =  'data-vgh-drawing-state';            // <-- The ONLY thing set on the inlined SVG; its own CSS does the rest
+    const DRAWING_STATE_LIVE      =  'live';
+    const DRAWING_STATE_BUSY      =  'busy';
+    const DRAWING_STATE_PAUSED    =  'paused';
+    const PAUSE_HOLD_REASON       =  'lanternEditorDrawingPause';         // <-- This module's own reason key on the ProjectedEdges hold
+    const LINEWORK_BLOCK_NAME     =  'Lantern__ProjectedLinework__Data';  // <-- Carried into the snapshot by reference, never cloned
+    const PAUSE_CFG_LABEL         =  'Na__LanternEditor__Config.json -> VghLantern__LanternEditor__Config__DrawingPause';
+
+    // Reference: 05__Env2d__SvgRenderPipeline/VghLantern__Env2d__DimensionEditor__.js
+    // SELECTOR_EDITABLE_TEXT. Spelt again here, not imported, because Env2d must
+    // not learn that the editor can pause it; keep the two in step.
+    const SELECTOR_EDITABLE_DIM   =  'text[data-vgh-dimension-key][data-vgh-dimension-editable="true"]';
+    // ------------------------------------------------------------
+
+
     // MODULE CONSTANTS | Fallback View Tabs and Dual Defaults
     // ------------------------------------------------------------
     // Used only if the editor config has not resolved. The keys match the Env2d
@@ -133,6 +168,21 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     let VghLantern__ViewportHost2d__ActiveResize      =  null;               // <-- Live dual-share drag state
     let VghLantern__ViewportHost2d__HasEqualisedOnce  =  false;              // <-- Framing settled; later redraws leave the user's zoom alone
     let VghLantern__ViewportHost2d__IsFitQueued       =  false;              // <-- Coalesces framing requests onto one frame
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | Drawing Pause State
+    // ------------------------------------------------------------
+    // In memory only, on purpose: every page load starts live, so nobody ever
+    // opens a project to drawings frozen in some earlier session.
+    let VghLantern__ViewportHost2d__IsDrawingPaused      =  false;           // <-- The toggle is in its paused state
+    let VghLantern__ViewportHost2d__PausedSnapshot       =  null;            // <-- { Skeleton, BarSet, Lantern, LanternKey } the paused panes draw
+    let VghLantern__ViewportHost2d__HasHeldChanges       =  false;           // <-- Edits arrived while paused that the drawing does not show yet
+    let VghLantern__ViewportHost2d__IsProjectionWorking  =  false;           // <-- Mirrors the ProjectedEdges working event, for the busy sweep
+    let VghLantern__ViewportHost2d__IsWorkingListening   =  false;           // <-- Guards the one window listener for that event
+    let VghLantern__ViewportHost2d__PauseIconNode        =  null;            // <-- The parsed SVG, cloned into each rebuilt strip
+    let VghLantern__ViewportHost2d__PauseIconRequest     =  null;            // <-- The one fetch of it, shared by every mount
+    let VghLantern__ViewportHost2d__PauseIconFailed      =  false;           // <-- Fetch or parse failed: the button shows its text label instead
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -221,6 +271,38 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     }
     // ------------------------------------------------------------
 
+
+    // HELPER FUNCTION | Get the Drawing Pause Config Block
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__PauseConfig() {
+        var editorCfg  =  VghLantern__ViewportHost2d__EditorConfig();
+        return editorCfg['VghLantern__LanternEditor__Config__DrawingPause'] || {};
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Read One Drawing Pause String
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__PauseText(key) {
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        return ConfigLoader.VghLantern__ConfigLoader__RequireString(
+            VghLantern__ViewportHost2d__PauseConfig(), key, PAUSE_CFG_LABEL
+        );
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Whether the Drawing Pause Toggle Is Switched On
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__IsPauseEnabled() {
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        if (!ConfigLoader) return false;
+        return ConfigLoader.VghLantern__ConfigLoader__RequireBoolean(
+            VghLantern__ViewportHost2d__PauseConfig(), 'Enabled', PAUSE_CFG_LABEL
+        );
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -264,7 +346,26 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
                       '</button>';
         }
 
+        // The pause toggle rides on the UPPER strip only (Adam's ring on the
+        // screenshot, 26-Nov-2026): one control pauses both panes, so a second
+        // copy on the lower strip would only be a second thing to keep in step.
+        if (!isSecondary) html  +=  VghLantern__ViewportHost2d__BuildPauseButtonMarkup();
+
         return html + '</div>';
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Build the Drawing Pause Toggle Markup
+    // ------------------------------------------------------------
+    // An empty button: the SVG is cloned in by ApplyPauseButtonState once the
+    // strip is in the DOM, because fetched markup is never put through innerHTML.
+    function VghLantern__ViewportHost2d__BuildPauseButtonMarkup() {
+        if (!VghLantern__ViewportHost2d__IsPauseEnabled()) return '';
+
+        return '<button type="button" class="' + CSS_PAUSE_BTN + '"' +
+               ' ' + ATTR_ACTION + '="' + ACTION_TOGGLE_PAUSE + '"' +
+               ' aria-pressed="false"></button>';
     }
     // ------------------------------------------------------------
 
@@ -314,6 +415,314 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Drawing Pause Toggle (v0.10.4)
+// -----------------------------------------------------------------------------
+//
+// Adam, 26-Nov-2026: "add a toggle to pause the drawings regernation so when
+// someone is using it they can hit pause to make the configurator feel less
+// sticky as even with the debounce the drawings are slow to process and hold up
+// the viewing and inspecting and additional parameter tweaks uncessarily".
+//
+// WHAT PAUSE DOES: both 2D panes keep drawing one SNAPSHOT of the lantern (the
+// solved skeleton, the bar set and a deep clone of the lantern), and the
+// ProjectedEdges realtime loop is held, so an edit costs neither an Env2d
+// redraw nor a projection. The 3D panel and the controls carry on as normal.
+//
+// WHY A SNAPSHOT AND NOT SIMPLY "STOP REDRAWING": an edit MUTATES the live
+// lantern in place (ControlPanel CommitValue and the DimensionEditor both write
+// into it, then emit with the same object). ProjectedEdges keys its linework on
+// the lantern object each surface last drew, so a paused pane left holding the
+// live object would find its linework stale at the next repaint and clear it,
+// and a pane redrawn for any other reason (a view tab, Split 2D, a finial
+// loading) would show the new shape beside a frozen one. A clone holds still.
+//
+// WHAT IS NEVER PAUSED: a different lantern (another tab, a Duplicate, another
+// project) is drawn once and the pause carries on, because one lantern drawn
+// under another's tab would be wrong rather than merely stale; and entering a
+// mode outside KeepPausedInModes resumes first, so paused drawings can never
+// reach the Drawing Editor, the Specification or anything that is issued.
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Identify the Current Lantern, Project Included
+    // ------------------------------------------------------------
+    // The project's Master Library id plus the lantern's own id. Index alone would
+    // call two projects' first lanterns the same lantern.
+    function VghLantern__ViewportHost2d__LanternIdentityKey() {
+        var StateManager  =  window.VghLantern__AppCore__StateManager;
+        if (!StateManager) return '';
+
+        var state     =  StateManager.VghLantern__StateManager__GetState();
+        var project   =  state.currentProject;
+        var lantern   =  StateManager.VghLantern__StateManager__GetCurrentLantern();
+        if (!project || !lantern) return '';
+
+        var metadata  =  project['VghLantern__ProjectFile__Metadata'] || {};
+        var identity  =  lantern['Lantern__Identity__Config'] || {};
+        var lanternId =  identity['Lantern__Identity__Config__Id'] || ('index' + state.currentLanternIndex);
+
+        return String(metadata['VghLantern__ProjectFile__Metadata__LibraryId'] || '') + '|' + lanternId;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Take the Snapshot the Paused Panes Draw
+    // ------------------------------------------------------------
+    // The skeleton and bar set are fresh objects on every solve, so holding them is
+    // safe. The lantern is deep cloned (see the region note), except its stored
+    // linework block, which can run to 900 KB and is replaced rather than edited
+    // when a render stores a new one, so the reference is carried across as is.
+    function VghLantern__ViewportHost2d__TakeSnapshot() {
+        var StateManager  =  window.VghLantern__AppCore__StateManager;
+        var lantern       =  StateManager ? StateManager.VghLantern__StateManager__GetCurrentLantern() : null;
+        var clone         =  null;
+
+        if (lantern) {
+            var shaping  =  {};
+            Object.keys(lantern).forEach(function(blockName) {
+                if (blockName !== LINEWORK_BLOCK_NAME) shaping[blockName]  =  lantern[blockName];
+            });
+            clone  =  JSON.parse(JSON.stringify(shaping));
+            if (lantern[LINEWORK_BLOCK_NAME]) clone[LINEWORK_BLOCK_NAME]  =  lantern[LINEWORK_BLOCK_NAME];
+        }
+
+        return {
+            Skeleton   : StateManager ? StateManager.VghLantern__StateManager__GetSolvedSkeleton() : null,
+            BarSet     : StateManager ? StateManager.VghLantern__StateManager__GetSolvedBarSet()   : null,
+            Lantern    : clone,
+            LanternKey : VghLantern__ViewportHost2d__LanternIdentityKey()
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Re-Take the Snapshot If the Lantern Itself Has Changed
+    // ------------------------------------------------------------
+    // Returns true when it did, so the caller knows a redraw is owed.
+    function VghLantern__ViewportHost2d__RefreshSnapshotIfOtherLantern() {
+        var snapshot  =  VghLantern__ViewportHost2d__PausedSnapshot;
+        if (snapshot && snapshot.LanternKey === VghLantern__ViewportHost2d__LanternIdentityKey()) return false;
+
+        VghLantern__ViewportHost2d__PausedSnapshot  =  VghLantern__ViewportHost2d__TakeSnapshot();
+        VghLantern__ViewportHost2d__HasHeldChanges  =  false;
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The State the Icon Should Show
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__DrawingState() {
+        if (VghLantern__ViewportHost2d__IsDrawingPaused)     return DRAWING_STATE_PAUSED;
+        if (VghLantern__ViewportHost2d__IsProjectionWorking) return DRAWING_STATE_BUSY;
+        return DRAWING_STATE_LIVE;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Fetch and Parse the Toggle's SVG, Once
+    // ------------------------------------------------------------
+    // The SVG is state driven: its own <style> moves it between the three states
+    // when one attribute on its root changes, which only works inline (an <img>
+    // is sealed). Parsed with DOMParser and imported, never innerHTML'd, and a
+    // failure leaves the button with its text label so the control still works.
+    function VghLantern__ViewportHost2d__EnsurePauseIcon() {
+        if (VghLantern__ViewportHost2d__PauseIconRequest) return VghLantern__ViewportHost2d__PauseIconRequest;
+
+        var iconPath  =  VghLantern__ViewportHost2d__PauseText('IconPath');
+
+        VghLantern__ViewportHost2d__PauseIconRequest  =  fetch(iconPath).then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status + ' for ' + iconPath);
+            return response.text();
+        }).then(function(markup) {
+            var parsed  =  new DOMParser().parseFromString(markup, 'image/svg+xml');
+            var root    =  parsed.documentElement;
+            if (!root || root.nodeName.toLowerCase() !== 'svg' || parsed.getElementsByTagName('parsererror').length > 0) {
+                throw new Error('Not a usable SVG: ' + iconPath);
+            }
+            VghLantern__ViewportHost2d__PauseIconNode  =  root;
+        }).catch(function(iconError) {
+            VghLantern__ViewportHost2d__PauseIconFailed  =  true;
+            console.warn('[VghLantern__ViewportHost2d] Drawing pause icon unavailable, using its text label:', iconError);
+        }).then(function() {
+            VghLantern__ViewportHost2d__ApplyPauseButtonState();
+        });
+
+        return VghLantern__ViewportHost2d__PauseIconRequest;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Write the Current State Onto the Toggle
+    // ------------------------------------------------------------
+    // Run after every Mount (the strip is rebuilt from markup each time), after
+    // every pause or resume, and on every projection start and end.
+    function VghLantern__ViewportHost2d__ApplyPauseButtonState() {
+        var host  =  VghLantern__ViewportHost2d__HostElement;
+        if (!host) return;
+
+        var button  =  host.querySelector('.' + CSS_PAUSE_BTN);
+        if (!button) return;
+
+        var isPaused  =  VghLantern__ViewportHost2d__IsDrawingPaused;
+        var label     =  VghLantern__ViewportHost2d__PauseText(isPaused ? 'LabelResume' : 'LabelPause');
+        var title     =  VghLantern__ViewportHost2d__PauseText(isPaused ? 'TitleResume' : 'TitlePause');
+        var iconEl    =  button.querySelector('svg');
+
+        if (!iconEl && VghLantern__ViewportHost2d__PauseIconNode) {
+            button.textContent  =  '';
+            iconEl  =  document.importNode(VghLantern__ViewportHost2d__PauseIconNode, true);
+            button.appendChild(iconEl);
+        }
+
+        if (iconEl) {
+            iconEl.setAttribute(ATTR_DRAWING_STATE, VghLantern__ViewportHost2d__DrawingState());
+            button.classList.remove(CSS_PAUSE_BTN_TEXT);
+        } else if (VghLantern__ViewportHost2d__PauseIconFailed) {
+            button.textContent  =  VghLantern__ViewportHost2d__PauseText(isPaused ? 'FallbackTextResume' : 'FallbackTextPause');
+            button.classList.add(CSS_PAUSE_BTN_TEXT);
+        }
+
+        button.classList.toggle(CSS_PAUSE_BTN_PAUSED, isPaused);
+        button.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', title);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Follow the Projection's Start and End, for the Busy Sweep
+    // ------------------------------------------------------------
+    // The event name comes from the ProjectedEdges public handle, which an ES
+    // module publishes after the classic scripts have run, so this subscribes on
+    // the first mount that finds it rather than at load.
+    function VghLantern__ViewportHost2d__EnsureWorkingListener() {
+        if (VghLantern__ViewportHost2d__IsWorkingListening) return;
+
+        var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
+        if (!ProjectedEdges || typeof ProjectedEdges.VghLantern__ProjectedEdges__WorkingEventName !== 'string') return;
+
+        window.addEventListener(ProjectedEdges.VghLantern__ProjectedEdges__WorkingEventName, function(ev) {
+            VghLantern__ViewportHost2d__IsProjectionWorking  =  !!(ev && ev.detail && ev.detail.IsWorking === true);
+            VghLantern__ViewportHost2d__ApplyPauseButtonState();
+        });
+
+        if (typeof ProjectedEdges.VghLantern__ProjectedEdges__IsWorking === 'function') {
+            VghLantern__ViewportHost2d__IsProjectionWorking  =  ProjectedEdges.VghLantern__ProjectedEdges__IsWorking() === true;
+        }
+
+        VghLantern__ViewportHost2d__IsWorkingListening  =  true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Pause or Resume the 2D Drawings
+    // ------------------------------------------------------------
+    // Resume releases the hold BEFORE redrawing, so the redraw's Sync can schedule
+    // the one projection the current lantern is owed.
+    function VghLantern__ViewportHost2d__SetDrawingPaused(isPaused) {
+        var wantPaused  =  isPaused === true;
+        if (wantPaused && !VghLantern__ViewportHost2d__IsPauseEnabled()) return;
+        if (wantPaused === VghLantern__ViewportHost2d__IsDrawingPaused) return;
+
+        var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
+        var canHold         =  !!(ProjectedEdges && typeof ProjectedEdges.VghLantern__ProjectedEdges__SetAutoRenderHeld === 'function');
+
+        if (wantPaused) {
+            VghLantern__ViewportHost2d__PausedSnapshot  =  VghLantern__ViewportHost2d__TakeSnapshot();
+            VghLantern__ViewportHost2d__HasHeldChanges  =  false;
+            VghLantern__ViewportHost2d__IsDrawingPaused =  true;
+            if (canHold) ProjectedEdges.VghLantern__ProjectedEdges__SetAutoRenderHeld(PAUSE_HOLD_REASON, true);
+            VghLantern__ViewportHost2d__ApplyPauseButtonState();
+            return;
+        }
+
+        VghLantern__ViewportHost2d__IsDrawingPaused =  false;
+        VghLantern__ViewportHost2d__PausedSnapshot  =  null;
+        VghLantern__ViewportHost2d__HasHeldChanges  =  false;
+        if (canHold) ProjectedEdges.VghLantern__ProjectedEdges__SetAutoRenderHeld(PAUSE_HOLD_REASON, false);
+        VghLantern__ViewportHost2d__ApplyPauseButtonState();
+
+        void VghLantern__ViewportHost2d__Redraw();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether the Drawings Are Paused
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__IsPaused() {
+        return VghLantern__ViewportHost2d__IsDrawingPaused;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether Edits Are Waiting Behind the Pause
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__HasPendingDrawingChanges() {
+        return VghLantern__ViewportHost2d__IsDrawingPaused && VghLantern__ViewportHost2d__HasHeldChanges;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | React to a Solve
+    // ------------------------------------------------------------
+    // Live: redraw, exactly as before v0.10.4. Paused: hold the edit back, unless
+    // it is a different lantern altogether, which is drawn once.
+    function VghLantern__ViewportHost2d__OnGeometrySolved() {
+        if (!VghLantern__ViewportHost2d__IsDrawingPaused) {
+            void VghLantern__ViewportHost2d__Redraw();
+            return;
+        }
+
+        if (VghLantern__ViewportHost2d__RefreshSnapshotIfOtherLantern()) {
+            void VghLantern__ViewportHost2d__Redraw();
+            return;
+        }
+
+        VghLantern__ViewportHost2d__HasHeldChanges  =  true;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Resume Before Leaving for a Mode That Must Not Be Stale
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__OnModeChanged(modeId) {
+        if (!VghLantern__ViewportHost2d__IsDrawingPaused) return;
+
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        var keepIn        =  ConfigLoader.VghLantern__ConfigLoader__RequireArray(
+            VghLantern__ViewportHost2d__PauseConfig(), 'KeepPausedInModes', PAUSE_CFG_LABEL
+        );
+
+        if (keepIn.indexOf(modeId) === -1) VghLantern__ViewportHost2d__SetDrawingPaused(false);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Stop a Dimension Edit on a Paused Drawing, and Say Why
+    // ------------------------------------------------------------
+    // A CAPTURE listener on the host, so it runs before the DimensionEditor's own
+    // click listener on the text node and can stop the event reaching it. The
+    // paused drawing shows frozen values: typing into one would change a number
+    // the user then cannot see change. A click that silently does nothing reads
+    // as broken, hence the toast.
+    function VghLantern__ViewportHost2d__OnPausedDimensionClick(ev) {
+        if (!VghLantern__ViewportHost2d__IsDrawingPaused || !ev.target || !ev.target.closest) return;
+        if (!ev.target.closest(SELECTOR_EDITABLE_DIM)) return;
+
+        ev.stopPropagation();
+        ev.preventDefault();
+
+        var Toast  =  window.VghLantern__AppNotifications__Toast;
+        if (Toast && Toast.VghLantern__Toast__Show) {
+            Toast.VghLantern__Toast__Show(VghLantern__ViewportHost2d__PauseText('ToastWhilePaused'), 'info');
+        }
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Mount and Redraw
 // -----------------------------------------------------------------------------
 
@@ -340,14 +749,19 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
 
     // FUNCTION | Redraw All Mounted Surfaces from Solved Geometry
     // ------------------------------------------------------------
+    // While the drawings are paused this draws the SNAPSHOT, never the live state.
+    // That is what lets a view tab, Split 2D, a remount or a finial that has just
+    // finished loading still draw something, and draw the same lantern in both
+    // panes, without the paused drawing quietly catching up with the edits.
     async function VghLantern__ViewportHost2d__Redraw() {
         var Pipeline      =  window.VghLantern__Env2d__RenderPipeline;
         var StateManager  =  window.VghLantern__AppCore__StateManager;
         if (!Pipeline || !StateManager) return;
 
-        var skeleton  =  StateManager.VghLantern__StateManager__GetSolvedSkeleton();
-        var barSet    =  StateManager.VghLantern__StateManager__GetSolvedBarSet();
-        var lantern   =  StateManager.VghLantern__StateManager__GetCurrentLantern();
+        var snapshot  =  VghLantern__ViewportHost2d__IsDrawingPaused ? VghLantern__ViewportHost2d__PausedSnapshot : null;
+        var skeleton  =  snapshot ? snapshot.Skeleton : StateManager.VghLantern__StateManager__GetSolvedSkeleton();
+        var barSet    =  snapshot ? snapshot.BarSet   : StateManager.VghLantern__StateManager__GetSolvedBarSet();
+        var lantern   =  snapshot ? snapshot.Lantern  : StateManager.VghLantern__StateManager__GetCurrentLantern();
 
         if (VghLantern__ViewportHost2d__PrimarySurface) {
             await Pipeline.VghLantern__Env2d__RenderPipeline__Render(
@@ -695,11 +1109,21 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
                 return;
             }
 
+            var pauseEl  =  ev.target.closest('[' + ATTR_ACTION + '="' + ACTION_TOGGLE_PAUSE + '"]');
+            if (pauseEl) {
+                VghLantern__ViewportHost2d__SetDrawingPaused(!VghLantern__ViewportHost2d__IsDrawingPaused);
+                return;
+            }
+
             var toolEl  =  ev.target.closest('[' + ATTR_TOOL + ']');
             if (toolEl && toolEl.getAttribute(ATTR_TOOL) === TOOL_ZOOM_EXTENTS) {
                 VghLantern__ViewportHost2d__ZoomExtents();
             }
         });
+
+        // Capture phase, so it runs ahead of the DimensionEditor's listener on the
+        // text node itself (see OnPausedDimensionClick). Inert while live.
+        VghLantern__ViewportHost2d__HostElement.addEventListener('click', VghLantern__ViewportHost2d__OnPausedDimensionClick, true);
 
         VghLantern__ViewportHost2d__HostElement.addEventListener('pointerdown', function(ev) {
             var handleEl  =  ev.target.closest('[' + ATTR_RESIZE + '="' + RESIZE_DUAL_2D + '"]');
@@ -744,13 +1168,13 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
         var StateManager  =  window.VghLantern__AppCore__StateManager;
         if (!StateManager || VghLantern__ViewportHost2d__IsSubscribed) return;
 
-        StateManager.VghLantern__StateManager__On('geometrySolved', function() {
-            void VghLantern__ViewportHost2d__Redraw();
-        });
+        StateManager.VghLantern__StateManager__On('geometrySolved', VghLantern__ViewportHost2d__OnGeometrySolved);
 
         StateManager.VghLantern__StateManager__On('activeView2dChanged', function(viewKey) {
             void VghLantern__ViewportHost2d__ApplyViewKey(viewKey);
         });
+
+        StateManager.VghLantern__StateManager__On('modeChanged', VghLantern__ViewportHost2d__OnModeChanged);
 
         VghLantern__ViewportHost2d__IsSubscribed  =  true;
     }
@@ -804,6 +1228,16 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
 
         if (isFirstMount) VghLantern__ViewportHost2d__BindDelegated();
         VghLantern__ViewportHost2d__Subscribe();
+
+        // The strip was just rebuilt, so the toggle is an empty button again. A
+        // pause carried into this mount keeps its snapshot unless the lantern on
+        // screen is now a different one (another project opened meanwhile).
+        if (VghLantern__ViewportHost2d__IsPauseEnabled()) {
+            VghLantern__ViewportHost2d__EnsureWorkingListener();
+            if (VghLantern__ViewportHost2d__IsDrawingPaused) VghLantern__ViewportHost2d__RefreshSnapshotIfOtherLantern();
+            VghLantern__ViewportHost2d__ApplyPauseButtonState();
+            void VghLantern__ViewportHost2d__EnsurePauseIcon();
+        }
 
         VghLantern__ViewportHost2d__PrimarySurface  =
             VghLantern__ViewportHost2d__DisposeSurface(VghLantern__ViewportHost2d__PrimarySurface);
@@ -872,7 +1306,11 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
         VghLantern__ViewportHost2d__Redraw       : VghLantern__ViewportHost2d__Redraw,
         VghLantern__ViewportHost2d__ZoomExtents  : VghLantern__ViewportHost2d__ZoomExtents,
         VghLantern__ViewportHost2d__GetSurface   : VghLantern__ViewportHost2d__GetSurface,
-        VghLantern__ViewportHost2d__Dispose      : VghLantern__ViewportHost2d__Dispose
+        VghLantern__ViewportHost2d__Dispose      : VghLantern__ViewportHost2d__Dispose,
+
+        VghLantern__ViewportHost2d__SetDrawingPaused        : VghLantern__ViewportHost2d__SetDrawingPaused,
+        VghLantern__ViewportHost2d__IsPaused                : VghLantern__ViewportHost2d__IsPaused,
+        VghLantern__ViewportHost2d__HasPendingDrawingChanges: VghLantern__ViewportHost2d__HasPendingDrawingChanges
     };
 
 // endregion -------------------------------------------------------------------

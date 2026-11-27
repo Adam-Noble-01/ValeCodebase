@@ -50,9 +50,11 @@
 //                   was its own 1.1.1. TrueVision 1.2.0 (v2.94.0, the fog layer), 1.3.0 (v2.107.0, Draft) and
 //                   1.4.0 (v2.140.0, Hide swings), and the unlogged Enhance strength and linework modifier
 //                   weights, come across under DR-01 (c); none is recorded as tried by Adam in TrueVision.
-// - Parity        : verbatim (the code is TrueVision 1.4.0's; the banner and this note are the only differences)
+// - Parity        : adapted (TrueVision 1.4.0's code, with the ValeVision plants layer of 1.5.0 and the viewport cache of 1.5.1)
 // - Divergences   :
 //   - Banner reads ValeVision3D. (No console output in this file.)
+//   - The three picture renders go through ValeVision's viewport cache (LE/91, 1.5.1), which TrueVision
+//     does not have: it renders every picture on the viewer's machine.
 //   - RasterModifierToken is not empty while the linework modifier rows are configured, so every underlay key
 //     gains that token once, whether or not the loaded model carries a 76-79 tag (W2-13 F2): the pictures
 //     are the same, each is drawn once more on first sight. TrueVision's behaviour, kept.
@@ -61,6 +63,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.5.1 (ValeVision3D v2.99.10)
+// - Every picture this file renders, the underlay, the depth fog and the plants, goes through the
+//   viewport cache (LE/91, Na__LeVpCache__RenderPicture): fetched from the project's cache folder on
+//   the server when another machine has worked it out, rendered as before when not, and its
+//   cacheName kept on the state (underlayCacheName, fogCacheName, plantsCacheName) so the next save
+//   can store it. RenderFog and RenderPlants take force, which Force Render passes.
+//
 // 04-Nov-2026 - Version 1.5.0 (ValeVision3D v2.85.0)
 // - The frame's plants image, over the vectors as the depth fog is: PlacePlants, ClearPlants, RenderPlants and
 //   SchedulePlants. A plant change redraws this layer and leaves the picture under it alone.
@@ -128,6 +137,11 @@
     // ------------------------------------------------------------
     import { Na__LeVp2d__Window, Na__LeVp2d__Describe } from './Na__LayoutEditor__Viewport2d__Window__.js';
     import { Na__LeVp2d__FogFor } from './Na__LayoutEditor__Viewport2d__DepthFog__.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | The Viewport Cache (pictures another machine has already worked out)
+    // ------------------------------------------------------------
+    import { Na__LeVpCache__RenderPicture } from '../91__System__ViewportCache/Na__LayoutEditor__ViewportCache__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -336,11 +350,12 @@
             const px      = Na__LeRaster__Fit(frame.WidthMm, frame.HeightMm, Na__LeRaster__Working());   // <-- The global working level
             const windowSnapshot = described.window;
             state.inFlight = true;
-            Na__LeSnap__Render2d(described.definition, windowSnapshot, args.viewport.Viewport__Styles, px.w, px.h, Na__LeDoors__RasterLayers(args.viewport), px.samples, Na__LeVp2d__RasterWeights(args.viewport), phaseId, () => !state.parked && !Na__LeDraft__IsOn()).then((result) => {   // <-- Still queued when its sheet is left, or when Draft goes on: skipped, not rendered for nobody
+            Na__LeVpCache__RenderPicture('Underlay', key, px, () => Na__LeSnap__Render2d(described.definition, windowSnapshot, args.viewport.Viewport__Styles, px.w, px.h, Na__LeDoors__RasterLayers(args.viewport), px.samples, Na__LeVp2d__RasterWeights(args.viewport), phaseId, () => !state.parked && !Na__LeDraft__IsOn())).then((result) => {   // <-- From the server's viewport cache when another machine has worked it out; still queued when its sheet is left, or when Draft goes on: skipped, not rendered for nobody
                 state.inFlight = false;
                 if (!state.parked && Na__LeVp2d__States.get(viewportId) !== state) return;   // <-- Released. A parked state keeps the picture it was already rendering
                 if (result) {
                     state.underlay.src   = result.dataUrl;
+                    state.underlayCacheName = result.cacheName || null;                // <-- What the next save stores, when it was rendered here
                     state.renderedKey    = key;
                     state.renderedFp     = phaseFp;
                     state.renderedWindow = { OriginX : windowSnapshot.OriginX, OriginY : windowSnapshot.OriginY, WidthMm : windowSnapshot.WidthMm, HeightMm : windowSnapshot.HeightMm };
@@ -400,7 +415,7 @@
     // pixel for pixel. A fog rendered smaller to save time would be a fog whose
     // silhouettes sat a fraction of a pixel off every line it was meant to fade.
     // ------------------------------------------------------------
-    function Na__LeVp2d__RenderFog(state, viewportId, viewport, described, fog, key, level, stillWanted) {
+    function Na__LeVp2d__RenderFog(state, viewportId, viewport, described, fog, key, level, stillWanted, force) {
         const phaseId        = described.modelSource.renderId;
         const phaseFp        = Na__LeSnap__GetPipelineFingerprint(phaseId);
         const frame          = viewport.Viewport__FrameMm;
@@ -408,11 +423,12 @@
         const windowSnapshot = described.window;
 
         state.fogInFlight = true;
-        return Na__LeSnap__Render2d(described.definition, windowSnapshot, viewport.Viewport__Styles, px.w, px.h, Na__LeDoors__RasterLayers(viewport), px.samples, Na__LeVp2d__RasterWeights(viewport), phaseId, stillWanted, fog.source).then((result) => {
+        return Na__LeVpCache__RenderPicture('Fog', key, px, () => Na__LeSnap__Render2d(described.definition, windowSnapshot, viewport.Viewport__Styles, px.w, px.h, Na__LeDoors__RasterLayers(viewport), px.samples, Na__LeVp2d__RasterWeights(viewport), phaseId, stillWanted, fog.source), { force : force === true }).then((result) => {
             state.fogInFlight = false;
             if (!state.parked && Na__LeVp2d__States.get(viewportId) !== state) return false;   // <-- Released. A parked state keeps the fog it was already rendering
             if (!result) return false;
             state.fog.src           = result.dataUrl;
+            state.fogCacheName      = result.cacheName || null;
             state.fogRenderedKey    = key;
             state.fogRenderedFp     = phaseFp;
             state.fogRenderedWindow = { OriginX : windowSnapshot.OriginX, OriginY : windowSnapshot.OriginY, WidthMm : windowSnapshot.WidthMm, HeightMm : windowSnapshot.HeightMm };
@@ -493,7 +509,7 @@
     // RenderFog's twin: the same window, raster fit and sample count as the picture,
     // so the plants register on it pixel for pixel.
     // ------------------------------------------------------------
-    function Na__LeVp2d__RenderPlants(state, viewportId, viewport, described, key, level, stillWanted) {
+    function Na__LeVp2d__RenderPlants(state, viewportId, viewport, described, key, level, stillWanted, force) {
         const phaseId        = described.modelSource.renderId;
         const phaseFp        = Na__LeSnap__GetPipelineFingerprint(phaseId);
         const frame          = viewport.Viewport__FrameMm;
@@ -501,11 +517,12 @@
         const windowSnapshot = described.window;
 
         state.plantsInFlight = true;
-        return Na__LeSnap__Render2d(described.definition, windowSnapshot, viewport.Viewport__Styles, px.w, px.h, Na__LeDoors__RasterLayers(viewport), px.samples, Na__LeVp2d__RasterWeights(viewport), phaseId, stillWanted, null, true).then((result) => {
+        return Na__LeVpCache__RenderPicture('Plants', key, px, () => Na__LeSnap__Render2d(described.definition, windowSnapshot, viewport.Viewport__Styles, px.w, px.h, Na__LeDoors__RasterLayers(viewport), px.samples, Na__LeVp2d__RasterWeights(viewport), phaseId, stillWanted, null, true), { force : force === true }).then((result) => {
             state.plantsInFlight = false;
             if (!state.parked && Na__LeVp2d__States.get(viewportId) !== state) return false;   // <-- Released
             if (!result) return false;
             state.plants.src           = result.dataUrl;
+            state.plantsCacheName      = result.cacheName || null;
             state.plantsRenderedKey    = key;
             state.plantsRenderedFp     = phaseFp;
             state.plantsRenderedWindow = { OriginX : windowSnapshot.OriginX, OriginY : windowSnapshot.OriginY, WidthMm : windowSnapshot.WidthMm, HeightMm : windowSnapshot.HeightMm };

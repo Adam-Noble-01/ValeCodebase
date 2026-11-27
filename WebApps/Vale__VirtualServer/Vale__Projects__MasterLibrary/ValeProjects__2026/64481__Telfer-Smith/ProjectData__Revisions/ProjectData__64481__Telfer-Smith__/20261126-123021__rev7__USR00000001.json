@@ -1,0 +1,2101 @@
+{
+    "projectName": "Telfer-Smith",
+    "projectCode": "64481",
+    "productionData": {
+        "input": "CAD File",
+        "conceptArtist": "James",
+        "designer": "James",
+        "additionalNotes": "A complex bespoke job, timescales provided arbitrary."
+    },
+    "scheduleData": {
+        "dateReceived": "24-Nov-2026",
+        "dateFulfilled": "25-Nov-2026",
+        "timeTaken": 8,
+        "timeAllocated": 8
+    },
+    "images": [
+        "IMG010__3dView__Interior-02____WhitecardImage__26-Nov-2026.png",
+        "IMG01__3dView__MainShot____WhitecardImage__26-Nov-2026.png",
+        "IMG02__3dView__FrontView____WhitecardImage__26-Nov-2026.png",
+        "IMG03__3dView__LeftCorner____WhitecardImage__26-Nov-2026.png",
+        "IMG04__3dView__CloseUp-01____WhitecardImage__26-Nov-2026.png",
+        "IMG05__3dView__CloseUp-02____WhitecardImage__26-Nov-2026.png",
+        "IMG06__3dView__CloseUp-03____WhitecardImage__26-Nov-2026.png",
+        "IMG07__3dView__BirdsEye-01____WhitecardImage__26-Nov-2026.png",
+        "IMG08__3dView__BirdsEye-02____WhitecardImage__26-Nov-2026.png",
+        "IMG09__3dView__Interior-01____WhitecardImage__26-Nov-2026.png",
+        "IMG11__3dView__Interior-03____WhitecardImage__26-Nov-2026.png",
+        "IMG12__3dView__Interior-04____WhitecardImage__26-Nov-2026.png"
+    ],
+    "ProjectType": "MaxModel",
+    "valeVision_ModelUrls": [
+        "Telfer-Smith__01__OrbitHelperCube__MeshModel__.glb",
+        "Telfer-Smith__TrueVision__LandscapeEnvironment__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__LandscapeEnvironment__MeshModel__.glb",
+        "Telfer-Smith__TrueVision__Linetype__DoorSwings__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__Existing__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__Existing__MeshModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedFloors__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedFloors__MeshModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedRoofs__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedRoofs__MeshModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedWalls__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedWalls__MeshModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedWindows__LineworkModel__.glb",
+        "Telfer-Smith__TrueVision__MainBuildingModel__ProposedWindows__MeshModel__.glb"
+    ],
+    "valeVision_Camera__DefaultPosition": {
+        "Camera__DefaultPosition__Description": "All camera position/target values are integer millimeters; convert to 3D units in code.",
+        "Camera__DefaultPos": {
+            "Camera__DefaultPos__PosX": -5000,
+            "Camera__DefaultPos__PosY": 2800,
+            "Camera__DefaultPos__PosZ": 3250
+        },
+        "Camera__DefaultTarget": {
+            "Camera__DefaultTarget__TargetX": -1250,
+            "Camera__DefaultTarget__TargetY": 2570,
+            "Camera__DefaultTarget__TargetZ": -350
+        },
+        "Camera__DefaultRotation": {
+            "Camera__DefaultRotation__RotX": -0.073,
+            "Camera__DefaultRotation__RotY": -0.8346,
+            "Camera__DefaultRotation__RotZ": -0.0541
+        },
+        "Camera__DefaultMisc": {
+            "Camera__DefaultMisc__Fov": 29.8628
+        }
+    },
+    "_rev": 7,
+    "allImages": [
+        "IMG010__3dView__Interior-02____WhitecardImage__26-Nov-2026.png",
+        "IMG01__3dView__MainShot____WhitecardImage__26-Nov-2026.png",
+        "IMG02__3dView__FrontView____WhitecardImage__26-Nov-2026.png",
+        "IMG03__3dView__LeftCorner____WhitecardImage__26-Nov-2026.png",
+        "IMG04__3dView__CloseUp-01____WhitecardImage__26-Nov-2026.png",
+        "IMG05__3dView__CloseUp-02____WhitecardImage__26-Nov-2026.png",
+        "IMG06__3dView__CloseUp-03____WhitecardImage__26-Nov-2026.png",
+        "IMG07__3dView__BirdsEye-01____WhitecardImage__26-Nov-2026.png",
+        "IMG08__3dView__BirdsEye-02____WhitecardImage__26-Nov-2026.png",
+        "IMG09__3dView__Interior-01____WhitecardImage__26-Nov-2026.png",
+        "IMG11__3dView__Interior-03____WhitecardImage__26-Nov-2026.png",
+        "IMG12__3dView__Interior-04____WhitecardImage__26-Nov-2026.png"
+    ],
+    "displayImages": [
+        "IMG010__3dView__Interior-02____WhitecardImage__26-Nov-2026.png",
+        "IMG01__3dView__MainShot____WhitecardImage__26-Nov-2026.png",
+        "IMG02__3dView__FrontView____WhitecardImage__26-Nov-2026.png",
+        "IMG03__3dView__LeftCorner____WhitecardImage__26-Nov-2026.png",
+        "IMG04__3dView__CloseUp-01____WhitecardImage__26-Nov-2026.png",
+        "IMG05__3dView__CloseUp-02____WhitecardImage__26-Nov-2026.png",
+        "IMG06__3dView__CloseUp-03____WhitecardImage__26-Nov-2026.png",
+        "IMG07__3dView__BirdsEye-01____WhitecardImage__26-Nov-2026.png",
+        "IMG08__3dView__BirdsEye-02____WhitecardImage__26-Nov-2026.png",
+        "IMG09__3dView__Interior-01____WhitecardImage__26-Nov-2026.png",
+        "IMG11__3dView__Interior-03____WhitecardImage__26-Nov-2026.png",
+        "IMG12__3dView__Interior-04____WhitecardImage__26-Nov-2026.png"
+    ],
+    "thumbnailImage": "IMG01__3dView__MainShot____WhitecardImage__26-Nov-2026__Thumbnail__524p__.webp",
+    "ValeVison3D__SketchUpCameraData": {
+        "captured_at": "25-Nov-2026 at 18:13",
+        "model_name": "Telfer-Smith__SurveyModel__2.3.0__",
+        "coordinate_system": "SketchUp_Z_up",
+        "units": "mm",
+        "note": "Axis swap (Z-up -> Y-up) is handled by the ValeVision3D web app.",
+        "scenes": [
+            {
+                "scene_name": "IMG01__3dView__MainShot__",
+                "scene_description": "Full Context",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 65733.4986,
+                        "y": -26124.5825,
+                        "z": 4000
+                    },
+                    "target": {
+                        "x": 38804.3262,
+                        "y": 3660.7479,
+                        "z": 3450.912
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.00917,
+                        "y": 0.010143,
+                        "z": 0.999907
+                    },
+                    "direction": {
+                        "x": -0.670584,
+                        "y": 0.741707,
+                        "z": -0.013673
+                    },
+                    "fov_degrees": 30.9573,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG02__3dView__FrontView__",
+                "scene_description": "Front View",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 24237,
+                        "y": -22000,
+                        "z": 3200
+                    },
+                    "target": {
+                        "x": 24237,
+                        "y": 14000,
+                        "z": 3400
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": -0.005555,
+                        "z": 0.999985
+                    },
+                    "direction": {
+                        "x": 0,
+                        "y": 0.999985,
+                        "z": 0.005555
+                    },
+                    "fov_degrees": 34,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG03__3dView__LeftCorner__",
+                "scene_description": "Left Corner",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 1500,
+                        "y": -21500,
+                        "z": 3400
+                    },
+                    "target": {
+                        "x": 25500,
+                        "y": 14500,
+                        "z": 3200
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.002564,
+                        "y": 0.003846,
+                        "z": 0.999989
+                    },
+                    "direction": {
+                        "x": 0.554694,
+                        "y": 0.832041,
+                        "z": -0.004622
+                    },
+                    "fov_degrees": 34,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG04__3dView__CloseUp-01__",
+                "scene_description": "Close-up 01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 39500,
+                        "y": -4000,
+                        "z": 2200
+                    },
+                    "target": {
+                        "x": 24800,
+                        "y": 12800,
+                        "z": 2200
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": -0.658505,
+                        "y": 0.752577,
+                        "z": 0
+                    },
+                    "fov_degrees": 36,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG05__3dView__CloseUp-02__",
+                "scene_description": "Close-up 02",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 24237,
+                        "y": -4800,
+                        "z": 2000
+                    },
+                    "target": {
+                        "x": 24237,
+                        "y": 12500,
+                        "z": 2150
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": -0.00867,
+                        "z": 0.999962
+                    },
+                    "direction": {
+                        "x": 0,
+                        "y": 0.999962,
+                        "z": 0.00867
+                    },
+                    "fov_degrees": 36,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG06__3dView__CloseUp-03__",
+                "scene_description": "Close-up 03",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 9800,
+                        "y": -3000,
+                        "z": 2000
+                    },
+                    "target": {
+                        "x": 24500,
+                        "y": 13200,
+                        "z": 2150
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.004608,
+                        "y": -0.005078,
+                        "z": 0.999976
+                    },
+                    "direction": {
+                        "x": 0.671974,
+                        "y": 0.740543,
+                        "z": 0.006857
+                    },
+                    "fov_degrees": 36,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG07__3dView__BirdsEye-01__",
+                "scene_description": "Bird's-eye 01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 45500,
+                        "y": -9000,
+                        "z": 16500
+                    },
+                    "target": {
+                        "x": 26500,
+                        "y": 14500,
+                        "z": 2500
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.264285,
+                        "y": 0.326878,
+                        "z": 0.907361
+                    },
+                    "direction": {
+                        "x": -0.570478,
+                        "y": 0.705591,
+                        "z": -0.420352
+                    },
+                    "fov_degrees": 35,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG08__3dView__BirdsEye-02__",
+                "scene_description": "Bird's-eye 02",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 2500,
+                        "y": -9000,
+                        "z": 16500
+                    },
+                    "target": {
+                        "x": 24500,
+                        "y": 15000,
+                        "z": 2500
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.266933,
+                        "y": 0.2912,
+                        "z": 0.918667
+                    },
+                    "direction": {
+                        "x": 0.620766,
+                        "y": 0.677199,
+                        "z": -0.395033
+                    },
+                    "fov_degrees": 35,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG09__3dView__Interior-01__",
+                "scene_description": "Interior 01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 19950,
+                        "y": 14450,
+                        "z": 1650
+                    },
+                    "target": {
+                        "x": 27800,
+                        "y": 12000,
+                        "z": 2200
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.063702,
+                        "y": 0.019882,
+                        "z": 0.997771
+                    },
+                    "direction": {
+                        "x": 0.95246,
+                        "y": -0.297265,
+                        "z": 0.066733
+                    },
+                    "fov_degrees": 58,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG010__3dView__Interior-02__",
+                "scene_description": "Interior 02",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 28389.8979,
+                        "y": 17888.832,
+                        "z": 1308.9223
+                    },
+                    "target": {
+                        "x": 24679.6482,
+                        "y": 10529.5803,
+                        "z": 1254.5067
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.002972,
+                        "y": -0.005896,
+                        "z": 0.999978
+                    },
+                    "direction": {
+                        "x": -0.450174,
+                        "y": -0.892916,
+                        "z": -0.006602
+                    },
+                    "fov_degrees": 58,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG11__3dView__Interior-03__",
+                "scene_description": "Interior 03",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 24794.6239,
+                        "y": 20401.0992,
+                        "z": 1442.1855
+                    },
+                    "target": {
+                        "x": 24830.5228,
+                        "y": 12502.7818,
+                        "z": 1353.9017
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 5.1e-05,
+                        "y": -0.011177,
+                        "z": 0.999938
+                    },
+                    "direction": {
+                        "x": 0.004545,
+                        "y": -0.999927,
+                        "z": -0.011177
+                    },
+                    "fov_degrees": 58.7155,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG12__3dView__Interior-04__",
+                "scene_description": "Interior 04",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 27161.1214,
+                        "y": 21946.8399,
+                        "z": 1404.2549
+                    },
+                    "target": {
+                        "x": 26001.3173,
+                        "y": 14140.3965,
+                        "z": 1077.4591
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.00608,
+                        "y": -0.040923,
+                        "z": 0.999144
+                    },
+                    "direction": {
+                        "x": -0.146831,
+                        "y": -0.988296,
+                        "z": -0.041372
+                    },
+                    "fov_degrees": 58.7155,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__Linetype__DoorSwings": true
+                },
+                "section_planes": null
+            }
+        ]
+    },
+    "RenderEngine__Config": {
+        "RenderEngine__Active": "MaxEngine"
+    },
+    "Navmode__OrbitMaxDistanceMm": 40000,
+    "FogPlane__Config": {
+        "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
+        "FogPlane__Config__Enabled": true,
+        "FogPlane__Config__FalloffDistanceMm": 2000,
+        "FogPlane__Config__PlaneA": {
+            "FogPlane__Config__PlaneA__Active": true,
+            "FogPlane__Config__PlaneA__PositionMm": -6627,
+            "FogPlane__Config__PlaneA__NormalX": 1,
+            "FogPlane__Config__PlaneA__NormalZ": 0
+        },
+        "FogPlane__Config__PlaneB": {
+            "FogPlane__Config__PlaneB__Active": true,
+            "FogPlane__Config__PlaneB__PositionMm": -37210,
+            "FogPlane__Config__PlaneB__NormalX": 0,
+            "FogPlane__Config__PlaneB__NormalZ": 1
+        }
+    },
+    "CrossSection__Config": {
+        "CrossSection__Enabled": true,
+        "CrossSection__FillColor": "#f0f0f0",
+        "CrossSection__LineColor": "#323232",
+        "CrossSection__LineWidthPx": 2
+    },
+    "Vegetation__SceneData": {
+        "Vegetation__SceneData__SchemaVersion": 1,
+        "Vegetation__SceneData__Enabled": true,
+        "Vegetation__SceneData__ShowByDefault": true,
+        "Vegetation__SceneData__DefaultTransparencyPercent": 60,
+        "Vegetation__SceneData__ShowOnLiveDrawings": false,
+        "Vegetation__SceneData__LineRules": {
+            "Vegetation__LineRules__LineWeightPx": 0.8,
+            "Vegetation__LineRules__InnerWeightShare": 0.8,
+            "Vegetation__LineRules__InnerArcsFactor": 1,
+            "Vegetation__LineRules__HooksFactor": 1,
+            "Vegetation__LineRules__CurlsFactor": 1,
+            "Vegetation__LineRules__PenLiftsFactor": 1,
+            "Vegetation__LineRules__ScallopSizeFactor": 1,
+            "Vegetation__LineRules__SmallBumpsFactor": 1,
+            "Vegetation__LineRules__Advanced": {
+                "Vegetation__LineRulesAdvanced__SegmentPx": 4,
+                "Vegetation__LineRulesAdvanced__LodSkipPx": 1,
+                "Vegetation__LineRulesAdvanced__LodInnerArcsPx": 6,
+                "Vegetation__LineRulesAdvanced__LodHooksPx": 3,
+                "Vegetation__LineRulesAdvanced__LodCurlsPx": 5,
+                "Vegetation__LineRulesAdvanced__LodBladesPx": 7,
+                "Vegetation__LineRulesAdvanced__FillWallShare": 1,
+                "Vegetation__LineRulesAdvanced__FillTone": 0.975,
+                "Vegetation__LineRulesAdvanced__DepthBias": 3e-05
+            }
+        },
+        "Vegetation__SceneData__Tools": {
+            "Vegetation__Tools__Linear": {
+                "Vegetation__Path__PaletteUid": "PAL0001",
+                "Vegetation__Path__PlantScale": 1,
+                "Vegetation__Path__SpacingMm": 1150,
+                "Vegetation__Path__Curved": false,
+                "Vegetation__Path__Advanced": {
+                    "Vegetation__PathAdvanced__RotationVariationDeg": 12,
+                    "Vegetation__PathAdvanced__ScaleVariationPercent": 10,
+                    "Vegetation__PathAdvanced__HeightVariationPercent": 8,
+                    "Vegetation__PathAdvanced__SpacingVariationPercent": 15,
+                    "Vegetation__PathAdvanced__SideOffsetMm": 60,
+                    "Vegetation__PathAdvanced__DepthAcrossMm": 0,
+                    "Vegetation__PathAdvanced__HeightFitMm": 0,
+                    "Vegetation__PathAdvanced__AlignToPath": true,
+                    "Vegetation__PathAdvanced__FitLastPlant": true
+                }
+            },
+            "Vegetation__Tools__Brush": {
+                "Vegetation__Brush__PaletteUid": "",
+                "Vegetation__Brush__PlantScale": 1,
+                "Vegetation__Brush__RadiusMm": 900,
+                "Vegetation__Brush__DensityPerSquareM": 0.9,
+                "Vegetation__Brush__RotationVariationDeg": 180,
+                "Vegetation__Brush__ScaleVariationPercent": 10,
+                "Vegetation__Brush__MaxSlopeDeg": 35,
+                "Vegetation__Brush__MinSpacingMm": 650,
+                "Vegetation__Brush__SameHeightOnly": true,
+                "Vegetation__Brush__SameHeightMm": 200
+            },
+            "Vegetation__Tools__Place": {
+                "Vegetation__Place__PlantScale": 1
+            }
+        },
+        "Vegetation__SceneData__Assets": {
+            "VVL_07_1001": {
+                "Asset__Id": "VVL_07_1001",
+                "Asset__Name": "Rounded Shrub",
+                "Asset__Description": "A rounded evergreen mound with large billows, in the manner of the hand drawn shrubs. The everyday planter shrub.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "04-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "100",
+                    "Identity__Item": 1,
+                    "Identity__Name": "RoundedShrub",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 10,
+                    "Placement__HeightVariationPercent": 8,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 900,
+                    "Placement__DefaultWeight": 50
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "shrub",
+                        "evergreen",
+                        "mound",
+                        "rounded",
+                        "planter"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1350,
+                    "Size__DepthMm": 1150,
+                    "Size__HeightMm": 1080,
+                    "Size__JitterShare": 0.1
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 4,
+                    "Masses__CountMax": 6,
+                    "Masses__ScallopChordMinMm": 70,
+                    "Masses__ScallopChordMaxMm": 250,
+                    "Masses__ScallopDepth": 0.5,
+                    "Masses__ScallopSkew": 1.35,
+                    "Masses__TipShare": 0
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 75,
+                    "Clumps__RadiusMaxMm": 155,
+                    "Clumps__Skew": 1.25,
+                    "Clumps__Spacing": 0.86,
+                    "Clumps__ReachMin": 0.96,
+                    "Clumps__ReachMax": 1.2,
+                    "Clumps__ScallopDepth": 0.2,
+                    "Clumps__TipShare": 0,
+                    "Clumps__Ellipse": 0.08,
+                    "Clumps__Wobble": 0.015
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.3,
+                    "Nubs__RadiusMinMm": 26,
+                    "Nubs__RadiusMaxMm": 52
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.22,
+                    "Line__InteriorSpanDeg": 95,
+                    "Line__TailChance": 0.55,
+                    "Line__TailMinRad": 0.2,
+                    "Line__TailMaxRad": 1,
+                    "Line__CurlChance": 0.26,
+                    "Line__CurlAmount": 0.58,
+                    "Line__BreakChance": 0.05,
+                    "Line__CuspHookChance": 0.42,
+                    "Line__CuspHookMinMm": 45,
+                    "Line__CuspHookMaxMm": 150,
+                    "Line__SpurShare": 0.14
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 1,
+                    "Tufts__CountMax": 3,
+                    "Tufts__HeightMinMm": 300,
+                    "Tufts__HeightMaxMm": 480,
+                    "Tufts__BladesMin": 5,
+                    "Tufts__BladesMax": 8,
+                    "Tufts__BladeWidthMm": 34
+                }
+            },
+            "VVL_07_1002": {
+                "Asset__Id": "VVL_07_1002",
+                "Asset__Name": "Rounded Shrub (No Grass)",
+                "Asset__Description": "A rounded evergreen mound with large billows, in the manner of the hand drawn shrubs, with no grass tufts at its foot. The everyday planter shrub where the bed should read clean.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "06-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "100",
+                    "Identity__Item": 2,
+                    "Identity__Name": "RoundedShrub",
+                    "Identity__Variant": "Var-02"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 10,
+                    "Placement__HeightVariationPercent": 8,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 900,
+                    "Placement__DefaultWeight": 50
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "shrub",
+                        "evergreen",
+                        "mound",
+                        "rounded",
+                        "planter"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1350,
+                    "Size__DepthMm": 1150,
+                    "Size__HeightMm": 1080,
+                    "Size__JitterShare": 0.1
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 4,
+                    "Masses__CountMax": 6,
+                    "Masses__ScallopChordMinMm": 70,
+                    "Masses__ScallopChordMaxMm": 250,
+                    "Masses__ScallopDepth": 0.5,
+                    "Masses__ScallopSkew": 1.35,
+                    "Masses__TipShare": 0
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 75,
+                    "Clumps__RadiusMaxMm": 155,
+                    "Clumps__Skew": 1.25,
+                    "Clumps__Spacing": 0.86,
+                    "Clumps__ReachMin": 0.96,
+                    "Clumps__ReachMax": 1.2,
+                    "Clumps__ScallopDepth": 0.2,
+                    "Clumps__TipShare": 0,
+                    "Clumps__Ellipse": 0.08,
+                    "Clumps__Wobble": 0.015
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.3,
+                    "Nubs__RadiusMinMm": 26,
+                    "Nubs__RadiusMaxMm": 52
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.22,
+                    "Line__InteriorSpanDeg": 95,
+                    "Line__TailChance": 0.55,
+                    "Line__TailMinRad": 0.2,
+                    "Line__TailMaxRad": 1,
+                    "Line__CurlChance": 0.26,
+                    "Line__CurlAmount": 0.58,
+                    "Line__BreakChance": 0.05,
+                    "Line__CuspHookChance": 0.42,
+                    "Line__CuspHookMinMm": 45,
+                    "Line__CuspHookMaxMm": 150,
+                    "Line__SpurShare": 0.14
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 300,
+                    "Tufts__HeightMaxMm": 480,
+                    "Tufts__BladesMin": 5,
+                    "Tufts__BladesMax": 8,
+                    "Tufts__BladeWidthMm": 34
+                }
+            },
+            "VVL_07_1011": {
+                "Asset__Id": "VVL_07_1011",
+                "Asset__Name": "Upright Shrub",
+                "Asset__Description": "A taller, looser shrub with a broken outline: smaller clumps, leaf tips on the edge and deep notches. Lifts the rhythm of a planter run.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "04-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "101",
+                    "Identity__Item": 1,
+                    "Identity__Name": "UprightShrub",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 12,
+                    "Placement__HeightVariationPercent": 10,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 700,
+                    "Placement__DefaultWeight": 25
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "shrub",
+                        "upright",
+                        "tall",
+                        "loose",
+                        "leafy"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1050,
+                    "Size__DepthMm": 950,
+                    "Size__HeightMm": 1500,
+                    "Size__JitterShare": 0.12
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Upright",
+                    "Masses__CountMin": 4,
+                    "Masses__CountMax": 6,
+                    "Masses__ScallopChordMinMm": 55,
+                    "Masses__ScallopChordMaxMm": 190,
+                    "Masses__ScallopDepth": 0.58,
+                    "Masses__ScallopSkew": 1.4,
+                    "Masses__TipShare": 0.45
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 55,
+                    "Clumps__RadiusMaxMm": 120,
+                    "Clumps__Skew": 1.35,
+                    "Clumps__Spacing": 0.9,
+                    "Clumps__ReachMin": 0.98,
+                    "Clumps__ReachMax": 1.3,
+                    "Clumps__ScallopDepth": 0.26,
+                    "Clumps__TipShare": 0.45,
+                    "Clumps__Ellipse": 0.12,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.4,
+                    "Nubs__RadiusMinMm": 22,
+                    "Nubs__RadiusMaxMm": 42
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.12,
+                    "Line__InteriorSpanDeg": 80,
+                    "Line__TailChance": 0.7,
+                    "Line__TailMinRad": 0.3,
+                    "Line__TailMaxRad": 1.25,
+                    "Line__CurlChance": 0.3,
+                    "Line__CurlAmount": 0.62,
+                    "Line__BreakChance": 0.08,
+                    "Line__CuspHookChance": 0.5,
+                    "Line__CuspHookMinMm": 40,
+                    "Line__CuspHookMaxMm": 130,
+                    "Line__SpurShare": 0.26
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 1,
+                    "Tufts__HeightMinMm": 260,
+                    "Tufts__HeightMaxMm": 420,
+                    "Tufts__BladesMin": 5,
+                    "Tufts__BladesMax": 7,
+                    "Tufts__BladeWidthMm": 30
+                }
+            },
+            "VVL_07_1012": {
+                "Asset__Id": "VVL_07_1012",
+                "Asset__Name": "Upright Shrub (No Grass)",
+                "Asset__Description": "A taller, looser shrub with a broken outline: smaller clumps, leaf tips on the edge and deep notches, with no grass tufts at its foot. Lifts the rhythm of a planter run.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "06-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "101",
+                    "Identity__Item": 2,
+                    "Identity__Name": "UprightShrub",
+                    "Identity__Variant": "Var-02"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 12,
+                    "Placement__HeightVariationPercent": 10,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 700,
+                    "Placement__DefaultWeight": 25
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "shrub",
+                        "upright",
+                        "tall",
+                        "loose",
+                        "leafy"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1050,
+                    "Size__DepthMm": 950,
+                    "Size__HeightMm": 1500,
+                    "Size__JitterShare": 0.12
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Upright",
+                    "Masses__CountMin": 4,
+                    "Masses__CountMax": 6,
+                    "Masses__ScallopChordMinMm": 55,
+                    "Masses__ScallopChordMaxMm": 190,
+                    "Masses__ScallopDepth": 0.58,
+                    "Masses__ScallopSkew": 1.4,
+                    "Masses__TipShare": 0.45
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 55,
+                    "Clumps__RadiusMaxMm": 120,
+                    "Clumps__Skew": 1.35,
+                    "Clumps__Spacing": 0.9,
+                    "Clumps__ReachMin": 0.98,
+                    "Clumps__ReachMax": 1.3,
+                    "Clumps__ScallopDepth": 0.26,
+                    "Clumps__TipShare": 0.45,
+                    "Clumps__Ellipse": 0.12,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.4,
+                    "Nubs__RadiusMinMm": 22,
+                    "Nubs__RadiusMaxMm": 42
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.12,
+                    "Line__InteriorSpanDeg": 80,
+                    "Line__TailChance": 0.7,
+                    "Line__TailMinRad": 0.3,
+                    "Line__TailMaxRad": 1.25,
+                    "Line__CurlChance": 0.3,
+                    "Line__CurlAmount": 0.62,
+                    "Line__BreakChance": 0.08,
+                    "Line__CuspHookChance": 0.5,
+                    "Line__CuspHookMinMm": 40,
+                    "Line__CuspHookMaxMm": 130,
+                    "Line__SpurShare": 0.26
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 260,
+                    "Tufts__HeightMaxMm": 420,
+                    "Tufts__BladesMin": 5,
+                    "Tufts__BladesMax": 7,
+                    "Tufts__BladeWidthMm": 30
+                }
+            },
+            "VVL_07_1021": {
+                "Asset__Id": "VVL_07_1021",
+                "Asset__Name": "Low Border Drift",
+                "Asset__Description": "A low spreading mass for long planter beds, with strap leaf tufts at its foot. Its proxy stretches to the bed: the length changes how many clumps it has, never how big they are.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "04-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "102",
+                    "Identity__Item": 1,
+                    "Identity__Name": "LowBorderDrift",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 8,
+                    "Placement__ScaleVariationPercent": 6,
+                    "Placement__HeightVariationPercent": 8,
+                    "Placement__AlignToPath": true,
+                    "Placement__StretchAlongPath": true,
+                    "Placement__MinSpacingMm": 1200,
+                    "Placement__DefaultWeight": 25
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "border",
+                        "drift",
+                        "low",
+                        "spreading",
+                        "planter",
+                        "strap leaf"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1800,
+                    "Size__DepthMm": 680,
+                    "Size__HeightMm": 640,
+                    "Size__JitterShare": 0.06
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Run",
+                    "Masses__CountMin": 2,
+                    "Masses__CountMax": 3,
+                    "Masses__ScallopChordMinMm": 55,
+                    "Masses__ScallopChordMaxMm": 190,
+                    "Masses__ScallopDepth": 0.5,
+                    "Masses__ScallopSkew": 1.35,
+                    "Masses__TipShare": 0
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 55,
+                    "Clumps__RadiusMaxMm": 115,
+                    "Clumps__Skew": 1.25,
+                    "Clumps__Spacing": 0.86,
+                    "Clumps__ReachMin": 0.96,
+                    "Clumps__ReachMax": 1.2,
+                    "Clumps__ScallopDepth": 0.2,
+                    "Clumps__TipShare": 0,
+                    "Clumps__Ellipse": 0.08,
+                    "Clumps__Wobble": 0.015
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.3,
+                    "Nubs__RadiusMinMm": 20,
+                    "Nubs__RadiusMaxMm": 38
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.16,
+                    "Line__InteriorSpanDeg": 85,
+                    "Line__TailChance": 0.55,
+                    "Line__TailMinRad": 0.2,
+                    "Line__TailMaxRad": 0.95,
+                    "Line__CurlChance": 0.3,
+                    "Line__CurlAmount": 0.58,
+                    "Line__BreakChance": 0.05,
+                    "Line__CuspHookChance": 0.4,
+                    "Line__CuspHookMinMm": 38,
+                    "Line__CuspHookMaxMm": 125,
+                    "Line__SpurShare": 0.12
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 3,
+                    "Tufts__CountMax": 5,
+                    "Tufts__HeightMinMm": 320,
+                    "Tufts__HeightMaxMm": 540,
+                    "Tufts__BladesMin": 5,
+                    "Tufts__BladesMax": 8,
+                    "Tufts__BladeWidthMm": 34
+                }
+            },
+            "VVL_07_1022": {
+                "Asset__Id": "VVL_07_1022",
+                "Asset__Name": "Low Border Drift (No Grass)",
+                "Asset__Description": "A low spreading mass for long planter beds, with no strap leaf tufts at its foot. Its proxy stretches to the bed: the length changes how many clumps it has, never how big they are.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "06-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "102",
+                    "Identity__Item": 2,
+                    "Identity__Name": "LowBorderDrift",
+                    "Identity__Variant": "Var-02"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 8,
+                    "Placement__ScaleVariationPercent": 6,
+                    "Placement__HeightVariationPercent": 8,
+                    "Placement__AlignToPath": true,
+                    "Placement__StretchAlongPath": true,
+                    "Placement__MinSpacingMm": 1200,
+                    "Placement__DefaultWeight": 25
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "border",
+                        "drift",
+                        "low",
+                        "spreading",
+                        "planter",
+                        "no grass"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1800,
+                    "Size__DepthMm": 680,
+                    "Size__HeightMm": 640,
+                    "Size__JitterShare": 0.06
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Run",
+                    "Masses__CountMin": 2,
+                    "Masses__CountMax": 3,
+                    "Masses__ScallopChordMinMm": 55,
+                    "Masses__ScallopChordMaxMm": 190,
+                    "Masses__ScallopDepth": 0.5,
+                    "Masses__ScallopSkew": 1.35,
+                    "Masses__TipShare": 0
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 55,
+                    "Clumps__RadiusMaxMm": 115,
+                    "Clumps__Skew": 1.25,
+                    "Clumps__Spacing": 0.86,
+                    "Clumps__ReachMin": 0.96,
+                    "Clumps__ReachMax": 1.2,
+                    "Clumps__ScallopDepth": 0.2,
+                    "Clumps__TipShare": 0,
+                    "Clumps__Ellipse": 0.08,
+                    "Clumps__Wobble": 0.015
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.3,
+                    "Nubs__RadiusMinMm": 20,
+                    "Nubs__RadiusMaxMm": 38
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.16,
+                    "Line__InteriorSpanDeg": 85,
+                    "Line__TailChance": 0.55,
+                    "Line__TailMinRad": 0.2,
+                    "Line__TailMaxRad": 0.95,
+                    "Line__CurlChance": 0.3,
+                    "Line__CurlAmount": 0.58,
+                    "Line__BreakChance": 0.05,
+                    "Line__CuspHookChance": 0.4,
+                    "Line__CuspHookMinMm": 38,
+                    "Line__CuspHookMaxMm": 125,
+                    "Line__SpurShare": 0.12
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 320,
+                    "Tufts__HeightMaxMm": 540,
+                    "Tufts__BladesMin": 5,
+                    "Tufts__BladesMax": 8,
+                    "Tufts__BladeWidthMm": 34
+                }
+            },
+            "VVL_07_1031": {
+                "Asset__Id": "VVL_07_1031",
+                "Asset__Name": "Mophead Hydrangea",
+                "Asset__Description": "A soft ornamental shrub carrying big round flower heads over its leaves: a loose mound with bold circles in the outline and through the middle, for a border or a large planter.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "04-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "103",
+                    "Identity__Item": 1,
+                    "Identity__Name": "MopheadHydrangea",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "BallCluster",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 12,
+                    "Placement__HeightVariationPercent": 8,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 1100,
+                    "Placement__DefaultWeight": 15
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "ornamental",
+                        "flowering",
+                        "hydrangea",
+                        "mound",
+                        "border",
+                        "planter"
+                    ],
+                    "Catalogue__Season": "Summer",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1300,
+                    "Size__DepthMm": 1200,
+                    "Size__HeightMm": 1050,
+                    "Size__JitterShare": 0.08
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 4,
+                    "Masses__CountMax": 6,
+                    "Masses__ScallopChordMinMm": 60,
+                    "Masses__ScallopChordMaxMm": 170,
+                    "Masses__ScallopDepth": 0.42,
+                    "Masses__ScallopSkew": 1.3,
+                    "Masses__TipShare": 0.1
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 88,
+                    "Clumps__RadiusMaxMm": 148,
+                    "Clumps__Skew": 0.9,
+                    "Clumps__Spacing": 1.02,
+                    "Clumps__ReachMin": 0.94,
+                    "Clumps__ReachMax": 1.08,
+                    "Clumps__ScallopDepth": 0.24,
+                    "Clumps__TipShare": 0,
+                    "Clumps__Ellipse": 0.06,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.42,
+                    "Nubs__RadiusMinMm": 20,
+                    "Nubs__RadiusMaxMm": 42
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.62,
+                    "Line__InteriorSpanDeg": 150,
+                    "Line__TailChance": 0.46,
+                    "Line__TailMinRad": 0.2,
+                    "Line__TailMaxRad": 0.9,
+                    "Line__CurlChance": 0.34,
+                    "Line__CurlAmount": 0.6,
+                    "Line__BreakChance": 0.06,
+                    "Line__CuspHookChance": 0.34,
+                    "Line__CuspHookMinMm": 30,
+                    "Line__CuspHookMaxMm": 95,
+                    "Line__SpurShare": 0.1
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 0,
+                    "Tufts__HeightMaxMm": 0,
+                    "Tufts__BladesMin": 0,
+                    "Tufts__BladesMax": 0,
+                    "Tufts__BladeWidthMm": 0
+                }
+            },
+            "VVL_07_1041": {
+                "Asset__Id": "VVL_07_1041",
+                "Asset__Name": "Annabelle Hydrangea",
+                "Asset__Description": "A rounded mound of broad pointed leaves carrying big round white flower heads over its top and front, each head drawn whole against the leaves behind it. Drawn from Adam's reference photos of a border against a rendered wall, 17-Nov-2026.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "17-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "104",
+                    "Identity__Item": 1,
+                    "Identity__Name": "AnnabelleHydrangea",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "FloweringMound",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 12,
+                    "Placement__HeightVariationPercent": 8,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 900,
+                    "Placement__DefaultWeight": 15
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "ornamental",
+                        "flowering",
+                        "hydrangea",
+                        "annabelle",
+                        "white",
+                        "mound",
+                        "border",
+                        "planter"
+                    ],
+                    "Catalogue__Season": "Summer",
+                    "Catalogue__BotanicalName": "Hydrangea arborescens 'Annabelle'"
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 1200,
+                    "Size__DepthMm": 1100,
+                    "Size__HeightMm": 1050,
+                    "Size__JitterShare": 0.08
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 4,
+                    "Masses__CountMax": 6,
+                    "Masses__ScallopChordMinMm": 50,
+                    "Masses__ScallopChordMaxMm": 150,
+                    "Masses__ScallopDepth": 0.4,
+                    "Masses__ScallopSkew": 1.3,
+                    "Masses__TipShare": 0.25
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 55,
+                    "Clumps__RadiusMaxMm": 100,
+                    "Clumps__Skew": 1.1,
+                    "Clumps__Spacing": 0.95,
+                    "Clumps__ReachMin": 0.94,
+                    "Clumps__ReachMax": 1.06,
+                    "Clumps__ScallopDepth": 0.35,
+                    "Clumps__TipShare": 0.7,
+                    "Clumps__Ellipse": 0.1,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.25,
+                    "Nubs__RadiusMinMm": 20,
+                    "Nubs__RadiusMaxMm": 38
+                },
+                "Asset__Heads": {
+                    "Heads__CountMin": 16,
+                    "Heads__CountMax": 22,
+                    "Heads__RadiusMinMm": 85,
+                    "Heads__RadiusMaxMm": 130,
+                    "Heads__ReachMin": 1,
+                    "Heads__ReachMax": 1.15,
+                    "Heads__UpMin": 0,
+                    "Heads__LowShare": 0.4,
+                    "Heads__Spacing": 0.85,
+                    "Heads__ScallopChordMinMm": 20,
+                    "Heads__ScallopChordMaxMm": 34,
+                    "Heads__ScallopDepth": 0.3,
+                    "Heads__Ellipse": 0.05,
+                    "Heads__MarkShare": 0.65
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.2,
+                    "Line__InteriorSpanDeg": 60,
+                    "Line__TailChance": 0.5,
+                    "Line__TailMinRad": 0.25,
+                    "Line__TailMaxRad": 1,
+                    "Line__CurlChance": 0.3,
+                    "Line__CurlAmount": 0.6,
+                    "Line__BreakChance": 0.06,
+                    "Line__CuspHookChance": 0.4,
+                    "Line__CuspHookMinMm": 30,
+                    "Line__CuspHookMaxMm": 100,
+                    "Line__SpurShare": 0.25
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 0,
+                    "Tufts__HeightMaxMm": 0,
+                    "Tufts__BladesMin": 0,
+                    "Tufts__BladesMax": 0,
+                    "Tufts__BladeWidthMm": 0
+                }
+            },
+            "VVL_07_1051": {
+                "Asset__Id": "VVL_07_1051",
+                "Asset__Name": "Lavender",
+                "Asset__Description": "A low cushion of fine narrow leaves with flower spikes on slender stems above it, tallest in the middle and leaning out to the edge: English lavender in flower, for the front of a border, edging a path or a planter. From Adam's reference photos, 17-Nov-2026.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "17-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "105",
+                    "Identity__Item": 1,
+                    "Identity__Name": "Lavender",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "SpikedClump",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 4,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 10,
+                    "Placement__HeightVariationPercent": 10,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 450,
+                    "Placement__DefaultWeight": 20
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "lavender",
+                        "flowering",
+                        "spikes",
+                        "aromatic",
+                        "edging",
+                        "border",
+                        "planter"
+                    ],
+                    "Catalogue__Season": "Summer",
+                    "Catalogue__BotanicalName": "Lavandula angustifolia"
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 700,
+                    "Size__DepthMm": 650,
+                    "Size__HeightMm": 600,
+                    "Size__JitterShare": 0.08
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 3,
+                    "Masses__CountMax": 5,
+                    "Masses__ScallopChordMinMm": 30,
+                    "Masses__ScallopChordMaxMm": 90,
+                    "Masses__ScallopDepth": 0.45,
+                    "Masses__ScallopSkew": 1.3,
+                    "Masses__TipShare": 0.35
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 28,
+                    "Clumps__RadiusMaxMm": 50,
+                    "Clumps__Skew": 1.2,
+                    "Clumps__Spacing": 0.95,
+                    "Clumps__ReachMin": 0.95,
+                    "Clumps__ReachMax": 1.08,
+                    "Clumps__ScallopDepth": 0.32,
+                    "Clumps__TipShare": 0.65,
+                    "Clumps__Ellipse": 0.1,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.3,
+                    "Nubs__RadiusMinMm": 10,
+                    "Nubs__RadiusMaxMm": 20
+                },
+                "Asset__Spikes": {
+                    "Spikes__CountMin": 24,
+                    "Spikes__CountMax": 32,
+                    "Spikes__CushionWidthShare": 0.85,
+                    "Spikes__CushionHeightShare": 0.55,
+                    "Spikes__Splay": 1,
+                    "Spikes__TopMinShare": 0.72,
+                    "Spikes__LengthMinMm": 70,
+                    "Spikes__LengthMaxMm": 105,
+                    "Spikes__WhorlRadiusMinMm": 9,
+                    "Spikes__WhorlRadiusMaxMm": 12,
+                    "Spikes__WhorlStepShare": 1.5,
+                    "Spikes__WhorlScallopDepth": 0.2,
+                    "Spikes__StemWidthMm": 4
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.1,
+                    "Line__InteriorSpanDeg": 80,
+                    "Line__TailChance": 0.4,
+                    "Line__TailMinRad": 0.25,
+                    "Line__TailMaxRad": 0.9,
+                    "Line__CurlChance": 0.25,
+                    "Line__CurlAmount": 0.55,
+                    "Line__BreakChance": 0.05,
+                    "Line__CuspHookChance": 0.35,
+                    "Line__CuspHookMinMm": 15,
+                    "Line__CuspHookMaxMm": 50,
+                    "Line__SpurShare": 0.3
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 0,
+                    "Tufts__HeightMaxMm": 0,
+                    "Tufts__BladesMin": 0,
+                    "Tufts__BladesMax": 0,
+                    "Tufts__BladeWidthMm": 0
+                }
+            },
+            "VVL_07_1061": {
+                "Asset__Id": "VVL_07_1061",
+                "Asset__Name": "Multi-Stem Shrub",
+                "Asset__Description": "A tall shrub on three to five clear stems that lean out from one foot into a light, open canopy: the stems show below and through it. For the back of a border, a corner against a wall, or a feature in a planter. From Adam's reference photos, 17-Nov-2026.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "17-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Shrubs",
+                    "Identity__Family": "106",
+                    "Identity__Item": 1,
+                    "Identity__Name": "MultiStemShrub",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "MultiStem",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 6,
+                    "Proxy__SectorCount": 12
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 10,
+                    "Placement__HeightVariationPercent": 10,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 1600,
+                    "Placement__DefaultWeight": 6
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "shrub",
+                        "multi-stem",
+                        "small tree",
+                        "open",
+                        "feature",
+                        "border",
+                        "screening"
+                    ],
+                    "Catalogue__Season": "Summer",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 2000,
+                    "Size__DepthMm": 1800,
+                    "Size__HeightMm": 2500,
+                    "Size__JitterShare": 0.08
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Vase",
+                    "Masses__CountMin": 10,
+                    "Masses__CountMax": 13,
+                    "Masses__ScallopChordMinMm": 60,
+                    "Masses__ScallopChordMaxMm": 180,
+                    "Masses__ScallopDepth": 0.5,
+                    "Masses__ScallopSkew": 1.35,
+                    "Masses__TipShare": 0.35
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 40,
+                    "Clumps__RadiusMaxMm": 80,
+                    "Clumps__Skew": 1.25,
+                    "Clumps__Spacing": 0.95,
+                    "Clumps__ReachMin": 0.95,
+                    "Clumps__ReachMax": 1.12,
+                    "Clumps__ScallopDepth": 0.28,
+                    "Clumps__TipShare": 0.45,
+                    "Clumps__Ellipse": 0.12,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.35,
+                    "Nubs__RadiusMinMm": 18,
+                    "Nubs__RadiusMaxMm": 36
+                },
+                "Asset__Stems": {
+                    "Stems__CountMin": 4,
+                    "Stems__CountMax": 6,
+                    "Stems__WidthMinMm": 30,
+                    "Stems__WidthMaxMm": 50,
+                    "Stems__FootSpreadShare": 0.1,
+                    "Stems__CanopyBaseShare": 0.32,
+                    "Stems__BranchShare": 0.8
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.3,
+                    "Line__InteriorSpanDeg": 85,
+                    "Line__TailChance": 0.6,
+                    "Line__TailMinRad": 0.3,
+                    "Line__TailMaxRad": 1.2,
+                    "Line__CurlChance": 0.3,
+                    "Line__CurlAmount": 0.6,
+                    "Line__BreakChance": 0.12,
+                    "Line__CuspHookChance": 0.45,
+                    "Line__CuspHookMinMm": 40,
+                    "Line__CuspHookMaxMm": 130,
+                    "Line__SpurShare": 0.3
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 0,
+                    "Tufts__HeightMaxMm": 0,
+                    "Tufts__BladesMin": 0,
+                    "Tufts__BladesMax": 0,
+                    "Tufts__BladeWidthMm": 0
+                }
+            },
+            "VVL_07_3001": {
+                "Asset__Id": "VVL_07_3001",
+                "Asset__Name": "Arching Grass",
+                "Asset__Description": "An ornamental grass: fine blades from a tight crown, the middle ones near upright and tallest, the outer ones arching out and over to the ground. For the front of a border or a planter's edge. From Adam's reference photos, 17-Nov-2026. Only Asset__Fountain draws it: its masses, clumps and nubs are not read.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "17-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Grasses",
+                    "Identity__Family": "300",
+                    "Identity__Item": 1,
+                    "Identity__Name": "ArchingGrass",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "GrassFountain",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 4,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 180,
+                    "Placement__ScaleVariationPercent": 12,
+                    "Placement__HeightVariationPercent": 12,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__MinSpacingMm": 450,
+                    "Placement__DefaultWeight": 15
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "grass",
+                        "ornamental",
+                        "arching",
+                        "fountain",
+                        "soft",
+                        "edging",
+                        "border",
+                        "planter"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 750,
+                    "Size__DepthMm": 750,
+                    "Size__HeightMm": 650,
+                    "Size__JitterShare": 0.1
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 1,
+                    "Masses__CountMax": 1,
+                    "Masses__ScallopChordMinMm": 40,
+                    "Masses__ScallopChordMaxMm": 80,
+                    "Masses__ScallopDepth": 0.3,
+                    "Masses__ScallopSkew": 1,
+                    "Masses__TipShare": 0.5
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 30,
+                    "Clumps__RadiusMaxMm": 50,
+                    "Clumps__Skew": 1,
+                    "Clumps__Spacing": 1,
+                    "Clumps__ReachMin": 0.95,
+                    "Clumps__ReachMax": 1.05,
+                    "Clumps__ScallopDepth": 0.3,
+                    "Clumps__TipShare": 0.5,
+                    "Clumps__Ellipse": 0.1,
+                    "Clumps__Wobble": 0.02
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0,
+                    "Nubs__RadiusMinMm": 10,
+                    "Nubs__RadiusMaxMm": 20
+                },
+                "Asset__Fountain": {
+                    "Fountain__BladesMin": 32,
+                    "Fountain__BladesMax": 44,
+                    "Fountain__CrownShare": 0.28,
+                    "Fountain__HeightMinShare": 0.55,
+                    "Fountain__ReachMinShare": 0.2,
+                    "Fountain__ReachMaxShare": 1,
+                    "Fountain__DroopMinShare": 0.25,
+                    "Fountain__DroopMaxShare": 0.9,
+                    "Fountain__BladeWidthMm": 8
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.1,
+                    "Line__InteriorSpanDeg": 80,
+                    "Line__TailChance": 0.3,
+                    "Line__TailMinRad": 0.25,
+                    "Line__TailMaxRad": 0.8,
+                    "Line__CurlChance": 0.2,
+                    "Line__CurlAmount": 0.5,
+                    "Line__BreakChance": 0.05,
+                    "Line__CuspHookChance": 0.3,
+                    "Line__CuspHookMinMm": 15,
+                    "Line__CuspHookMaxMm": 40,
+                    "Line__SpurShare": 0.2
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 0,
+                    "Tufts__HeightMaxMm": 0,
+                    "Tufts__BladesMin": 0,
+                    "Tufts__BladesMax": 0,
+                    "Tufts__BladeWidthMm": 0
+                }
+            }
+        },
+        "Vegetation__SceneData__Plops": [],
+        "Vegetation__SceneData__Paths": [
+            {
+                "Vegetation__Path__PaletteUid": "PAL0002",
+                "Vegetation__Path__PlantScale": 0.7,
+                "Vegetation__Path__SpacingMm": 650,
+                "Vegetation__Path__Curved": false,
+                "Vegetation__Path__Advanced": {
+                    "Vegetation__PathAdvanced__RotationVariationDeg": 12,
+                    "Vegetation__PathAdvanced__ScaleVariationPercent": 10,
+                    "Vegetation__PathAdvanced__HeightVariationPercent": 8,
+                    "Vegetation__PathAdvanced__SpacingVariationPercent": 15,
+                    "Vegetation__PathAdvanced__SideOffsetMm": 60,
+                    "Vegetation__PathAdvanced__DepthAcrossMm": 0,
+                    "Vegetation__PathAdvanced__HeightFitMm": 0,
+                    "Vegetation__PathAdvanced__AlignToPath": true,
+                    "Vegetation__PathAdvanced__FitLastPlant": true
+                },
+                "Vegetation__Path__Uid": "P0001",
+                "Vegetation__Path__Name": "Path 1",
+                "Vegetation__Path__PointsMm": [
+                    [
+                        18697,
+                        -309,
+                        -13800
+                    ],
+                    [
+                        18676,
+                        -350,
+                        -10754
+                    ],
+                    [
+                        29774,
+                        -200,
+                        -10742
+                    ],
+                    [
+                        29862,
+                        -172,
+                        -14540
+                    ]
+                ],
+                "Vegetation__Path__Seed": 686182235
+            }
+        ],
+        "Vegetation__SceneData__Palettes": [
+            {
+                "Vegetation__Palette__Uid": "PAL0001",
+                "Vegetation__Palette__Name": "Mixed Planting",
+                "Vegetation__Palette__Items": [
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1001",
+                        "Vegetation__PaletteItem__Weight": 50
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1002",
+                        "Vegetation__PaletteItem__Weight": 50
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1011",
+                        "Vegetation__PaletteItem__Weight": 25
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1012",
+                        "Vegetation__PaletteItem__Weight": 25
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1021",
+                        "Vegetation__PaletteItem__Weight": 25
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1022",
+                        "Vegetation__PaletteItem__Weight": 25
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1031",
+                        "Vegetation__PaletteItem__Weight": 15
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1041",
+                        "Vegetation__PaletteItem__Weight": 15
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1051",
+                        "Vegetation__PaletteItem__Weight": 20
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1061",
+                        "Vegetation__PaletteItem__Weight": 6
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_3001",
+                        "Vegetation__PaletteItem__Weight": 15
+                    }
+                ]
+            },
+            {
+                "Vegetation__Palette__Uid": "PAL0002",
+                "Vegetation__Palette__Name": "Medium Planting Bed Shrubs",
+                "Vegetation__Palette__StandardId": "VVP_0002",
+                "Vegetation__Palette__Items": [
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1012",
+                        "Vegetation__PaletteItem__Weight": 47
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_2021",
+                        "Vegetation__PaletteItem__Weight": 16
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1031",
+                        "Vegetation__PaletteItem__Weight": 45
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1002",
+                        "Vegetation__PaletteItem__Weight": 49
+                    }
+                ]
+            },
+            {
+                "Vegetation__Palette__Uid": "PAL0003",
+                "Vegetation__Palette__Name": "Flowering Wall Border",
+                "Vegetation__Palette__StandardId": "VVP_0003",
+                "Vegetation__Palette__Items": [
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1041",
+                        "Vegetation__PaletteItem__Weight": 34
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1051",
+                        "Vegetation__PaletteItem__Weight": 34
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_3001",
+                        "Vegetation__PaletteItem__Weight": 24
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1061",
+                        "Vegetation__PaletteItem__Weight": 8
+                    }
+                ]
+            }
+        ]
+    }
+}

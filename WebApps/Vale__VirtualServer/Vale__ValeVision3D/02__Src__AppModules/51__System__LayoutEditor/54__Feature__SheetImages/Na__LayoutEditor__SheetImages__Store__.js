@@ -56,6 +56,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.11)
+// - Copy: a manager or an app admin saves here now (the Layout Editor's drawings gate).
+//
 // 21-Sep-2026 - Version 1.0.0
 // - Initial implementation.
 //
@@ -111,7 +114,7 @@
     // ------------------------------------------------------------
     async function Na__LeImgStore__Refusal(response, origin) {
         const answer = await response.json().catch(() => null);
-        if (response.status === 401) return 'sign in as an app admin to store pictures';
+        if (response.status === 401) return 'sign in as a manager or an app admin to store pictures';
         if (answer && answer.error) return answer.error;
         return `${origin} refused the sheet image request (HTTP ${response.status})`;
     }

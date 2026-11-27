@@ -78,6 +78,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 26-Nov-2026 - Version 1.1.2 (ValeVision3D v2.99.11)
+# - Upload and reconcile take vv_shared.DRAWINGS_LEVEL (Management): managers use every Layout Editor tool.
+#
 # 09-Oct-2026 - Version 1.1.1
 # - FIX: a copied picture took its source's mode, which could be the 0600 the old write_bytes_atomic
 #   left; it is set to vv_shared.FILE_MODE (0664) before it is moved into place.
@@ -109,7 +112,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 
 import ValeVision3D__Api__Core__ as vv_shared                     # <-- ValeVision3D's shared server helpers: project folders, atomic writes, the log
-from ValeShared__Auth__ import Na__Auth__Require                    # <-- Writes need the authoring level (vv_shared.AUTHOR_LEVEL)
+from ValeShared__Auth__ import Na__Auth__Require                    # <-- Writes need the Layout Editor's level (vv_shared.DRAWINGS_LEVEL)
 
 # endregion -------------------------------------------------------------------
 
@@ -307,7 +310,7 @@ def sheet_images_list():
 # -----------------------------------------------------------------------------
 
 @valevision_sheet_images_api.route('/api/valevision/sheet-images/upload', methods=['POST', 'PUT'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def sheet_images_upload():
     """
     One stored picture, as raw bytes, into 05__Layout__DrawingDocs__Images/<folder>/<name>.
@@ -377,7 +380,7 @@ def sheet_images_upload():
 
 
 @valevision_sheet_images_api.route('/api/valevision/sheet-images/reconcile', methods=['POST'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def sheet_images_reconcile():
     """
     Body: { keep: [{ folder, file, from: [folder, ...] }], archive: bool }.

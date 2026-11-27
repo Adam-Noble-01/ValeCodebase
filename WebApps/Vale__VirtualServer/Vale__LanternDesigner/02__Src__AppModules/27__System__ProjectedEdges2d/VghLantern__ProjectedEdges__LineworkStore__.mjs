@@ -109,7 +109,11 @@
     // 20-Oct-2026 (v0.9.0): the glass is now cut into panels between the bars and
     // hips, stopping short of the eaves upstand with the top pane run on, rather
     // than one slab per slope through every member.
-    const MODEL_BUILD_TOKEN  =  '2026-10-20-glazing-panels';
+    // 26-Nov-2026 (v0.10.3): hip eaves corners are now built out flush to both
+    // outer glazing eaves lines with V-mitred blocking, a 12mm plywood end cap
+    // board and a watertight sealed 2mm lead flashing envelope, and dressed 2mm
+    // lead apex cowls are staged at every hip apex junction.
+    const MODEL_BUILD_TOKEN  =  '2026-11-26-hip-apex-cowl-v7';
     // ------------------------------------------------------------
 
 

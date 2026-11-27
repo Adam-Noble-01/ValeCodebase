@@ -73,9 +73,20 @@
        Show() / Hide() / IsShown()                           visibility, no recompute
        Status()                                              what the button should say
        Detach(surface)                                       drop a disposed surface
+       SetAutoRenderHeld(reasonKey, isHeld)                  hold the realtime loop (26-Nov-2026)
+       IsAutoRenderHeld()                                    whether any reason holds it
        Debug                                                 console helpers, including
                                                              Diff(a, b) to hold one
                                                              backend against another
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   26-Nov-2026 - Version 0.10.4 - Per-reason hold on automatic renders
+                 (SetAutoRenderHeld), the WORKING start/end event, the cheap
+                 IsRenderWorking flag, and StoreOnLantern writing only into the
+                 open project's own lanterns. For the Lantern Editor's pause
+                 toggle; the four v0.10.2 queue guarantees are unchanged.
 
    ============================================================================= */
 
@@ -150,6 +161,14 @@ import {
     // button listens; anything else that wants to know may.
     export const VGHLANTERN__PROJECTED_EDGES__CHANGED_EVENT  =  'vghlantern-projectededges-changed';
 
+    // Fired on window when a render STARTS (detail.IsWorking true) and again when
+    // it ends for any reason (false). Added 26-Nov-2026 for the Lantern Editor's
+    // pause toggle, which shows a sweep while the drawings regenerate. Kept apart
+    // from CHANGED on purpose: the toolbar button re-reads its state on CHANGED,
+    // and firing that at the start of every automatic render would change what
+    // the button says mid-render, which nobody asked for.
+    export const VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT  =  'vghlantern-projectededges-working';
+
     const DEFAULT_MAX_RESULTS  =  16;
     const DEFAULT_MAX_STAGES   =  2;
     const DEFAULT_MAX_RESTORED =  32;
@@ -191,6 +210,8 @@ import {
     // ------------------------------------------------------------
     let   VghLantern__ProjectedEdges__Pipeline__AutoTimer   =  null;
     let   VghLantern__ProjectedEdges__Pipeline__UserHidden  =  false;
+    let   VghLantern__ProjectedEdges__Pipeline__IsAutoRender =  false;       // <-- The render in progress was started by ScheduleAuto, not by a person
+    const VghLantern__ProjectedEdges__Pipeline__AutoHolds   =  new Set();     // <-- Reasons automatic renders are held; empty means realtime as normal
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -831,7 +852,12 @@ import {
     //
     // onProgress receives { Index, Total, ViewKey, ViewLabel, Phase } and is called
     // on entering each view and again on every phase change inside it.
-    export async function VghLantern__ProjectedEdges__Pipeline__RenderAll(onProgress) {
+    //
+    // isAutomatic is true only from ScheduleAuto. Every other caller - the toolbar
+    // buttons, ForceRender, EnsureRendered - omits it, and so is never held.
+    export async function VghLantern__ProjectedEdges__Pipeline__RenderAll(onProgress, isAutomatic) {
+        const isAuto  =  isAutomatic === true;
+
         await VghLantern__ProjectedEdges__ConfigAccess__Ready();
 
         // ------------------------------------------------------
@@ -856,6 +882,18 @@ import {
             await VghLantern__ProjectedEdges__Pipeline__WhenIdle();
         }
 
+        // ------------------------------------------------------
+        // AN AUTOMATIC RENDER RE-CHECKS THE HOLD WHEN IT WAKES.
+        //
+        // A debounce that fired just before a hold was applied may have been
+        // waiting in the queue above the whole time. Starting it now would be
+        // exactly the work the hold was asked for to stop. A request from a
+        // person is never held: it falls straight through.
+        // ------------------------------------------------------
+        if (isAuto && VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0) {
+            return { Rendered : 0, Total : 0, WasHeld : true };
+        }
+
         if (!VghLantern__ProjectedEdges__ConfigAccess__IsEnabled()) return { Rendered : 0, Total : 0 };
 
         const jobs  =  VghLantern__ProjectedEdges__Pipeline__CollectJobs(false);
@@ -869,9 +907,14 @@ import {
             return { Rendered : 0, Total : 0 };
         }
 
-        VghLantern__ProjectedEdges__Pipeline__IsWorking  =  true;
-        VghLantern__ProjectedEdges__Pipeline__IsShown    =  !VghLantern__ProjectedEdges__Pipeline__UserHidden;
-        VghLantern__ProjectedEdges__Pipeline__Abort      =  new AbortController();
+        VghLantern__ProjectedEdges__Pipeline__IsWorking     =  true;
+        VghLantern__ProjectedEdges__Pipeline__IsAutoRender  =  isAuto;
+        VghLantern__ProjectedEdges__Pipeline__IsShown       =  !VghLantern__ProjectedEdges__Pipeline__UserHidden;
+        VghLantern__ProjectedEdges__Pipeline__Abort         =  new AbortController();
+
+        window.dispatchEvent(new CustomEvent(VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT, {
+            detail : { IsWorking : true, IsAutomatic : isAuto }
+        }));
 
         // What this render will produce, so a surface mounted while it runs - the
         // Drawing Editor's frames, typically - can be recognised as wanting work
@@ -927,6 +970,7 @@ import {
             VghLantern__ProjectedEdges__Pipeline__StoredLanterns.clear();
         } finally {
             VghLantern__ProjectedEdges__Pipeline__IsWorking     =  false;
+            VghLantern__ProjectedEdges__Pipeline__IsAutoRender  =  false;
             VghLantern__ProjectedEdges__Pipeline__Abort         =  null;
             VghLantern__ProjectedEdges__Pipeline__InFlightKeys  =  new Set();
 
@@ -942,6 +986,12 @@ import {
             // make the two files import each other. An event costs nothing and keeps
             // the dependency pointing one way.
             window.dispatchEvent(new CustomEvent(VGHLANTERN__PROJECTED_EDGES__CHANGED_EVENT));
+
+            // Before the queue is released, so a render waiting behind this one
+            // announces its own start AFTER this end, never the other way round.
+            window.dispatchEvent(new CustomEvent(VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT, {
+                detail : { IsWorking : false, IsAutomatic : isAuto }
+            }));
 
             // Last, so every request queued behind this render finds it finished.
             VghLantern__ProjectedEdges__Pipeline__IdleWaiters.splice(0).forEach(function(release) { release(); });
@@ -1013,7 +1063,13 @@ import {
 
         if (VghLantern__ProjectedEdges__Pipeline__AutoTimer !== null) {
             window.clearTimeout(VghLantern__ProjectedEdges__Pipeline__AutoTimer);
+            VghLantern__ProjectedEdges__Pipeline__AutoTimer  =  null;
         }
+
+        // Held: nothing starts by itself. The surfaces keep their WantedKey, so
+        // releasing the last hold can tell whether a render is owed (SetAutoRenderHeld).
+        // A held request is deferred, never lost - the v0.10.2 rule still stands.
+        if (VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0) return;
 
         // Whatever is in flight is for the wrong shape ONLY if it is not producing
         // what the surfaces now want. Stopping a stale render frees the workers
@@ -1033,7 +1089,7 @@ import {
         VghLantern__ProjectedEdges__Pipeline__AutoTimer  =  window.setTimeout(function() {
             VghLantern__ProjectedEdges__Pipeline__AutoTimer  =  null;
 
-            void VghLantern__ProjectedEdges__Pipeline__RenderAll(null).catch(function(autoError) {
+            void VghLantern__ProjectedEdges__Pipeline__RenderAll(null, true).catch(function(autoError) {
                 if (autoError && autoError.name === 'AbortError') return;      // <-- Superseded by a newer change, which is normal
                 console.error('[VghLantern ProjectedEdges] Automatic render failed:', autoError);
             });
@@ -1048,6 +1104,95 @@ import {
     // its next yield point.
     export function VghLantern__ProjectedEdges__Pipeline__Cancel() {
         if (VghLantern__ProjectedEdges__Pipeline__Abort) VghLantern__ProjectedEdges__Pipeline__Abort.abort();
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Whether Any Live Surface Is Owed Linework
+    // ------------------------------------------------------------
+    function VghLantern__ProjectedEdges__Pipeline__IsAnyWantedMissing() {
+        const live  =  VghLantern__ProjectedEdges__Pipeline__LiveList();
+
+        for (let i = 0; i < live.length; i++) {
+            const state   =  live[i][SURFACE_STATE_KEY];
+            const wanted  =  state ? state.WantedKey : null;
+            if (wanted && !VghLantern__ProjectedEdges__Pipeline__ResultCache.has(wanted)) return true;
+        }
+
+        return false;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Hold or Release Automatic Renders, Per Reason
+    // ------------------------------------------------------------
+    // Added 26-Nov-2026 for the Lantern Editor's pause toggle (Adam: "add a toggle
+    // to pause the drawings regernation so when someone is using it they can hit
+    // pause to make the configurator feel less sticky"). This module still knows
+    // nothing about the editor: a caller names its own reason, and the realtime
+    // loop stays held while ANY reason does - the same per-reason idea as the 3D
+    // ground grid suppression, so two callers can never release each other's hold.
+    //
+    // What a hold does, and what it deliberately does not:
+    //   - ScheduleAuto starts nothing, and an automatic render waiting in the
+    //     queue returns without rendering when it wakes (RenderAll).
+    //   - The first hold cancels the render in progress ONLY if ScheduleAuto
+    //     started it. A render somebody asked for - the Render Lines or Drawing
+    //     Editor button, ForceRender, the Preview and Send gate - is never
+    //     cancelled and never held: a person waiting on it must get it.
+    //   - Releasing the last hold renders what the surfaces are owed, once,
+    //     through the normal debounce, so nothing asked for during the hold is
+    //     lost (the v0.10.2 rule: never refuse or lose a request).
+    export function VghLantern__ProjectedEdges__Pipeline__SetAutoRenderHeld(reasonKey, isHeld) {
+        if (typeof reasonKey !== 'string' || reasonKey.length === 0) return;
+
+        const wasHeld  =  VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0;
+
+        if (isHeld === true) {
+            VghLantern__ProjectedEdges__Pipeline__AutoHolds.add(reasonKey);
+        } else {
+            VghLantern__ProjectedEdges__Pipeline__AutoHolds.delete(reasonKey);
+        }
+
+        const isHeldNow  =  VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0;
+
+        if (!wasHeld && isHeldNow) {
+            if (VghLantern__ProjectedEdges__Pipeline__AutoTimer !== null) {
+                window.clearTimeout(VghLantern__ProjectedEdges__Pipeline__AutoTimer);
+                VghLantern__ProjectedEdges__Pipeline__AutoTimer  =  null;
+            }
+
+            // The abort lands at the slicer's next tick, between two mesh pairs,
+            // which is what gives the interface back within a pair rather than
+            // at the end of the whole intersection pass.
+            if (VghLantern__ProjectedEdges__Pipeline__IsWorking &&
+                VghLantern__ProjectedEdges__Pipeline__IsAutoRender) {
+                VghLantern__ProjectedEdges__Pipeline__Cancel();
+            }
+            return;
+        }
+
+        if (wasHeld && !isHeldNow && VghLantern__ProjectedEdges__Pipeline__IsAnyWantedMissing()) {
+            VghLantern__ProjectedEdges__Pipeline__ScheduleAuto();
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether Automatic Renders Are Currently Held
+    // ------------------------------------------------------------
+    export function VghLantern__ProjectedEdges__Pipeline__IsAutoRenderHeld() {
+        return VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether a Render Is in Progress, Cheaply
+    // ------------------------------------------------------------
+    // Status() answers the same question but collects every job to do it, which
+    // serialises the lantern; a listener that only needs the flag should not pay that.
+    export function VghLantern__ProjectedEdges__Pipeline__IsRenderWorking() {
+        return VghLantern__ProjectedEdges__Pipeline__IsWorking;
     }
     // ------------------------------------------------------------
 
@@ -1130,12 +1275,33 @@ import {
     // ------------------------------------------------------------
 
 
+    // SUB HELPER FUNCTION | Whether a Lantern Object Belongs to the Open Project
+    // ------------------------------------------------------------
+    // Added 26-Nov-2026. The Lantern Editor's paused drawings render a deep CLONE
+    // of the lantern, so a render of that clone (Render Lines or Alt+Shift+R while
+    // paused) must not write a block nobody will save and then mark the project
+    // dirty, queueing a save of nothing. Identity, not equality: the clone is
+    // equal by value to the lantern it was taken from. The same check turns away
+    // any other stale reference.
+    function VghLantern__ProjectedEdges__Pipeline__IsProjectLantern(lantern) {
+        const state  =  window.VghLantern__AppCore__StateManager;
+        if (!state || typeof state.VghLantern__StateManager__GetState !== 'function') return false;
+
+        const project   =  state.VghLantern__StateManager__GetState().currentProject;
+        const lanterns  =  project ? project['VghLantern__ProjectFile__Lanterns'] : null;
+
+        return Array.isArray(lanterns) && lanterns.indexOf(lantern) !== -1;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Write Rendered Linework Onto Its Lantern and Ask for a Save
     // ------------------------------------------------------------
     // Called at the end of a render. The lantern object handed to this module during
     // a 2D render is the SAME object held in the loaded project, so writing the block
     // onto it puts it in the file; marking the state dirty is what schedules the
-    // autosave that carries it to disk.
+    // autosave that carries it to disk. A lantern the project does not hold is
+    // skipped quietly (IsProjectLantern).
     //
     // Nothing here throws. Failing to store linework costs a re-render next session,
     // which is now a second or two, and is never worth interrupting a render that
@@ -1143,6 +1309,7 @@ import {
     function VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(lantern) {
         const persistence  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Persistence');
         if (persistence.Enabled === false || !lantern) return false;
+        if (!VghLantern__ProjectedEdges__Pipeline__IsProjectLantern(lantern)) return false;
 
         try {
             const block  =  VghLantern__ProjectedEdges__Pipeline__ExportForProject(lantern, {

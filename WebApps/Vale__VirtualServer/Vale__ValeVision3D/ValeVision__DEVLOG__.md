@@ -1,6 +1,168 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.13 - 27-Nov-2026 - The Layout Editor Opens With Every Panel Section Folded, and Either Whole Side Panel Folds Away
+### Adam: "Currently when loading ALL sections in left menu and ALL sections of Right Menu are shown unfolded, which is overwhelming for users, the Init behaviour is to tidily have them all nested when the app is first loaded and the layout editor initilises. do not remeber folding / unfolding between app sessions, only remnber users preference for each menus width" and "NEW UI Feature - Add the ability to be able to fold the enire left or right menus out so users can if make the drawing workspace the full size if required as only 1 menu is used sometimes or during revierw and markup sessions none may be used sometimes."
+
+**What was wrong:**
+- Every section of both side columns opened unfolded, Sheet, Margin Notes, Text, Dimensions, Vectors, Vector Tools and the rest, so the editor opened as two walls of controls.
+- Each fold was written to the browser (`na-layouteditor-panel:fold-<section>`, `advanced-<section>`, the Leaders endpoint fold, each margin-note region's fold) and came back on the next visit, so whatever someone had left open stayed open for good.
+- Nothing could put a side column away: the drawing always had the width between the two.
+
+**Now:**
+- **Every section opens folded,** on every visit. A selection still opens the section that edits it (Text for a note, Floor Areas for a room), as before. A fold lasts while the page does: leaving for the 3D Model tab and coming back keeps it, a reload opens everything folded again. The Advanced folds, the Leaders endpoint fold and the margin-note region folds work the same way.
+- **Nothing about folding is remembered between visits.** The old fold keys are cleared from the browser when the editor opens. The two column widths are remembered as before.
+- **Either whole side panel folds away.** The strip above the sheet starts with a Left Panel toggle and ends with a Right Panel toggle, each beside the column it folds (icons PanelLeft and PanelRight, with hover tips). Lit while the column is on show; pressed, the column goes and the drawing takes its width; pressed again, it comes back at the width it had, with its sections as they were. Both away gives the sheet the whole window for a review or a mark-up. The paper point at the middle of the view stays there as the view widens or narrows. Not remembered either: every visit opens with both columns on show.
+- Site Plan Render Composites now decides whether it shows on every model change, not only when it refreshes, since a folded section is never refreshed (dormant here while site plan sheets are off, fixed so it cannot bite when they come on).
+
+**Changed:**
+- `51__System__LayoutEditor/40__Ui__Panels/Na__LayoutEditor__PanelHost__.js` 1.6.1 -> 1.6.2: sections start folded, no fold or Advanced fold written to storage, `ForgetFolds` on mount; `SetColumnFolded`, `ToggleColumn`, `IsColumnFolded` and `COLUMN_EVENT`; `Refresh` passes a folded column by and unfolding catches it up; the context's `holdView` runs the fold.
+- `.../40__Ui__Panels/Na__LayoutEditor__Toolbar__.js` 1.9.8 -> 1.9.9: the Left Panel and Right Panel toggles at the two ends of the strip.
+- `.../40__Ui__Panels/Na__LayoutEditor__ToolIcons__.js` 0.0.5 -> 0.0.6: PanelLeft and PanelRight (63 names); the two SVGs in `01__AppAssets__ValeVision/UiIcons__MenuIcons__LayoutEditor/`.
+- `.../10__Core__SheetSurface/Na__LayoutEditor__Navigation__.js` 1.3.1 -> 1.3.2: `Na__LeNav__HoldCentre(change)`.
+- `.../05__Core__ModeController/Na__LayoutEditor__ModeController__.js` 1.18.16 -> 1.18.17: hands `holdView` to the panel host.
+- `.../10__Core__SheetSurface/Na__LayoutEditor__Styles__Main__.css`: the shell's `na-le-shell--left-folded` and `--right-folded` grid tracks.
+- `.../40__Ui__Panels/Na__LayoutEditor__Panel__Leaders__.js` 1.2.0 -> 1.2.1, `.../50__Feature__Specification/Na__LayoutEditor__Panel__MarginNotes__Regions__.js` 1.0.1 -> 1.0.2: their folds held in page memory only.
+- `.../40__Ui__Panels/Na__LayoutEditor__Panel__SitePlanComposites__.js` 1.0.0 -> 1.0.1: `SyncShown` on every model change.
+- `.../03__Core__Config/Na__LayoutEditor__AppConfig__.json`: the four PanelLeftToggle and PanelRightToggle labels; the Panels description says what is and is not remembered.
+- TrueVision3D v2.189.11 made the same change the same day.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, 0 undeclared names, every import resolves. On the MCP sandbox (port 8046, AppAdmin, 64348 Mathison, Layout Mode switched on in the sandbox copy only), with an old `fold-sheet` open, an `advanced-text` and a 333 px left width seeded in the browser first: all 15 visible sections opened folded, the old keys were gone, the left column was 333 px; the strip's first button is Left Panel and its last Right Panel, both lit. Real presses: left away (stage 1050 to 1300 px), both away (1600 px), left back (1350 px), the toggles' lit state following each, and the paper millimetre at the middle of the view (421, 297) unchanged through all of them. Sheet and Text opened by hand stayed open through Leave and Enter; only the two width keys were in storage afterwards.
+
+**Not checked:** a phone or tablet (the toggles are on the strip, which the web viewer does not build); the column width grip dragged while the other column is folded; a site plan sheet (none can be made here yet).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.12 - 27-Nov-2026 - Plants Draw Light and Grey on a Sheet
+### Adam: "on drawings make vegetation linework and their profile lines 0.25% current and a lighter grey say L60 instead of 0"
+
+**What was wrong:**
+- On a Layout Editor sheet the planting's outline and inner lines drew at the 3D view's weight and in black, so the hedges in front of 64481 SK001's orangery read as heavily as the building.
+
+**Now:**
+- On a sheet's plants layer (plans, elevations and sections) every plant's outline and inner lines draw at a quarter of the weight they had, in an L60 grey (#919191). Read as a quarter: 0.25 % of the weight would not show at all. The 3D view, its stills and its videos are unchanged: the look is set only for the sheet's plants pass and put back straight after it.
+- The two numbers are `Vegetation__Drawings__LineWeightFactor` (0.25) and `Vegetation__Drawings__LineColour` (#919191) in `Na__Vegetation__AppConfig__.json`. The planting's content stamp carries them, so a sheet picture made before, kept on the server since v2.99.10, is drawn again rather than reused.
+
+**Changed:**
+- `24__System__Vegetation/Na__Vegetation__AppConfig__.json` 1.5.0 -> 1.5.1: `Vegetation__Drawings__Config`.
+- `.../03__System__SceneLayer/Na__Vegetation__SceneLayer__.js` 1.3.1 -> 1.3.2: `renderDrawingLayer` lightens the line materials for its plants pass and restores them in its finally.
+- `.../03__System__SceneLayer/Na__Vegetation__Runtime__.js`: hands the block to the layer and folds it into the content stamp.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, 0 undeclared names, every import resolves. On the MCP sandbox (port 8042, AppAdmin, 64481 SK001): the Front Elevation's plants layer, read at full size (3840 by 1596 px), draws hairline grey outlines where it drew heavy black ones; the sheet re-rendered it rather than reusing the cached picture.
+
+**Not checked:** a plan with planting; the PDF export; plants on a live drawing outside the Layout Editor (Vegetation__SceneData__ShowOnLiveDrawings), which this change does not touch.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.11 - 26-Nov-2026 - Managers Use Every Layout Editor Tool, and Employees Keep the Viewer
+### Adam: "ValeVision 3d Layout Editor - Ensure James ..., Jamie ... have access to all tools within the layout editor, they currently only ghet the viewer, all managers and developers should have access, employees coming soon so keep them on the voewer for now" (surnames left out: this repo is public)
+
+**What was wrong:**
+- The Layout Editor's editing asked the same gate as the Dev Tools menu and every record save, `Na__DevGate__IsAuthoringEnabled()`, which is AppAdmin only (Adam and Shane). James and Jamie are at the Management level, so they, and every other manager and director, got the read-only document viewer.
+- The server agreed: every route the editor writes through needed `AUTHOR_LEVEL` (AppAdmin).
+
+**Now:**
+- A second gate, `Na__DevGate__IsDrawingsAuthoringEnabled()`: an app admin who may author, or anyone at Management (`DRAWINGS_LEVEL`), not on a client link and not previewing the client view on this device. Resolved once per page load, like the first. The Layout Editor's editable rule, the drawings save, uploads, the 2D viewport cache's store at a save and its forced replace, the linework bake before a save, the authoring zoom limit, the dictionary's word bar and the QR check all ask it. Dev Tools, the scene editor, Project Lighting and every other save still ask the AppAdmin gate.
+- The server has `DRAWINGS_LEVEL` (`Management`, `VALEVISION3D_DRAWINGS_LEVEL`) beside `AUTHOR_LEVEL`. The editor's routes take it: `PATCH projects/<id>`, `POST .../drawing-notes` and `.../files/<name>`, `POST .../assets`, sheet picture upload and reconcile, scrapbook save and delete (and the index's writable flag), the dictionary, and a viewport cache replace.
+- Below AppAdmin those routes are held to the editor's own data: the PATCH may name only `DRAWINGS_RECORD_KEYS` (`LayoutEditor__DrawingsData`, `PresentationMode__SavedCameraScenes`, which rides in every drawings save, `CrossSection__SceneData`, `LayoutEditor__DrawingRegister`), else 403 and nothing is written; `files/<name>` takes only the drawing notes; assets take no scene thumbnail. The whole-record POST, Published and Statements stay AppAdmin.
+- A sign-in change that changes who may draw reloads the page, as one that changes who may author already did.
+- Employees, Affiliates and client links are unchanged: the viewer, and the server refuses their writes ("needs Management permission").
+- The "sign in as an app admin" messages on the editor's saves now say a manager or an app admin.
+
+**Changed:**
+- `03__AppUtils/Na__AppUtils__DevGate__.js` 2.2.0 -> 2.2.1: `Na__DevGate__DRAWINGS_LEVEL`, `Na__DevGate__IsDrawingsAuthoringEnabled()`.
+- `03__AppUtils/Na__AppUtils__UserSession__.js` 1.1.0 -> 1.1.1: `Na__UserSession__Rights()` ('author', 'drawings', 'viewer') decides the reload.
+- `80__CloudflareIntegration/Na__CloudflareIntegration__ApiClient__.js` 2.0.0 -> 2.0.1: `IsConfigured` and the write refusal ask the drawings gate (every writer here is the editor's).
+- The drawings gate in place of the AppAdmin gate: `51__System__LayoutEditor/01__Core__Loader/Na__LayoutEditor__Loader__.js` 1.1.11 -> 1.1.12, `05__Core__ModeController/Na__LayoutEditor__ModeController__.js` 1.18.15 -> 1.18.16, `07__Core__SheetData/Na__LayoutEditor__Assets__.js` 1.0.2 -> 1.0.3, `10__Core__SheetSurface/Na__LayoutEditor__Navigation__.js` 1.3.0 -> 1.3.1, `53__Feature__ProjectQrCode/Na__ProjectQr__Symbol__.js` 1.2.0 -> 1.2.1, `91__System__ViewportCache/Na__LayoutEditor__ViewportCache__.js` and `..Bake__.js` 0.0.1 -> 0.0.2, `50__System__ProjectedLinework/Na__ProjectedLinework__Persistence__.js` 1.2.2 -> 1.2.3, `55__Feature__SpellCheck/Na__SpellCheck__Dictionary__.js` 1.0.0 -> 1.0.1.
+- Copy only: `40__System__DrawingViewCore/Na__DrawView__ProjectData__.js` 1.6.0 -> 1.6.1, `50__Feature__Specification/Na__LayoutEditor__SpecData__Transport__.js` 1.3.0 -> 1.3.1, `54__Feature__SheetImages/Na__LayoutEditor__SheetImages__Store__.js` 1.0.0 -> 1.0.1, `56__Feature__ScrapbookCustom/Na__LayoutEditor__ScrapbookCustom__Transport__.js` 1.0.0 -> 1.0.1, the Layout Editor AppConfig's `SpecSyncNoWorker` label, `55__Feature__SpellCheck/Na__SpellCheck__Config__.json` 1.0.0 -> 1.0.1.
+- `Server__Api/Api__ValeVision3D/`: `ValeVision3D__Api__Core__.py` 1.4.0 -> 1.4.1 (`DRAWINGS_LEVEL`, `DRAWINGS_RECORD_KEYS`, `user_at_level()`), `..Projects__.py` 1.3.0 -> 1.3.1, `..SheetImages__.py` 1.1.1 -> 1.1.2, `..Scrapbook__.py` 1.2.0 -> 1.2.1, `..UserConfig__.py` 1.2.0 -> 1.2.1, `..ViewportCache__.py` 0.0.2 -> 0.0.3.
+- `ValeVision__README__.md`: a Managers row in Who can do what.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, 0 undeclared names (ESLint from a private folder), every import resolves. Every API file compiles. API sandbox: `smoke` OK. At every level: a PATCH of the drawing keys 200 for Management and AppAdmin, 403 for Employee and Affiliate, 401 signed out and on a client link; Management refused `SceneLighting__ProjectOverrides`, `_unset` of `Vegetation__SceneData` and a drawings save carrying `projectName` (nothing written); drawing notes 200 for Management, the Statement index 403; assets under `LayoutEditor/` 200, a scene thumbnail 403; a sheet picture 200; scrapbook and dictionary past the permission check for Management, refused for Employee; a cache replace 200 for Management, 403 for Employee; the whole-record POST and Published still AppAdmin only. The gate in Node at every level, on a client link, with the client view locked and with `?authoring=off`. On a testing server of its own (port 8047, sandbox data), 64481 SK001 as a fake Management user: the full editor (tool strip, sheet fields, Properties, Scrapbook), Dev Tools hidden, and a drawings save landed with the drawings and scenes keys; as a fake Employee: the viewer, no tools.
+
+**Not checked:** on the live server (not pushed); a real manager's account; Adam's testing server on 8032 until it is restarted (it reads the API once, when it starts).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.10 - 26-Nov-2026 - A Sheet's Viewports Load From the Server Once Any Machine Has Worked Them Out
+### Adam: "Create a better Chaching system so when viewports in the drawing editor are rendered by a machine there is a layout editor cache folder on the actual server they get saved to so other users first loading dont have so much computation per page, when  when a user saves sheet, it saves the files like now but some kind of cache, will that work? will that improve things?", then "Yes build it out ensure it builds out in my style of folder naming and fille naming etc implement the robust caching strategy from your plan do step 1 first"
+
+**What was wrong:**
+- Every machine that opened a sheet worked out every plan and elevation viewport itself. 64481 Telfer-Smith's SK001, timed on Adam's RTX 5080 and 32 cores: about 23 s for its four 2D viewports (15 s of projected linework on the CPU, 8 s of pictures on the GPU) on every first open, and the pictures again on every later load, because they were kept only in the page's memory. A staff laptop takes longer.
+- Only the Floor Plans and Elevations editors' saves and the Dev section's Bake button stored linework on the server, and a 2D viewport's pictures were never stored anywhere. SK001 had nothing stored. (3D viewports already stored their snapshot as an admin rendered it.)
+
+**Now:**
+- Step 1: an admin's sheet save (the auto save's too) stores what the sheet's viewports show, in the project's new `ValeVision3D/ServerData__LayoutEditor__ViewportCache/` folder: the base picture, the plants and the depth fog (PNG) and each drawing's projected linework (JSON). Nothing is rendered for it: the screen has already drawn them. A render still under way at the save is caught by looking again for up to a minute.
+- Every viewer looks in this order: the page, this device's own copy of the linework, the drawing's baked asset, the server's cache, and only then works it out. SK001 on a second machine: 0.54 s instead of 26.2 s, all nine layers from the cache, 2.5 MB fetched.
+- Step 2: an Employee's or an admin's machine that had to work a viewport out stores it the moment it lands, when the sheets have no unsaved changes, so after a SketchUp sync only the first person waits. An admin mid-edit stores at the save instead, so dragging a viewport through ten windows sends nothing.
+- Step 3: the server tidies on every store. Past 256 MB a project's least recently used files go until it is under 80 %, and any file nobody has read for 120 days goes; a read marks a file used (at most once a day).
+- A file is named `ViewportCache__<Underlay|Fog|Plants|Linework>__<32 hex>.<png|json>`, the hex a SHA-256 of everything that changes it (the drawing, the model's content stamp, the window, the styles, the raster level, the picture size and `KeyVersion`). So a file is never stale, the same picture serves every viewport and sheet that wants it, and nothing in the record points at it: the folder can be emptied at any time. Linework is also checked as a baked asset is (schema, build token, fingerprint). Force Render never reads the cache, and an admin's forced render replaces the server's copy at the next store.
+- The folder is never web-served (nginx's ServerData rule, and the testing server's) and never synced: the Server Manager's projects mapping excludes it, so a Collect never brings it to the PC.
+- A page whose server has no cache routes yet works exactly as before (its first list request answers 404, and the cache stays off for that page).
+
+**Changed:**
+- `02__Src__AppModules/51__System__LayoutEditor/91__System__ViewportCache/`, new (LE/91, the ValeVision-only band of Layout Editor folders):
+  - `Na__LayoutEditor__ViewportCache__.js` 0.0.1 (`Na__LeVpCache__*`): the names, one list of the folder per page, fetching pictures and linework, holding what this page rendered, storing, step 2's gate, `Na__LeVpCache__GetStats` for the console and the MCP server.
+  - `Na__LayoutEditor__ViewportCache__Bake__.js` 0.0.1 (`Na__LeVpCacheBake__*`): the store at a save (step 1) and the fill gate (step 2).
+  - `Na__LayoutEditor__ViewportCache__Config__.json` 0.0.2: Enabled, KeyVersion `2026-11-26-a` (bump it when a renderer change alters a picture without altering its key), FillOnRender on, MaxHeldPictures 48, RequestTimeoutMs 20000.
+- `.../20__System__Viewports/Na__LayoutEditor__Viewport2d__Frame__.js` 1.5.0 -> 1.5.1: the underlay, depth fog and plants renders go through the cache; each layer keeps its cacheName.
+- `.../20__System__Viewports/Na__LayoutEditor__Viewport2d__.js` 1.17.0 -> 1.17.1: Fill installs the bake once; Force Render passes force to all three pictures.
+- `.../20__System__Viewports/Na__LayoutEditor__Viewport2d__Linework__.js` 1.2.0 -> 1.2.1: EnsureLinework reads the cache before projecting and hands every projection to it.
+- `Server__Api/Api__ValeVision3D/ValeVision3D__Api__ViewportCache__.py` 0.0.2, new: `GET viewport-cache/list`, `GET` and `POST viewport-cache/file?name=` (the last segment fixed), the name and content checks (PNG signature; a linework block's Meta and Classes; 32 MB a file), Employee to store, AppAdmin to replace, and the tidy. Not in the activity ledger: a cache fill is the machine's work, not a person's change. `wsgi.py` registers it.
+- `Vale__VirtualServerManager/01__AppData/VirtualServerManager__SyncMap__.json`: the projects mapping excludes `ServerData__LayoutEditor__ViewportCache/` (Server Manager 0.17.1).
+- Notes only: `Na__ProjectedLinework__Persistence__.js` 1.2.1 -> 1.2.2, `Na__LayoutEditor__Assets__.js` 1.0.1 -> 1.0.2 and `Na__ProjectedLinework__AppConfig__.json`'s descriptions said a bake happens on localhost and reads come from R2; since the server move (v2.74.0) the gate is an AppAdmin's sign-in and the reads come through the API.
+- `ValeVision__NOTES__FolderNumberRegistry__.md`: LE/91 `91__System__ViewportCache`.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, 0 undeclared names (ESLint from a private folder), every import resolves. API sandbox: `smoke` OK; the three routes at every level: the list for any sign-in, a store for Employee and up (Affiliates refused, a second store keeps the first), a replace for AppAdmin only, a bad name or `../` path refused, signed out and client links refused. The tidy on a throwaway folder: the 200-day file went, then the least recently used until under 80 %, the new file and foreign files kept. On this server's testing server with the real graphics card, 64481 SK001: a cold open 26.2 s, nine layers worked out; the admin's save stored nine files (2.5 MB); a fresh page with this device's linework copy deleted 0.54 s, nine hits, the sheet as it was; as an Employee on an empty cache 17.5 s and all nine stored as they landed, under the same names. The folder by URL 404, through the API 200. The sync rule: a cache file excluded, a snapshot and the record still synced.
+
+**Not checked:** a staff laptop's times; the live server's nginx, file ownership and service restart for the new routes (no request was made there: other sessions' pushes at 14:49, 14:56 and 15:01 carried this code to the server before this entry was written, without the step 2 config); a sheet left unsaved after an edit (its parked pictures wait for step 2 or the next save); a project whose cache passes 256 MB.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.9 - 26-Nov-2026 - Share on a Drawing Copies a Staff Link That Opens That Drawing for a Vale Colleague
+### Adam: "add a share button here 1. generates a sharable link for sending internally to Vale Colleagues for the current drawing open so Vale Users can share their drawings with colleagues quickly"
+
+**Now:**
+- **Share is at the right-hand end of the Layout Editor's strip,** after Download PDF, with the icon set's Share icon and a hover tip. One press copies the link to the drawing on screen and opens a small box under the button: the drawing's name, the link, **Copy Link**, **Share...** (the device's own share panel, where it has one), "Link copied. Paste it into Teams or an email.", and one line saying who can open it: "Vale staff only: it asks them to sign in, then opens this drawing."
+- **Readers have it too.** A session that cannot author reads drawings in the viewer, which has no strip, so its bottom dock has Share beside PDF, opening the same box.
+- **The link** is `https://app.valegardenhouses.com/valevision/?project=<folder>&open=<sheet id>`: always the live site's address, never this PC's, and keyed by the sheet's id (`Sheet_002`), which a rename, a renumber or a moved row never changes. It carries no token, so it opens nothing by itself: a colleague signs in with their Vale account, as for any staff link. A client link never opens a drawing.
+- **Opening it:** once the project's drawings and the 3D model are in, the app opens that drawing in the Drawings tab (the editor for an author, the viewer for everyone else), then takes `open=` off the address, as the Drawing Editor takes its `?layout=` off. A drawing since deleted, or a project whose drawings are switched off, gives a toast and leaves the 3D model up. A link typed by hand with the drawing's code (`open=SK001`) works too.
+- The box goes on Escape, its cross, a press anywhere else, the same Share again, or another tab.
+
+**Changed:**
+- `02__Src__AppModules/51__System__LayoutEditor/66__Feature__DocumentSharing/`, new (TrueVision's number and name for the same feature, its code this app's own):
+  - `Na__LayoutEditor__Share__Links__.js` 0.0.1 (`Na__LeShareLink__*`): the link, the `open=` key, and its answer at start-up. It imports nothing, so the loader can take it without putting the editor on the start-up path.
+  - `Na__LayoutEditor__Share__Button__.js` 0.0.1 (`Na__LeShareUi__*`): the box, after TrueVision's (v2.166.0), less its Open button, share link record and published-drawing notes.
+  - `Na__LayoutEditor__Styles__Share__.css` 0.0.1, linked the first time a box opens.
+- `.../40__Ui__Panels/Na__LayoutEditor__Toolbar__.js` 1.9.7 -> 1.9.8: Share after Download PDF, for every session that sees the strip, off while no sheet is open.
+- `.../80__Feature__WebViewer/Na__LayoutEditor__WebViewer__.js` 1.1.0 -> 1.1.1: Share in the dock, beside PDF.
+- `.../01__Core__Loader/Na__LayoutEditor__Loader__.js` 1.1.10 -> 1.1.11: Initialize arms the link's answer with the facade's own functions (Enter, GetSheets, IsAvailable, the toast), so a link meets the rules a press on a drawing tab meets.
+- `.../03__Core__Config/Na__LayoutEditor__AppConfig__.json`: twelve labels, `ShareDrawing` to `ShareClose`, `ViewerShare` and `ViewerShareTitle`.
+- `ValeVision__README__.md`: the drawing's staff link in Who can do what. `ValeVision__NOTES__FolderNumberRegistry__.md`: LE/66 is ValeVision's too.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, 0 undeclared names (ESLint from a private folder), every import resolves; `layout-rule`: the start-up path holds the loader, its screen and two import-free leaves (the drawing code and the new link), nothing past the loader. The link module in Node, 35 of 35: the link and its encoding, the key and a refused key, the sheet by id, by id in any case and by code; the answer waits for the drawings and then the model, opens the sheet once, takes only `open=` off the address and keeps the page's history state; a deleted sheet, drawings switched off and a project with no sheets left each give one toast; a client link is never answered and its address is left alone; a tab already open is left alone; a failing open is logged, not thrown. Headless Edge on an agent testing server (port 8048, sandbox data, fake users, 57994 Harris Scheme-02): as an Employee, `?open=Sheet_002` opened the second drawing in the viewer and the address lost `open=`; the dock's Share sits after PDF; its box named the drawing, held exactly `https://app.valegardenhouses.com/valevision/?project=57994__Harris__Scheme-02&open=Sheet_002`, said it was copied, and the clipboard held the same; the box sat inside the window above the dock, and the same Share again, Escape and a press elsewhere each shut it (18 of 18). As an AppAdmin, `?open=Sheet_001` opened the editor; Share is the strip's last button after Download PDF, `aria-label` Share, the set's icon, no native title; its tip reads Share and its help; the box opened right-aligned under it, named "D01 - Elevations" as the strip does, and copied the Sheet_001 link. `open=Sheet_099` and 64348 Mathison (drawings off) each gave their toast and left the 3D model up; a plain project link was untouched. No script errors in any case; the only 404s were the deploy stamp (live only) and the project's absent drawing notes.
+
+**Not checked:** Safari and phones (the copy, the box's place over the dock, the share sheet); the Windows share panel's own list of apps; a real link sent to a colleague on another PC and opened on the live site; a real mouse on a real screen. Adam tests.
+
+**Live, 26-Nov-2026 15:25 UTC:** not pushed by this session. Pushes it did not make carried it: the whole-app push of 14:56:29 UTC (stamp `20261126-145629`, named in v2.99.8's entry) took every code edit here, all saved by 14:55:53 in an order that keeps each file linking, and a later push took the log lines' release number (v2.99.8 to v2.99.9). `vv3d_server_compare app` at 15:25 lists none of this job's files as different from the PC. No API change, so no restart. Not pushed to GitHub.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.8 - 26-Nov-2026 - A Picture on a Layout Editor Sheet Loads Again After a Reload
+### Adam: "investigate why the layout editor isnt saving and retriving this from the vale server", then "Fix and push"
+
+**What was wrong:**
+- A picture dropped on a sheet was saved: on 64481 Telfer-Smith's SK001 the upload answered 200, the file `Lovingly-Created-by-Clive__7e33b408e3.webp` was in `05__Layout__DrawingDocs__Images/64481_SK001/` on the server and the record named it. But after a reload the sheet showed a grey box in its place, and nginx's log showed every read of it answered 401.
+- The picture loader fetched with `credentials: 'omit'`, TrueVision's setting for reading its public R2 CDN. Since v2.77.0 the ValeVision 3D API refuses every read without the sign-in cookie, so the cookie never went and every picture showed only in the session it was dropped. The PDF left pictures out for the same reason.
+
+**Now:**
+- The picture is fetched with the sign-in cookie (`credentials: 'same-origin'`), as every other API call is. A picture saved earlier shows again on its next load: nothing was lost, and later saves found the file on the server and kept it.
+
+**Changed:**
+- `51__System__LayoutEditor/54__Feature__SheetImages/Na__LayoutEditor__SheetImages__Source__.js` 1.0.0 -> 1.0.1.
+
+**Checked:** the cause on the live server (one read-only session): the upload's 200, the file and its mode, the record's `Image__File` and `Image__Folder`, and the two 401s on the read in nginx's log; this was the only fetch in the app with `credentials: 'omit'`, and the service worker never caches `api/`. `vv3d_check` changed: syntax and JSON clean, 0 undeclared names (ESLint from a private folder), every import resolves. The API sandbox's `try` on a sheet picture read: signed out 401, every signed-in level (Affiliate to AppAdmin) reaches the route.
+
+**Not checked:** a reload of SK001 in a signed-in browser on the live site, and a PDF with the picture in it. Adam tests.
+
+**Live, 26-Nov-2026 14:56 UTC:** not pushed by this session. A whole-app push that this session did not make (stamp `20261126-145629`: `valevision3d` 5 added and 11 replaced, with `server-devtools` and `projects`) carried this file 24 seconds after it was saved, with this entry still unfinished and another session's open Layout Editor work beside it (66 Document Sharing, 91 Viewport Cache). After it the live loader is 1.0.1 (same size and time as the PC's, `credentials : 'same-origin'`), and the deploy stamp names it, so browsers drop the old copy. No API change, so no restart. Not pushed to GitHub.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.7 - 26-Nov-2026 - The Layout Editor's Tools Are Icons With Hover Tips, Every Panel Section and Top Tab Has Its Icon, and Standing Notes Live in an (i)
 ### Adam: "Upgrade UI for both ValeVision 3D and TrueVision 3D Specfically removing text based tooling replacing with svg icons and hover over tooltips, see the IdeaSpace Project, that has much nicer icons and i bet already has dozens of SVGs we can use. Aim reduce overwheling cluttler of Layout Editor In ValeVision 3D and TrueVision 3D", then, on the right column's section headers: "Add icons to each of these too for easy identifcation but these have icon and the text", and on the top tabs: "Add icons infront of the text on these to make them easier to see at a glance, use the setquare graphic for drawings that we already have"
 
@@ -33,6 +195,38 @@
 **Not checked:** a real mouse on a real screen (the tips' timing by feel), touch (tips are off for touch, as in IdeaSpace), Safari's mask rendering, the Scrapbook and Specification tabs' header icons by eye, a client link (it never loads the editor), every refresh path of the moved notes (the Vectors either-or note while switching fill on and off, Floor Areas while drawing).
 
 **Live, 26-Nov-2026 15:31 UTC:** not pushed by this job. Pushes it did not make, logged as "adam push", carried its files to the server mid-build at 14:06, 14:17, 14:27 and 14:49 UTC, and its last two (the tab strip, and the toolbar beside v2.99.9's Share) at 14:56 and 15:01. After each, the MANAGER checked that every importer of the modules that differed still found its names on the live copies. `vv3d_server_compare app` at 15:30 lists none of this release's files as different from the PC. Committed on `main` on Adam's word ("Commit and push"). No API change, so no restart. Not pushed to GitHub.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.6 - 26-Nov-2026 - An Elevation Can Cut the Ground Just in Front of the Building, and the Document Register Is In
+### Adam: "did you viually check the drawing there are a few errors? 1. No ground cuts have been cut and no ground lines added or whiteouts for ground, see the elevation marked here it obscurs the buiilding, so add cuts slightly forward of the building on each elevation, port the elevation box system from TrueVision 3D to do this ... 3. Several fills are missing on the plan view, using the vector tools draw over thgem and use a lighter grey ... 6. Drawing status = for approval, port the drawing register system from TrueVision 3D to ValeVision / Add additional MCP tooling and update ValeVision App code as needed if you have to to achieved the outcome.", then, of the cut: "Drawing plane cut (Recommended)" (each elevation cut at its own plane, just forward of the building, still an elevation, the cut ground a ground line filled white)
+
+**What was wrong:**
+- A plain elevation cut nothing, so the ground in front of the building was drawn across it. On 64481 Telfer-Smith's sheet SK001 the terrain's lines ran over the planters and the bay window of the Front Elevation, and the ground hid the bottom of the Right Elevation's doors. Only a section could cut, and a section draws its cut in the dark grey poche.
+- The Document Register could not be opened: its data, numbering, notes, PDF, preview, delete dialog and transactions had been on disk since v2.72.0, but its page, its pack export and its stylesheet never landed, so the loader refused the view (note 16 section 7.1a, 04-Nov-2026: "Leave off, on disk", which Adam's request today overrides).
+- Not app code, found on the way: the Cross Sections cap engine walked SK001's existing building's wall network, whose walls touch at shared corners, as one self-crossing loop (752 points, 14 corners visited twice), read it as a hole and filled none of it (7.46 m2 of cut wall, 30 % of the plan's). Its loop chaining and even-odd nesting are unchanged in this release: the walls are drawn over, as asked.
+
+**Now:**
+- **Ground Cut, a third drawing type** beside Elevation and Section in the Dev menu's elevation row. The elevation is still cut at its plane: everything between the viewer and the plane is taken away, and the cut faces are drawn white with a near-black ground line, so the ground in front is whited out. It stays an elevation, named, filed and labelled as one. **In front of building**, beside Centre on model, moves the plane along the view to 300 mm in front of the building's front-most point (the drawing planes' building categories, never the ground; `ElevationViews__Plane__GroundCutClearanceMm`). Sheet viewports of a ground cut are cut the same way. Plans and sections keep their grey.
+- The record key is `Elevation__FrontCut` (true, or absent for off); nothing is written on read, so every other record is unchanged, and a ground cut's linework fingerprint carries `GroundCut` so it is never taken for a section at the same plane.
+- **The Document Register tab**, ported from TrueVision3D at `b2aa9151` (v2.172.0, the pin its other seven files came from; TrueVision has not changed the folder since). Document Register sits in the tab strip after Specification. Edit lists every drawing with its number, phase, document code, name, scale, size, revision and status (the title block's statuses, FOR APPROVAL among them), revision notes in each row, and a drag to renumber; Read shows the register as its PDF prints, on Vale's letterhead; Export register PDF, Export all drawings and Download entire pack. The notes are saved to and loaded from the server (one store here: Save to the server, Load from the server). TrueVision's Share and Publish drawings buttons are not taken.
+- **64481 Telfer-Smith SK001, on the sandbox:** both elevations are ground cuts 300 mm in front of the building (Front's plane at Z -5694, Right's at X 41435); the plan's unfilled walls are seven #A0A0A0 vector fills behind the other vectors, kept 0.15 mm inside the cut lines; the leaders have no backing and each sweeps; the round detail is centred on the column; Status FOR APPROVAL.
+
+**Changed:**
+- `45__System__ElevationViews/Na__Elevation__ProjectJson__Data__.js` 1.1.0 -> 1.1.1: `IsFrontCut`, `IsCut`, `SetFrontCut`, the creator's `frontCut`.
+- `.../Na__Elevation__ModeController__.js` 1.1.4 -> 1.1.5: a ground cut puts its plane on the adapter in the ground look.
+- `.../Na__Elevation__Framing__.js`: `GetFrontOfBuildingDistanceMm`, the one sum the Dev menu and the agents' tools both use.
+- `.../Na__Elevation__ConfigState__.js`, `Na__Elevation__AppConfig__.json`: `GetGroundCutClearanceMm` (300), the Ground Cut and In front of building labels.
+- `.../Na__Elevation__DevMenu__RowBuilders__.js` 2.1.0 -> 2.1.1 (the third button, In front of building); `.../Na__Elevation__DevMenu__Editor__.js` 2.1.1 -> 2.1.2 (the live drag recuts a ground cut, `onFrontOfBuilding`).
+- `40__System__DrawingViewCore/Na__DrawView__SectionAdapter__.js` 1.3.0 -> 1.3.1: `UpsertVerticalPlane`'s sixth argument, the look (`LOOK_GROUND`, `LOOK_SECTION`), set on every upsert after the park; `Na__DrawView__ConfigState__.js` 1.0.0 -> 1.0.1 and `Na__DrawView__AppConfig__.json`: `DrawingView__Section__GroundCutFillColour` #ffffff and `GroundCutLineColour` #1a1a1a.
+- `50__System__ProjectedLinework/Na__ProjectedLinework__ViewDefinition__.js` 1.2.0 -> 1.2.1: a ground cut has a Cut, marked `GroundCut`.
+- `51__System__LayoutEditor/25__System__RenderStyles/Na__LayoutEditor__SnapshotRenderer__.js` 1.9.1 -> 1.9.2: a sheet viewport of a ground cut is cut in the ground look.
+- `51__System__LayoutEditor/51__Feature__DrawingRegister/Na__LayoutEditor__Register__Editor__.js` (TrueVision 1.3.0), `Na__LayoutEditor__Register__Export__.js` (1.0.1) and `Na__LayoutEditor__Styles__DrawingRegister__.css`, new here: ported whole, then the seams in their PORT NOTEs.
+- `51__System__LayoutEditor/05__Core__ModeController/Na__LayoutEditor__ModeController__.js` 1.18.14 -> 1.18.15 (the register mounted, initialised, shown and hidden as TrueVision does) and `01__Core__Loader/Na__LayoutEditor__Loader__.js` 1.1.9 -> 1.1.10 (the register's flag on, `OpenRegister` forwarded).
+- The MCP server 1.2.2 -> 1.2.3: `vv3d_elevation_edit` (mode, ground cut, plane in front of the building), `vv3d_sheet_edit` (leaders, dimensions, texts, viewports, fields, deletions and draw order by id), `vv3d_cut_fills` (a plan's unfilled cut walls measured, drawn on request), and `ground_cut` and `plane_in_front` on `vv3d_elevation_create`; its README.
+
+**Checked:** `vv3d_check` changed: syntax and JSON clean, 0 undeclared names (ESLint from a private folder: the shared one would not run), every import and `new URL` resolves, the boot graph still 328 modules (the register's two modules load with the editor). The MCP self-test: 75 checks, 0 failed. Headless Edge on the MCP sandbox (port 8042, AppAdmin, 64481): `vv3d_elevation_edit` turned both elevations into ground cuts; SK001's two viewports rendered again with one ground line under the Front's planters and bay and no terrain lines across the building, and the Right's doors whole to their bottom rails with white ground below; Document Register was offered and opened, Edit listing SK001 (64481_SK001, Sketch Proposals, 1:20 & 1:100 @ ISO A2, ISO A2, revision A, FOR APPROVAL), Read rendering the Vale register page; no script errors. The plan's cut, measured: 25.13 m2 of cut solid, 17.42 m2 filled by the engine, 7.46 m2 left empty in seven pieces, all walls of the existing building.
+
+**Not checked:** the Ground Cut and In front of building buttons pressed in the Dev menu (their handlers are the ones the tools call, but no press was made); a ground cut in the live drawing view outside the Layout Editor; a section opened straight after a ground cut in one session (each upsert sets its look again); the register's Export all drawings and Download entire pack (they download PDFs), its notes saved to the server, a drag renumber; the depth fog over a ground cut; a phone; Safari and Firefox.
 
 # ---------------------------------------------------------
 ## ValeVision3D v2.99.5 - 26-Nov-2026 - Presentation Mode Scenes Pops Out Into a Window of Its Own, on Another Screen

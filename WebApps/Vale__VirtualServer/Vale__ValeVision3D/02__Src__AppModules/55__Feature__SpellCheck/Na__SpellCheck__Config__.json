@@ -2,7 +2,7 @@
     "SpellCheck__Meta": {
         "Meta__FileName"    : "Na__SpellCheck__Config__.json",
         "Meta__Description" : "The Spell Check feature: ValeVision's text boxes checked by the browser's own spell check, with the practice's dictionary of words it must never mark - manufacturers, product names, trade words - kept in 50__ValeVision__UserConfig/ValeVision__UserSpellings__.json at the app root. Owned by 02__Src__AppModules/55__Feature__SpellCheck (Na__SpellCheck__.js is the one door in).",
-        "Meta__Version"     : "1.0.0",
+        "Meta__Version"     : "1.0.1",
         "Meta__Created"     : "22-Sep-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
         "Meta__PortedFrom"  : "TrueVision3D 02__Src__AppModules/55__Feature__SpellCheck/Na__SpellCheck__Config__.json 1.0.0, as TrueVision3D v2.144.0 shipped it (22-Sep-2026; read at HEAD b2aa9151), ported 02-Oct-2026 (parity package W2-34). Every key, setting and switch is TrueVision's. ValeVision's values: Dictionary__File (this app's 50__ValeVision__UserConfig/ValeVision__UserSpellings__.json, DR-20), Dictionary__ApiPath (the ValeVision Gallery server's /api/valevision/user-config/spellings, K2 R5), and this app's and its server's names in Meta__Description, Dictionary__Description and the eight labels that name them (AddWordTitle, RemoveTitle, ReadOnly, Restart, Unreadable, Added, AlreadyThere, Removed)."
@@ -33,8 +33,8 @@
         "Labels__InGroup"      : "“{word}” is in the dictionary: {group}",
         "Labels__InEntry"      : "“{word}” is accepted as part of “{entry}” ({group})",
         "Labels__NoWord"       : "Put the caret in a word to add it to the dictionary.",
-        "Labels__ReadOnly"     : "Words can be added to the dictionary only by an app admin.",
-        "Labels__Restart"      : "Sign in as an app admin to add words to the dictionary.",
+        "Labels__ReadOnly"     : "Words can be added to the dictionary only by a manager or an app admin.",
+        "Labels__Restart"      : "Sign in as a manager or an app admin to add words to the dictionary.",
         "Labels__Unreadable"   : "Words cannot be added until the dictionary file is put right: {reason}. Correct it in 50__ValeVision__UserConfig, then reload ValeVision.",
         "Labels__Loading"      : "Reading the spelling dictionary...",
         "Labels__Added"        : "Added “{word}” to the ValeVision dictionary. It is not marked again, in any box.",

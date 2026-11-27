@@ -10,11 +10,12 @@
 // CREATED    : 09-Sep-2026
 //
 // DESCRIPTION:
-// - A 3D viewport snapshot rendered on localhost is uploaded to
-//   LayoutEditor/Snapshots/ under the project (D36) and referenced from the
-//   viewport record by path and fingerprint, so the web build shows the
-//   same picture without a WebGL render. Reads go through the R2-first
-//   resolver with the GH Pages fallback.
+// - A 3D viewport snapshot an admin renders is uploaded to
+//   LayoutEditor/Snapshots/ under the project (D36; on the server the
+//   drawings user-data folder) and referenced from the viewport record by
+//   path and fingerprint, so everyone else shows the same picture without a
+//   WebGL render. Reads go through Na__AppUtils__ResolveAssetUrl, the API's
+//   userdata route. 2D viewports keep theirs in the viewport cache (LE/91).
 // - Everything that comes back is a data URL: the frame element and the PDF
 //   exporter both consume those.
 //
@@ -32,10 +33,9 @@
 // - Parity        : adapted
 // - Divergences   :
 //   - Banner and console prefix read ValeVision3D.
-//   - CanUpload asks Na__AppUtils__IsRunningOnLocalhost, not TrueVision's DevGate (TD01): only the
-//     local Flask server hands out the worker key, so an unlocked session anywhere else would
-//     render, try an upload that cannot land and toast (VV D24, DR-31 (2)). The import sits where
-//     TrueVision imports Na__DevGate__IsAuthoringEnabled.
+//   - CanUpload asks Na__DevGate__IsDrawingsAuthoringEnabled, a signed-in manager or AppAdmin: what the server's POST
+//     api/projects/<id>/assets takes. Until the move to the Vale server (v2.74.0, 07-Oct-2026) it
+//     asked for localhost, the only place the upload could land then (VV D24, DR-31 (2)).
 //   - Na__LeAssets__FolderId's two helpers carry TrueVision's names with ValeVision's meaning
 //     (W0-11): the master-index folderId ("2026/3047__Doous"), and null rather than a guess.
 //     Uploads go through Na__AppUtils__R2AssetUpload, ValeVision's twin, which resolves the same
@@ -45,6 +45,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.3 (ValeVision3D v2.99.11)
+// - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
+//   Editor tool (Adam, 26-Nov-2026).
+//
+// 26-Nov-2026 - Version 1.0.2 (ValeVision3D v2.99.10)
+// - Notes only: an admin's sign-in is the upload gate and the API the read path (they said
+//   localhost and R2, as before the server move); 2D viewports point at the viewport cache.
+//
 // 14-Sep-2026 - Version 1.0.1
 // - Fix: Load read from a folder named after the project code (26-Projects/PS01),
 //   but every upload writes to the URL's project folder (26-Projects/PS01__MustersRoad).
@@ -73,7 +81,7 @@
     import { Na__LeCfg__GetViewportSetup } from '../03__Core__Config/Na__LayoutEditor__ConfigState__.js';
     // ------------------------------------------------------------
 
-    import { Na__DevGate__IsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';         // <-- Uploads write to the server: authors only
+    import { Na__DevGate__IsDrawingsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';         // <-- Uploads write to the server: drawings authors only (managers and app admins)
 
 // endregion -------------------------------------------------------------------
 
@@ -161,7 +169,7 @@
     // FUNCTION | Can This Session Write Assets
     // ------------------------------------------------------------
     function Na__LeAssets__CanUpload() {
-        return Na__DevGate__IsAuthoringEnabled() && !!Na__DrawData__GetProjectCode();
+        return Na__DevGate__IsDrawingsAuthoringEnabled() && !!Na__DrawData__GetProjectCode();
     }
     // ------------------------------------------------------------
 

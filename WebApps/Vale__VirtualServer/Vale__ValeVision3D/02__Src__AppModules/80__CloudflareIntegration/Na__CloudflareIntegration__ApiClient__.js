@@ -21,10 +21,11 @@
 // - ONE PROJECT, FROM THE ADDRESS BAR. The server places ?project= in the
 //   Projects Master Library (Na__AppUtils__InitProjectLocation); with no
 //   project there is no folder and every write is refused.
-// - READS ARE OPEN, WRITES NEED AN AUTHOR. Anyone with the project link reads
-//   (clients included); IsConfigured() - "may this session write?" - is true
-//   only for a signed-in author (Na__DevGate__IsAuthoringEnabled), and the
-//   server checks the same on every write.
+// - READS ARE OPEN, WRITES NEED A DRAWINGS AUTHOR. Anyone with the project link
+//   reads (clients included); IsConfigured() - "may this session write?" - is
+//   true only for a signed-in manager or app admin
+//   (Na__DevGate__IsDrawingsAuthoringEnabled: every writer here is the Layout
+//   Editor's), and the server checks again on every write.
 // - "Location" answers keep their shape ({ key, cdnUrl, repoUrl, ... }) so the
 //   callers' read code is unchanged: cdnUrl and repoUrl are the same server URL.
 // - ONLY THE EDITOR'S KEYS. A merge or a key delete never touches a key the
@@ -47,13 +48,16 @@
 //                   - the interface only: its exported names, their parameters and their result shapes.
 // - Parity        : diverged (DIV-4: identical names and signatures, different transport)
 // - Divergences   : the transport is ValeVision 3D's server API, the store of record; IsConfigured means a
-//                   signed-in author with a placed project; Copy/Delete of sheet pictures and published files
+//                   signed-in drawings author (a manager or an app admin) with a placed project; Copy/Delete of sheet pictures and published files
 //                   answer "not on this server" (nothing in ValeVision calls them; the local save's reconcile
 //                   and archive routes do that work on the server).
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 2.0.1 (ValeVision3D v2.99.11)
+// - IsConfigured and the write refusal ask Na__DevGate__IsDrawingsAuthoringEnabled: managers save drawings.
+//
 // 06-Oct-2026 - Version 2.0.0 (the move to app.valegardenhouses.com)
 // - Every body rewritten over the ValeVision 3D API. Removed: the
 //   valevision-gallery-editor-api Worker and its key, R2 keys and the CDN, the
@@ -80,7 +84,7 @@
         Na__AppUtils__ProjectFileUrl
     } from '../03__AppUtils/Na__AppUtils__ProjectLoader.js';
     import { Na__AppUtils__AssetUpload } from '../03__AppUtils/Na__AppUtils__AssetUpload__.js';
-    import { Na__DevGate__IsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';
+    import { Na__DevGate__IsDrawingsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -126,7 +130,7 @@
     ]);
     const Na__CfApi__RemoveOnlyKeys    = Object.freeze([ 'valeVision_Camera__DefaultPosition' ]);
     const Na__CfApi__ProjectNameKeys   = Object.freeze([ 'projectNameAlias', 'displayName', 'projectName' ]);
-    const Na__CfApi__NotAuthor         = 'Saving needs a signed-in author (an app admin): sign in from the bubble top right.';
+    const Na__CfApi__NotAuthor         = 'Saving needs a manager or an app admin signed in: sign in from the bubble top right.';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -211,7 +215,7 @@
     // ------------------------------------------------------------
     function Na__CfApi__WriteRefusal() {
         if (!Na__CfApi__Id()) return 'No project for this page: ?project= names none the library has.';
-        if (!Na__DevGate__IsAuthoringEnabled()) return Na__CfApi__NotAuthor;
+        if (!Na__DevGate__IsDrawingsAuthoringEnabled()) return Na__CfApi__NotAuthor;
         return null;
     }
     // ------------------------------------------------------------
@@ -251,10 +255,10 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | May This Session Write? (a placed project and a signed-in author)
+    // FUNCTION | May This Session Write? (a placed project and a signed-in manager or app admin)
     // ------------------------------------------------------------
     function Na__CfApi__IsConfigured() {
-        return Boolean(Na__CfApi__Id()) && Na__DevGate__IsAuthoringEnabled();
+        return Boolean(Na__CfApi__Id()) && Na__DevGate__IsDrawingsAuthoringEnabled();
     }
     // ------------------------------------------------------------
 

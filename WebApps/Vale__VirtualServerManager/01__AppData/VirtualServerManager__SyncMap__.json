@@ -180,7 +180,8 @@
             "Enabled": true,
             "AllowDeletes": false,
             "Exclude": [
-                "*.example"
+                "*.example",
+                "ServerData__LayoutEditor__ViewportCache/"
             ],
             "Content": [],
             "UserData": []

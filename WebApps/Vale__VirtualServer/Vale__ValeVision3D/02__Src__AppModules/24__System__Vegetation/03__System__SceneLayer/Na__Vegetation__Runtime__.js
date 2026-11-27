@@ -40,6 +40,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - ValeVision3D v2.99.12
+// - The layer is handed Vegetation__Drawings__Config: how its lines draw on a sheet,
+//   and the content stamp carries it, so sheet pictures made before are drawn again.
+//
 // 13-Nov-2026 - ValeVision3D v2.98.5
 // - Line resolution starts at the 3D view's own size, which now stops under the top
 //   bar, not at the window's bottom edge.
@@ -342,7 +346,8 @@
             Na__Vegetation__SetContentStamp('');
             return;
         }
-        const text = keys.join(';') + JSON.stringify(state.sceneData.Vegetation__SceneData__LineRules) + state.transparency;
+        const text = keys.join(';') + JSON.stringify(state.sceneData.Vegetation__SceneData__LineRules) + state.transparency
+            + (state.drawings ? JSON.stringify(state.drawings) : '');      // <-- A sheet's line look too, so a picture drawn before it changed is not reused
         let hash = 0x811c9dc5;
         for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
         Na__Vegetation__SetContentStamp(keys.length + '-' + (hash >>> 0).toString(16));
@@ -419,6 +424,7 @@
                 wallColour        : context.wallColour,
                 resolution        : new THREE.Vector2(viewSize.width, viewSize.height),
                 frameBudget       : config.Vegetation__FrameBudget__Config,
+                drawings          : (Na__VegRun__State.drawings = config.Vegetation__Drawings__Config || null),   // <-- Kept for the stamp too
                 seeThroughPercent : config.Vegetation__Transparency__Config.Vegetation__Transparency__SeeThroughFromPercent,
                 host              : {
                     addRenderHook    : (hook) => Na__SceneHooks__Add(context.scene, hook),

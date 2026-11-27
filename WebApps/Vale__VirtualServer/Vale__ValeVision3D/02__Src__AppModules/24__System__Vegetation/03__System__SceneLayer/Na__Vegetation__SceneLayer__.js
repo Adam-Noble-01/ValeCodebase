@@ -98,6 +98,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.12)
+// - ON A SHEET the plants' outline and inner lines draw lighter: their width times
+//   options.drawings.Vegetation__Drawings__LineWeightFactor (0.25) and their colour
+//   Vegetation__Drawings__LineColour (#919191, L60), set only for renderDrawingLayer's
+//   plants pass and put back after it, so the 3D view and its pictures are unchanged.
+//   Adam, 27-Nov-2026: "on drawings make vegetation linework and their profile lines
+//   0.25% current and a lighter grey say L60 instead of 0".
+//
 // 12-Nov-2026 - Version 1.3.1 (ValeVision3D v2.98.1)
 // - The root is marked for the fog to draw alone and fog by its own distance.
 //
@@ -400,10 +408,14 @@
 
     // FUNCTION | Create the Layer
     // ------------------------------------------------------------
-    // options: { scene, recipes, lineRules, lineColour, resolution, frameBudget, host }
+    // options: { scene, recipes, lineRules, lineColour, resolution, frameBudget, host, drawings }
     // ------------------------------------------------------------
     function Na__VegLayer__Create(options) {
         const scene   = options.scene;
+        const drawingsCfg  = options.drawings || {};
+        const drawFactor   = (Number.isFinite(drawingsCfg.Vegetation__Drawings__LineWeightFactor) && drawingsCfg.Vegetation__Drawings__LineWeightFactor > 0)
+            ? drawingsCfg.Vegetation__Drawings__LineWeightFactor : 1;           // <-- A sheet's plants: their lines this share of the weight
+        const drawColour   = (typeof drawingsCfg.Vegetation__Drawings__LineColour === 'string') ? new THREE.Color(drawingsCfg.Vegetation__Drawings__LineColour) : null;
         const host    = options.host || {};
         const tuning  = Na__VegBudget__ReadTuning(options.frameBudget);
         const scratch = Na__VegContour__CreateOut(Na__VegLayer__SCRATCH_OUTER, Na__VegLayer__SCRATCH_INNER, Na__VegLayer__SCRATCH_FILL);
@@ -1211,6 +1223,7 @@
                 hidden.length = 0;
             };
             const rootWasOn = root.visible;
+            let lineWas = null;
             try {
                 renderer.setClearColor(0x000000, 0);
                 renderer.clear(true, true, false);
@@ -1231,13 +1244,19 @@
                 bringBack();
                 root.visible = true;
 
-                // THE PLANTS | Alone
+                // THE PLANTS | Alone, their lines lighter than in 3D (Vegetation__Drawings__Config)
                 scene.children.forEach((child) => { if (child !== root) hide(child); });
                 if (was.transparency > 0) setTransparency(0);
                 state.drawingLayerRunning = true;
+                lineWas = [outerMaterial, innerMaterial].map((m) => ({ m, width : m.linewidth, colour : m.color.clone() }));
+                lineWas.forEach(({ m, width }) => {
+                    m.linewidth = width * drawFactor;
+                    if (drawColour) m.color.copy(drawColour);
+                });
                 renderer.render(scene, camera);
                 return true;
             } finally {
+                if (lineWas) lineWas.forEach(({ m, width, colour }) => { m.linewidth = width; m.color.copy(colour); });   // <-- The 3D view's own lines back, whatever happened
                 state.drawingLayerRunning = false;
                 bringBack();
                 root.visible           = rootWasOn;

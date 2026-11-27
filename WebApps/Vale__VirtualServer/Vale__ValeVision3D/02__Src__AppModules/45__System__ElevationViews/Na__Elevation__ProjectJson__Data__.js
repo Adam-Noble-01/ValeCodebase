@@ -30,6 +30,8 @@
 //                This is what the Dev menu's two sliders move.
 //     MODE     - elevation (nothing is cut) or section (everything between the
 //                viewer and the plane is removed).
+//     GROUND CUT (ValeVision, Elevation__FrontCut) - a plain elevation that
+//                still cuts at its plane, drawn white with a ground line.
 //   Everything else - the clip plane, the camera pose, the framing - is
 //   derived from those here, so there is exactly one place the geometry of an
 //   elevation is defined.
@@ -42,6 +44,16 @@
 //   along X or Z, which is the one edit an author makes constantly. This
 //   mirrors the same decision made for the dimension snap grid.
 //
+// - VALEVISION: THE GROUND CUT (Elevation__FrontCut, 26-Nov-2026). Adam: "No
+//   ground cuts have been cut and no ground lines added or whiteouts for
+//   ground ... so add cuts slightly forward of the building on each
+//   elevation". A plain elevation with the flag on cuts at its own plane as a
+//   section does, removing everything between the viewer and the plane, but
+//   it stays an elevation: named, filed and labelled as one, and its cut faces
+//   drawn white with a ground line (the drawing config's GroundCut colours).
+//   Set just in front of the building, only the ground is cut, so the ground
+//   in front stops hiding the building's base. Absent reads as off, so no
+//   record changes on read; IsCut answers for both kinds of cut.
 // - Annotations and dimensions ride along inside each elevation record, so
 //   every elevation carries its own independent markup. This module stores
 //   them opaquely; the markup systems own their shape.
@@ -85,12 +97,20 @@
 //   - Elevation__SeededFrom (this app's record key, DR-32) is written by nothing any more - TrueVision's
 //     normaliser, creator and 2.1.0 Elevations Dev menu do not know it - but a value already on a record
 //     stays on the live record, so every read and save keeps it.
+//   - The ground cut, Elevation__FrontCut (26-Nov-2026, v2.99.6): IsFrontCut, IsCut, SetFrontCut and the
+//     creator's frontCut option. TrueVision has no ground cut; its records never carry the key.
 // - Back-port     : TrueVision's DESCRIPTION and INTEGRATION still describe the storage before v2.21.0
 //                   (a records item for the TrueVision lane, WT-08). Otherwise none.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.1 (ValeVision: the ground cut, v2.99.6)
+// - Elevation__FrontCut: a plain elevation can cut at its plane, white with a
+//   ground line. IsFrontCut (a section is never one), IsCut (either kind of
+//   cut), SetFrontCut (off is the key taken away) and CreateElevation's
+//   frontCut option. Nothing is written on read.
+//
 // 20-Sep-2026 - Version 1.1.0 (Elevation Depth Fog)
 // - Each elevation carries its own depth fog, Elevation__DepthFog: whether it
 //   has any, where it starts and where it is full - both BEHIND the drawing
@@ -181,6 +201,7 @@
     const Na__ElevData__F_TARGET      = 'Elevation__CameraTargetMm';
     const Na__ElevData__F_ANNOTATIONS = 'Elevation__Annotations';
     const Na__ElevData__F_DIMENSIONS  = 'Elevation__Dimensions';
+    const Na__ElevData__F_FRONT_CUT   = 'Elevation__FrontCut';             // <-- ValeVision: the ground cut; absent is off
     // ------------------------------------------------------------
 
     // MODULE CONSTANTS | Drawing Modes
@@ -507,6 +528,41 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Does This Plain Elevation Cut the Ground at Its Plane?
+    // ------------------------------------------------------------
+    // ValeVision (26-Nov-2026). A section is never a ground cut: it cuts
+    // already, and keeps its own look.
+    // ------------------------------------------------------------
+    function Na__ElevData__IsFrontCut(elevation) {
+        return Boolean(elevation && !Na__ElevData__IsSection(elevation) && elevation[Na__ElevData__F_FRONT_CUT] === true);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Does This Drawing Cut at Its Plane at All?
+    // ------------------------------------------------------------
+    // A section, or a plain elevation with its ground cut on: the two that put
+    // a plane on the section adapter.
+    // ------------------------------------------------------------
+    function Na__ElevData__IsCut(elevation) {
+        return Na__ElevData__IsSection(elevation) || Na__ElevData__IsFrontCut(elevation);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Switch an Elevation's Ground Cut On or Off
+    // ------------------------------------------------------------
+    // Off takes the key away, so the record reads as one that never had it.
+    // ------------------------------------------------------------
+    function Na__ElevData__SetFrontCut(elevation, on) {
+        if (!elevation) return false;
+        if (on === true) elevation[Na__ElevData__F_FRONT_CUT] = true;
+        else delete elevation[Na__ElevData__F_FRONT_CUT];
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Get an Elevation's View Depth in Millimetres (null = infinite)
     // ------------------------------------------------------------
     function Na__ElevData__GetViewDepthMm(elevation) {
@@ -638,7 +694,8 @@
 
     // FUNCTION | Create and Append a New Elevation
     // ------------------------------------------------------------
-    // options: { name, azimuthDeg, mode, originXMm, originZMm, viewDepthMm }.
+    // options: { name, azimuthDeg, mode, originXMm, originZMm, viewDepthMm,
+    // frontCut } (frontCut, ValeVision: a plain elevation's ground cut).
     // Anything omitted falls back to the config default.
     // ------------------------------------------------------------
     function Na__ElevData__CreateElevation(sceneConfig, options) {
@@ -663,6 +720,9 @@
         record[Na__ElevData__F_MODE]    = (opts.mode === Na__ElevData__MODE_SECTION)
             ? Na__ElevData__MODE_SECTION
             : Na__ElevData__MODE_ELEVATION;
+        if (opts.frontCut === true && record[Na__ElevData__F_MODE] !== Na__ElevData__MODE_SECTION) {
+            record[Na__ElevData__F_FRONT_CUT] = true;                            // <-- ValeVision: a section never carries it
+        }
         record[Na__ElevData__F_ORIGIN]  = {
             PosX : Math.round(Number.isFinite(opts.originXMm) ? opts.originXMm : originRange.defaultXMm),
             PosZ : Math.round(Number.isFinite(opts.originZMm) ? opts.originZMm : originRange.defaultZMm)
@@ -924,6 +984,9 @@
         Na__ElevData__WorldToRunMm,
         Na__ElevData__RunToWorldMm,
         Na__ElevData__IsSection,
+        Na__ElevData__IsFrontCut,                                            // <-- ValeVision only: the ground cut (26-Nov-2026)
+        Na__ElevData__IsCut,                                                 // <-- ValeVision only
+        Na__ElevData__SetFrontCut,                                           // <-- ValeVision only
         Na__ElevData__GetViewDepthMm,
         Na__ElevData__GetDepthFog,
         Na__ElevData__SetDepthFog,

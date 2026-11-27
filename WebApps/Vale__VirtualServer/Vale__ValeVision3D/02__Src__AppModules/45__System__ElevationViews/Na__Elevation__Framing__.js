@@ -46,11 +46,17 @@
 // - Divergences   :
 //   - Console prefix and app name read ValeVision3D.
 //   - The synthetic approach scene carries PresentationMode__Scene__IsDrawingApproach so the cross section scene data skips it.
+//   - GetFrontOfBuildingDistanceMm (26-Nov-2026): where the ground cut's plane goes.
 // - Back-port     : none pending.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - ValeVision3D v2.99.6 (the ground cut)
+// - GetFrontOfBuildingDistanceMm: the building's front-most point along an
+//   elevation's view, plus a clearance, as a plane distance in mm. The Dev
+//   menu's In front of building and the agents' elevation tools both use it.
+//
 // 09-Sep-2026 - ValeVision3D v2.19.0 (port Phase 3)
 // - Ported from TrueVision3D for port Phase 3; logic unchanged, imports repointed.
 //
@@ -183,6 +189,30 @@
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Where a Ground Cut's Plane Goes: Just in Front of the Building
+    // ------------------------------------------------------------
+    // ValeVision (26-Nov-2026). Adam: "add cuts slightly forward of the
+    // building on each elevation". box is the building's bounds in scene
+    // units (the drawing planes' building categories, never the ground); the
+    // answer is the plane distance along this elevation's normal, in whole mm,
+    // that clears the building's front-most corner by clearanceMm. Null for
+    // an empty box.
+    // ------------------------------------------------------------
+    function Na__ElevFrame__GetFrontOfBuildingDistanceMm(box, elevation, clearanceMm) {
+        if (!box || box.isEmpty()) return null;
+        const axes = Na__ElevData__GetAxes(elevation);
+        let frontMost = -Infinity;
+        [box.min.x, box.max.x].forEach((x) => {
+            [box.min.z, box.max.z].forEach((z) => {
+                frontMost = Math.max(frontMost, (x * axes.normalX) + (z * axes.normalZ));   // <-- The corner nearest the viewer
+            });
+        });
+        const clear = (Number.isFinite(clearanceMm) && clearanceMm > 0) ? clearanceMm : 0;
+        return Math.ceil((frontMost * 1000) + clear);                            // <-- Scene units are metres
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -305,6 +335,7 @@
         Na__ElevFrame__MeasureModel,
         Na__ElevFrame__GetBounds,
         Na__ElevFrame__GetCentredPlaneOriginMm,
+        Na__ElevFrame__GetFrontOfBuildingDistanceMm,                         // <-- ValeVision only: the ground cut (26-Nov-2026)
         Na__ElevFrame__BuildCameraBlock,
         Na__ElevFrame__BuildApproachScene
     };

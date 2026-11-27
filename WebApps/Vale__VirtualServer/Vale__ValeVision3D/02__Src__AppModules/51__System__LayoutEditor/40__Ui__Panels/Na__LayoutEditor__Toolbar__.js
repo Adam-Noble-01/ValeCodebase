@@ -6,13 +6,14 @@
 // NAMESPACE  : Na__LeToolbar
 // MODULE     : Layout Editor - Toolbar
 // AUTHOR     : Adam Noble - Noble Architecture
-// PURPOSE    : The strip above the stage: tools, raster, save and Download PDF
+// PURPOSE    : The strip above the stage: tools, raster, save, Download PDF and Share
 // CREATED    : 09-Sep-2026
 //
 // DESCRIPTION:
 // - Tool buttons (Select, Text, Dimension) and Save exist only when the
-//   session can edit; the Raster list and Download PDF are for everyone, so
-//   a web viewer can read a sheet and take the PDF away.
+//   session can edit; the Raster list, Download PDF and Share are for
+//   everyone, so a web viewer can read a sheet, take the PDF away and send a
+//   colleague the link.
 // - Undo, Redo, Zoom to Fit and the zoom readout have no buttons here: they
 //   are keys (Ctrl+Z, Ctrl+Y, and the key map's zoom bindings), and Zoom to
 //   fit is on the right-click menu as well.
@@ -45,16 +46,42 @@
 //   - The Select and Move hover texts keep this app's words, in the code and in the
 //     config: TrueVision's describe its automatic Move (TrueVision3D v2.78.0), which
 //     this app holds back (DR-40 item 7; Adam, 04-Nov-2026: keep it held).
-//   - Not here: Floor Area, Image, Circle, Arc, the vector quality list, Share, and the
+//   - Not here: Floor Area, Image, Circle, Arc, the vector quality list, and the
 //     Save Sheets note for a specification held back by its lockstep (the rest of
 //     TrueVision's 1.13.0 to 1.24.0). The parity programme that was to take TrueVision's
 //     file whole (W5-01) was retired on 04-Nov-2026: any of these comes by hunk, if asked.
+//   - Share sits where TrueVision's does, after Download PDF, but it is this app's own
+//     (66__Feature__DocumentSharing, v2.99.9): a staff link that needs a Vale sign-in,
+//     where TrueVision's hands out a public read-only link through its resolver.
 //   - Banner reads ValeVision3D.
 // - Back-port     : none - TrueVision has the file and leads it.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.9.9 (whole-panel folds, v2.99.13)
+// - LEFT PANEL AND RIGHT PANEL ARE THE STRIP'S TWO ENDS: the first button
+//   folds the left column away and the last the right one, each beside the
+//   column it folds, so the drawing can have the whole width (both away for
+//   a review or a mark-up). Lit while its column is on show, whoever folded
+//   it (Na__LePanels__COLUMN_EVENT); its icon is the set's PanelLeft or
+//   PanelRight and its tip the PanelLeftToggleTitle or PanelRightToggleTitle
+//   label. For everyone who has the columns, as Download PDF is. Adam,
+//   27-Nov-2026: "Add the ability to be able to fold the enire left or right
+//   menus out so users can if make the drawing workspace the full size if
+//   required as only 1 menu is used sometimes or during revierw and markup
+//   sessions none may be used sometimes."
+//
+// 26-Nov-2026 - Version 1.9.8 (Share, v2.99.9)
+// - SHARE IS ON THE STRIP, after Download PDF, the last of the right-hand
+//   group as on TrueVision's strip. Adam, 26-Nov-2026: "add a share button
+//   here ... generates a sharable link for sending internally to Vale
+//   Colleagues for the current drawing open". It opens the Share box
+//   (66__Feature__DocumentSharing) with the staff link to the drawing on
+//   screen, already copied. For everyone who sees the sheet, as Download PDF
+//   is, and off while no sheet is open. Its icon is the set's Share and its
+//   tip the ShareDrawingTitle label.
+//
 // 26-Nov-2026 - Version 1.9.7 (icons and hover tips, v2.99.7)
 // - EVERY BUTTON ON THE STRIP IS AN ICON. Adam, 26-Nov-2026: "removing text
 //   based tooling replacing with svg icons and hover over tooltips ... Aim
@@ -208,6 +235,8 @@
     import { Na__LeRaster__LEVELS, Na__LeRaster__CHANGED_EVENT, Na__LeRaster__Get, Na__LeRaster__Set } from '../20__System__Viewports/Na__LayoutEditor__RasterQuality__.js';
     import { Na__LeIcon__Put } from './Na__LayoutEditor__ToolIcons__.js';
     import { Na__LeTip__Attach, Na__LeTip__Set, Na__LeTip__FromTitle } from './Na__LayoutEditor__ToolTip__.js';
+    import { Na__LeShareUi__Open } from '../66__Feature__DocumentSharing/Na__LayoutEditor__Share__Button__.js';   // <-- Share, after Download PDF: the staff link to the drawing on screen
+    import { Na__LePanels__COLUMN_EVENT, Na__LePanels__IsColumnFolded, Na__LePanels__ToggleColumn } from './Na__LayoutEditor__PanelHost__.js';   // <-- The two end toggles: a whole column folded away
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -374,6 +403,20 @@
         if (save) { save.classList.toggle('na-le-toolbar__btn--attention', Na__LeModel__IsDirty() || Na__LeSpec__IsDirty()); save.disabled = Na__LeToolbar__Busy; }
         const pdf = Na__LeToolbar__Root.querySelector('[data-na-toolbar="pdf"]');
         if (pdf) pdf.disabled = Na__LeToolbar__Busy || !sheet;
+        const share = Na__LeToolbar__Root.querySelector('[data-na-toolbar="share"]');
+        if (share) share.disabled = !sheet;                                     // <-- A PDF being written does not stop a link being copied
+        // THE TWO END TOGGLES | Lit while their column is on show, whoever
+        // folded it; the words re-read, as the other toggles' are.
+        // ------------------------------------
+        [ [ 'panel-left',  'left',  'PanelLeftToggle',  'Left Panel',  'PanelLeftToggleTitle',  'Show or hide the left panel: Document Preferences and the Specification. Hidden, the drawing has its width.' ],
+          [ 'panel-right', 'right', 'PanelRightToggle', 'Right Panel', 'PanelRightToggleTitle', 'Show or hide the right panel: the Properties of what is selected, and the Scrapbook. Hidden, the drawing has its width.' ] ].forEach((entry) => {
+            const button = Na__LeToolbar__Root.querySelector('[data-na-toolbar="' + entry[0] + '"]');
+            if (!button) return;
+            const shown = !Na__LePanels__IsColumnFolded(entry[1]);
+            button.classList.toggle('na-le-toolbar__btn--active', shown);
+            button.setAttribute('aria-pressed', String(shown));
+            Na__LeToolbar__Words(button, Na__LeCfg__GetLabel(entry[2], entry[3]), Na__LeCfg__GetLabel(entry[4], entry[5]));
+        });
     }
     // ------------------------------------------------------------
 
@@ -422,6 +465,15 @@
         Na__LeToolbar__ShowToast = (options && options.showToast) || null;
         const root = document.createElement('div');
         root.className = 'na-le-toolbar na-le-toolbar--icons';
+
+        // LEFT PANEL | The first thing on the strip, beside the column it
+        // folds, for everyone who has the columns: lit while the column is on
+        // show, and pressed it folds the column away so the drawing has its
+        // width. Its twin is the strip's last button. Adam, 27-Nov-2026: "Add
+        // the ability to be able to fold the enire left or right menus out".
+        // ------------------------------------
+        root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('PanelLeftToggle', 'Left Panel'), 'panel-left', Na__LeCfg__GetLabel('PanelLeftToggleTitle', 'Show or hide the left panel: Document Preferences and the Specification. Hidden, the drawing has its width.'), () => Na__LePanels__ToggleColumn('left'), 'PanelLeft'));
+        root.appendChild(Na__LeToolbar__Gap());
 
         const name = document.createElement('span');
         name.className = 'na-le-toolbar__name';
@@ -544,12 +596,30 @@
         }
         root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('DownloadPdf', 'Download PDF'), 'pdf', 'Export this sheet as a PDF at paper size', () => { void Na__LeToolbar__Pdf(); }, 'DownloadPdf'));
 
+        // SHARE | After Download PDF, the last of the right-hand group, as on
+        // TrueVision's strip: the staff link to the drawing on screen, for Vale
+        // colleagues, already copied (66__Feature__DocumentSharing). For
+        // everyone who sees the sheet, as Download PDF is.
+        // ------------------------------------
+        const share = Na__LeToolbar__Button(Na__LeCfg__GetLabel('ShareDrawing', 'Share'), 'share', Na__LeCfg__GetLabel('ShareDrawingTitle', 'Share: copy a link to this drawing for Vale colleagues. It opens the drawing once they sign in.'), () => {
+            const sheet = Na__LeModel__GetActiveSheet();
+            if (sheet) Na__LeShareUi__Open(share, { sheetId : sheet.Sheet__Id });
+        }, 'Share');
+        root.appendChild(share);
+
+        // RIGHT PANEL | The last thing on the strip, beside the column it
+        // folds: the Left Panel toggle's twin.
+        // ------------------------------------
+        root.appendChild(Na__LeToolbar__Gap());
+        root.appendChild(Na__LeToolbar__Button(Na__LeCfg__GetLabel('PanelRightToggle', 'Right Panel'), 'panel-right', Na__LeCfg__GetLabel('PanelRightToggleTitle', 'Show or hide the right panel: the Properties of what is selected, and the Scrapbook. Hidden, the drawing has its width.'), () => Na__LePanels__ToggleColumn('right'), 'PanelRight'));
+
         container.appendChild(root);
         Na__LeToolbar__Root = root;
         Na__LeToolbar__Listeners = () => Na__LeToolbar__Sync();
         [ Na__LeTools__CHANGED_EVENT, Na__LeModel__CHANGED_EVENT, Na__LeOsnap__CHANGED_EVENT, Na__LeRaster__CHANGED_EVENT, Na__LeDrop__CHANGED_EVENT, Na__LeScope__CHANGED_EVENT, Na__LeSpec__CHANGED_EVENT, Na__LeDraft__CHANGED_EVENT, Na__LeGrid__CHANGED_EVENT ].forEach((name) => window.addEventListener(name, Na__LeToolbar__Listeners));
         window.addEventListener(Na__LeOrtho__CHANGED_EVENT, Na__LeToolbar__Listeners);     // <-- F8 lights the Ortho button, whoever switched it
         window.addEventListener(Na__LeAxes__CHANGED_EVENT, Na__LeToolbar__Listeners);      // <-- F9 lights the Axes button, whoever switched it
+        window.addEventListener(Na__LePanels__COLUMN_EVENT, Na__LeToolbar__Listeners);     // <-- A column folded or back: its end toggle follows
         Na__LeToolbar__Sync();
         return true;
     }
@@ -564,6 +634,7 @@
         }
         if (Na__LeToolbar__Listeners) window.removeEventListener(Na__LeOrtho__CHANGED_EVENT, Na__LeToolbar__Listeners);
         if (Na__LeToolbar__Listeners) window.removeEventListener(Na__LeAxes__CHANGED_EVENT, Na__LeToolbar__Listeners);
+        if (Na__LeToolbar__Listeners) window.removeEventListener(Na__LePanels__COLUMN_EVENT, Na__LeToolbar__Listeners);
         if (Na__LeToolbar__Root && Na__LeToolbar__Root.parentNode) Na__LeToolbar__Root.parentNode.removeChild(Na__LeToolbar__Root);
         Na__LeToolbar__Root = Na__LeToolbar__Listeners = null;
     }

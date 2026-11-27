@@ -67,6 +67,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 2.1.1 (ValeVision: the ground cut, v2.99.6)
+// - Drawing type has a third choice, Ground Cut: an elevation that still cuts
+//   at its plane, white with a ground line (Elevation__FrontCut). In front of
+//   building, beside Centre on model, puts the plane just in front of the
+//   building (handlers.onFrontOfBuilding).
+//
 // 20-Sep-2026 - Version 2.1.0 (Elevation Depth Fog)
 // - A Fog block directly under View depth and above Advanced: a subheading,
 //   Off / On, then Depth, End and Fall-off on one line and a sentence under
@@ -115,6 +121,8 @@
         Na__ElevData__GetDepthFog,
         Na__ElevData__SetDepthFog,
         Na__ElevData__IsSection,
+        Na__ElevData__IsFrontCut,
+        Na__ElevData__SetFrontCut,
         Na__ElevData__MODE_ELEVATION,
         Na__ElevData__MODE_SECTION
     } from './Na__Elevation__ProjectJson__Data__.js';
@@ -384,10 +392,11 @@
 // REGION | Where It Is - Drawing Type and the Plane
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | Build the Elevation / Section Choice
+    // HELPER FUNCTION | Build the Elevation / Ground Cut / Section Choice
     // ------------------------------------------------------------
-    // Two states of one drawing rather than two drawings, so a pair of
-    // buttons rather than a separate row per type.
+    // Three states of one drawing rather than three drawings, so a row of
+    // buttons rather than a separate row per type. Ground Cut (ValeVision) is
+    // an elevation that still cuts at its plane, white with a ground line.
     // ------------------------------------------------------------
     function Na__ElevRow__BuildModeChoice(elevation, onChanged) {
         const wrapper = document.createElement('div');
@@ -396,15 +405,28 @@
         const elevationBtn = Na__ElevRow__BuildButton(
             Na__ElevCfg__GetLabel('ModeElevationLabel', 'Elevation'), '', () => {
                 elevation.Elevation__Mode = Na__ElevData__MODE_ELEVATION;
+                Na__ElevData__SetFrontCut(elevation, false);
                 refreshPressed();
                 onChanged();
             }
         );
         elevationBtn.title = 'Draw the building whole - nothing is cut.';
 
+        const groundBtn = Na__ElevRow__BuildButton(
+            Na__ElevCfg__GetLabel('ModeGroundCutLabel', 'Ground Cut'), '', () => {
+                elevation.Elevation__Mode = Na__ElevData__MODE_ELEVATION;
+                Na__ElevData__SetFrontCut(elevation, true);
+                refreshPressed();
+                onChanged();
+            }
+        );
+        groundBtn.title = 'An elevation cut at the plane: the ground in front is taken away, its cut drawn white with a ground line. '
+                        + 'Put the plane just in front of the building (In front of building) so only the ground is cut.';
+
         const sectionBtn = Na__ElevRow__BuildButton(
             Na__ElevCfg__GetLabel('ModeSectionLabel', 'Section'), '', () => {
                 elevation.Elevation__Mode = Na__ElevData__MODE_SECTION;
+                Na__ElevData__SetFrontCut(elevation, false);
                 refreshPressed();
                 onChanged();
             }
@@ -413,14 +435,19 @@
 
         const refreshPressed = () => {
             const isSection = Na__ElevData__IsSection(elevation);
-            elevationBtn.classList.toggle('na-pm-dev__btn--primary', !isSection);
+            const isGround  = Na__ElevData__IsFrontCut(elevation);
+            const isPlain   = !isSection && !isGround;
+            elevationBtn.classList.toggle('na-pm-dev__btn--primary', isPlain);
+            groundBtn.classList.toggle('na-pm-dev__btn--primary', isGround);
             sectionBtn.classList.toggle('na-pm-dev__btn--primary', isSection);
-            elevationBtn.setAttribute('aria-pressed', String(!isSection));
+            elevationBtn.setAttribute('aria-pressed', String(isPlain));
+            groundBtn.setAttribute('aria-pressed', String(isGround));
             sectionBtn.setAttribute('aria-pressed', String(isSection));
         };
         refreshPressed();
 
         wrapper.appendChild(elevationBtn);
+        wrapper.appendChild(groundBtn);
         wrapper.appendChild(sectionBtn);
         return { wrapper, refreshPressed };
     }
@@ -562,6 +589,7 @@
     //   onNameTyped(text), onUseAutoName(),
     //   onDirectionChange, onModeChange,
     //   onPlaneLive, onPlaneCommit, onDepthChange, onFogChange, onCentrePlane,
+    //   onFrontOfBuilding   (ValeVision: the ground cut's plane, just in front of the building)
     //   onPreviewToggle, onAnnotate, onUpdate, onRevert,
     //   onStyleChange, onExclusionsChange   (ValeVision: the Advanced fold's style rows)
     // }
@@ -623,6 +651,20 @@
                 depth.refresh();
             }
         ));
+        if (typeof handlers.onFrontOfBuilding === 'function') {
+            const frontBtn = Na__ElevRow__BuildButton(
+                Na__ElevCfg__GetLabel('FrontOfBuildingLabel', 'In front of building'), '',
+                () => {
+                    handlers.onFrontOfBuilding();
+                    sliderX.refreshValue();
+                    sliderZ.refreshValue();
+                    depth.refresh();
+                }
+            );
+            frontBtn.title = 'Move the plane along the view to just in front of the building\'s front-most point, '
+                           + 'where a Ground Cut takes away only the ground.';
+            centreActions.appendChild(frontBtn);
+        }
         rowRoot.appendChild(centreActions);
 
         // VIEW DEPTH | Optional. Blank is the ordinary infinite cut backward,

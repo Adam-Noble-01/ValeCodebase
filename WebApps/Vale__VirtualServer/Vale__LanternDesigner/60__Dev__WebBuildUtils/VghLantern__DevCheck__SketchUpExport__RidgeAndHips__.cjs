@@ -47,6 +47,7 @@ const load = rel => vm.runInContext(fs.readFileSync(path.join(MOD, rel), 'utf8')
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__StretchTools__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js',
+    '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js',
     '02__AppData/VghLantern__AppData__AssetRegistry__.js',
     '02__AppData/VghLantern__AppData__RidgeHipDepthTable__.js',
     '02__AppData/VghLantern__AppData__RidgeSystemLoader__.js',
@@ -104,7 +105,7 @@ function signedVolume(part) {
 
     // -- COVERAGE ------------------------------------------------------------
     const ridgeRoles = ['ridgeCore', 'ridgeBeam', 'ridgeBlocking', 'ridgeFlashing', 'ridgeCappingBlock', 'ridgeCapping'];
-    const hipRoles   = ['hipCore', 'hipBeam', 'hipBlocking', 'hipFlashing'];
+    const hipRoles   = ['hipCore', 'hipBeam', 'hipBlocking', 'hipEndCapBoard', 'hipFlashing'];
     const hipCount   = skeleton.Members.filter(m => m.Role === 'hip').length;
 
     check('every ridge part was exported once',
@@ -115,7 +116,46 @@ function signedVolume(part) {
         hipRoles.every(r => parts.filter(p => role(p) === r).length === hipCount),
         `(${hipCount} hips, ${hipRoles.map(r => r.replace('hip', '') + ':' + parts.filter(p => role(p) === r).length).join(' ')})`);
 
+    // -- HIP CORNER CLOSURE DEFINITIONS --------------------------------------
+    // Blocking, 12mm plywood end cap board and sealed lead flashing each travel
+    // as one shared closed-manifold definition placed across all four hips.
+    function definitionManifold(def) {
+        if (!def || !Array.isArray(def.Vertices) || !Array.isArray(def.Faces)) return { ok: false };
+        const he = new Set();
+        let dup = 0, vol = 0;
+        const v = def.Vertices;
+        for (const f of def.Faces) {
+            const loop = f.Outer;
+            const p0 = v[loop[0]];
+            for (let k = 0; k < loop.length; k++) {
+                const key = loop[k] + '>' + loop[(k + 1) % loop.length];
+                if (he.has(key)) dup++;
+                he.add(key);
+            }
+            for (let k = 1; k < loop.length - 1; k++) {
+                const p1 = v[loop[k]], p2 = v[loop[k + 1]];
+                vol += (p0[0]*(p1[1]*p2[2]-p1[2]*p2[1]) - p0[1]*(p1[0]*p2[2]-p1[2]*p2[0]) + p0[2]*(p1[0]*p2[1]-p1[1]*p2[0])) / 6;
+            }
+        }
+        let open = 0;
+        for (const key of he) {
+            const [a, b] = key.split('>');
+            if (!he.has(b + '>' + a)) open++;
+        }
+        return { ok: dup === 0 && open === 0 && vol > 0, open, dup, vol };
+    }
+
     const definitionFor = key => result.Definitions.find(d => d.Key === key);
+
+    ['hipBlocking', 'hipEndCapBoard', 'hipFlashing'].forEach(hipRole => {
+        const subset = parts.filter(p => role(p) === hipRole);
+        const defKeys = [...new Set(subset.map(p => p.DefinitionKey))];
+        const def = defKeys.length === 1 ? definitionFor(defKeys[0]) : null;
+        const m = definitionManifold(def);
+        check(`${hipRole} shares one closed manifold definition across all hips`,
+            subset.length === hipCount && defKeys.length === 1 && m.ok,
+            def ? `(${def.VertexCount} vertices, ${def.FaceCount} faces, vol ${m.vol.toFixed(0)} mm3)` : '');
+    });
 
     const blocks = parts.filter(p => role(p) === 'ridgeBlock');
     check('a block was placed at every ridge end', blocks.length === 2, `(${blocks.length} placed)`);
@@ -158,6 +198,15 @@ function signedVolume(part) {
 
     check('the block and the cap do not share a definition',
         blocks.length > 0 && caps.length > 0 && blocks[0].DefinitionKey !== caps[0].DefinitionKey);
+
+    // -- THE HIP APEX LEAD COWL ----------------------------------------------
+    const cowls = parts.filter(p => role(p) === 'hipApexCowl');
+    const cowlDefKeys = [...new Set(cowls.map(c => c.DefinitionKey))];
+    const cowlDef = cowlDefKeys.length === 1 ? definitionFor(cowlDefKeys[0]) : null;
+    const cowlManifold = definitionManifold(cowlDef);
+    check('a closed manifold hip apex lead cowl was placed at every ridge end sharing one definition',
+        cowls.length === 2 && cowlDefKeys.length === 1 && cowlManifold.ok,
+        cowlDef ? `(${cowlDef.VertexCount} vertices, ${cowlDef.FaceCount} faces, vol ${cowlManifold.vol.toFixed(0)} mm3)` : '');
 
     // -- TAGS AND MATERIALS --------------------------------------------------
     const Factory   = sandbox.VghLantern__SketchUpExport__PartFactory;

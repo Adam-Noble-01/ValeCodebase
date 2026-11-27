@@ -21,6 +21,9 @@
  *   Layout module writes from editor config; no proportion is hardcoded here
  * - Consumes --Vale_* and --VghLantern_* tokens from the global Variables sheet
  *
+ * DEVELOPMENT LOG:
+ * 26-Nov-2026 - Version 0.10.4 - Drawing pause toggle on the upper view-tab strip
+ *
  * ============================================================================= */
 
 /* #region ----------------------------------------------------------------------
@@ -631,6 +634,71 @@
         color                              : var(--Vale_PrimaryBrand);
         font-weight                        : var(--Vale_FontWeight_SemiBold);
         border-bottom-color                : var(--VghLantern_NavActiveTab);
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* TABS | Drawing Pause Toggle (v0.10.4) */
+    /* ------------------------------------------------------------ */
+    /* Chrome-less: the inlined SVG draws its own ground, glyph and busy sweep and
+       moves between live, busy and paused from one attribute the host sets. The
+       button only places it at the right end of the upper strip and owns the
+       keyboard focus ring. */
+    .VghLantern__Editor__DrawingPauseBtn {
+        display                            : inline-flex;
+        align-items                        : center;
+        justify-content                    : center;
+        align-self                         : center;
+        flex                               : 0 0 auto;
+        width                              : calc(22px * var(--Vale_UIScale));
+        height                             : calc(22px * var(--Vale_UIScale));
+        margin-left                        : auto;
+        padding                            : 0;
+        line-height                        : 0;
+        background                         : none;
+        border                             : none;
+        border-radius                      : calc(5px * var(--Vale_UIScale));
+        cursor                             : pointer;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* TABS | Drawing Pause Toggle Icon */
+    /* ------------------------------------------------------------ */
+    /* Pointer events stay ON: the SVG's own hover tint keys on :hover of its root,
+       and a click on it still reaches the button's delegated listener. */
+    .VghLantern__Editor__DrawingPauseBtn svg {
+        display                            : block;
+        width                              : 100%;
+        height                             : 100%;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* TABS | Drawing Pause Toggle Keyboard Focus */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Editor__DrawingPauseBtn:focus {
+        outline                            : none;
+    }
+
+    .VghLantern__Editor__DrawingPauseBtn:focus-visible {
+        outline                            : 2px solid var(--VghLantern_AccentBlue);
+        outline-offset                     : 2px;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* TABS | Drawing Pause Toggle Text Fallback */
+    /* ------------------------------------------------------------ */
+    /* Only when the icon could not be fetched: a plain word, so the control
+       still works and still says which way it will go. */
+    .VghLantern__Editor__DrawingPauseBtn--textFallback {
+        width                              : auto;
+        padding                            : 0 var(--Vale_Spacing_Small);
+        line-height                        : normal;
+        font-family                        : var(--Vale_FontFamily);
+        font-size                          : var(--Vale_FontSize_Small);
+        color                              : var(--Vale_TextSecondary);
     }
     /* ------------------------------------------------------------ */
 

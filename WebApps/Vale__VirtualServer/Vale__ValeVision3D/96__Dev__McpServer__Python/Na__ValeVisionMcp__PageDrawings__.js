@@ -29,6 +29,12 @@
 //                      Na__FpLink__CreateSceneForPlan with the model measured, and the drawings
 //                      block saved (Na__DrawDraft__SaveBlock is Na__DrawData__Save)
 //     an elevation     Na__ElevDev__CreateOne's steps, centred on the building as Add Elevation is
+//     its type, plane  Elevation__Mode, Na__ElevData__SetFrontCut (the ground cut), and the plane put through a
+//                      point or just in front of the building (Na__ElevFrame__GetFrontOfBuildingDistanceMm)
+//     sheet edits      Na__LeModel__UpdateLeader, UpdateDimension, UpdateAnnotation, UpdateViewport, SetField, the
+//                      Delete calls and Arrange (draw order), then Save
+//     cut fills        the cut solids a plan viewport leaves unfilled (true cut against the cap engine's), and
+//                      vector fills over them, sent to the back of their layer (Na__LeModel__Arrange)
 // - THE EDITOR LOADS ON FIRST USE (note 15b section 5). Every call goes through the loader's own
 //   Na__LeLoad__Require, quietly, so the editor starts exactly as a press would start it and the
 //   sheet model, its config and the snapshot renderer are the app's instances.
@@ -56,22 +62,24 @@
     const PATHS = {
         loader   : [LE + '01__Core__Loader/Na__LayoutEditor__Loader__.js', ['Na__LeLoad__Require', 'Na__LeLoad__Enter', 'Na__LeLoad__Leave', 'Na__LeLoad__SetLayoutMode', 'Na__LeLoad__IsLayoutModeOn', 'Na__LeLoad__IsAvailable', 'Na__LeLoad__IsEditable', 'Na__LeLoad__IsActive', 'Na__LeLoad__Save']],
         dd       : ['40__System__DrawingViewCore/Na__DrawView__ProjectData__.js', ['Na__DrawData__IsLoaded', 'Na__DrawData__GetProjectCode', 'Na__DrawData__Save', 'Na__DrawData__IsFloorPlanScene', 'Na__DrawData__IsElevationScene', 'Na__DrawData__SCENE_PLAN_ID_KEY', 'Na__DrawData__SCENE_ELEVATION_ID_KEY', 'Na__DrawData__GetCommonFields']],
-        le       : [LE + '07__Core__SheetData/Na__LayoutEditor__SheetModel__.js', ['Na__LeModel__GetSheets', 'Na__LeModel__GetSheetById', 'Na__LeModel__CreateSheet', 'Na__LeModel__UpdateSheet', 'Na__LeModel__SetField', 'Na__LeModel__UpdateMarginNotes', 'Na__LeModel__CreateViewport', 'Na__LeModel__UpdateViewport', 'Na__LeModel__GetViewportById', 'Na__LeModel__Save', 'Na__LeModel__GetDrawingNumber', 'Na__LeModel__GetDocumentId', 'Na__LeModel__IsCommonFields', 'Na__LeModel__SetCommonFieldValue', 'Na__LeModel__CreateAnnotation', 'Na__LeModel__CreateLeader', 'Na__LeModel__CreateDimension', 'Na__LeModel__CreateShape', 'Na__LeModel__DeleteAnnotation', 'Na__LeModel__DeleteLeader', 'Na__LeModel__DeleteDimension', 'Na__LeModel__DeleteShape', 'Na__LeModel__GetLayers']],
+        le       : [LE + '07__Core__SheetData/Na__LayoutEditor__SheetModel__.js', ['Na__LeModel__GetSheets', 'Na__LeModel__GetSheetById', 'Na__LeModel__CreateSheet', 'Na__LeModel__UpdateSheet', 'Na__LeModel__SetField', 'Na__LeModel__UpdateMarginNotes', 'Na__LeModel__CreateViewport', 'Na__LeModel__UpdateViewport', 'Na__LeModel__GetViewportById', 'Na__LeModel__Save', 'Na__LeModel__GetDrawingNumber', 'Na__LeModel__GetDocumentId', 'Na__LeModel__IsCommonFields', 'Na__LeModel__SetCommonFieldValue', 'Na__LeModel__CreateAnnotation', 'Na__LeModel__CreateLeader', 'Na__LeModel__CreateDimension', 'Na__LeModel__CreateShape', 'Na__LeModel__DeleteAnnotation', 'Na__LeModel__DeleteLeader', 'Na__LeModel__DeleteDimension', 'Na__LeModel__DeleteShape', 'Na__LeModel__GetLayers', 'Na__LeModel__Arrange', 'Na__LeModel__UpdateLeader', 'Na__LeModel__UpdateDimension', 'Na__LeModel__UpdateAnnotation']],
         layout   : [LE + '07__Core__SheetData/Na__LayoutEditor__SheetLayout__.js', ['Na__LeLayout__Solve', 'Na__LeLayout__DefaultViewportRect']],
         lecfg    : [LE + '03__Core__Config/Na__LayoutEditor__ConfigState__.js', ['Na__LeCfg__GetViewportSetup']],
         vp2d     : [LE + '20__System__Viewports/Na__LayoutEditor__Viewport2d__.js', ['Na__LeVp2d__CentreOnDrawing']],
         snap     : [LE + '25__System__RenderStyles/Na__LayoutEditor__SnapshotRenderer__.js', ['Na__LeSnap__GetModelRoot']],
+        cap      : ['41__System__CrossSectionView/Na__CrossSectionView__CapGeometry.js', ['Na__SectCap__ComputeSectionGeometry']],
         curves   : [LE + '37__System__VectorTools/Na__LayoutEditor__VectorTools__Curves__.js', ['Na__LeVecCurve__CirclePoints', 'Na__LeVecCurve__SegmentsFor', 'Na__LeVecCurve__KIND_CIRCLE']],
         trans    : ['40__System__DrawingViewCore/Na__DrawView__Transitions__.js', ['Na__DrawView__Transitions__GetCamera']],
         fp       : ['42__System__FloorPlanViews/Na__FloorPlan__ProjectJson__Data__.js', ['Na__FpData__GetFloorPlans', 'Na__FpData__CreatePlan']],
         fplink   : ['42__System__FloorPlanViews/Na__FloorPlan__SceneLink__.js', ['Na__FpLink__CreateSceneForPlan', 'Na__FpLink__SyncSceneCamera']],
         fpframe  : ['42__System__FloorPlanViews/Na__FloorPlan__Framing__.js', ['Na__FpFrame__MeasureModel']],
-        el       : ['45__System__ElevationViews/Na__Elevation__ProjectJson__Data__.js', ['Na__ElevData__GetElevations', 'Na__ElevData__CreateElevation', 'Na__ElevData__GetAxes']],
+        el       : ['45__System__ElevationViews/Na__Elevation__ProjectJson__Data__.js', ['Na__ElevData__GetElevations', 'Na__ElevData__CreateElevation', 'Na__ElevData__GetAxes', 'Na__ElevData__IsSection', 'Na__ElevData__IsFrontCut', 'Na__ElevData__SetFrontCut', 'Na__ElevData__GetPlaneOriginMm', 'Na__ElevData__SetPlaneOriginMm', 'Na__ElevData__GetPlaneDistanceMm']],
+        elcfg    : ['45__System__ElevationViews/Na__Elevation__ConfigState__.js', ['Na__ElevCfg__GetGroundCutClearanceMm']],
         ellink   : ['45__System__ElevationViews/Na__Elevation__SceneLink__.js', ['Na__ElevLink__CreateSceneForElevation']],
-        elframe  : ['45__System__ElevationViews/Na__Elevation__Framing__.js', ['Na__ElevFrame__MeasureModel', 'Na__ElevFrame__GetCentredPlaneOriginMm']],
+        elframe  : ['45__System__ElevationViews/Na__Elevation__Framing__.js', ['Na__ElevFrame__MeasureModel', 'Na__ElevFrame__GetCentredPlaneOriginMm', 'Na__ElevFrame__GetFrontOfBuildingDistanceMm']],
         elname   : ['45__System__ElevationViews/Na__Elevation__AutoName__.js', ['Na__ElevName__SetAuto', 'Na__ElevName__Derive', 'Na__ElevName__ApplyTyped']],
         pbounds  : ['47__System__DrawingPlanes/Na__DrawingPlanes__Bounds__.js', ['Na__PlaneBounds__Measure']],
-        pmath    : ['47__System__DrawingPlanes/Na__DrawingPlanes__Maths__.js', ['Na__PlaneMath__ApplySnap']],
+        pmath    : ['47__System__DrawingPlanes/Na__DrawingPlanes__Maths__.js', ['Na__PlaneMath__ApplySnap', 'Na__PlaneMath__MoveOriginToDistance']],
         poverlay : ['47__System__DrawingPlanes/Na__DrawingPlanes__Overlay__.js', ['Na__PlaneOverlay__GetSnap', 'Na__PlaneOverlay__Refresh']],
         sd       : ['21__System__PresentationMode/Na__PresentationMode__ProjectJson__SceneData.js', ['Na__PresentationMode__ProjectJson__GetActiveConfig', 'Na__PresentationMode__ProjectJson__BroadcastScenesChanged', 'Na__PresentationMode__ProjectJson__IsLayoutEditorOnlyScene']],
         sg       : ['21__System__PresentationMode/Na__PresentationMode__SceneGroups__Data__.js', ['Na__PresentationMode__SceneGroups__GetGroups', 'Na__PresentationMode__SceneGroups__GetEnabledGroups']]
@@ -455,6 +463,343 @@
             return { actions, made, saved, toasts : t.toasts, counts : sheetSummary(M, sheet).counts };
         },
 
+        // CHANGE WHAT IS ON A SHEET | leaders, dimensions and texts by id through the sheet model's own Update calls, viewports'
+        // pans and frames, title block fields, deletions and draw order, then one save. Adam, 26-Nov-2026: "Remove the coloured
+        // backing from the leader text" (a leader's fill_colour null) and "always have a nice swoop" (its tip and anchor moved).
+        async sheetEdit(spec) {
+            const M = await mods(['loader', 'dd', 'le']);
+            await editorReady(M);
+            const sheet = findSheet(M, spec.sheet);
+            const done = [];
+            const update = (kind, fn, rows) => (Array.isArray(rows) ? rows : []).forEach((row) => {
+                if (!row || typeof row.id !== 'string') throw new Error(kind + ': each one needs its id');
+                const patch = Object.assign({}, row);
+                delete patch.id;
+                [['tip', 'tip'], ['anchor', 'anchor'], ['start', 'start'], ['end', 'end'], ['at', 'pos']].forEach(([from, to]) => {
+                    if (!(from in patch)) return;
+                    if (!point(patch[from])) throw new Error(kind + ' ' + row.id + ': ' + from + ' is [x, y] in paper mm');
+                    patch[to + 'XMm'] = patch[from][0]; patch[to + 'YMm'] = patch[from][1];
+                    delete patch[from];
+                });
+                if (!fn(sheet, row.id, patch, true)) throw new Error(kind + ' ' + row.id + ' was not changed: is the id on ' + sheet.Sheet__Id + '?');
+                done.push(kind + ' ' + row.id);
+            });
+            update('leader', M.le.Na__LeModel__UpdateLeader, spec.leaders);
+            update('dimension', M.le.Na__LeModel__UpdateDimension, spec.dimensions);
+            update('text', M.le.Na__LeModel__UpdateAnnotation, spec.texts);
+            (Array.isArray(spec.viewports) ? spec.viewports : []).forEach((row) => {
+                const viewport = findViewport(sheet, row.id);
+                const patch = {};
+                if (row.panMm) { if (!finite(row.panMm.x) || !finite(row.panMm.y)) throw new Error('viewport ' + row.id + ': pan_mm is {x, y}'); patch.pan = { X : row.panMm.x, Y : row.panMm.y }; }
+                if (row.frameMm) patch.rect = { X : row.frameMm.x, Y : row.frameMm.y, WidthMm : row.frameMm.width, HeightMm : row.frameMm.height };
+                if (finite(row.imageZoom)) patch.imageZoom = row.imageZoom;
+                if (row.imageOffsetMm) patch.imageOffset = { X : row.imageOffsetMm.x, Y : row.imageOffsetMm.y };
+                if (row.styles && typeof row.styles === 'object') patch.styles = row.styles;
+                if (!Object.keys(patch).length) throw new Error('viewport ' + row.id + ': say what changes (pan_mm, frame_mm, image_zoom, image_offset_mm, styles)');
+                if (!M.le.Na__LeModel__UpdateViewport(sheet, viewport.Viewport__Id, patch, true)) throw new Error('viewport ' + row.id + ' was not changed');
+                done.push('viewport ' + viewport.Viewport__Id);
+            });
+            Object.keys(spec.fields || {}).forEach((key) => { M.le.Na__LeModel__SetField(sheet, key, spec.fields[key]); done.push('field ' + key); });
+            const kinds = { Leader_ : ['leader', M.le.Na__LeModel__DeleteLeader], Dimension_ : ['dimension', M.le.Na__LeModel__DeleteDimension],
+                            Annotation_ : ['annotation', M.le.Na__LeModel__DeleteAnnotation], Shape_ : ['shape', M.le.Na__LeModel__DeleteShape] };
+            const kindOf = (id) => Object.keys(kinds).find((prefix) => typeof id === 'string' && id.indexOf(prefix) === 0);
+            (Array.isArray(spec.delete) ? spec.delete : []).forEach((id) => {
+                const prefix = kindOf(id);
+                if (!prefix) throw new Error(id + ': delete takes leader, dimension, text (Annotation_) and vector (Shape_) ids');
+                if (!kinds[prefix][1](sheet, id)) throw new Error(id + ' is not on ' + sheet.Sheet__Id);
+                done.push('deleted ' + id);
+            });
+            (Array.isArray(spec.order) ? spec.order : []).forEach((row) => {
+                const prefix = kindOf(row && row.id);
+                if (!prefix || !['back', 'front', 'backward', 'forward'].includes(row.to)) throw new Error('order: {id, to: back, front, backward or forward}');
+                const kind = kinds[prefix][0];
+                if (!M.le.Na__LeModel__Arrange(sheet, kind, row.id, row.to)) throw new Error(row.id + ' could not go ' + row.to + ' (already there, or its layer is locked)');
+                done.push(row.id + ' to the ' + row.to);
+            });
+            if (!done.length) throw new Error('nothing to change: give leaders, dimensions, texts, viewports, fields, delete or order');
+            const t = toastCollector();
+            const saved = (spec.save === false) ? null : await M.le.Na__LeModel__Save(t.toast);
+            return { sheet : sheet.Sheet__Id, done, saved, toasts : t.toasts, counts : sheetSummary(M, sheet).counts, fields : sheet.Sheet__Fields || {} };
+        },
+
+        // CUT FILLS | the cut solids a floor plan viewport leaves unfilled, measured, and drawn as vector fills on request.
+        // Adam, 26-Nov-2026: "Several fills are missing on the plan view, using the vector tools draw over thgem and use a
+        // lighter grey". The cap engine (Na__SectCap__ComputeSectionGeometry) chains every cut segment into loops and fills
+        // them by even-odd nesting; where touching walls meet at shared corners it can walk a whole wall network as one
+        // self-crossing loop, read it as a hole and fill none of it (64481: 752 points, 14 repeated corners, 6.9 m2 empty).
+        // True cover is each visible mesh's own oriented cut segments, scan-filled by the non-zero rule; a gap is true cover
+        // the engine left empty. draw: true makes each gap a filled vector with no stroke, inset from the cut faces so the
+        // picture's cut lines stay, sent to the back of the Vectors layer (under masks and dashed lines), one save.
+        async cutFills(spec) {
+            const M = await mods(['loader', 'dd', 'le', 'snap', 'trans', 'fp', 'cap']);
+            const { root } = await requireModel(M);
+            let THREE = null;
+            try { THREE = await import('three'); } catch (e) { throw new Error('three.js would not load on this page: ' + e); }
+            const sheet = findSheet(M, spec.sheet);
+            const vp = findViewport(sheet, spec.viewport);
+            const plan = (M.fp.Na__FpData__GetFloorPlans() || []).find((p) => p.FloorPlan__Id === vp.Viewport__DrawingId);
+            if (!plan) throw new Error(vp.Viewport__Id + ' does not show a floor plan (its drawing is ' + (vp.Viewport__DrawingId || 'none') + '): cut fills are measured on plan viewports');
+            const zoom = finite(vp.Viewport__ImageZoom) ? vp.Viewport__ImageZoom : 1;
+            const off = vp.Viewport__ImageOffsetMm || { X : 0, Y : 0 };
+            if (Math.abs(zoom - 1) > 1e-6 || Math.abs(off.X || 0) > 1e-6 || Math.abs(off.Y || 0) > 1e-6) throw new Error(vp.Viewport__Id + ' has its picture zoomed or offset: cut fills follow an unzoomed plan only');
+            const frame = vp.Viewport__FrameMm, scale = vp.Viewport__ScaleDenominator, pan = vp.Viewport__PanMm;
+            const cx = frame.X + frame.WidthMm / 2, cy = frame.Y + frame.HeightMm / 2;
+            const cutMm = (finite(plan.FloorPlan__FloorDatumMm) ? plan.FloorPlan__FloorDatumMm : 0) + (finite(plan.FloorPlan__CutOffsetMm) ? plan.FloorPlan__CutOffsetMm : 1200);
+
+            // THE GRID | the viewport's frame in plan mm (X, Z), square cells
+            let cell = finite(spec.cellMm) && spec.cellMm > 0 ? spec.cellMm : 5;
+            const X0 = pan.X - frame.WidthMm / 2 * scale, Z0 = pan.Y - frame.HeightMm / 2 * scale;
+            while ((frame.WidthMm * scale / cell) * (frame.HeightMm * scale / cell) > 24e6) cell *= 2;   // <-- A big frame takes coarser cells
+            const W = Math.ceil(frame.WidthMm * scale / cell), H = Math.ceil(frame.HeightMm * scale / cell), N = W * H;
+            const cap = new Uint8Array(N), tru = new Uint8Array(N);
+
+            // ENGINE COVER | the Cross Sections tool's call, at the plan's cut
+            const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), cutMm / 1000);
+            const res = M.cap.Na__SectCap__ComputeSectionGeometry(root, plane, { weldToleranceUnits : 0.00025, minLoopAreaUnits2 : 0.0004, maxSegments : 2000000 });
+            const cp = res.capPositions || [];
+            for (let t = 0; t + 8 < cp.length; t += 9) {
+                const ax = cp[t] * 1000, az = cp[t + 2] * 1000, bx = cp[t + 3] * 1000, bz = cp[t + 5] * 1000, qx = cp[t + 6] * 1000, qz = cp[t + 8] * 1000;
+                const d = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz);
+                if (Math.abs(d) < 1e-9) continue;
+                const i0 = Math.max(0, Math.floor((Math.min(ax, bx, qx) - X0) / cell)), i1 = Math.min(W - 1, Math.floor((Math.max(ax, bx, qx) - X0) / cell));
+                const j0 = Math.max(0, Math.floor((Math.min(az, bz, qz) - Z0) / cell)), j1 = Math.min(H - 1, Math.floor((Math.max(az, bz, qz) - Z0) / cell));
+                for (let j = j0; j <= j1; j++) {
+                    const pz = Z0 + (j + 0.5) * cell;
+                    for (let i = i0; i <= i1; i++) {
+                        const px = X0 + (i + 0.5) * cell;
+                        const l1 = ((bz - qz) * (px - qx) + (qx - bx) * (pz - qz)) / d, l2 = ((qz - az) * (px - qx) + (ax - qx) * (pz - qz)) / d;
+                        if (l1 >= -1e-6 && l2 >= -1e-6 && 1 - l1 - l2 >= -1e-6) cap[j * W + i] = 1;
+                    }
+                }
+            }
+
+            // TRUE COVER | each visible mesh in the categories, its own segments oriented as the engine orients them
+            const cats = new RegExp(spec.categories || 'MainBuildingModel', 'i');
+            const skip = new RegExp(spec.exclude || 'Glass|DoorPanel', 'i');
+            const topOf = (o) => { let c = o; while (c.parent && c.parent !== root) c = c.parent; return c.name || ''; };
+            const yU = cutMm / 1000;
+            const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3(), tan = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+            root.updateMatrixWorld(true);
+            let meshCount = 0;
+            root.traverse((o) => {
+                if (!o.isMesh || o.isLine2 || o.isLineSegments2 || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+                for (let c = o; c; c = c.parent) { if (!c.visible || (c.userData && (c.userData.naCrossSectionHelper || c.userData.Na__ModelType === 'linework'))) return; }
+                if (!cats.test(topOf(o))) return;
+                const matNames = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => (m && m.name) || '').join(' ');
+                if (skip.test((o.name || '') + ' ' + ((o.parent && o.parent.name) || '') + ' ' + matNames)) return;
+                const g = o.geometry, pos = g.attributes.position, idx = g.index;
+                const triCount = idx ? idx.count / 3 : pos.count / 3;
+                const segs = [];
+                for (let t = 0; t < triCount; t++) {
+                    A.fromBufferAttribute(pos, idx ? idx.getX(t * 3) : t * 3).applyMatrix4(o.matrixWorld);
+                    B.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 1) : t * 3 + 1).applyMatrix4(o.matrixWorld);
+                    C.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 2) : t * 3 + 2).applyMatrix4(o.matrixWorld);
+                    const ds = [yU - A.y, yU - B.y, yU - C.y].map((v) => (v > -1e-9 && v < 1e-9) ? 1e-9 : v);
+                    if ((ds[0] > 0) === (ds[1] > 0) && (ds[1] > 0) === (ds[2] > 0)) continue;
+                    const P = [A, B, C], hits = [];
+                    for (let k = 0; k < 3 && hits.length < 2; k++) {
+                        const a = k, b = (k + 1) % 3;
+                        if ((ds[a] > 0) === (ds[b] > 0)) continue;
+                        const f = ds[a] / (ds[a] - ds[b]);
+                        hits.push([(P[a].x + (P[b].x - P[a].x) * f) * 1000, (P[a].z + (P[b].z - P[a].z) * f) * 1000]);
+                    }
+                    if (hits.length !== 2) continue;
+                    e1.subVectors(B, A); e2.subVectors(C, A); nn.crossVectors(e1, e2); tan.crossVectors(nn, down);
+                    let [p, q] = hits;
+                    if ((q[0] - p[0]) * tan.x + (q[1] - p[1]) * tan.z < 0) [p, q] = [q, p];
+                    segs.push(p[0], p[1], q[0], q[1]);
+                }
+                if (!segs.length) return;
+                meshCount++;
+                let zMin = Infinity, zMax = -Infinity;
+                for (let s = 1; s < segs.length; s += 2) { zMin = Math.min(zMin, segs[s]); zMax = Math.max(zMax, segs[s]); }
+                const j0 = Math.max(0, Math.floor((zMin - Z0) / cell)), j1 = Math.min(H - 1, Math.floor((zMax - Z0) / cell));
+                const xs = [];
+                for (let j = j0; j <= j1; j++) {
+                    const pz = Z0 + (j + 0.5) * cell;
+                    xs.length = 0;
+                    for (let s = 0; s < segs.length; s += 4) {
+                        const z1 = segs[s + 1], z2 = segs[s + 3];
+                        if ((z1 <= pz && z2 > pz) || (z2 <= pz && z1 > pz)) xs.push([segs[s] + (pz - z1) / (z2 - z1) * (segs[s + 2] - segs[s]), z2 > z1 ? 1 : -1]);
+                    }
+                    if (xs.length < 2) continue;
+                    xs.sort((a, b) => a[0] - b[0]);
+                    let w = 0;
+                    for (let k = 0; k < xs.length - 1; k++) {
+                        w += xs[k][1];
+                        if (w === 0) continue;                                    // <-- Non-zero rule: overlapping solids stay filled, inside-out ones too
+                        const i0 = Math.max(0, Math.ceil((xs[k][0] - X0) / cell - 0.5)), i1 = Math.min(W - 1, Math.floor((xs[k + 1][0] - X0) / cell - 0.5));
+                        for (let i = i0; i <= i1; i++) tru[j * W + i] = 1;
+                    }
+                }
+            });
+
+            // DISTANCE TO A CUT FACE | chessboard cells to the nearest uncut cell, so fills can stop short of the drawn lines
+            const dist = new Uint8Array(N);
+            for (let s = 0; s < N; s++) dist[s] = tru[s] ? 255 : 0;
+            for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+                const s = j * W + i; if (!dist[s]) continue;
+                let d = dist[s];
+                if (i > 0) d = Math.min(d, dist[s - 1] + 1);
+                if (j > 0) { d = Math.min(d, dist[s - W] + 1); if (i > 0) d = Math.min(d, dist[s - W - 1] + 1); if (i < W - 1) d = Math.min(d, dist[s - W + 1] + 1); }
+                dist[s] = Math.min(255, d);
+            }
+            for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) {
+                const s = j * W + i; if (!dist[s]) continue;
+                let d = dist[s];
+                if (i < W - 1) d = Math.min(d, dist[s + 1] + 1);
+                if (j < H - 1) { d = Math.min(d, dist[s + W] + 1); if (i < W - 1) d = Math.min(d, dist[s + W + 1] + 1); if (i > 0) d = Math.min(d, dist[s + W - 1] + 1); }
+                dist[s] = Math.min(255, d);
+            }
+
+            // GAPS | true and not engine, grown one cell over the engine's fill (no hairline between them), cut back from the faces
+            const insetMm = finite(spec.insetMm) ? spec.insetMm : 0.15;           // <-- Paper mm: half a cut line stays visible
+            const insetCells = Math.max(0, Math.round(insetMm * scale / cell));
+            const gap = new Uint8Array(N);
+            for (let s = 0; s < N; s++) if (tru[s] && (spec.all === true || !cap[s])) gap[s] = 1;   // <-- all: every cut wall, so the plan reads in one grey (Adam, 27-Nov-2026)
+            const grown = gap.slice();
+            for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+                const s = j * W + i;
+                if (gap[s] || !tru[s] || !cap[s]) continue;
+                if ((i > 0 && gap[s - 1]) || (i < W - 1 && gap[s + 1]) || (j > 0 && gap[s - W]) || (j < H - 1 && gap[s + W])) grown[s] = 1;
+            }
+            for (let s = 0; s < N; s++) if (grown[s] && dist[s] <= insetCells) grown[s] = 0;
+
+            // COMPONENTS AND THEIR OUTLINES | 4-connected; boundary edges walked with the fill on the right, right turn at a saddle
+            const minAreaPaperMm2 = finite(spec.minAreaMm2) ? spec.minAreaMm2 : 1;
+            const minCells = Math.max(1, Math.ceil(minAreaPaperMm2 * scale * scale / (cell * cell)));
+            const toPaper = (ci, cj) => [round2(cx + (X0 + ci * cell - pan.X) / scale), round2(cy + (Z0 + cj * cell - pan.Y) / scale)];
+            const tol = 0.6;                                                        // <-- Cells: straightens one-cell stairs on a slanted face
+            const simplify = (loop) => {
+                const n = loop.length;
+                const keep = [];
+                for (let k = 0; k < n; k++) {
+                    const a = loop[(k + n - 1) % n], b = loop[k], c = loop[(k + 1) % n];
+                    if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) !== 0) keep.push(b);   // <-- Corners only
+                }
+                if (keep.length < 4) return keep;
+                const dp = (pts) => {
+                    if (pts.length < 3) return pts;
+                    const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+                    const len = Math.hypot(bx - ax, by - ay) || 1;
+                    let worst = -1, at = -1;
+                    for (let k = 1; k < pts.length - 1; k++) { const dd = Math.abs((bx - ax) * (ay - pts[k][1]) - (ax - pts[k][0]) * (by - ay)) / len; if (dd > worst) { worst = dd; at = k; } }
+                    if (worst <= tol) return [pts[0], pts[pts.length - 1]];
+                    return dp(pts.slice(0, at + 1)).slice(0, -1).concat(dp(pts.slice(at)));
+                };
+                let far = 0, best = -1;
+                keep.forEach((p, k) => { const dd = Math.hypot(p[0] - keep[0][0], p[1] - keep[0][1]); if (dd > best) { best = dd; far = k; } });
+                const first = dp(keep.slice(0, far + 1)), second = dp(keep.slice(far).concat([keep[0]]));
+                return first.slice(0, -1).concat(second.slice(0, -1));
+            };
+            const signedArea = (pts) => { let a = 0; for (let k = 0; k < pts.length; k++) { const p = pts[k], q = pts[(k + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+            const inside = (x, y, pts) => { let c = false; for (let k = 0, m = pts.length - 1; k < pts.length; m = k++) { const [xi, yi] = pts[k], [xj, yj] = pts[m]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+
+            const fills = [];
+            let gapCells = 0;
+            for (let s0 = 0; s0 < N; s0++) {
+                if (grown[s0] !== 1) continue;
+                const cells = [s0]; grown[s0] = 2;
+                for (let k = 0; k < cells.length; k++) {
+                    const s = cells[k], i = s % W, j = (s - i) / W;
+                    if (i > 0 && grown[s - 1] === 1) { grown[s - 1] = 2; cells.push(s - 1); }
+                    if (i < W - 1 && grown[s + 1] === 1) { grown[s + 1] = 2; cells.push(s + 1); }
+                    if (j > 0 && grown[s - W] === 1) { grown[s - W] = 2; cells.push(s - W); }
+                    if (j < H - 1 && grown[s + W] === 1) { grown[s + W] = 2; cells.push(s + W); }
+                }
+                if (cells.length < minCells) { cells.forEach((s) => { grown[s] = 3; }); continue; }
+                gapCells += cells.length;
+                // EDGES | E 0, S 1, W 2, N 3; corner id j * (W + 1) + i
+                const out = new Map();
+                const add = (fi, fj, ti, tj, dir) => { const a = fj * (W + 1) + fi; if (!out.has(a)) out.set(a, []); out.get(a).push({ to : tj * (W + 1) + ti, dir }); };
+                const isIn = (i, j) => i >= 0 && j >= 0 && i < W && j < H && grown[j * W + i] === 2;
+                let bi0 = W, bi1 = 0, bj0 = H, bj1 = 0;
+                cells.forEach((s) => {
+                    const i = s % W, j = (s - i) / W;
+                    bi0 = Math.min(bi0, i); bi1 = Math.max(bi1, i); bj0 = Math.min(bj0, j); bj1 = Math.max(bj1, j);
+                    if (!isIn(i, j - 1)) add(i, j, i + 1, j, 0);
+                    if (!isIn(i + 1, j)) add(i + 1, j, i + 1, j + 1, 1);
+                    if (!isIn(i, j + 1)) add(i + 1, j + 1, i, j + 1, 2);
+                    if (!isIn(i - 1, j)) add(i, j + 1, i, j, 3);
+                });
+                const loops = [];
+                for (const [c0, list] of out) {
+                    while (list.length) {
+                        const first = list.pop();
+                        const loop = [c0];
+                        let cur = first.to, dir = first.dir, guard = 0;
+                        while (cur !== c0 && guard++ < 4e6) {
+                            loop.push(cur);
+                            const l = out.get(cur);
+                            if (!l || !l.length) break;
+                            let k = 0;
+                            if (l.length > 1) { k = l.findIndex((e) => e.dir === (dir + 1) % 4); if (k < 0) k = 0; }
+                            const e = l.splice(k, 1)[0];
+                            cur = e.to; dir = e.dir;
+                        }
+                        if (cur === c0) loops.push(loop.map((c) => [c % (W + 1), Math.floor(c / (W + 1))]));
+                    }
+                }
+                const shaped = loops.map(simplify).filter((l) => l.length >= 3).map((l) => ({ pts : l, area : signedArea(l) }));
+                const outers = shaped.filter((l) => l.area > 0).sort((a, b) => b.area - a.area).map((l) => ({ pts : l.pts, area : l.area, holes : [] }));
+                shaped.filter((l) => l.area < 0).forEach((h) => {
+                    const [ax, ay] = h.pts[0], [bx, by] = h.pts[1];
+                    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+                    const host = outers.filter((o) => inside(mx, my, o.pts)).sort((a, b) => a.area - b.area)[0];
+                    if (host) host.holes.push(h.pts);
+                });
+                outers.forEach((o) => fills.push({ cells : cells.length, outer : o.pts.map(([i, j]) => toPaper(i, j)), holes : o.holes.map((h) => h.map(([i, j]) => toPaper(i, j))),
+                                                   paperBox : [toPaper(bi0, bj0), toPaper(bi1 + 1, bj1 + 1)].flat() }));
+                cells.forEach((s) => { grown[s] = 3; });
+            }
+
+            // WHAT THE ENGINE FILLED THAT IS NOT CUT (a self-crossing loop's earcut), for the record
+            let extra = 0, trueCells = 0, capCells = 0;
+            for (let s = 0; s < N; s++) { trueCells += tru[s]; capCells += cap[s]; if (cap[s] && !tru[s]) extra++; }
+            const m2 = (cells) => round2(cells * cell * cell / 1e6);
+
+            // DRAW | one filled vector per outline, holes kept, sent to the back of its layer; replace takes earlier fills away first
+            const actions = [], made = [];
+            let saved = null; const t = toastCollector();
+            if (spec.draw === true) {
+                const colour = typeof spec.fillColour === 'string' ? spec.fillColour : '#A0A0A0';
+                (Array.isArray(spec.replace) ? spec.replace : []).forEach((id) => { if (M.le.Na__LeModel__DeleteShape(sheet, id)) actions.push('removed ' + id); });
+                fills.forEach((f) => {
+                    let points = f.outer.slice(); const holes = [];
+                    f.holes.forEach((h) => { holes.push(points.length); points = points.concat(h); });
+                    const s = M.le.Na__LeModel__CreateShape(sheet, points, { closed : true, fillColour : colour, fillOpacity : 1, stroked : false, holes, layerId : spec.layerId });
+                    if (!s) throw new Error('the app made no shape for the fill at ' + JSON.stringify(f.paperBox));
+                    if (spec.order !== 'front') M.le.Na__LeModel__Arrange(sheet, 'shape', s.Shape__Id, 'back');
+                    made.push(s.Shape__Id);
+                });
+                if (made.length || actions.length) saved = await M.le.Na__LeModel__Save(t.toast);
+            }
+
+            // MAP | grey engine fill, red gaps, green engine fill where nothing is cut; vv3d_screenshot selector #naVvMcpCutFillMap
+            const old = document.getElementById('naVvMcpCutFillMap'); if (old) old.remove();
+            if (spec.map === true) {
+                const step = Math.max(1, Math.ceil(Math.max(W / 1600, H / 900)));
+                const mw = Math.ceil(W / step), mh = Math.ceil(H / step);
+                const cv = document.createElement('canvas'); cv.id = 'naVvMcpCutFillMap'; cv.width = mw; cv.height = mh;
+                cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;background:#fff';
+                const ctx = cv.getContext('2d'), img = ctx.createImageData(mw, mh);
+                for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+                    const s = (j * step) * W + i * step;
+                    const c = (tru[s] && cap[s]) ? [150, 150, 150] : tru[s] ? [230, 40, 40] : cap[s] ? [40, 180, 60] : [255, 255, 255];
+                    img.data.set([c[0], c[1], c[2], 255], (j * mw + i) * 4);
+                }
+                ctx.putImageData(img, 0, 0);
+                document.body.appendChild(cv);
+            }
+
+            return { viewport : vp.Viewport__Id, plan : plan.FloorPlan__Id, cutHeightMm : cutMm, cellMm : cell, insetCells, meshes : meshCount,
+                     engine : { loops : res.loopCount, openChains : res.openChainCount, aborted : res.aborted === true },
+                     coverM2 : { cut : m2(trueCells), engine : m2(capCells), gaps : m2(gapCells), engineNotCut : m2(extra) },
+                     fills : fills.map((f) => ({ paperBox : f.paperBox, points : f.outer.length, holes : f.holes.length,
+                                                 areaM2 : round2((Math.abs(signedArea(f.outer)) - f.holes.reduce((a, h) => a + Math.abs(signedArea(h)), 0)) * scale * scale / 1e6) })),
+                     actions, made, saved, toasts : t.toasts };
+        },
+
         // FLOOR PLANS WITH THEIR SCENES | made, or linked and re-framed, as the Dev menu's Add Plan makes them; saved with the drawings block
         async planCreate(spec) {
             const M = await mods(['loader', 'dd', 'le', 'snap', 'trans', 'fp', 'fplink', 'fpframe', 'poverlay', 'sd', 'sg']);
@@ -497,7 +842,7 @@
         // ELEVATIONS WITH THEIR SCENES | the azimuths asked for, centred on the building as Add Elevation centres them, or
         // on the plane origin given; a section when mode is section
         async elevationCreate(spec) {
-            const M = await mods(['loader', 'dd', 'le', 'snap', 'trans', 'el', 'ellink', 'elframe', 'elname', 'pbounds', 'pmath', 'poverlay', 'sd', 'sg']);
+            const M = await mods(['loader', 'dd', 'le', 'snap', 'trans', 'el', 'ellink', 'elframe', 'elname', 'elcfg', 'pbounds', 'pmath', 'poverlay', 'sd', 'sg']);
             const model = await requireModel(M);
             const config = requireConfig(M);
             let centre = null;
@@ -523,13 +868,21 @@
                 const origin = (want.planeOriginMm && finite(want.planeOriginMm.x) && finite(want.planeOriginMm.z)) ? { xMm : want.planeOriginMm.x, zMm : want.planeOriginMm.z } : centre;
                 if (!elevation) {
                     elevation = M.el.Na__ElevData__CreateElevation(config, { azimuthDeg : want.azimuthDeg, originXMm : origin.xMm, originZMm : origin.zMm, viewDepthMm : want.viewDepthMm,
-                                                                             mode : want.mode === 'section' ? 'section' : undefined });
+                                                                             mode : want.mode === 'section' ? 'section' : undefined, frontCut : want.groundCut === true });
                     if (!elevation) throw new Error('the app made no elevation');
                     M.elname.Na__ElevName__SetAuto(elevation, true);
                     const derived = M.elname.Na__ElevName__Derive(elevation);
                     if (derived !== '') elevation.Elevation__Name = derived;
                     if (want.name) M.elname.Na__ElevName__ApplyTyped(elevation, want.name);
                     actions.push('created');
+                }
+                if (want.planeInFront === true && measured && measured.box) {                // <-- The ground cut's plane: just in front of the building, as In front of building puts it
+                    const clearanceMm = finite(want.clearanceMm) ? want.clearanceMm : M.elcfg.Na__ElevCfg__GetGroundCutClearanceMm();
+                    const distanceMm = M.elframe.Na__ElevFrame__GetFrontOfBuildingDistanceMm(measured.box, elevation, clearanceMm);
+                    const axesNow = M.el.Na__ElevData__GetAxes(elevation), at = M.el.Na__ElevData__GetPlaneOriginMm(elevation);
+                    const moved = M.pmath.Na__PlaneMath__MoveOriginToDistance(at.xMm, at.zMm, axesNow.normalX, axesNow.normalZ, distanceMm);
+                    M.el.Na__ElevData__SetPlaneOriginMm(elevation, moved.xMm, moved.zMm);
+                    actions.push('plane ' + clearanceMm + ' mm in front of the building');
                 }
                 const hadScene = !!elevation.Elevation__SceneId && !!(config[SCENES] || []).find((s) => s.PresentationMode__Scene__Id === elevation.Elevation__SceneId);
                 const scene = M.ellink.Na__ElevLink__CreateSceneForElevation(config, elevation, M.elframe.Na__ElevFrame__MeasureModel(model.root, model.camera, elevation), model.camera.fov);
@@ -545,6 +898,66 @@
             const t = toastCollector();
             const saved = (spec.save === false) ? null : await M.dd.Na__DrawData__Save(t.toast, {});
             return { centreMm : centre, elevations : rows, saved, toasts : t.toasts, groups : groupRows(M, config) };
+        },
+
+        // CHANGE AN ELEVATION | its drawing type and its plane, through the record's own setters, saved with the drawings block.
+        // Adam, 26-Nov-2026: "add cuts slightly forward of the building on each elevation". groundCut is the ground cut
+        // (Elevation__FrontCut: an elevation cut at its plane, white with a ground line); plane 'front_of_building' moves the
+        // plane along the view to clear the building's front-most point by clearanceMm (the app's own sum, the Dev menu's
+        // In front of building), or {x, z} puts it through that point.
+        async elevationEdit(spec) {
+            const M = await mods(['loader', 'dd', 'le', 'snap', 'trans', 'el', 'ellink', 'elframe', 'elcfg', 'pbounds', 'pmath', 'poverlay', 'sd', 'sg']);
+            const model = await requireModel(M);
+            const config = requireConfig(M);
+            const all = M.el.Na__ElevData__GetElevations(null);
+            const elevation = all.find((e) => e.Elevation__Id === spec.elevation) || all.find((e) => e.Elevation__Name === spec.elevation);
+            if (!elevation) throw new Error('no elevation is called ' + spec.elevation + '. Elevations: ' + (all.map((e) => e.Elevation__Id + ' ' + e.Elevation__Name).join(', ') || 'none'));
+            if (spec.mode !== undefined && spec.mode !== 'elevation' && spec.mode !== 'section') throw new Error('mode is elevation or section');
+            if (spec.mode === 'section' && spec.groundCut === true) throw new Error('a section cuts already: a ground cut is an elevation that cuts at its plane');
+            const actions = [];
+            const before = { mode : elevation.Elevation__Mode, groundCut : M.el.Na__ElevData__IsFrontCut(elevation), planeDistanceMm : Math.round(M.el.Na__ElevData__GetPlaneDistanceMm(elevation)) };
+            if (spec.mode === 'section' || spec.mode === 'elevation') {
+                if (elevation.Elevation__Mode !== spec.mode) { elevation.Elevation__Mode = spec.mode; actions.push('mode ' + spec.mode); }
+                if (spec.mode === 'section' && M.el.Na__ElevData__IsFrontCut(elevation)) M.el.Na__ElevData__SetFrontCut(elevation, false);
+            }
+            if (typeof spec.groundCut === 'boolean' && M.el.Na__ElevData__IsFrontCut(elevation) !== spec.groundCut) {
+                if (spec.groundCut && M.el.Na__ElevData__IsSection(elevation)) throw new Error(elevation.Elevation__Id + ' is a section: say mode elevation with ground_cut');
+                M.el.Na__ElevData__SetFrontCut(elevation, spec.groundCut);
+                actions.push('ground cut ' + (spec.groundCut ? 'on' : 'off'));
+            }
+            let front = null;
+            if (spec.plane === 'front_of_building') {
+                const measured = M.pbounds.Na__PlaneBounds__Measure(model.root);
+                if (!measured || !measured.box) throw new Error('the building could not be measured');
+                const clearanceMm = finite(spec.clearanceMm) ? spec.clearanceMm : M.elcfg.Na__ElevCfg__GetGroundCutClearanceMm();
+                const distanceMm = M.elframe.Na__ElevFrame__GetFrontOfBuildingDistanceMm(measured.box, elevation, clearanceMm);
+                if (!finite(distanceMm)) throw new Error('the front of the building could not be found');
+                const axes = M.el.Na__ElevData__GetAxes(elevation);
+                const origin = M.el.Na__ElevData__GetPlaneOriginMm(elevation);
+                const moved = M.pmath.Na__PlaneMath__MoveOriginToDistance(origin.xMm, origin.zMm, axes.normalX, axes.normalZ, distanceMm);
+                M.el.Na__ElevData__SetPlaneOriginMm(elevation, moved.xMm, moved.zMm);
+                front = { buildingFrontMm : distanceMm - clearanceMm, clearanceMm, usedFallback : measured.usedFallback === true };
+                actions.push('plane ' + distanceMm + ' mm along the view, ' + clearanceMm + ' mm in front of the building');
+            } else if (spec.plane && typeof spec.plane === 'object') {
+                if (!finite(spec.plane.x) || !finite(spec.plane.z)) throw new Error('plane is front_of_building or {x, z} in mm');
+                M.el.Na__ElevData__SetPlaneOriginMm(elevation, spec.plane.x, spec.plane.z);
+                actions.push('plane through ' + Math.round(spec.plane.x) + ', ' + Math.round(spec.plane.z));
+            } else if (spec.plane !== undefined) {
+                throw new Error('plane is front_of_building or {x, z} in mm');
+            }
+            const groupsWere = M.sg.Na__PresentationMode__SceneGroups__GetGroups(config).map((g) => [g, g.PresentationMode__Group__Enabled]);
+            const scene = M.ellink.Na__ElevLink__CreateSceneForElevation(config, elevation, M.elframe.Na__ElevFrame__MeasureModel(model.root, model.camera, elevation), model.camera.fov);
+            groupsWere.forEach(([g, was]) => {                                   // <-- Re-framing switches the Elevations group on: an empty group bar in every carousel (L318)
+                if (g.PresentationMode__Group__Enabled !== was) { g.PresentationMode__Group__Enabled = was; actions.push('group ' + g.PresentationMode__Group__Id + ' left ' + (was ? 'on' : 'off') + ', as it was'); }
+            });
+            M.sd.Na__PresentationMode__ProjectJson__BroadcastScenesChanged();
+            M.poverlay.Na__PlaneOverlay__Refresh();
+            const t = toastCollector();
+            const saved = (spec.save === false || !actions.length) ? null : await M.dd.Na__DrawData__Save(t.toast, {});
+            return { elevation : elevation.Elevation__Id, actions : actions.length ? actions : ['nothing to change'], before,
+                     after : { mode : elevation.Elevation__Mode, groundCut : M.el.Na__ElevData__IsFrontCut(elevation), planeDistanceMm : Math.round(M.el.Na__ElevData__GetPlaneDistanceMm(elevation)),
+                               planeOriginMm : M.el.Na__ElevData__GetPlaneOriginMm(elevation) },
+                     front, sceneId : scene ? scene.PresentationMode__Scene__Id : null, saved, toasts : t.toasts };
         },
 
         // OPEN OR LEAVE A SHEET | as a drawing tab's press opens it (Layout Mode must be on and the sheet must exist)

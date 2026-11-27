@@ -100,6 +100,9 @@
 // - index.html calls Na__LeLoad__Initialize with the render context.
 // - Na__LayoutEditor__TabStrip__ and Na__LayoutEditor__DevMenu__Controls__
 //   import the facade; Na__DrawView__RenameDrawing__ imports the re-stamp.
+// - Initialize arms the shared drawing link
+//   (66__Feature__DocumentSharing/Na__LayoutEditor__Share__Links__.js, a leaf
+//   with no imports), handing it the facade's own functions.
 // - The names it mirrors are TrueVision's (PORT NOTE): the mode controller's
 //   view names, OpenRegister, OpenStatements and Ready, and the sheet
 //   records' site plan and drawing number rules. The body class it puts on
@@ -132,8 +135,9 @@
 //   - Layout Mode (DR-25 (a)): the editor is offered only while the project's switch is on and it
 //     has a sheet; TrueVision's strip shows whenever a sheet exists.
 //   - TrueVision always has its Document Register and Statements views. Here
-//     Na__LeLoad__HasFeature says whether this build has them, and their entry points refuse,
-//     loading nothing, until they land.
+//     Na__LeLoad__HasFeature says whether this build has them, and an entry point refuses,
+//     loading nothing, until its view lands. The register landed in v2.99.6; the statements
+//     have not.
 //   - The first drawing tab of a session opens under the loading screen while the editor is
 //     fetched. Its body class goes on at the press (TrueVision's Enter adds it in the click
 //     task; here Enter runs after the import) and comes off again when the editor does not
@@ -145,6 +149,28 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.1.12 (ValeVision3D v2.99.11)
+// - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
+//   Editor tool (Adam, 26-Nov-2026).
+//
+// 26-Nov-2026 - Version 1.1.11 (v2.99.9)
+// - A SHARED DRAWING LINK OPENS ITS DRAWING. Share (the toolbar's and the
+//   web viewer dock's) copies ?project=<folder>&open=<sheet id>; a page
+//   opened with that key opens the drawing once the project's drawings and
+//   the 3D model are in. Initialize hands the key's leaf
+//   (66__Feature__DocumentSharing/Na__LayoutEditor__Share__Links__.js) this
+//   facade's own functions, so it meets the rules a drawing tab's press
+//   does, and nothing new joins the start-up path: the leaf imports
+//   nothing. Na__DrawData__IsLoaded joins the drawings block import.
+//
+// 26-Nov-2026 - Version 1.1.10 (v2.99.6)
+// - THE DOCUMENT REGISTER IS IN THIS BUILD (51__Feature__DrawingRegister, its
+//   last three files ported from TrueVision3D at b2aa9151). Its FEATURES entry
+//   is true, so the tab strip offers the Document Register tab, and
+//   OpenRegister goes through WithEditor to the mode controller's own
+//   OpenRegister(options), as OpenSpecification does. The register links its
+//   own stylesheet when it mounts, as it does in TrueVision.
+//
 // 28-Oct-2026 - Version 1.1.9 (v2.77.0)
 // - NEVER ON A CLIENT LINK (Adam: the sheet tabs are hidden from clients).
 //   Na__LeLoad__IsAvailable answers false on a page opened from a client link
@@ -282,19 +308,22 @@
 
     // MODULE IMPORTS | The Drawings Block, the Authoring Gate and the Loading Screen
     // ------------------------------------------------------------
-    // All three are on the start-up path already or belong to the loader. An
-    // import added here that reaches into the editor puts the whole editor
-    // back on every start-up: editor modules are only ever import()ed below.
+    // Each is on the start-up path already, belongs to the loader, or is a
+    // leaf with no imports of its own. An import added here that reaches into
+    // the editor puts the whole editor back on every start-up: editor modules
+    // are only ever import()ed below.
     // ------------------------------------------------------------
     import {
         Na__DrawData__CHANGED_EVENT,
+        Na__DrawData__IsLoaded,
         Na__DrawData__GetSheetsArray,
         Na__DrawData__GetLayoutModeEnabled,
         Na__DrawData__SetLayoutModeEnabled,
         Na__DrawData__Save
     } from '../../40__System__DrawingViewCore/Na__DrawView__ProjectData__.js';
-    import { Na__DevGate__IsAuthoringEnabled, Na__DevGate__IsClientLink } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
+    import { Na__DevGate__IsDrawingsAuthoringEnabled, Na__DevGate__IsClientLink } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
     import { Na__LeCode__ShortCode, Na__LeCode__Compose } from '../07__Core__SheetData/Na__LayoutEditor__DrawingCode__.js';   // <-- A leaf with no imports of its own: the tab code rules, without pulling the editor in
+    import { Na__LeShareLink__OpenOnStart } from '../66__Feature__DocumentSharing/Na__LayoutEditor__Share__Links__.js';   // <-- A leaf with no imports of its own: a shared drawing link, answered at start-up
     import {
         Na__LeLoadScreen__Show,
         Na__LeLoadScreen__SetStatus,
@@ -351,7 +380,7 @@
     const Na__LeLoad__FEATURES = Object.freeze({
         [Na__LeLoad__VIEW_SHEET]     : true,      // <-- The drawing tabs
         [Na__LeLoad__VIEW_SPEC]      : true,      // <-- The Project Specification
-        [Na__LeLoad__VIEW_REGISTER]  : false,     // <-- The Document Register (51__Feature__DrawingRegister): not in this build yet
+        [Na__LeLoad__VIEW_REGISTER]  : true,      // <-- The Document Register (51__Feature__DrawingRegister), since v2.99.6
         [Na__LeLoad__VIEW_STATEMENT] : false      // <-- The Statement Writer (52__Feature__StatementWriter): not in this build yet, and switched off by its own config when it lands (DR-10)
     });
     // ------------------------------------------------------------
@@ -863,7 +892,7 @@
     // ------------------------------------------------------------
     function Na__LeLoad__IsEditable() {
         if (Na__LeLoad__Editor) return Na__LeLoad__Editor.mode.Na__LeMode__IsEditable();
-        return Na__DevGate__IsAuthoringEnabled() || !Na__LeLoad__IsReadOnlyOnWeb();
+        return Na__DevGate__IsDrawingsAuthoringEnabled() || !Na__LeLoad__IsReadOnlyOnWeb();
     }
     // ------------------------------------------------------------
 
@@ -977,13 +1006,13 @@
     // FUNCTION | Open the Document Register (TrueVision's Na__LeMode__OpenRegister)
     // ------------------------------------------------------------
     // options: TrueVision's - { view : 'read' } from a shared link, nothing
-    // from a tab. Refused while this build has no register (HasFeature). The
-    // change that lands the register flips its entry and forwards here, as
+    // from a tab. Since v2.99.6 this build has the register, so it goes as
     // OpenSpecification does: through Na__LeLoad__WithEditor to the mode
     // controller's own OpenRegister(options).
     // ------------------------------------------------------------
     function Na__LeLoad__OpenRegister(options) {
-        return Na__LeLoad__RefuseView(Na__LeLoad__VIEW_REGISTER);
+        if (!Na__LeLoad__HasFeature(Na__LeLoad__VIEW_REGISTER)) return Na__LeLoad__RefuseView(Na__LeLoad__VIEW_REGISTER);
+        return Na__LeLoad__WithEditor((editor) => editor.mode.Na__LeMode__OpenRegister(options), false, true);
     }
     // ------------------------------------------------------------
 
@@ -1095,6 +1124,24 @@
         window.addEventListener(Na__LeLoad__SHEETS_EVENT, () => { if (!Na__LeLoad__TabsImport) Na__LeLoad__SyncOffer(false); });   // <-- The first sheet made in the Dev section brings the strip in
         Na__LeLoad__WireDevSection();
         Na__LeLoad__SyncOffer(true);                                             // <-- A block that landed before this ran
+
+        // A SHARED DRAWING LINK (?open=Sheet_004, Share on the toolbar and the
+        // viewer's dock) opens its drawing once the drawings and the model are
+        // in. The leaf imports nothing, so it is handed this facade's own
+        // functions: the same rules a press on a drawing tab meets.
+        // ------------------------------------
+        Na__LeShareLink__OpenOnStart({
+            isClientLink     : Na__DevGate__IsClientLink,
+            isDrawingsLoaded : Na__DrawData__IsLoaded,
+            drawingsEvent    : Na__DrawData__CHANGED_EVENT,
+            isLayoutModeOn   : Na__LeLoad__IsLayoutModeOn,
+            isAvailable      : Na__LeLoad__IsAvailable,
+            isActive         : Na__LeLoad__IsActive,
+            getSheets        : Na__LeLoad__GetSheets,
+            codeOf           : Na__LeLoad__GetShortCode,
+            enter            : Na__LeLoad__Enter,
+            toast            : Na__LeLoad__Toast
+        });
         return true;
     }
     // ------------------------------------------------------------

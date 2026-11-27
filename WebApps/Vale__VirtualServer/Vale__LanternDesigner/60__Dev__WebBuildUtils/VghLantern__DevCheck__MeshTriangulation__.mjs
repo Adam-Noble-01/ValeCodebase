@@ -30,7 +30,7 @@
 //   NOTHING FACES IN     Every triangle winds to agree with its authored normal,
 //                        so no component needs a two sided material to hide a
 //                        backwards face.
-import * as THREE from 'three';
+import * as THREE from '../04__Src__Dependencies__VersionLocked/01__Vendor__ThreeJs__v0.184.0/build/three.module.js';
 import fs   from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

@@ -64,6 +64,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.6)
+// - A plain elevation with its ground cut on (Elevation__FrontCut) has a Cut,
+//   as a section has, so the linework in front of its plane is left out. Its
+//   Cut carries GroundCut : true, which a section's never does, so the record
+//   hash tells a ground cut from a section at the same plane (their cut faces
+//   are drawn differently) and every other hash is unchanged.
+//
 // 14-Sep-2026 - Version 1.2.0
 // - Elevations shut their doors. FromElevation takes the fourth argument
 //   FromPlan takes: a Layout Editor elevation or section passes the shut pose
@@ -113,7 +120,8 @@
         Na__ElevData__GetAxes,
         Na__ElevData__GetPlaneDistanceMm,
         Na__ElevData__GetViewDepthMm,
-        Na__ElevData__IsSection,
+        Na__ElevData__IsCut,
+        Na__ElevData__IsFrontCut,
         Na__ElevData__GetStyles,
         Na__ElevData__GetExcludeTokens
     } from '../45__System__ElevationViews/Na__Elevation__ProjectJson__Data__.js';
@@ -239,17 +247,21 @@
     // ------------------------------------------------------------
     // The kept side is AWAY from the viewer, so the cut normal is the view
     // normal reversed and the plane sits at minus the record's distance.
+    // ValeVision: a plain elevation with its ground cut on has one too, marked
+    // GroundCut so its hash differs from a section's at the same plane.
     // ------------------------------------------------------------
     function Na__PlView__ElevationCut(elevation, axes) {
-        if (!Na__ElevData__IsSection(elevation)) return null;
+        if (!Na__ElevData__IsCut(elevation)) return null;
         const depthMm = Na__ElevData__GetViewDepthMm(elevation);
-        return {
+        const cut = {
             NormalX       : -axes.normalX,
             NormalY       : 0,
             NormalZ       : -axes.normalZ,
             DistanceUnits : -Na__Math__ConvertMmToUnits(Na__ElevData__GetPlaneDistanceMm(elevation)),
             DepthUnits    : (Number.isFinite(depthMm) && depthMm > 0) ? Na__Math__ConvertMmToUnits(depthMm) : null
         };
+        if (Na__ElevData__IsFrontCut(elevation)) cut.GroundCut = true;           // <-- Absent on a section, so its hash is as it was
+        return cut;
     }
     // ------------------------------------------------------------
 

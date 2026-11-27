@@ -1,9 +1,10 @@
 // Exercises the real SweepGeometry module and checks that the winding contract
 // the Ruby importer relies on actually produces outward-facing solids.
 const fs = require('fs');
+const path = require('path');
 const vm = require('vm');
 
-const ROOT = 'D:/10_CoreLib__ValeCodebase/WebApps/Vale__LanternDesigner/02__Src__AppModules/80__System__SketchUpExport/';
+const ROOT = path.join(__dirname, '..', '02__Src__AppModules', '80__System__SketchUpExport') + path.sep;
 const exportConfig = JSON.parse(fs.readFileSync(ROOT + 'Na__SketchUpExport__Config.json', 'utf8'));
 
 const sandbox = { console };

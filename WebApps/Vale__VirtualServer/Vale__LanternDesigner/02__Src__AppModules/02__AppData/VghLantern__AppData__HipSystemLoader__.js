@@ -306,6 +306,30 @@ const VghLantern__AppData__HipSystemLoader = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | The Eaves Corner Closure Settings (synchronous)
+    // ------------------------------------------------------------
+    // Returns the EavesCornerClosure block under EndTreatments: 12mm plywood cap
+    // board thickness, 2mm sealed lead envelope gauge, section anchor stations
+    // and the cap board specification record.
+    function VghLantern__HipSystemLoader__EavesCornerClosure() {
+        var ends  =  VghLantern__HipSystemLoader__EndTreatments();
+        return (ends && ends.EavesCornerClosure) ? ends.EavesCornerClosure : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Hip Apex Lead Cowl Settings (synchronous)
+    // ------------------------------------------------------------
+    // Returns the ApexCowl block under EndTreatments: polar drape radii, boss
+    // collar seat under the ridge end cap, lead-bossing relaxation parameters,
+    // 2mm sheet gauge, and the cowl specification record.
+    function VghLantern__HipSystemLoader__ApexCowl() {
+        var ends  =  VghLantern__HipSystemLoader__EndTreatments();
+        return (ends && ends.ApexCowl) ? ends.ApexCowl : null;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | The Depth Adjustment a Lantern Has Overridden the Hip By
     // ------------------------------------------------------------
     function VghLantern__HipSystemLoader__DepthAdjustmentMm(lantern) {
@@ -499,6 +523,8 @@ const VghLantern__AppData__HipSystemLoader = (function() {
         VghLantern__HipSystemLoader__BuildType              : VghLantern__HipSystemLoader__BuildType,
         VghLantern__HipSystemLoader__SectionAngleReference  : VghLantern__HipSystemLoader__SectionAngleReference,
         VghLantern__HipSystemLoader__EndTreatments          : VghLantern__HipSystemLoader__EndTreatments,
+        VghLantern__HipSystemLoader__EavesCornerClosure     : VghLantern__HipSystemLoader__EavesCornerClosure,
+        VghLantern__HipSystemLoader__ApexCowl               : VghLantern__HipSystemLoader__ApexCowl,
         VghLantern__HipSystemLoader__DepthAdjustmentMm      : VghLantern__HipSystemLoader__DepthAdjustmentMm,
         VghLantern__HipSystemLoader__DescribeParts          : VghLantern__HipSystemLoader__DescribeParts,
         VghLantern__HipSystemLoader__ResolveParts           : VghLantern__HipSystemLoader__ResolveParts

@@ -95,10 +95,11 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     };
 
     const HIP_PRESENTATION  =  {
-        core     : { TagKey: 'hipCore',     NameKey: 'HipCore',     MaterialKey: 'millAluminium' },
-        beam     : { TagKey: 'hipBeam',     NameKey: 'HipBeam',     MaterialKey: 'joineryFinish' },
-        blocking : { TagKey: 'hipBlocking', NameKey: 'HipBlocking', MaterialKey: 'sapele'        },
-        flashing : { TagKey: 'hipFlashing', NameKey: 'HipFlashing', MaterialKey: 'leadFlashing'  }
+        core        : { TagKey: 'hipCore',        NameKey: 'HipCore',        MaterialKey: 'millAluminium' },
+        beam        : { TagKey: 'hipBeam',        NameKey: 'HipBeam',        MaterialKey: 'joineryFinish' },
+        blocking    : { TagKey: 'hipBlocking',    NameKey: 'HipBlocking',    MaterialKey: 'sapele'        },
+        endCapBoard : { TagKey: 'hipEndCapBoard', NameKey: 'HipEndCapBoard', MaterialKey: 'plywood'       },
+        flashing    : { TagKey: 'hipFlashing',    NameKey: 'HipFlashing',    MaterialKey: 'leadFlashing'  }
     };
     // ------------------------------------------------------------
 
@@ -115,6 +116,10 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     const END_CAP_TAG_KEY       =  'ridgeEndCap';
     const END_CAP_NAME_KEY      =  'RidgeEndCap';
     const END_CAP_MATERIAL_KEY  =  'ridgeCappingFinish';
+
+    const APEX_COWL_TAG_KEY       =  'hipApexCowl';
+    const APEX_COWL_NAME_KEY      =  'HipApexCowl';
+    const APEX_COWL_MATERIAL_KEY  =  'leadFlashing';
 
     const FINISH_BLOCK        =  'Lantern__FinishAndGlazing__Config';
     const FIELD_FRAME_FINISH  =  'Lantern__FinishAndGlazing__Config__FrameFinish';
@@ -134,9 +139,11 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     function VghLantern__EncodersRidgeHips__Sweep()        { return window.VghLantern__SketchUpExport__SweepGeometry; }
     function VghLantern__EncodersRidgeHips__Factory()      { return window.VghLantern__SketchUpExport__PartFactory; }
     function VghLantern__EncodersRidgeHips__RidgeGeometry() { return window.VghLantern__Geometry__RidgeAssembly; }
-    function VghLantern__EncodersRidgeHips__HipGeometry()   { return window.VghLantern__Geometry__HipAssembly; }
-    function VghLantern__EncodersRidgeHips__RidgeLoader()   { return window.VghLantern__AppData__RidgeSystemLoader; }
-    function VghLantern__EncodersRidgeHips__HipLoader()     { return window.VghLantern__AppData__HipSystemLoader; }
+    function VghLantern__EncodersRidgeHips__HipGeometry()    { return window.VghLantern__Geometry__HipAssembly; }
+    function VghLantern__EncodersRidgeHips__CowlGeometry()   { return window.VghLantern__Geometry__HipApexCowl; }
+    function VghLantern__EncodersRidgeHips__RidgeLoader()    { return window.VghLantern__AppData__RidgeSystemLoader; }
+    function VghLantern__EncodersRidgeHips__HipLoader()      { return window.VghLantern__AppData__HipSystemLoader; }
+    function VghLantern__EncodersRidgeHips__GlazeBarLoader() { return window.VghLantern__AppData__GlazeBarSystemLoader; }
     function VghLantern__EncodersRidgeHips__Mesh()          { return window.VghLantern__SketchUpExport__Encoders__JoineryAndComponents; }
     // ------------------------------------------------------------
 
@@ -282,20 +289,83 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
 // REGION | Hip Encoder
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Encode One Procedural Closed Manifold Solid Into a Definition
+    // ------------------------------------------------------------
+    // Used for the V-mitred hip blocking, 12mm plywood end cap board and sealed
+    // hip lead flashing, which carry planar n-gon faces and soft/hard edge styles
+    // that a single-plane prism cannot express. Matches the exact payload
+    // Definition schema that Na__ValeLantern__Importer__MeshBuilder consumes.
+    function VghLantern__EncodersRidgeHips__ProceduralDefinition(solid, key, name, assetId) {
+        if (!solid || !Array.isArray(solid.Vertices) || !Array.isArray(solid.Faces)) return null;
+
+        var vertices  =  [];
+        var faces     =  [];
+        var edges     =  [];
+        var factor    =  1000;
+        var i, v, e;
+
+        for (i = 0; i < solid.Vertices.length; i++) {
+            v  =  solid.Vertices[i];
+            vertices.push([
+                Math.round((Number(v.x) || 0) * factor) / factor,
+                Math.round((Number(v.y) || 0) * factor) / factor,
+                Math.round((Number(v.z) || 0) * factor) / factor
+            ]);
+        }
+
+        for (i = 0; i < solid.Faces.length; i++) {
+            if (!Array.isArray(solid.Faces[i]) || solid.Faces[i].length < 3) continue;
+            faces.push({ Outer : solid.Faces[i].slice() });
+        }
+
+        if (Array.isArray(solid.Edges)) {
+            for (i = 0; i < solid.Edges.length; i++) {
+                e  =  solid.Edges[i];
+                if (!e) continue;
+                edges.push({
+                    A      : e.A,
+                    B      : e.B,
+                    Soft   : e.Soft === true,
+                    Smooth : e.Smooth === true
+                });
+            }
+        }
+
+        var def  =  {
+            Key         : key,
+            Name        : name,
+            AssetId     : assetId || '',
+            VertexCount : vertices.length,
+            FaceCount   : faces.length,
+            Vertices    : vertices,
+            Faces       : faces
+        };
+
+        if (edges.length > 0) {
+            def.EdgeCount  =  edges.length;
+            def.Edges      =  edges;
+        }
+        return def;
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | Encode Every Part of Every Hip Along Its Own Datum
     // ------------------------------------------------------------
     // Part major, so the outliner groups all four hip beams together - the order
-    // somebody counting them reads in. Each hip answers its own run for each
-    // part, because the cut planes depend on that hip's plan direction and every
-    // corner points a different way.
-    async function VghLantern__EncodersRidgeHips__Hips(skeleton, lantern, depths, pitchDeg, finishes, records, warnings) {
+    // somebody counting them reads in. Core and beam export as swept prisms;
+    // blocking, 12mm plywood end cap board and sealed lead flashing export as
+    // shared closed-manifold component definitions from HipAssembly's corner
+    // closure solver so all four hips share one definition per part family.
+    async function VghLantern__EncodersRidgeHips__Hips(skeleton, lantern, depths, pitchDeg, finishes, result, warnings) {
         var Sweep     =  VghLantern__EncodersRidgeHips__Sweep();
         var Factory   =  VghLantern__EncodersRidgeHips__Factory();
         var Geometry  =  VghLantern__EncodersRidgeHips__HipGeometry();
         var Loader    =  VghLantern__EncodersRidgeHips__HipLoader();
         if (!Geometry || !Loader) return;
 
-        var hips  =  Geometry.VghLantern__HipAssembly__HipMembers(skeleton);
+        var records  =  result.Parts;
+        var hips     =  Geometry.VghLantern__HipAssembly__HipMembers(skeleton);
         if (hips.length === 0) return;                                        // <-- A roof form with no hips
 
         var resolved;
@@ -319,13 +389,74 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
             BeamDeltaMm  : depths.Hip.DeltaFromAuthoredMm
         });
 
-        var typeKey  =  Loader.VghLantern__HipSystemLoader__TypeKey(lantern);
-        var p, h, f, part, look, hip, run, prism, record;
+        // Pre-solve closed corner closure solids per hip
+        var closurePerHip     =  [];
+        var hasCornerClosure  =  typeof Geometry.VghLantern__HipAssembly__BuildCornerClosureSolids === 'function';
+        var ch, builtClosure;
+        if (hasCornerClosure) {
+            for (ch = 0; ch < hips.length; ch++) {
+                builtClosure  =  Geometry.VghLantern__HipAssembly__BuildCornerClosureSolids(hips[ch], parts, pitchDeg);
+                if (!builtClosure) { hasCornerClosure = false; break; }
+                closurePerHip.push(builtClosure);
+            }
+        }
+
+        var definitionsByKey  =  {};
+        var typeKey           =  Loader.VghLantern__HipSystemLoader__TypeKey(lantern);
+        var p, h, f, part, look, hip, run, prism, record, solid, defKey, defName, def;
 
         for (p = 0; p < parts.length; p++) {
             part  =  parts[p];
             look  =  HIP_PRESENTATION[part.PartKey];
             if (!look || !Array.isArray(part.Faces) || part.Faces.length === 0) continue;
+
+            if (hasCornerClosure && (part.PartKey === 'blocking' || part.PartKey === 'flashing')) {
+                for (h = 0; h < hips.length; h++) {
+                    hip    =  hips[h];
+                    solid  =  closurePerHip[h].Solids[part.PartKey];
+                    if (!solid) continue;
+
+                    defKey   =  'hip__' + part.PartKey + '__' + solid.DefinitionTag;
+                    defName  =  look.NameKey + '__' + solid.DefinitionTag;
+                    if (!Object.prototype.hasOwnProperty.call(definitionsByKey, defKey)) {
+                        def  =  VghLantern__EncodersRidgeHips__ProceduralDefinition(
+                            solid, defKey, defName, part.AssetId || '');
+                        definitionsByKey[defKey]  =  def;
+                        if (def) result.Definitions.push(def);
+                    }
+                    def  =  definitionsByKey[defKey];
+                    if (!def) continue;
+
+                    record  =  Factory.VghLantern__SketchUpExport__PartFactory__Instance(
+                        def.Key,
+                        closurePerHip[h].Transform,
+                        {
+                            Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(look.NameKey, {
+                                              Index : VghLantern__EncodersRidgeHips__Pad(h + 1)
+                                          }),
+                            TagKey      : look.TagKey,
+                            MaterialKey : look.MaterialKey,
+                            Attributes  : {
+                                PartRole                : 'hip' + part.PartKey.charAt(0).toUpperCase() + part.PartKey.slice(1),
+                                PartCode                : part.AssetId  || '',
+                                PartName                : part.PartName || '',
+                                ElementRole             : part.ElementRole || '',
+                                SpecMaterial            : part.SpecMaterial || '',
+                                MemberId                : hip.Id || '',
+                                HipTypeKey              : typeKey,
+                                DatumLengthMm           : hip.LengthMm,
+                                LengthMm                : Math.round(solid.LocalLengthMm * 1000) / 1000,
+                                OversailMm              : Geometry.VghLantern__HipAssembly__OversailLengthMm(hip, pitchDeg),
+                                CapBoardThicknessMm     : closurePerHip[h].Config.CapBoardThicknessMm,
+                                LeadEnvelopeThicknessMm : closurePerHip[h].Config.LeadEnvelopeThicknessMm,
+                                Finish                  : VghLantern__EncodersRidgeHips__FinishForPart(look.MaterialKey, finishes)
+                            }
+                        });
+
+                    if (record) records.push(record);
+                }
+                continue;
+            }
 
             for (h = 0; h < hips.length; h++) {
                 hip  =  hips[h];
@@ -365,6 +496,53 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
 
                     if (record) records.push(record);
                 }
+            }
+        }
+
+        // 12mm plywood cap board closing each hip end directly behind the sealed lead envelope
+        if (hasCornerClosure && closurePerHip.length > 0) {
+            var capLook  =  HIP_PRESENTATION.endCapBoard;
+            var capSpec  =  closurePerHip[0].Solids.endCapBoard.Spec || {};
+
+            for (h = 0; h < hips.length; h++) {
+                hip    =  hips[h];
+                solid  =  closurePerHip[h].Solids.endCapBoard;
+                if (!solid) continue;
+
+                defKey   =  'hip__endCapBoard__' + solid.DefinitionTag;
+                defName  =  capLook.NameKey + '__' + solid.DefinitionTag;
+                if (!Object.prototype.hasOwnProperty.call(definitionsByKey, defKey)) {
+                    def  =  VghLantern__EncodersRidgeHips__ProceduralDefinition(
+                        solid, defKey, defName, capSpec.ProductCode || '48_2111');
+                    definitionsByKey[defKey]  =  def;
+                    if (def) result.Definitions.push(def);
+                }
+                def  =  definitionsByKey[defKey];
+                if (!def) continue;
+
+                record  =  Factory.VghLantern__SketchUpExport__PartFactory__Instance(
+                    def.Key,
+                    closurePerHip[h].Transform,
+                    {
+                        Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(capLook.NameKey, {
+                                          Index : VghLantern__EncodersRidgeHips__Pad(h + 1)
+                                      }),
+                        TagKey      : capLook.TagKey,
+                        MaterialKey : capLook.MaterialKey,
+                        Attributes  : {
+                            PartRole            : 'hipEndCapBoard',
+                            PartCode            : capSpec.ProductCode  || '48_2111',
+                            PartName            : capSpec.PartName     || 'Hip End Cap Board (12mm Plywood)',
+                            ElementRole         : capSpec.ElementRole  || 'End Cap Substrate',
+                            SpecMaterial        : capSpec.SpecMaterial || '12mm Marine Plywood',
+                            MemberId            : hip.Id || '',
+                            HipTypeKey          : typeKey,
+                            CapBoardThicknessMm : closurePerHip[h].Config.CapBoardThicknessMm,
+                            Finish              : ''
+                        }
+                    });
+
+                if (record) records.push(record);
             }
         }
     }
@@ -560,6 +738,127 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     }
     // ------------------------------------------------------------
 
+
+    // SUB FUNCTION | Encode the Dressed 2mm Hip Apex Lead Cowls
+    // ------------------------------------------------------------
+    async function VghLantern__EncodersRidgeHips__ApexCowl(skeleton, barSet, lantern, depths, pitchDeg, result) {
+        var Factory      =  VghLantern__EncodersRidgeHips__Factory();
+        var CowlGeometry =  VghLantern__EncodersRidgeHips__CowlGeometry();
+        var HipGeometry  =  VghLantern__EncodersRidgeHips__HipGeometry();
+        var RidgeGeom    =  VghLantern__EncodersRidgeHips__RidgeGeometry();
+        var HipLoader    =  VghLantern__EncodersRidgeHips__HipLoader();
+        var RidgeLoader  =  VghLantern__EncodersRidgeHips__RidgeLoader();
+        var BarLoader    =  VghLantern__EncodersRidgeHips__GlazeBarLoader();
+        if (!Factory || !CowlGeometry || !HipGeometry || !RidgeGeom || !HipLoader) return;
+
+        var placements  =  CowlGeometry.VghLantern__HipApexCowl__Placements(skeleton, lantern);
+        if (!placements || placements.length === 0) return;
+
+        function findPts(parts, key) {
+            if (!Array.isArray(parts)) return null;
+            for (var k = 0; k < parts.length; k++) {
+                var p  =  parts[k];
+                if (p && p.PartKey === key && Array.isArray(p.Faces) && p.Faces.length > 0 && Array.isArray(p.Faces[0].Points)) {
+                    return p.Faces[0].Points;
+                }
+            }
+            return null;
+        }
+
+        var hipFlashingPts    =  null;
+        var ridgeFlashingPts  =  null;
+        var glazeBarCapPts    =  null;
+
+        var hipRes  =  await HipLoader.VghLantern__HipSystemLoader__ResolveParts(lantern);
+        if (hipRes && Array.isArray(hipRes.Parts) && hipRes.Parts.length > 0) {
+            var hipAdapted  =  HipGeometry.VghLantern__HipAssembly__SectionsForPitch(hipRes.Parts, {
+                PitchDegrees : pitchDeg,
+                BeamDeltaMm  : depths.Hip.DeltaFromAuthoredMm
+            });
+            hipFlashingPts  =  findPts(hipAdapted, 'flashing');
+        }
+
+        if (RidgeLoader) {
+            var ridgeRes    =  await RidgeLoader.VghLantern__RidgeSystemLoader__ResolveParts(lantern);
+            var ridgeParts  =  Array.isArray(ridgeRes) ? ridgeRes : (ridgeRes && ridgeRes.Parts);
+            if (Array.isArray(ridgeParts) && ridgeParts.length > 0) {
+                var ridgeAdapted  =  RidgeGeom.VghLantern__RidgeAssembly__SectionsForPitch(ridgeParts, {
+                    PitchDegrees : pitchDeg,
+                    BeamDeltaMm  : depths.Ridge.DeltaFromAuthoredMm
+                });
+                ridgeFlashingPts  =  findPts(ridgeAdapted, 'flashing');
+            }
+        }
+
+        if (BarLoader) {
+            var barRes      =  await BarLoader.VghLantern__GlazeBarSystemLoader__ResolveParts(lantern);
+            var barParts    =  Array.isArray(barRes) ? barRes : (barRes && barRes.Parts);
+            glazeBarCapPts  =  findPts(barParts, 'cap');
+        }
+
+        var built  =  CowlGeometry.VghLantern__HipApexCowl__BuildCowls(skeleton, barSet, lantern, {
+            HipFlashingPoints   : hipFlashingPts,
+            RidgeFlashingPoints : ridgeFlashingPts,
+            GlazeBarCapPoints   : glazeBarCapPts
+        });
+        if (!built || !Array.isArray(built.Cowls) || built.Cowls.length === 0) return;
+
+        var defsBySig  =  {};
+        var spec       =  built.Spec || {};
+        var i, cowl, sig, defKey, defName, def, transform, record;
+
+        for (i = 0; i < built.Cowls.length; i++) {
+            cowl  =  built.Cowls[i];
+            sig   =  cowl.Signature || String(i);
+
+            if (!Object.prototype.hasOwnProperty.call(defsBySig, sig)) {
+                var variantNum  =  Object.keys(defsBySig).length + 1;
+                defKey   =  'hip__apexCowl__P' + Math.round(pitchDeg * 10) + '__V' + variantNum;
+                defName  =  APEX_COWL_NAME_KEY + '__P' + Math.round(pitchDeg * 10) + '_V' + variantNum;
+                def      =  VghLantern__EncodersRidgeHips__ProceduralDefinition(
+                    cowl.LocalSolid, defKey, defName, spec.ProductCode || '48_2131');
+                defsBySig[sig]  =  def;
+                if (def) result.Definitions.push(def);
+            }
+
+            def  =  defsBySig[sig];
+            if (!def) continue;
+
+            transform  =  {
+                Origin      : cowl.Placement.Origin,
+                XAxis       : cowl.Placement.XAxis,
+                YAxis       : cowl.Placement.YAxis,
+                ZAxis       : cowl.Placement.ZAxis,
+                ScaleFactor : 1.0
+            };
+
+            record  =  Factory.VghLantern__SketchUpExport__PartFactory__Instance(
+                def.Key,
+                transform,
+                {
+                    Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(APEX_COWL_NAME_KEY, {
+                                      Index : VghLantern__EncodersRidgeHips__Pad(i + 1)
+                                  }),
+                    TagKey      : APEX_COWL_TAG_KEY,
+                    MaterialKey : APEX_COWL_MATERIAL_KEY,
+                    Attributes  : {
+                        PartRole        : 'hipApexCowl',
+                        PartCode        : spec.ProductCode  || '48_2131',
+                        PartName        : spec.PartName     || 'Hip Apex Lead Cowl',
+                        ElementRole     : spec.ElementRole  || 'Flashing',
+                        SpecMaterial    : spec.SpecMaterial || 'Lead',
+                        PlacementId     : cowl.Placement.Id   || '',
+                        AnchorRole      : cowl.Placement.Role || '',
+                        LeadThicknessMm : built.Config.LeadThicknessMm,
+                        Finish          : ''
+                    }
+                });
+
+            if (record) result.Parts.push(record);
+        }
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -578,7 +877,7 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     // @param lantern   The lantern config block
     // @param warnings  Optional array; a substituted hip type is pushed onto it
     // @return          Promise resolving to { Definitions, Parts }
-    async function VghLantern__SketchUpExport__Encoders__RidgeAndHips(skeleton, lantern, warnings) {
+    async function VghLantern__SketchUpExport__Encoders__RidgeAndHips(skeleton, lantern, warnings, barSet) {
         var result  =  { Definitions : [], Parts : [] };
 
         var Sweep     =  VghLantern__EncodersRidgeHips__Sweep();
@@ -604,7 +903,8 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
         }
 
         await VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, result.Parts);
-        await VghLantern__EncodersRidgeHips__Hips(skeleton, lantern, depths, pitchDeg, finishes, result.Parts, warnings);
+        await VghLantern__EncodersRidgeHips__Hips(skeleton, lantern, depths, pitchDeg, finishes, result, warnings);
+        await VghLantern__EncodersRidgeHips__ApexCowl(skeleton, barSet, lantern, depths, pitchDeg, result);
         await VghLantern__EncodersRidgeHips__Block(skeleton, lantern, depths, result);
         await VghLantern__EncodersRidgeHips__EndCap(skeleton, lantern, finishes, result);
 

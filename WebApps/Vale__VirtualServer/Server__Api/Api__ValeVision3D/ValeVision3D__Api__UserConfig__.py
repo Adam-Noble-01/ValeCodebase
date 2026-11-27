@@ -75,6 +75,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.11)
+# - Adding or removing a word takes vv_shared.DRAWINGS_LEVEL (Management): the Layout Editor's word bar
+#   is one of its tools.
+#
 # 06-Oct-2026 - Version 1.2.0
 # - Add / remove holds Na__Library__Locked on the dictionary across processes (two gunicorn
 #   workers): two words added at once both stay. The missing-folder message names the real folder.
@@ -105,7 +109,7 @@ import unicodedata
 from flask import Blueprint, jsonify, request
 
 import ValeVision3D__Api__Core__ as vv_shared                     # <-- ValeVision3D's shared server helpers: the atomic write, the log, the clock
-from ValeShared__Auth__ import Na__Auth__Require                    # <-- Writes need the authoring level (vv_shared.AUTHOR_LEVEL)
+from ValeShared__Auth__ import Na__Auth__Require                    # <-- Adding a word needs the Layout Editor's level (vv_shared.DRAWINGS_LEVEL)
 from ValeShared__Library__ import Na__Library__Locked               # <-- One writer at a time across every worker
 
 # endregion -------------------------------------------------------------------
@@ -355,7 +359,7 @@ def spellings_read():
 
 
 @valevision_user_config_api.route('/api/valevision/user-config/spellings', methods=['POST'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def spellings_change():
     """Add one word to the dictionary, or take one out."""
     if request.content_length is not None and request.content_length > MAX_BODY_BYTES:

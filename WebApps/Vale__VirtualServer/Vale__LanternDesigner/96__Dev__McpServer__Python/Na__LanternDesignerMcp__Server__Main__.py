@@ -5,8 +5,9 @@
 # FILE       : Na__LanternDesignerMcp__Server__Main__.py
 # PURPOSE    : Start the Vale Lantern Designer MCP server on stdio so an agent
 #              can create projects, configure roof lanterns, solve geometry,
-#              export v1.2.0 SketchUp build JSON payloads, and import them into
-#              SketchUp 2027 via Na__ValeLantern.
+#              export v1.3.0 SketchUp build JSON payloads, smoke-test the
+#              isolated testing server, and import into SketchUp 2027 via
+#              Na__ValeLantern.
 # CREATED    : 25-Nov-2026
 #
 # DESCRIPTION:
@@ -43,12 +44,12 @@ import Na__LanternDesignerMcp__Tools__Projects__                                
 import Na__LanternDesignerMcp__Tools__GeometryAndExport__                       # noqa: E402,F401
 import Na__LanternDesignerMcp__Tools__Testing__ as Na__Testing                  # noqa: E402
 
-NA_SERVER_VERSION = '1.1.0'
+NA_SERVER_VERSION = '1.3.0'
 NA_SERVER_INFO = {
     'name': 'lanterndesigner',
     'title': 'Vale Lantern Designer MCP',
     'version': NA_SERVER_VERSION,
-    'description': 'Create, configure, solve, export, import, and hot-reload Vale roof lanterns.',
+    'description': 'Create, configure, solve, DevCheck, export, import, reload, audit, and finish reveals for Vale roof lanterns.',
 }
 NA_INSTRUCTIONS = (
     'Vale Lantern Designer MCP: roof lantern configurator and SketchUp build exporter. '
@@ -56,7 +57,9 @@ NA_INSTRUCTIONS = (
     'Two storage targets: "sandbox" (isolated agent copy under %LOCALAPPDATA%\\VghLantern__TestServer\\Agents) '
     'and "real" (this PC\'s Vale__Projects__MasterLibrary mirror). Writing to "real" always requires confirm_real_data: true.\n'
     'Workflow: vgh_lantern_project_create -> vgh_lantern_lantern_configure -> vgh_lantern_solve -> '
-    'vgh_lantern_export_sketchup -> vgh_lantern_sketchup_import (or vgh_lantern_sketchup_reload to update existing bay instances in place).\n'
+    'vgh_lantern_export_sketchup -> vgh_lantern_sketchup_import (or vgh_lantern_sketchup_reload; pass whitecard_materials: true for MaxModels) -> '
+    'vgh_lantern_sketchup_finish_reveal -> vgh_lantern_sketchup_audit.\n'
+    'Run vgh_lantern_devchecks (plus optional run_probe: true) to verify all regression checks in one call.\n'
     'Every geometry solve and SketchUp payload runs through the real shipped JS modules in 02__Src__AppModules/.\n'
     'Never touch ports 8020, 8030, 8031 or 8032, never print sandbox passwords, and never save SketchUp models.'
 )

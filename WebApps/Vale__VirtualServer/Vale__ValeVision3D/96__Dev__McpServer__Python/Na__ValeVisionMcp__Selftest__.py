@@ -145,7 +145,10 @@ def na_main():
     for name, arguments in (('vv3d_drawings', {}), ('vv3d_layout_mode', {'enabled': True}), ('vv3d_sheet_show', {}),
                             ('vv3d_sheet_create', {'name': 'Selftest'}), ('vv3d_viewport_add', {'sheet': 'Sheet_001', 'scene': 'su_scene_1'}),
                             ('vv3d_sheet_markup', {'sheet': 'Sheet_001', 'items': [{'kind': 'text', 'at': [10, 10], 'text': 'Selftest'}]}),
-                            ('vv3d_plan_create', {'plans': [{'name': 'Selftest Plan'}]}), ('vv3d_elevation_create', {'elevations': [{'azimuth_deg': 180}]})):
+                            ('vv3d_plan_create', {'plans': [{'name': 'Selftest Plan'}]}), ('vv3d_elevation_create', {'elevations': [{'azimuth_deg': 180}]}),
+                            ('vv3d_sheet_edit', {'sheet': 'Sheet_001', 'fields': {'Status': 'FOR APPROVAL'}}),          # <-- MCP 1.2.3
+                            ('vv3d_cut_fills', {'sheet': 'Sheet_001', 'viewport': 'Viewport_003'}),
+                            ('vv3d_elevation_edit', {'elevation': 'Elevation_001', 'ground_cut': True, 'plane': 'front_of_building'})):
         refused, text = Na__Refused(client.tool(name, arguments))
         Na__Check('%s with no page is refused' % name, refused and 'vv3d_open' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_viewport_add', {'sheet': 'Sheet_001'}))
@@ -154,6 +157,12 @@ def na_main():
     Na__Check('a markup item of no known kind is refused', refused and 'kind is' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_elevation_create', {'elevations': [{'name': 'Unaimed'}]}))
     Na__Check('an elevation with no azimuth is refused', refused and 'azimuth_deg' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_sheet_edit', {'sheet': 'Sheet_001'}))
+    Na__Check('a sheet edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_elevation_edit', {'elevation': 'Elevation_001'}))
+    Na__Check('an elevation edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_elevation_edit', {'elevation': 'Elevation_001', 'plane': 'behind_it'}))
+    Na__Check('an elevation plane that is neither in front nor a point is refused', refused and 'front_of_building' in text, text)
 
     # WHO PLACED WHAT
     refused, text = Na__Refused(client.tool('vv3d_scene_changes', {'project': project, 'system': 'Entourage', 'target': 'real', 'action': 'approve'}))

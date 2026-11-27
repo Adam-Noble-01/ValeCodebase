@@ -74,6 +74,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.11)
+// - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
+//   Editor tool (Adam, 26-Nov-2026).
+//
 // 21-Sep-2026 - Version 1.2.0
 // - GetSetup().symbol.portalDarkColour (Symbol PortalDarkColour, #595959 -
 //   hsl(0, 0%, 35%)): the dark colour of a code a vector carries, which is the
@@ -104,7 +108,7 @@
     // ------------------------------------------------------------
     import { Na__QrEnc__Encode } from './Na__ProjectQr__Encoder__.js';
     import { Na__QrLink__CurrentUrl, Na__QrLink__CurrentProject } from './Na__ProjectQr__ProjectLink__.js';
-    import { Na__DevGate__IsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
+    import { Na__DevGate__IsDrawingsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -329,7 +333,7 @@
             // Drawings are made by an author, so that is where a project
             // missing from the index has to be caught: before a sheet is
             // exported, not by a client on site. The viewer has no use for it.
-            if (Na__DevGate__IsAuthoringEnabled()) void Na__ProjectQr__VerifyEntry();
+            if (Na__DevGate__IsDrawingsAuthoringEnabled()) void Na__ProjectQr__VerifyEntry();
         }
         return Na__ProjectQr__Cached.symbol;
     }

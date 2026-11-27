@@ -42,6 +42,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.0.1 (ValeVision3D v2.99.6)
+// - The section setup carries the ground cut's two colours, groundCutFillColour
+//   and groundCutLineColour (DrawingView__Section__GroundCut*, overridden by
+//   DrawingView__Config__GroundCut* in Na__AppConfig__Main.json).
+//
 // 09-Sep-2026 - Version 1.0.0
 // - Initial implementation for port Phase 3. Takes over the config reading
 //   the composer preset and material preset carried themselves in Phase 2 and
@@ -85,6 +90,8 @@
         sectionFillColour   : '#505050',                                     // <-- The Doous poche
         sectionLineColour   : '#505050',
         sectionLineWidthPx  : 2,
+        groundCutFillColour : '#ffffff',                                     // <-- A plain elevation's ground cut: whited out
+        groundCutLineColour : '#1a1a1a',                                     // <-- Its ground line
         planeNamePrefix     : 'DrawingCut__',
         intoMs              : 1400,
         outOfMs             : 1400,
@@ -257,6 +264,10 @@
                                                 Na__DrawCfg__Sys(Na__DrawCfg__SECTION_BLOCK, 'DrawingView__Section__LineColour'), F.sectionLineColour),
             lineWidthPx     : Na__DrawCfg__Num(Na__DrawCfg__Pick(Na__DrawCfg__Main(Na__DrawCfg__MAIN_BLOCK, 'DrawingView__Config__SectionLineWidthPx'),
                                                 Na__DrawCfg__Sys(Na__DrawCfg__SECTION_BLOCK, 'DrawingView__Section__LineWidthPx'), F.sectionLineWidthPx), F.sectionLineWidthPx),
+            groundCutFillColour : Na__DrawCfg__Pick(Na__DrawCfg__Main(Na__DrawCfg__MAIN_BLOCK, 'DrawingView__Config__GroundCutFillColour'),
+                                                    Na__DrawCfg__Sys(Na__DrawCfg__SECTION_BLOCK, 'DrawingView__Section__GroundCutFillColour'), F.groundCutFillColour),
+            groundCutLineColour : Na__DrawCfg__Pick(Na__DrawCfg__Main(Na__DrawCfg__MAIN_BLOCK, 'DrawingView__Config__GroundCutLineColour'),
+                                                    Na__DrawCfg__Sys(Na__DrawCfg__SECTION_BLOCK, 'DrawingView__Section__GroundCutLineColour'), F.groundCutLineColour),
             planeNamePrefix : Na__DrawCfg__Pick(undefined, Na__DrawCfg__Sys(Na__DrawCfg__SECTION_BLOCK, 'DrawingView__Section__PlaneNamePrefix'), F.planeNamePrefix)
         };
     }

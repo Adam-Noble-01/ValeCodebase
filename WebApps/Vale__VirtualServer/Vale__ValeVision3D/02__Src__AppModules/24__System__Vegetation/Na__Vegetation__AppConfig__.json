@@ -2,7 +2,7 @@
     "Vegetation__AppConfig__Meta": {
         "Meta__FileName"    : "Na__Vegetation__AppConfig__.json",
         "Meta__Description" : "The vegetation system's defaults. A project's Vegetation__SceneData is born with a full copy of these, and from then on the project's own values win. Plants are never loaded on a project that is not enabled, so nor is this file.",
-        "Meta__Version"     : "1.5.0",
+        "Meta__Version"     : "1.5.1",
         "Meta__Created"     : "04-Nov-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
 
@@ -18,6 +18,12 @@
         "Vegetation__SceneData__ShowByDefault"              : true,
         "Vegetation__SceneData__DefaultTransparencyPercent" : 0,
         "Vegetation__SceneData__ShowOnLiveDrawings"         : false
+    },
+
+    "Vegetation__Drawings__Config": {
+        "Vegetation__Drawings__Description"      : "How plants draw on a Layout Editor sheet's plants layer (plans, elevations, sections), never in the 3D view. LineWeightFactor scales the outline and inner lines as the sheet would draw them; LineColour replaces their colour. Adam, 27-Nov-2026: 'on drawings make vegetation linework and their profile lines 0.25% current and a lighter grey say L60 instead of 0' (read as a quarter of the weight; #919191 is CIE L* 60).",
+        "Vegetation__Drawings__LineWeightFactor" : 0.25,
+        "Vegetation__Drawings__LineColour"       : "#919191"
     },
 
     "Vegetation__LineRules__Config": {

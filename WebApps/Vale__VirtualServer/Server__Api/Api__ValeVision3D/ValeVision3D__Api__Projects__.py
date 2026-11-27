@@ -26,6 +26,11 @@
 #   ValeVision3D__Api__ClientLinks__ (one before-request hook), not the routes.
 #   Every write needs a signed-in user at vv_shared.AUTHOR_LEVEL (AppAdmin: the
 #   people who see the Dev Tools menu); a client link never opens a write.
+# - THE LAYOUT EDITOR'S WRITES TAKE vv_shared.DRAWINGS_LEVEL (Management, since
+#   26-Nov-2026): the PATCH, the drawing notes and LayoutEditor/ assets. Below
+#   AUTHOR_LEVEL the PATCH names only DRAWINGS_RECORD_KEYS, files/<name> only
+#   the drawing notes, and assets no scene thumbnail; the whole-record POST
+#   stays AUTHOR_LEVEL.
 # - THE TWO RECORD WRITES TAKE THE WHOLE PATH AS THE PROJECT (resolve_project_exact).
 #   Their rule is <path:token>, so a POST to a route this service does not have
 #   lands here, and must never save over whichever project its last word names.
@@ -50,6 +55,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 26-Nov-2026 - Version 1.3.1 (ValeVision3D v2.99.11)
+# - Managers use the Layout Editor: the PATCH, drawing notes and assets take DRAWINGS_LEVEL,
+#   held below AUTHOR_LEVEL to the drawing keys, the drawing notes and LayoutEditor/ paths.
+#
 # 05-Nov-2026 - ValeVision3D v2.89.0
 # - A whole-key write of placed assets, by a sync or Remove All, is on the record of who did what.
 #
@@ -241,14 +250,15 @@ def save_project(token):
 
 
 @valevision_projects_api.patch('/api/projects/<path:token>')
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def merge_project_keys(token):
     """
     Merge top-level keys into the record AS IT IS ON THE SERVER, in one locked
     step: the body is { key: value, ..., "_unset": [names to remove] }; every
     other key - the Gallery's, the SketchUp sync's, another window's - stays
     exactly as the file has it. The drawings save guard applies as for a
-    whole save.
+    whole save. Below AUTHOR_LEVEL (a manager using the Layout Editor) the
+    body may name only DRAWINGS_RECORD_KEYS, or nothing is written.
     """
     keys = request.get_json(silent=True)
     if not isinstance(keys, dict) or not keys:
@@ -256,6 +266,11 @@ def merge_project_keys(token):
     unset = keys.pop(MERGE_UNSET_KEY, None) or []                                  # <-- Keys to remove, named in the same request
     if not isinstance(unset, list) or not all(isinstance(k, str) for k in unset):
         return jsonify({'error': f'{MERGE_UNSET_KEY} must be a list of key names'}), 400
+    if not vv_shared.user_at_level(vv_shared.AUTHOR_LEVEL):
+        outside = sorted({k for k in list(keys) + unset if k not in vv_shared.DRAWINGS_RECORD_KEYS})
+        if outside:
+            return jsonify({'error': f'Only an {vv_shared.AUTHOR_LEVEL} may change {", ".join(outside)}: '
+                                     f'the Layout Editor saves drawings only'}), 403
     folder, missing = _project_or_404(token, vv_shared.resolve_project_exact)
     if missing:
         return missing
@@ -338,8 +353,10 @@ def read_project_file(token, name):
 
 
 @valevision_projects_api.post('/api/projects/<path:token>/files/<name>')
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def write_project_file(token, name):
+    if name != DRAWING_NOTES_FILE and not vv_shared.user_at_level(vv_shared.AUTHOR_LEVEL):
+        return jsonify({'error': f'Only an {vv_shared.AUTHOR_LEVEL} may write {name}'}), 403   # <-- A manager writes the specification, not the Statement Writer's index
     return _sibling_file(token, name, name)
 
 
@@ -349,7 +366,7 @@ def read_drawing_notes(token):
 
 
 @valevision_projects_api.post('/api/projects/<path:token>/drawing-notes')
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def write_drawing_notes(token):
     return _sibling_file(token, DRAWING_NOTES_FILE, 'Drawing notes')
 
@@ -361,13 +378,14 @@ def write_drawing_notes(token):
 # -----------------------------------------------------------------------------
 
 @valevision_projects_api.post('/api/projects/<path:token>/assets')
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@Na__Auth__Require(vv_shared.DRAWINGS_LEVEL)
 def save_project_asset(token):
     """
     One binary asset (multipart: path, file). Paths are the app's own, relative
     to the project: PresentationMode/Thumbnails/<f> lands in the public scene
-    thumbnails bucket; LayoutEditor/{Linework,Snapshots}/<f> in the drawings
-    user-data folder. Answers { success, path, url } - url is where to read it.
+    thumbnails bucket (AUTHOR_LEVEL only); LayoutEditor/{Linework,Snapshots}/<f>
+    in the drawings user-data folder (DRAWINGS_LEVEL). Answers { success, path,
+    url } - url is where to read it.
     """
     rel_path = (request.form.get('path') or '').strip()
     asset    = request.files.get('file')
@@ -375,6 +393,8 @@ def save_project_asset(token):
         return jsonify({'error': 'No asset file provided'}), 400
     if not ASSET_PATH_GUARD.match(rel_path):
         return jsonify({'error': f'Asset path not allowed: {rel_path}'}), 400
+    if rel_path.startswith(ASSET_THUMBS_PREFIX) and not vv_shared.user_at_level(vv_shared.AUTHOR_LEVEL):
+        return jsonify({'error': f'Only an {vv_shared.AUTHOR_LEVEL} may change a scene thumbnail'}), 403
     folder, missing = _project_or_404(token)
     if missing:
         return missing

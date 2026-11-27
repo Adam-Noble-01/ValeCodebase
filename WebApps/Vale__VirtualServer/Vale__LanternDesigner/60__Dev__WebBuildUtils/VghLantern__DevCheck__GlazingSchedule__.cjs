@@ -62,6 +62,7 @@ const FILES = [
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__StretchTools__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js',
+    '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__QuantityTakeoff__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazingPanelLayout__.js',
     '35__System__SpecificationMode/VghLantern__Specification__DocumentModel__.js',

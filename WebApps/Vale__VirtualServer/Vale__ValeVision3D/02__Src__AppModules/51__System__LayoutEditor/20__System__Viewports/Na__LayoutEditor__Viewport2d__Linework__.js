@@ -44,10 +44,11 @@
 // - Ported on     : 02-Oct-2026 for ValeVision3D v2.71.4, the whole file. This app's copy before it
 //                   was its own 1.1.1. TrueVision 1.2.0 (Model Layers owners, site plan Z-bands, BandPaths)
 //                   comes across under DR-01 (c); it is not recorded as tried by Adam in TrueVision.
-// - Parity        : verbatim (the code is TrueVision 1.2.0's; the banner, the console prefix and this note are
-//                   the only differences)
+// - Parity        : adapted (TrueVision 1.2.0's code, with ValeVision's viewport cache of 1.2.1)
 // - Divergences   :
 //   - Banner and console prefix read ValeVision3D.
+//   - EnsureLinework reads and fills ValeVision's viewport cache (LE/91, 1.2.1); TrueVision projects on the
+//     viewer's machine when its browser copy and baked asset miss.
 //   - Its import of Model Source closes the cycle Linework -> ModelSource -> Viewport2d__SitePlan ->
 //     Linework, as in TrueVision; nothing in it runs at load time, so the cycle is harmless.
 // - Back-port     : none.
@@ -55,6 +56,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.2.1 (ValeVision3D v2.99.10)
+// - The viewport cache (LE/91). EnsureLinework asks the project's cache folder on the server after this
+//   device's copy and the baked asset, and before projecting: a block another machine stored is checked
+//   as a baked asset is, kept on this device too, and used. Every projection made here is handed to the
+//   cache (Na__LeVpCache__FillLinework) for the next save, or at once when step 2 allows.
+//
 // 20-Sep-2026 - Version 1.2.0
 // - StyleBands checks Na__LeModelLayers__IsOn per resolved owner key, not just
 //   per class. A nested LineworkModifier owner (SSOT 76-79) is never a
@@ -108,6 +115,7 @@
         Na__PlPipe__Remember
     } from '../../50__System__ProjectedLinework/Na__ProjectedLinework__Pipeline__.js';
     import { Na__PlStore__LoadForDefinition, Na__PlStore__RememberRender } from '../../50__System__ProjectedLinework/Na__ProjectedLinework__Persistence__.js';
+    import { Na__LeVpCache__FetchLinework, Na__LeVpCache__FillLinework } from '../91__System__ViewportCache/Na__LayoutEditor__ViewportCache__.js';
     import { Na__PlOverlay__BuildPathData } from '../../50__System__ProjectedLinework/Na__ProjectedLinework__SvgOverlay__.js';
     import { Na__PlOwners__Read, Na__PlOwners__KeyFor, Na__PlOwners__Has } from '../../50__System__ProjectedLinework/Na__ProjectedLinework__Owners__.js';
     // ------------------------------------------------------------
@@ -161,6 +169,14 @@
                 // the stored copy is the thing they are trying to get past.
                 const stored = force === true ? null : await Na__PlStore__LoadForDefinition(definition, fingerprint, key);
                 if (stored) { Na__PlPipe__Remember(key, definition, stored, fingerprint, 'asset'); return stored; }
+                // THE SERVER'S VIEWPORT CACHE (LE/91) | another machine's projection of this drawing
+                // in this model state, checked as a baked asset is, and kept on this device too
+                const shared = force === true ? null : await Na__LeVpCache__FetchLinework(definition, fingerprint, key);
+                if (shared) {
+                    Na__PlPipe__Remember(key, definition, shared, fingerprint, 'asset');
+                    void Na__PlStore__RememberRender(definition, { Classes : shared, CacheKey : key, Fingerprint : fingerprint, Report : { Backend : 'cache' } });
+                    return shared;
+                }
                 const startedAt = performance.now();
                 const root   = phaseId ? Na__LeSnap__GetModelRoot(phaseId) : undefined;
                 if (phaseId && !root) return null;                                                  // <-- Let go meanwhile: never project the live model under this key
@@ -168,6 +184,7 @@
                 if (result && result.Classes) {
                     Na__PlPipe__Remember(result.CacheKey, definition, result.Classes, result.Fingerprint, 'render');
                     void Na__PlStore__RememberRender(definition, result);                          // <-- A reload paints from IndexedDB
+                    Na__LeVpCache__FillLinework(definition, result.Classes, result.Fingerprint, result.CacheKey, force === true);   // <-- The next save stores it; step 2 at once
                     const report = result.Report || {};
                     console.log('[ValeVision3D LayoutEditor] Linework ' + definition.ViewKey + ' rendered in ' + Math.round(performance.now() - startedAt) + ' ms',
                         { collectMs : report.CollectMs, intersections : report.IntersectionCount, intersectionSkipped : report.IntersectionSkipped || null, triangles : report.TriangleTotal, edges : report.EdgeCount, segments : report.SegmentCount, phases : report.Phases });

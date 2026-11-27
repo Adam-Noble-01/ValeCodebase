@@ -81,10 +81,11 @@
 //     the first-open veil covers the drawing.
 //   - The scene-broadcast listeners (na-presentation-mode-scenes-loaded / -cleared, 1.15.1): the
 //     Viewport panel's Scene lists follow scenes added while a sheet is open.
-//   - OpenRegister and OpenStatements refuse (false, and a warning) while this build has no
-//     Drawing Register and no Statement Writer; each feature's port puts TrueVision's body in.
-//   - Not yet taken, each arriving with its feature: the register and statements pages and
-//     the published viewer's guards.
+//   - OpenStatements refuses (false, and a warning) while this build has no Statement Writer; its
+//     port puts TrueVision's body in. OpenRegister is TrueVision's (v2.99.6, the Drawing Register's
+//     port, at b2aa9151), less the statements page it also hides there and the viewer's register.
+//   - Not yet taken, each arriving with its feature: the statements page and the published
+//     viewer's guards (the viewer is not offered the register).
 //   - Design phases and site plans are wired as TrueVision wires them and stay dormant: the phase
 //     library registers no groups (DR-09 (a)), so its listener never fires; the site plan
 //     composites panel shows only on a site plan sheet, and none exists while
@@ -99,6 +100,23 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 27-Nov-2026 - Version 1.18.17 (ValeVision3D v2.99.13)
+// - The panel host is handed holdView (Na__LeNav__HoldCentre), so a whole
+//   column folded away or brought back from the tool strip's end toggles
+//   keeps the paper point at the middle of the view where it was.
+//
+// 26-Nov-2026 - Version 1.18.16 (ValeVision3D v2.99.11)
+// - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
+//   Editor tool (Adam, 26-Nov-2026).
+//
+// 26-Nov-2026 - Version 1.18.15 (the Drawing Register, v2.99.6)
+// - THE REGISTER TAB, ported from TrueVision3D at b2aa9151. Adam, 26-Nov-2026:
+//   "port the drawing register system from TrueVision 3D to ValeVision". The
+//   register page is mounted on the host as the shell is built; its data and
+//   transactions start with the editor; OpenRegister opens the first sheet
+//   underneath when asked from the 3D view, stands the sheet's input down and
+//   shows the page; a drawing tab, the specification and leaving all hide it.
+//
 // 02-Oct-2026 - Version 1.18.14 (note region grips, v2.71.5)
 // - OVERSPILL NOTE REGIONS' GRIPS (Na__LayoutEditor__NoteRegions__Grips__)
 //   are attached and detached with the sheet input, beside the margin
@@ -468,7 +486,7 @@
         Na__LeModel__GetViewports
     } from '../07__Core__SheetData/Na__LayoutEditor__SheetModel__.js';
     import { Na__LeSurface__Mount, Na__LeSurface__SetSheet, Na__LeSurface__Refresh, Na__LeSurface__SetZoom, Na__LeSurface__GetZoom } from '../10__Core__SheetSurface/Na__LayoutEditor__SheetSurface__.js';
-    import { Na__LeNav__Fit } from '../10__Core__SheetSurface/Na__LayoutEditor__Navigation__.js';
+    import { Na__LeNav__Fit, Na__LeNav__HoldCentre } from '../10__Core__SheetSurface/Na__LayoutEditor__Navigation__.js';
     import { Na__LeVeil__FirstOpen, Na__LeVeil__ReturnTo3d, Na__LeVeil__Dismiss3d, Na__LeVeil__DrawingSettled } from './Na__LayoutEditor__LoadingVeil__.js';
     import { Na__LeLoadScreen__IsShown } from '../01__Core__Loader/Na__LayoutEditor__LoadingScreen__.js';   // <-- This app only: is the loader's boot cover up? A leaf with no imports (FirstOpen's immediate option)
     import { Na__LePc__STEP_SHEET_EVENT, Na__LePc__Attach, Na__LePc__Detach, Na__LePc__TakeKeyboard } from '../10__Core__SheetSurface/Na__LayoutEditor__Controls__Pc__.js';
@@ -512,6 +530,10 @@
     import { Na__LeSpecLock__Mount } from '../50__Feature__Specification/Na__LayoutEditor__SpecLockstep__.js';
     import { Na__LeSpecLink__Initialize } from '../50__Feature__Specification/Na__LayoutEditor__SpecLinks__.js';
     import { Na__LeSpecEd__Mount, Na__LeSpecEd__Show, Na__LeSpecEd__Hide } from '../50__Feature__Specification/Na__LayoutEditor__SpecEditor__.js';
+    // @delegate: ../51__Feature__DrawingRegister/Na__LayoutEditor__Register__Editor__.js
+    import { Na__LeRegEd__Mount, Na__LeRegEd__Show, Na__LeRegEd__Hide } from '../51__Feature__DrawingRegister/Na__LayoutEditor__Register__Editor__.js';
+    import { Na__LeReg__Initialize } from '../51__Feature__DrawingRegister/Na__LayoutEditor__Register__Data__.js';
+    import { Na__LeRegEdit__Initialize } from '../51__Feature__DrawingRegister/Na__LayoutEditor__Register__Transactions__.js';
     import { Na__LeMarginGrip__Attach, Na__LeMarginGrip__Detach } from '../50__Feature__Specification/Na__LayoutEditor__MarginGrip__.js';
     import { Na__LeRegionGrip__Attach, Na__LeRegionGrip__Detach } from '../50__Feature__Specification/Na__LayoutEditor__NoteRegions__Grips__.js';
     import { Na__LeText__Commit } from '../35__System__DrawingTools/Na__LayoutEditor__TextTool__.js';
@@ -527,7 +549,7 @@
     import { Na__PlPipe__CHANGED_EVENT, Na__PlPipe__STATUS_READY } from '../../50__System__ProjectedLinework/Na__ProjectedLinework__Pipeline__.js';
     import { Na__PhaseLib__CHANGED_EVENT } from '../../26__System__ToggleModelElements/Na__ModelGroup__PhaseLibrary__.js';
     import { Na__LeSource__Initialize } from '../20__System__Viewports/Na__LayoutEditor__ModelSource__.js';
-    import { Na__DevGate__IsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
+    import { Na__DevGate__IsDrawingsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
     import { Na__DrawData__GetLayoutModeEnabled, Na__DrawData__SetLayoutModeEnabled } from '../../40__System__DrawingViewCore/Na__DrawView__ProjectData__.js';
     // ------------------------------------------------------------
 
@@ -604,7 +626,7 @@
     // FUNCTION | May This Session Edit Sheets
     // ------------------------------------------------------------
     function Na__LeMode__IsEditable() {
-        return Na__DevGate__IsAuthoringEnabled() || !Na__LeCfg__IsReadOnlyOnWeb();
+        return Na__DevGate__IsDrawingsAuthoringEnabled() || !Na__LeCfg__IsReadOnlyOnWeb();
     }
     // ------------------------------------------------------------
 
@@ -689,6 +711,7 @@
         Na__LeMode__Stage = host.querySelector('.na-le-stage');
 
         Na__LeSurface__Mount(Na__LeMode__Stage, { editable : editable });
+        Na__LeRegEd__Mount(host, { editable, showToast : toast, navigation : { enter : Na__LeMode__Enter, openRegister : Na__LeMode__OpenRegister } });
 
         // THE VIEWER | Its own chrome, the specification page, and nothing else
         // ------------------------------------------------------------
@@ -700,7 +723,7 @@
             Na__LeSpecEd__Mount(host, { editable : false, showToast : toast });   // <-- Read view only; the viewer sets it on every show
             return;
         }
-        Na__LePanels__Mount({ left : host.querySelector('.na-le-column--left'), right : host.querySelector('.na-le-column--right'), editable : editable, showToast : toast });
+        Na__LePanels__Mount({ left : host.querySelector('.na-le-column--left'), right : host.querySelector('.na-le-column--right'), editable : editable, showToast : toast, holdView : Na__LeNav__HoldCentre });   // <-- holdView: a whole column folded keeps the view's middle where it was
         // LEFT COLUMN | Two tabs, as the right column has: the document's own
         // preferences, and the project specification as bubbles to drag in.
         // Everything the column held before the tabs is on the first.
@@ -873,6 +896,7 @@
         const sameSheet = fromSpec && !!current && current.Sheet__Id === sheet.Sheet__Id;
 
         if (fromSpec) {
+            Na__LeRegEd__Hide();
             if (!Na__LeVw__IsViewerMode()) Na__LeSpecEd__Hide();                 // <-- Back from the specification: the sheet was kept underneath
             Na__LeMode__View = Na__LeMode__VIEW_SHEET;                           // <-- In the viewer, ShowDrawing puts the specification away below
             Na__LeMode__RestartSheetKeys();                                      // <-- Back from a document tab: the drawing tabs' keyboard started afresh
@@ -947,6 +971,7 @@
     // FUNCTION | Close the Editor and Give the 3D View Back
     // ------------------------------------------------------------
     function Na__LeMode__Leave() {
+        Na__LeRegEd__Hide();
         if (!Na__LeMode__Active) return false;
         Na__LeSpec__StopWatch();                                                // <-- Looked at again the moment the editor reopens
         if (Na__LeVw__IsViewerMode()) Na__LeVw__Teardown();                     // <-- Both reading surfaces let go, whichever was showing
@@ -1099,6 +1124,7 @@
     // drawing tab is open opens the first sheet underneath it first.
     // ------------------------------------------------------------
     function Na__LeMode__OpenSpecification(noteId) {
+        Na__LeRegEd__Hide();
         if (!Na__LeMode__EnterUnder()) return false;                              // <-- From the 3D view: the first sheet opens underneath, quietly
         void Na__LeSpec__EnsureLoaded();
         if (Na__LeMode__View !== Na__LeMode__VIEW_SPEC) {
@@ -1124,17 +1150,18 @@
     // ------------------------------------------------------------
     // options: { view : 'read' } from a shared link (66__Feature__DocumentSharing),
     // handed to the register as it is shown. Every other caller passes none.
-    // ------------------------------------------------------------
-    // REFUSED IN THIS BUILD, WHICH HAS NO DRAWING REGISTER YET
-    // (51__Feature__DrawingRegister): nothing opens underneath, nothing
-    // changes, and the caller hears false. The loader refuses the same view
-    // before the editor is even fetched (Na__LeLoad__HasFeature), so only a
-    // caller inside the editor gets this far. The register's own port puts
-    // TrueVision's body here.
+    // ValeVision: TrueVision's body (v2.99.6), less the statements page this
+    // build does not have and the viewer's register, which it is not offered.
     // ------------------------------------------------------------
     function Na__LeMode__OpenRegister(options) {
-        console.warn('[ValeVision3D] Layout Editor: this build has no Drawing Register, so OpenRegister was refused.');
-        return false;
+        if (!Na__LeMode__EnterUnder()) return false;                              // <-- From the 3D view: the first sheet opens underneath, quietly
+        Na__LeText__Commit();
+        Na__LeMode__DetachSheetInput();
+        Na__LeSpecEd__Hide();
+        Na__LeMode__View = Na__LeMode__VIEW_REGISTER;
+        Na__LeRegEd__Show((options && typeof options === 'object') ? options : undefined);
+        Na__LeMode__Dispatch();
+        return true;
     }
     // ------------------------------------------------------------
 
@@ -1381,6 +1408,9 @@
             Na__LeHist__Initialize();                                        // <-- Undo and redo listen to the model from the start
             Na__LeVec__Initialize();                                         // <-- What is drawn inside a group that is open for editing joins that group, just before the change is announced, so the history's one step holds both
             Na__LeAuto__Initialize({ showToast : context.showToast || null, editable : Na__LeMode__IsEditable() });   // <-- Browser draft and structural auto save
+            const registerOptions = { editable : Na__LeMode__IsEditable(), showToast : context.showToast || null };
+            Na__LeReg__Initialize(registerOptions);                          // <-- The Drawing Register's notes and its confirmed edits (v2.99.6)
+            Na__LeRegEdit__Initialize(registerOptions);
             Na__LeSpec__Initialize({ showToast : context.showToast || null, editable : Na__LeMode__IsEditable() });   // <-- The project specification: nothing is read until the editor opens
             Na__LeSpecLink__Initialize();                                    // <-- Bubble codes follow their notes
             Na__LeSnap__Initialize(context);

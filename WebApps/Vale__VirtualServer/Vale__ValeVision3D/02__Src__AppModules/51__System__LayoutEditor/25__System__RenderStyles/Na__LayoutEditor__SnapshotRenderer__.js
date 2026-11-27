@@ -72,6 +72,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.9.2 (ValeVision3D v2.99.6)
+// - A plain elevation with its ground cut on (Elevation__FrontCut) is cut at
+//   its plane in a sheet viewport too, in the ground cut's look: white, with a
+//   ground line, so the ground in front stops hiding the building's base.
+//
 // 25-Nov-2026 - Version 1.9.1 (ValeVision3D v2.99.1)
 // - Placed furnishings are in a sheet's 3D pictures, so their stamp joins the model fingerprint, as people's
 //   and plants' do. With none placed the stamp is empty and the fingerprint is exactly what it was.
@@ -226,7 +231,9 @@
         Na__DrawView__SectionAdapter__Apply,
         Na__DrawView__SectionAdapter__GetOutlineWidthPx,
         Na__DrawView__SectionAdapter__SetOutlineWidthPx,
-        Na__DrawView__SectionAdapter__SetModelRoot
+        Na__DrawView__SectionAdapter__SetModelRoot,
+        Na__DrawView__SectionAdapter__LOOK_SECTION,
+        Na__DrawView__SectionAdapter__LOOK_GROUND
     } from '../../40__System__DrawingViewCore/Na__DrawView__SectionAdapter__.js';
     import {
         Na__DrawView__RenderPreset__Enter,
@@ -252,7 +259,8 @@
     import { Na__ElevCfg__GetCameraSetup } from '../../45__System__ElevationViews/Na__Elevation__ConfigState__.js';
     import {
         Na__ElevData__GetAxes,
-        Na__ElevData__IsSection,
+        Na__ElevData__IsCut,
+        Na__ElevData__IsFrontCut,
         Na__ElevData__GetPlaneDistanceMm,
         Na__ElevData__GetViewDepthMm,
         Na__ElevData__GetSavedView
@@ -457,9 +465,10 @@
             Na__DrawView__SectionAdapter__SetActivePlane(Na__LeSnap__CUT_ID);
             return true;
         }
-        if (!Na__ElevData__IsSection(record)) return false;
+        if (!Na__ElevData__IsCut(record)) return false;                         // <-- A section, or a plain elevation's ground cut (ValeVision)
         const axes = Na__ElevData__GetAxes(record);
-        Na__DrawView__SectionAdapter__UpsertVerticalPlane(Na__LeSnap__CUT_ID, axes.normalX, axes.normalZ, Na__ElevData__GetPlaneDistanceMm(record), Na__ElevData__GetViewDepthMm(record));
+        const look = Na__ElevData__IsFrontCut(record) ? Na__DrawView__SectionAdapter__LOOK_GROUND : Na__DrawView__SectionAdapter__LOOK_SECTION;
+        Na__DrawView__SectionAdapter__UpsertVerticalPlane(Na__LeSnap__CUT_ID, axes.normalX, axes.normalZ, Na__ElevData__GetPlaneDistanceMm(record), Na__ElevData__GetViewDepthMm(record), look);
         Na__DrawView__SectionAdapter__SetActivePlane(Na__LeSnap__CUT_ID);
         return true;
     }

@@ -75,6 +75,7 @@ var VghLantern__TestServer__Overlay = (function() {
         PanelSignature   : '',                                              // <-- What the open panel last drew
         SignInVisible    : false                                            // <-- The shared sign-in card is on screen
     };
+    var VghLantern__TestServer__Auto   =  VghLantern__TestServer__ReadAutoParams();
     var OriginalConsoleError  =  console.error;
     // ------------------------------------------------------------
 
@@ -89,6 +90,41 @@ var VghLantern__TestServer__Overlay = (function() {
     // ------------------------------------------------------------
     function VghLantern__TestServer__Attr(name) {
         return SCRIPT_TAG ? (SCRIPT_TAG.getAttribute(name) || '') : '';
+    }
+    // ------------------------------------------------------------
+
+    // HELPER FUNCTION | Parse One-Shot Sandbox Automation Query Params (stripped from URL immediately)
+    // ------------------------------------------------------------
+    function VghLantern__TestServer__ReadAutoParams() {
+        var result = {
+            SignInLevel      : '',
+            OpenProject      : '',
+            Show3d           : false,
+            SignInSubmitted  : false,
+            SignInSwitching  : false,
+            ProjectStarted   : false,
+            Show3dDone       : false
+        };
+        if (MODE !== 'sandbox') { return result; }                          // <-- Never automate sign-in on real data
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var level  = (params.get('testserver_autosignin') || '').trim();
+            var proj   = (params.get('testserver_open_project') || '').trim();
+            var show3d = (params.get('testserver_show_3d') || '').trim().toLowerCase();
+            if (!level && !proj && !show3d) { return result; }
+            result.SignInLevel = level;
+            result.OpenProject = proj;
+            result.Show3d      = (show3d === '1' || show3d === 'true' || show3d === 'yes');
+            params.delete('testserver_autosignin');
+            params.delete('testserver_open_project');
+            params.delete('testserver_show_3d');
+            var remaining = params.toString();
+            var cleanUrl  = window.location.pathname + (remaining ? '?' + remaining : '') + (window.location.hash || '');
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', cleanUrl);
+            }
+        } catch (e) { }
+        return result;
     }
     // ------------------------------------------------------------
 
@@ -231,6 +267,7 @@ var VghLantern__TestServer__Overlay = (function() {
             State.Server = data;
             State.ServerDown = false;
             VghLantern__TestServer__QueueRender();
+            VghLantern__TestServer__TickAutoFlow();
         }, function() {
             State.ServerDown = true;                                        // <-- Stopped, or restarting after a .py change
             VghLantern__TestServer__QueueRender();
@@ -307,6 +344,115 @@ var VghLantern__TestServer__Overlay = (function() {
     }
     // ------------------------------------------------------------
 
+    // FUNCTION | Advance One-Shot Sandbox Auto-Login, Project Open, and 3D Toggle
+    // ------------------------------------------------------------
+    // Used by local testing launches (e.g. MCP vgh_lantern_test_open_admin) so a
+    // sandbox browser tab lands already signed in as the requested test account
+    // with a design ready to inspect. Never runs in --real mode and never prints
+    // the sandbox password.
+    function VghLantern__TestServer__TickAutoFlow() {
+        var Auto = VghLantern__TestServer__Auto;
+        if (MODE !== 'sandbox') { return; }
+        if (!Auto.SignInLevel && !Auto.OpenProject && !Auto.Show3d) { return; }
+
+        try {
+            var S = VghLantern__TestServer__State.Server;
+            var StateManager = window.VghLantern__AppCore__StateManager;
+            var currentUser  = (StateManager && StateManager.VghLantern__StateManager__GetCurrentUser)
+                ? StateManager.VghLantern__StateManager__GetCurrentUser() : null;
+
+            // Step 1: Sandbox auto sign-in (only once server status supplies the sandbox accounts)
+            if (Auto.SignInLevel) {
+                var sandbox = S && S.Sandbox;
+                if (!sandbox || !sandbox.Accounts || !sandbox.Password) { return; }
+                var targetAcc = null;
+                var wantLower = Auto.SignInLevel.toLowerCase();
+                for (var i = 0; i < sandbox.Accounts.length; i++) {
+                    var acc = sandbox.Accounts[i];
+                    if (String(acc.Level || '').toLowerCase() === wantLower ||
+                        String(acc.Email || '').toLowerCase() === wantLower) {
+                        targetAcc = acc;
+                        break;
+                    }
+                }
+                if (!targetAcc) {
+                    Auto.SignInLevel = '';                                  // <-- Unknown level: stop waiting
+                    return;
+                }
+
+                if (VghLantern__TestServer__SignInCardShown()) {
+                    if (!Auto.SignInSubmitted) {
+                        Auto.SignInSubmitted = true;
+                        VghLantern__TestServer__SignInAs(targetAcc.Email, sandbox.Password);
+                    }
+                    return;                                                 // <-- Wait until sign-in finishes
+                }
+
+                if (!currentUser) { return; }                               // <-- Still booting before card or user state
+
+                var curEmail = String(currentUser.Email || '').toLowerCase();
+                var curLevel = String(currentUser.Level || '').toLowerCase();
+                if (curEmail !== String(targetAcc.Email || '').toLowerCase() &&
+                    curLevel !== String(targetAcc.Level || '').toLowerCase()) {
+                    if (!Auto.SignInSwitching) {
+                        Auto.SignInSwitching = true;
+                        fetch('api/accounts/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: targetAcc.Email, password: sandbox.Password })
+                        }).then(function(res) {
+                            if (res.ok) {
+                                var nextParams = new URLSearchParams();
+                                nextParams.set('testserver_autosignin', targetAcc.Level);
+                                if (Auto.OpenProject) { nextParams.set('testserver_open_project', Auto.OpenProject); }
+                                if (Auto.Show3d)      { nextParams.set('testserver_show_3d', '1'); }
+                                window.location.replace(window.location.pathname + '?' + nextParams.toString());
+                            }
+                        }, function() { });
+                    }
+                    return;
+                }
+            } else if (!currentUser || VghLantern__TestServer__SignInCardShown()) {
+                return;
+            }
+
+            // Step 2: Open requested sandbox design once Init has finished rendering LandingScreen
+            if (Auto.OpenProject && !Auto.ProjectStarted) {
+                var landingReady   = !!document.getElementById('VghLantern__LandingScreen__BtnLibrary');
+                var ProjectActions = window.VghLantern__DocManagement__ProjectActions;
+                if (!landingReady || !ProjectActions || !ProjectActions.VghLantern__ProjectActions__OpenProject) {
+                    return;
+                }
+                Auto.ProjectStarted = true;
+                var requested = Auto.OpenProject;
+                if (requested.toLowerCase() === 'first') {
+                    fetch('api/projects', { cache: 'no-store' }).then(function(res) {
+                        return res.ok ? res.json() : null;
+                    }).then(function(payload) {
+                        var data = payload && payload.data;
+                        var rows = Array.isArray(data) ? data : (data && data.projects ? data.projects : []);
+                        var pick = rows.length ? (rows[0].libraryId || rows[0].id || '') : '';
+                        if (pick) { ProjectActions.VghLantern__ProjectActions__OpenProject(pick); }
+                    }, function() { });
+                } else {
+                    ProjectActions.VghLantern__ProjectActions__OpenProject(requested);
+                }
+                return;
+            }
+
+            // Step 3: Optionally open the 3D viewport once the Lantern Editor toolbar is visible
+            if (Auto.Show3d && !Auto.Show3dDone) {
+                var toggleBtn = document.querySelector('button[data-vgh-action="toggle3d"]');
+                if (!toggleBtn || !toggleBtn.getClientRects().length) { return; }
+                Auto.Show3dDone = true;
+                if (toggleBtn.getAttribute('aria-pressed') !== 'true') {
+                    toggleBtn.click();
+                }
+            }
+        } catch (e) { }
+    }
+    // ------------------------------------------------------------
+
     // BOOT | Watch for the Card (it appears after the app's config and the me call; cheap: one lookup)
     // ------------------------------------------------------------
     setInterval(function() {
@@ -315,6 +461,7 @@ var VghLantern__TestServer__Overlay = (function() {
             VghLantern__TestServer__State.SignInVisible = shown;
             VghLantern__TestServer__QueueRender();
         }
+        VghLantern__TestServer__TickAutoFlow();
     }, 500);
     // ------------------------------------------------------------
 

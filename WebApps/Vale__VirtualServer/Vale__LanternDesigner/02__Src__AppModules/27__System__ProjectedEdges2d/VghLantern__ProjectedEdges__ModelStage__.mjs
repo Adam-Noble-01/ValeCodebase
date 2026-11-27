@@ -73,6 +73,7 @@ import { VghLantern__Env3d__MeshBuilder__Glazing__Build }            from '../06
 import { VghLantern__Env3d__MeshBuilder__GlazeBarComposite__Build }  from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__GlazeBarComposite__.mjs';
 import { VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build }      from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__RidgeAssembly__.mjs';
 import { VghLantern__Env3d__MeshBuilder__HipAssembly__Build }        from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__HipAssembly__.mjs';
+import { VghLantern__Env3d__MeshBuilder__HipApexCowl__Build }        from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__HipApexCowl__.mjs';
 import { VghLantern__Env3d__MeshBuilder__RidgeBlock__Build }         from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__RidgeBlock__.mjs';
 import { VghLantern__Env3d__MeshBuilder__RidgeEndCap__Build }        from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__RidgeEndCap__.mjs';
 import { VghLantern__Env3d__MeshBuilder__GlazeBarEndCap__Build }     from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__GlazeBarEndCap__.mjs';
@@ -131,6 +132,7 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
         if (model.IncludeFrame === true) {
             await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(stage, skeleton, lantern);
             await VghLantern__Env3d__MeshBuilder__HipAssembly__Build(stage, skeleton, lantern);
+            await VghLantern__Env3d__MeshBuilder__HipApexCowl__Build(stage, skeleton, barSet, lantern);
         }
 
         if (model.IncludeComponents === true) {

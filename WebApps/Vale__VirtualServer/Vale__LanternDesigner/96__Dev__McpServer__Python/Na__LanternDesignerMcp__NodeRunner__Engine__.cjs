@@ -94,6 +94,7 @@ const NA_SCRIPT_MODULES = [
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarAssembly__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js',
+    '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarLayout__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazingPanelLayout__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__PlanSizeBasis__.js',

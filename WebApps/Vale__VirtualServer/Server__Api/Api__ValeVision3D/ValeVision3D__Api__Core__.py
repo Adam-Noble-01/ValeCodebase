@@ -49,6 +49,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 26-Nov-2026 - Version 1.4.1 (ValeVision3D v2.99.11)
+# - DRAWINGS_LEVEL (Management, VALEVISION3D_DRAWINGS_LEVEL): who uses every Layout Editor tool,
+#   with DRAWINGS_RECORD_KEYS, the record keys its save merges, and user_at_level().
+#
 # 04-Nov-2026 - Version 1.4.0
 # - resolve_project_exact(): for the routes that write the record, the whole token must name the
 #   project, so a POST or PATCH to /api/projects/<A>/<B> no longer lands on project B.
@@ -88,6 +92,7 @@ from pathlib import Path
 
 from flask import Response, jsonify, request, send_file
 
+from ValeShared__Auth__ import NA__AUTH__DEFAULT_RANKS, Na__Auth__CurrentUser, Na__Auth__Level, Na__Auth__Ranks
 from ValeShared__Library__ import (NA__LIBRARY__DIR, NA__LIBRARY__ROOT, Na__Library__Find, Na__Library__ListProjects,
                                    Na__Library__Year)
 
@@ -129,7 +134,17 @@ REPLACE_RETRY_DELAYS_S   = (0.05, 0.1, 0.2, 0.4, 0.8)                           
 TEMP_SUFFIX              = '.tmp'
 FILE_MODE                = 0o664                                                  # <-- Every file a route writes: what UMask=0002 gives a plain open(), so nginx (www-data) can send it and a Collect (adam) read it
 AUTHOR_LEVEL             = os.environ.get('VALEVISION3D_AUTHOR_LEVEL') or 'AppAdmin'   # <-- Who may write: the same level that sees the Dev Tools menu
+DRAWINGS_LEVEL           = os.environ.get('VALEVISION3D_DRAWINGS_LEVEL') or 'Management'   # <-- Who may use every Layout Editor tool: managers and app admins (Adam, 26-Nov-2026); never set it stricter than AUTHOR_LEVEL
 KEEP_REVISIONS           = 50
+
+# DRAWINGS RECORD KEYS | What a Layout Editor save merges into the record. Below AUTHOR_LEVEL a
+# PATCH may name only these: DRAWINGS_LEVEL edits the drawings, never the rest of the record.
+DRAWINGS_RECORD_KEYS     = frozenset({
+    'LayoutEditor__DrawingsData',                                                 # <-- The drawings block: plans, elevations, sheets
+    'PresentationMode__SavedCameraScenes',                                        # <-- Rides in every drawings save: scene links, and renaming a drawing renames its scene
+    'CrossSection__SceneData',                                                    # <-- The section bindings, the same save's third block
+    'LayoutEditor__DrawingRegister',                                              # <-- The Drawing Register (held off), written in the same save
+})
 
 # PRIVATE FILES | How a UserData file reaches the browser (send_private_file)
 SANDBOXED_EXTENSIONS     = ('.html', '.svg')                                      # <-- Served with a sandbox CSP: they can never run script on this origin
@@ -166,6 +181,14 @@ def is_inside(candidate_path, parent_path):
     parent    = os.path.normcase(os.path.realpath(parent_path))
     candidate = os.path.normcase(os.path.realpath(candidate_path))
     return candidate == parent or candidate.startswith(parent.rstrip(os.sep) + os.sep)
+
+
+def user_at_level(level):
+    """True when the signed-in user is at this permission level or better (a lower rank): what @Na__Auth__Require(level) lets in."""
+    user = Na__Auth__CurrentUser()
+    if not user:
+        return False
+    return Na__Auth__Level(user) <= Na__Auth__Ranks().get(level, NA__AUTH__DEFAULT_RANKS.get(level, 0))
 
 
 def json_404(message='no such API route', **extra):

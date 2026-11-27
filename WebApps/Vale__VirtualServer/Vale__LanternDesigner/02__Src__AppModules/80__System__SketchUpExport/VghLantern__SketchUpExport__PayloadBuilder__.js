@@ -196,7 +196,7 @@ const VghLantern__SketchUpExport__PayloadBuilder = (function() {
         // merged into the same table.
         parts  =  [];
         if (VghLantern__PayloadBuilder__BuildSwitch('IncludeRoofFrame')) {
-            var roofResult  =  await RidgeHips.VghLantern__SketchUpExport__Encoders__RidgeAndHips(skeleton, lantern, warnings);
+            var roofResult  =  await RidgeHips.VghLantern__SketchUpExport__Encoders__RidgeAndHips(skeleton, lantern, warnings, barSet);
             definitions     =  definitions.concat(roofResult.Definitions);
             parts           =  parts.concat(roofResult.Parts);
             parts           =  parts.concat(await BaseRoof.VghLantern__SketchUpExport__Encoders__RoofFrame(skeleton, lantern));

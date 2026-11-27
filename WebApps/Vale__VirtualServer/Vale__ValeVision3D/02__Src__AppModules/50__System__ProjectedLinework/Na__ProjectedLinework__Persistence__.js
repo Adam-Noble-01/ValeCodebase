@@ -49,11 +49,12 @@
 //   - The browser copy lives in IndexedDB ValeVision3D__ProjectedLinework (TrueVision3D__ProjectedLinework
 //     in TrueVision): a database name carries the app's token.
 //   - A stored block's Meta.Description reads "one ValeVision drawing".
-//   - BakeBeforeSave bakes on localhost only (Na__AppUtils__IsRunningOnLocalhost), not whenever
-//     TrueVision's DevGate says the session may author (TD01): the upload is a data-path write only
-//     the local Flask server's worker key can make, so a bake anywhere else is CPU spent on an
-//     upload that cannot land (VV D24, DR-31 (2)). The import sits where TrueVision imports
-//     Na__DevGate__IsAuthoringEnabled.
+//   - BakeBeforeSave bakes for a signed-in manager or AppAdmin (Na__DevGate__IsDrawingsAuthoringEnabled), which is what
+//     the server's POST api/projects/<id>/assets takes. Until the move to the Vale server (v2.74.0,
+//     07-Oct-2026) it baked on localhost only, the upload then being a data-path write only the local
+//     Flask server's worker key could make (VV D24, DR-31 (2)).
+//   - A sheet's 2D viewports also keep their linework in the Layout Editor's viewport cache
+//     (LE/91, v2.99.10), keyed by the cache key and stored with Serialise, beside this drawing slot.
 //   - Na__PlStore__FolderId's two helpers carry TrueVision's names with ValeVision's meaning
 //     (W0-11): the master-index folderId ("2026/3047__Doous"), and null rather than a guess. The
 //     bake uploads through Na__AppUtils__R2AssetUpload, ValeVision's twin, which resolves the same
@@ -63,6 +64,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 1.2.3 (ValeVision3D v2.99.11)
+// - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
+//   Editor tool (Adam, 26-Nov-2026).
+//
+// 26-Nov-2026 - Version 1.2.2 (ValeVision3D v2.99.10)
+// - Notes only: the bake gate is an AppAdmin's sign-in (it said localhost, as before the server
+//   move), and the viewport cache's use of Serialise and Deserialise.
+//
 // 14-Sep-2026 - Version 1.2.1
 // - Fix: FetchAsset read from a folder named after the project code
 //   (26-Projects/PS01), but the bake uploads to the URL's project folder
@@ -123,7 +132,7 @@
     } from './Na__ProjectedLinework__Pipeline__.js';
     // ------------------------------------------------------------
 
-    import { Na__DevGate__IsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';         // <-- Baking writes to the server: authors only
+    import { Na__DevGate__IsDrawingsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';         // <-- Baking writes to the server: drawings authors only
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Segment Owner Tags
@@ -630,7 +639,7 @@
     // the web build, not a lost project.json.
     // ------------------------------------------------------------
     async function Na__PlStore__BakeBeforeSave(showToast, includeDrawingIds) {
-        if (!Na__DevGate__IsAuthoringEnabled()) return null;                     // <-- Only an author's save bakes (the server refuses anyone else)
+        if (!Na__DevGate__IsDrawingsAuthoringEnabled()) return null;                     // <-- Only an author's save bakes (the server refuses anyone else)
         if (!Na__PlCfg__IsEnabled() || !Na__PlCfg__GetPersistenceSetup().bakeOnSave) return null;
 
         try {

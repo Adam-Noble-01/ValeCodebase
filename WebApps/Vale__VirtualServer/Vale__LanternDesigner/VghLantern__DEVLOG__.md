@@ -3,6 +3,209 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.4 - 26-Nov-2026
+### FEATURE | Pause and play toggle for drawing regeneration in the Lantern Editor
+
+Adam, 26-Nov-2026: "Redrawing can be painfull when using the configurator so add a toggle to pause the drawings
+regernation so when someone is using it they can hit pause to make the configurator feel less sticky as even with the
+debounce the drawings are slow to process and hold up the viewing and inspecting and additional parameter tweaks
+uncessarily ... when in the pause state give it a muted red background so its obvious drawings rendering is paused."
+
+---
+
+#### WHAT WAS WRONG
+
+- Every edit (every slider input while dragging) redraws both 2D panes through Env2d, and 160 ms after the last edit
+  the ProjectedEdges realtime loop runs a full projection of three views. On the 8041 sandbox (`3010__WalkersPalace`,
+  built-in browser pane) one projection took about 10.7 s, in main-thread pieces up to 1.2 to 1.4 s, which is what
+  held up 3D orbiting and the next tweak.
+
+---
+
+#### WHAT CHANGED
+
+- **The toggle (`VghLantern__LanternEditor__ViewportHost__2d__.js`, `VghLantern__LanternEditor__Styles__Main__.css`):**
+  a chrome-less 22 px button at the right-hand end of the UPPER view-tab strip, with the state-driven SVG
+  `01__AppAssets__VghLantern\07__UiIcons__ViewportControls\Icon__DrawingRegen__PausePlay__.svg` inlined (fetched once,
+  DOMParser and importNode, a text label if the fetch fails). The host sets only `data-vgh-drawing-state` on its root:
+  `live` (pause bars), `busy` (pause bars plus a sweep while a projection runs) and `paused` (play triangle on muted
+  red `#ad5a5a`).
+- **Pause:** both panes draw one SNAPSHOT (the solved skeleton and bar set, and a deep clone of the lantern; the stored
+  linework block is carried by reference), and the projection's automatic renders are held. Edits mutate the live
+  lantern in place, so a clone is what keeps the frozen panes and their linework consistent. View tabs, Split 2D, a
+  remount and a finial that finishes loading still draw, from the snapshot. The 3D panel and the controls carry on.
+- **What is never paused:** another lantern (tab, Duplicate, another project) is drawn once and the pause carries on;
+  entering any mode outside `KeepPausedInModes` (Lantern Editor, 3D View) resumes first, so a paused drawing never
+  reaches the Drawing Editor, Specification, Client Doc or Preview and Send. A click on an editable dimension of a
+  paused pane is stopped and a toast says why. The pause lives in memory only: every page load starts live.
+- **Play:** releases the hold and redraws both panes from the live lantern, which schedules exactly one projection.
+- **ProjectedEdges (`VghLantern__ProjectedEdges__Pipeline__.mjs`, `...Bootstrap__.mjs`):** a per-reason hold on
+  AUTOMATIC renders (`SetAutoRenderHeld(reasonKey, isHeld)`, `IsAutoRenderHeld()` on `window.VghLantern__ProjectedEdges`).
+  The first hold cancels only a render ScheduleAuto started; an automatic render waiting in the queue re-checks it
+  when it wakes; releasing the last hold renders what the surfaces are owed. Renders a person asks for (Render Lines,
+  the Drawing Editor button, Alt+Shift+R, the Preview and Send gate) are never held. A new window event
+  `vghlantern-projectededges-working` (`detail.IsWorking`) fires at each render's start and end, for the busy sweep;
+  the CHANGED event and the toolbar button are unchanged. `StoreOnLantern` now writes only into a lantern object the
+  open project holds, so a render of a frozen clone never marks the project dirty. The four v0.10.2 queue guarantees
+  are kept.
+- **Config (`Na__LanternEditor__Config.json`):** `VghLantern__LanternEditor__Config__DrawingPause` (Enabled, IconPath,
+  labels, titles, fallback text, the toast, KeepPausedInModes, with Notes). Enabled false leaves the 2D exactly as it
+  was.
+
+---
+
+#### CHECKED
+
+- `node --check` on the host, Pipeline, Bootstrap and service worker; both JSON files parse, ASCII only.
+- Testing server smoke on port 8041: CLEAN (608 requests, 0 load failures, 0 files that would not work on the server,
+  all four sandbox sign-ins 200).
+- One scripted pass in the built-in browser pane on 8041 (`3010__WalkersPalace`, AppAdmin), with instrumented Env2d
+  renders, the working event and long tasks:
+  - live, ten width steps 60 ms apart: 20 Env2d renders, one projection of 10.65 s, 10.5 s of long tasks in total
+    (largest 1.2 s); 1.46 s of long tasks inside the 1.3 s of edits themselves.
+  - paused, the same ten steps: 0 Env2d renders, 0 projection events, the hold on, the 3D panel current with the last
+    solve; 0.91 s of long tasks inside the edits and none afterwards. The editor's 3D rebuild alone measured 103 to
+    179 ms a step.
+  - paused, a view tab and Split 2D: 4 redraws, all from the snapshot, 0 projections; the frozen front elevation read
+    6100 while the live lantern was 6200.
+  - paused, a real click on the depth dimension: no input opened, the toast shown.
+  - Play: 2 redraws (one per pane, both live), exactly one automatic projection (10.8 s), states live, busy, live;
+    the front elevation then read 6200.
+  - paused then Drawing Editor: resumed and released at once; paused then 3D View: still paused and held; back in the
+    editor the strip was rebuilt with the SVG in its paused state. Paused lantern-tab switch: redrawn once for the new
+    lantern, still paused.
+- Not checked: the fetch-failure text fallback; Firefox or Safari (the SVG's `@supports` swap covers CSS `d`).
+
+Tested on the PC: the 8041 agent testing server only (sandbox data); not yet on Adam's 8031.
+
+---
+
+#### FILES
+
+- App: `02__Src__AppModules\20__System__LanternAssembly__EditorMode\VghLantern__LanternEditor__ViewportHost__2d__.js`,
+  `...\VghLantern__LanternEditor__Styles__Main__.css`, `...\Na__LanternEditor__Config.json`,
+  `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__Pipeline__.mjs`,
+  `...\VghLantern__ProjectedEdges__Bootstrap__.mjs`,
+  `01__AppAssets__VghLantern\07__UiIcons__ViewportControls\Icon__DrawingRegen__PausePlay__.svg` (new),
+  `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.4),
+  `VghLantern__Pwa__ServiceWorker__.js` (`2026-11-26-9`).
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.3 - 26-Nov-2026
+### FEATURE | Hip eaves corner closure (`48_2111`) and dressed hip apex lead cowl (`48_2131`)
+
+Adam, 26-Nov-2026: "Next we need to build out the hip like shown on the plan view image img 01 and img 02, we need to
+close off the end of it too. 1. Study other Max model lanterns as you need to extend/trim those elements in the lantern
+editor to build out the end, but then insert a 12mm plywood board cut to the contours of the hip assembly profile.
+2. Img 03 shows the messy open end. 3. Then finish the lead over it to create a sealed lead envelope covering the piece."
+
+---
+
+#### WHAT WAS WRONG
+
+- Both `HipBlocking` (`48_2101`) and `HipFlashing` (`48_2121`) stopped on a single square cut at the hip foot line,
+  leaving a triangular notch short of the 90 degree outer glazing eaves corner in Plan (`img 01`) and an indented eaves
+  line in elevation and 3D (`img 02`).
+- The open square end exposed the hollow T-channel inside `HipBlocking` and the open 2 mm U-shell of `HipFlashing`
+  (`img 03`), which previously had to be manually extended, mitred, capped, and closed in SketchUp Max Models
+  (confirmed in `57079__Mordaunt`).
+
+---
+
+#### WHAT CHANGED
+
+- **Single source of truth (`VghLantern__HipSystem__Index__.json` + `VghLantern__AppData__HipSystemLoader__.js`):**
+  Added `VghLantern__HipSystem__EndTreatments.EavesCornerClosure` holding `Enabled`, `CapBoardThicknessMm` (`12.0`),
+  `LeadEnvelopeThicknessMm` (`2.0`), `FallbackGlazingOuterFaceOffsetMm` (`36.0`), `BlockingNoseSectionXMm` (`24.886`),
+  `FlashingWingRootSectionXMm` (`29.736`), `SoftEdgeMaxAngleDegrees` (`20.0`), and `EndCapBoardSpec`
+  (`ProductCode: "48_2111"`, `"Hip End Cap Board (12mm Plywood)"`, `"12mm Marine Plywood"`).
+- **One geometry brain (`VghLantern__Geometry__HipAssembly__.js`):**
+  Added `CornerClosureConfig`, `MemberBasis`, `EavesCornerPlanes`, `BuildCornerClosureSolids`, and
+  `TransformSolidToModel`. For every hip, all three eaves parts are computed once as closed manifold n-gon polyhedra
+  in right-handed hip-local coordinates (`Origin = hip.Start`, `X = Across`, `Y = Up`, `Z = Along`) against the two
+  vertical plumb planes at the outer glazing eaves lines (`outboardMm = CapExtensionAlongPitchMm * cos(p) +
+  GlazingOuterFaceOffsetMm * sin(p)`):
+  - `blocking` (`48_2101`): extended and V-mitred 14 mm inboard (2 mm lead + 12 mm plywood) of both outer eaves planes.
+  - `endCapBoard` (`48_2111`): 12 mm marine plywood cap board cut to the pitch-adapted hip contour from 2 mm to 14 mm
+    inboard, clamped cleanly above the wing underside across 10 to 45 degree pitches.
+  - `flashing` (`48_2121`): unified watertight 2 mm sealed lead envelope running straight down the hip to the 90 degree
+    outer eaves corner with zero exterior seam line, closed 2 mm vertical front cheeks, inner wall stopping flush on the
+    plywood board at 2 mm inboard, and a 2 mm underside sole wrapping cleanly beneath the plywood to 14 mm inboard.
+- **3D render pipeline (`VghLantern__Env3d__MeshBuilder__HipAssembly__.mjs`):**
+  Added `BuildPolyhedronSetMesh` (welded BufferGeometry triangulating concave n-gons in each face's 2D plane via
+  `THREE.ShapeUtils.triangulateShape` with outward winding verification and PickIndex registration), rendering
+  `blocking`, `endCapBoard` (plywood material), and `flashing` for both the 3D viewport and 2D ProjectedEdges.
+- **SketchUp export (`Na__SketchUpExport__Config.json`, `VghLantern__SketchUpExport__Encoders__RidgeAndHips__.js`):**
+  Bumped payload `SchemaVersion` from `1.2.0` to `1.3.0` (accepted by `Na__ValeLantern` major version `1`), added tag
+  `VGH__15b__Hip__EndCapBoard` and naming `HipEndCapBoard__{Index}`, and emitted `blocking`, `endCapBoard`, and
+  `flashing` as shared closed-manifold component definitions (`Kind: 'instance'`) across symmetric hips with dihedral
+  soft/smooth edge hints.
+- **Takeoff and caches (`VghLantern__Geometry__QuantityTakeoff__.js`, `VghLantern__ProjectedEdges__LineworkStore__.mjs`):**
+  Added counted component rows `hipEndCapBoard` (`48_2111`, count = hip count) and `hipApexCowl` (`48_2131`, count = 2 on
+  hipped ridge lanterns, 1 on pyramids) and bumped `MODEL_BUILD_TOKEN` to `2026-11-26-hip-apex-cowl-v7`.
+- **Hip apex lead cowl (`VghLantern__Geometry__HipApexCowl__.js`, `VghLantern__Env3d__MeshBuilder__HipApexCowl__.mjs`):**
+  Added `VghLantern__HipSystem__EndTreatments.ApexCowl` (`ProductCode: "48_2131"`, `"Hip Apex Lead Cowl"`). Solves each
+  hip apex weathering piece as a 360 degree closed manifold 2 mm beaten-lead shell from a 2D plan blank (`OuterRadiusMm:
+  198.0`, `SideRadiusMm: 175.0`, vertical ridge-lead cut at `u = -70.0 mm` stepping `8.0 mm` inward at the ridge flashing
+  apron edge `|v| = 91.0 mm` into a `42.0 mm` filleted return tongue on the glass bay, physical rib foreshortening arching
+  upward over every glaze bar cap and hip roll, 0.25 mm 1D cubic-B-spline pre-filleted section envelopes with tight
+  `2.75`-tan beaten cheek slopes, and sub-triangle chord clearance verification). Consumed identically by Env3d (smooth
+  top-sheet normals, crisp 2 mm hem), ProjectedEdges (`ModelStage`), QuantityTakeoff, and SketchUpExport (`VGH__16b__Hip__ApexCowl`).
+- **PC-only testing and MCP tooling (`VghLantern__TestServer__Overlay__.js`, `96__Dev__McpServer__Python/`):**
+  Added sandbox-only one-shot URL automation (`testserver_autosignin`, `testserver_open_project`, `testserver_show_3d`)
+  to the testing server overlay (never active in `--real` mode, stripped from the URL on load) and added MCP tools
+  `vgh_lantern_test_smoke` and `vgh_lantern_test_open_admin` (MCP v1.2.0, 16 tools).
+
+---
+
+#### CHECKED
+
+- `node --check` passed on all modified `.js` and `.mjs` files; all modified JSON files parse with pure ASCII.
+- Node manifold and flushness check across 5 configurations (`6000x2500` at 10, 22.5, 29.5 deg; `2500x6000` at 22.5 deg;
+  `3000x3000` Pyramid at 45 deg): all 60 solids passed `V-E+F=2`, 0 open edges, 0 duplicate edges, max face non-planarity
+  `< 0.01 mm`, positive volume, `0.000 mm` flushness against the outer glazing eaves planes, and shared 4-hip definitions.
+- All 7 DevChecks (`RidgeAndHips` extended with manifold + shared-definition checks, `EavesExtension`, `MaterialSsot`,
+  `SettingOut`, `GlazingPanels`, `RidgeEndCapAndFinial`, `AssetRegistryAndBarEndCap`) and `lantern_geometry_probe.cjs`
+  (16/16 setting-out checks): all PASSED.
+- MCP `--check` (v1.2.0, 16 tools, app v0.10.3, SketchUp schema v1.3.0) and `vgh_lantern_export_sketchup` on sandbox
+  `3010__WalkersPalace`: PASSED (`HipBlocking__L2026_P225`, `HipFlashing__L2026_P225`, `HipEndCapBoard__P225_T12`).
+- Isolated testing server smoke check on port 8039 (`vgh_lantern_test_smoke`): CLEAN, 604 crawled requests, 0 deploy-check
+  404s, 0 missing files, 0 API errors, all 4 sandbox permission levels pass.
+- Headless Edge verification on port 8039 (`3010__WalkersPalace`): auto-login as `AppAdmin`, auto-open project, and 3D
+  toggle worked cleanly; measured live WebGL bounding boxes (`Glazing` max = `HipFlashing` max to `0.000 mm`,
+  `HipEndCapBoard` inset `2.000 mm`, `HipBlocking` inset `14.000 mm`); inspected 3D sealed close-up, cutaway close-up
+  showing the 12 mm plywood board, and 2D Plan/Elevation; visited `3D View`, `Drawing Editor`, and `Specification`
+  (`Hip End Cap Board` / `48_2111` shown): 0 page errors, 0 overlay problems.
+
+---
+
+#### FILES
+
+- App: `index.html`,
+  `06__Data__LanternProfileLibrary\48_2000__HipElements__Profiles\VghLantern__HipSystem__Index__.json`,
+  `02__Src__AppModules\02__AppData\VghLantern__AppData__HipSystemLoader__.js`,
+  `02__Src__AppModules\04__MathUtils__LanternGeometry\VghLantern__Geometry__HipAssembly__.js`,
+  `02__Src__AppModules\04__MathUtils__LanternGeometry\VghLantern__Geometry__HipApexCowl__.js`,
+  `02__Src__AppModules\04__MathUtils__LanternGeometry\VghLantern__Geometry__QuantityTakeoff__.js`,
+  `02__Src__AppModules\06__Env3d__ThreeRenderPipeline\VghLantern__Env3d__MeshBuilder__HipAssembly__.mjs`,
+  `02__Src__AppModules\06__Env3d__ThreeRenderPipeline\VghLantern__Env3d__MeshBuilder__HipApexCowl__.mjs`,
+  `02__Src__AppModules\06__Env3d__ThreeRenderPipeline\VghLantern__Env3d__RenderPipeline__.mjs`,
+  `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__ModelStage__.mjs`,
+  `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__LineworkStore__.mjs`,
+  `02__Src__AppModules\80__System__SketchUpExport\Na__SketchUpExport__Config.json`,
+  `02__Src__AppModules\80__System__SketchUpExport\VghLantern__SketchUpExport__PayloadBuilder__.js`,
+  `02__Src__AppModules\80__System__SketchUpExport\VghLantern__SketchUpExport__Encoders__RidgeAndHips__.js`,
+  `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.3),
+  `VghLantern__Pwa__ServiceWorker__.js` (`2026-11-26-8`).
+- PC-only dev/testing: `60__Dev__WebBuildUtils\VghLantern__DevCheck__SketchUpExport__RidgeAndHips__.cjs`,
+  `80__Testing__LocalTestServer\VghLantern__TestServer__Overlay__.js`,
+  `96__Dev__McpServer__Python\Na__LanternDesignerMcp__Tools__Testing__.py`,
+  `96__Dev__McpServer__Python\Na__LanternDesignerMcp__Server__Main__.py`,
+  `96__Dev__McpServer__Python\README__LanternDesignerMcp__.md`.
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.2 - 28-Oct-2026
 ### BUGFIX | The Drawing tab "hang": projected linework lost when a render was interrupted
 

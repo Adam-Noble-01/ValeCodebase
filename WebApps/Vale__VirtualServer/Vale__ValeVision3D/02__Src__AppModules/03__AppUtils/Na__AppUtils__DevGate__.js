@@ -6,8 +6,9 @@
 // NAMESPACE  : Na__DevGate
 // MODULE     : App Utils - Authoring Gate
 // AUTHOR     : Adam Noble - Noble Architecture
-// PURPOSE    : Decide whether this session may AUTHOR: the Dev Tools menu, every save
-//              button and the Layout Editor's editing surface ask this one question
+// PURPOSE    : Decide whether this session may AUTHOR: the Dev Tools menu and every save
+//              button ask this; the Layout Editor's editing surface asks whether it may
+//              author drawings, which managers do too
 // CREATED    : 12-Sep-2026
 //
 // DESCRIPTION:
@@ -33,6 +34,15 @@
 //   Na__DevGate__IsClientLink() is the one rule for "is this a client link",
 //   read from the address; the Layout Editor's loader asks it too.
 //
+// - MANAGERS DRAW (26-Nov-2026). Adam: "Ensure James ..., Jamie ... have access to all
+//   tools within the layout editor, they currently only ghet the viewer, all managers and developers
+//   should have access, employees coming soon so keep them on the voewer for now".
+//   Na__DevGate__IsDrawingsAuthoringEnabled() is true for anyone at DRAWINGS_LEVEL (Management) or
+//   above, so managers get every Layout Editor tool while the Dev Tools menu and every other save
+//   stay with app admins. A client link never draws; an admin previewing the client view does not
+//   either. The server's DRAWINGS_LEVEL checks again, and holds a manager's record merge to the
+//   drawing keys.
+//
 // - STAFF AND CREATING (05-Nov-2026). Adam: "Employees should be able to create entourage and
 //   foliage". Na__DevGate__IsStaff() is an Employee or above, and it is what shows them work still
 //   waiting for an admin. Na__DevGate__CanCreateAssets() is that on a computer or a tablet: on a
@@ -41,7 +51,8 @@
 //
 // INTEGRATION:
 // - Lock / unlock: ?authoring=off|on, or Na__DevGate__Lock() / Na__DevGate__Unlock() on window.
-// - Every dev panel, save button and the Layout Editor call Na__DevGate__IsAuthoringEnabled().
+// - Every dev panel and save button calls Na__DevGate__IsAuthoringEnabled(); the Layout Editor,
+//   the drawings save and its files call Na__DevGate__IsDrawingsAuthoringEnabled().
 //
 // -----------------------------------------------------------------------------
 //
@@ -52,6 +63,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 26-Nov-2026 - Version 2.2.1 (ValeVision3D v2.99.11)
+// - Na__DevGate__IsDrawingsAuthoringEnabled(): managers (Management) and app admins use every
+//   Layout Editor tool. Employees keep the viewer for now.
+//
 // 05-Nov-2026 - Version 2.2.0 (ValeVision3D v2.89.0)
 // - Na__DevGate__IsStaff() and Na__DevGate__CanCreateAssets(): Employees place people and plants.
 //
@@ -83,6 +98,7 @@
     const Na__DevGate__AUTHOR_LEVEL = 'AppAdmin';                                // <-- The server's AUTHOR_LEVEL (VALEVISION3D_AUTHOR_LEVEL)
     const Na__DevGate__SHARE_PARAM  = 'share';                                   // <-- A client link's token (93__Feature__ClientLinks)
     const Na__DevGate__STAFF_LEVEL  = 'Employee';                                // <-- Who may place people and plants, the server's @Na__Auth__Require('Employee')
+    const Na__DevGate__DRAWINGS_LEVEL = 'Management';                            // <-- Who may use every Layout Editor tool, the server's DRAWINGS_LEVEL (VALEVISION3D_DRAWINGS_LEVEL)
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -99,6 +115,7 @@
     // ------------------------------------------------------------
     let Na__DevGate__Resolved = null;
     let Na__DevGate__ResolvedStaff = null;
+    let Na__DevGate__ResolvedDrawings = null;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -189,6 +206,30 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | May This Session Author Drawings? (every Layout Editor tool)
+    // ------------------------------------------------------------
+    // An app admin who may author, or a manager (DRAWINGS_LEVEL), not on a client
+    // link and not previewing the client view on this device. Resolved once, like
+    // the authoring answer: the editor is built for one person per page load.
+    // ------------------------------------------------------------
+    function Na__DevGate__IsDrawingsAuthoringEnabled() {
+        if (Na__DevGate__ResolvedDrawings !== null) return Na__DevGate__ResolvedDrawings;
+        let drawings = false;
+        if (!Na__DevGate__IsClientLink()) {
+            if (Na__DevGate__IsAuthoringEnabled()) drawings = true;                 // <-- Also gives an ?authoring= parameter its say first
+            else {
+                const login = window.ValeUserLogin;
+                try {
+                    drawings = !!login && typeof login.HasLevel === 'function' && login.HasLevel(Na__DevGate__DRAWINGS_LEVEL) === true && !Na__DevGate__IsLockedHere();
+                } catch (error) { drawings = false; }
+            }
+        }
+        Na__DevGate__ResolvedDrawings = drawings;
+        return drawings;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Is This Member of Staff, Working as Themselves?
     // ------------------------------------------------------------
     // An Employee or above, not on a client link, and not an admin previewing the client view.
@@ -257,6 +298,7 @@
     // ------------------------------------------------------------
     export {
         Na__DevGate__IsAuthoringEnabled,
+        Na__DevGate__IsDrawingsAuthoringEnabled,
         Na__DevGate__IsClientLink,
         Na__DevGate__IsStaff,
         Na__DevGate__CanCreateAssets,

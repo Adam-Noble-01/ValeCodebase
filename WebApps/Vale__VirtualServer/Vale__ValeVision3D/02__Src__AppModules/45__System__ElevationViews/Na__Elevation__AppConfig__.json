@@ -25,14 +25,15 @@
         ]
     },
     "ElevationViews__Plane__Config": {
-        "ElevationViews__Plane__Description": "The vertical drawing plane. It always passes through the origin point below and faces the viewer. In Elevation mode it cuts nothing and simply marks where a section would be taken; in Section mode everything between the viewer and the plane is removed. The X and Z sliders move the plane bodily through the model, which is the whole of the setup - there is no face picking and no dragging in the 3D view.",
+        "ElevationViews__Plane__Description": "The vertical drawing plane. It always passes through the origin point below and faces the viewer. In Elevation mode it cuts nothing and simply marks where a section would be taken; in Section mode everything between the viewer and the plane is removed. Ground Cut (ValeVision, 26-Nov-2026) is an elevation that still cuts at the plane, its cut faces white with a ground line; In front of building puts the plane GroundCutClearanceMm in front of the building's front-most point along the view, so only the ground is cut. The X and Z sliders move the plane bodily through the model, which is the whole of the setup - there is no face picking and no dragging in the 3D view.",
         "ElevationViews__Plane__DefaultOriginXMm": 0,
         "ElevationViews__Plane__DefaultOriginZMm": 0,
         "ElevationViews__Plane__OriginMinMm": -60000,
         "ElevationViews__Plane__OriginMaxMm": 60000,
         "ElevationViews__Plane__OriginStepMm": 50,
         "ElevationViews__Plane__ViewDepthDefaultMm": null,
-        "ElevationViews__Plane__ViewDepthMaxMm": 100000
+        "ElevationViews__Plane__ViewDepthMaxMm": 100000,
+        "ElevationViews__Plane__GroundCutClearanceMm": 300
     },
     "ElevationViews__Gizmo__Config": {
         "ElevationViews__Gizmo__Description": "The 3D marker shown while an elevation is being set up, so the author can see where the plane sits and which way it looks before previewing anything. It is sized from the model bounds plus a margin rather than from a fixed size, so it reads correctly on a garden room and on a full house. It is removed entirely the moment the drawing itself is opened - a translucent plane hanging in front of an elevation would print.",
@@ -93,12 +94,14 @@
         "ElevationViews__Labels__ModeFieldLabel": "Drawing type",
         "ElevationViews__Labels__ModeElevationLabel": "Elevation",
         "ElevationViews__Labels__ModeSectionLabel": "Section",
+        "ElevationViews__Labels__ModeGroundCutLabel": "Ground Cut",
         "ElevationViews__Labels__PlanePositionCaption": "Plane position",
         "ElevationViews__Labels__PlaneXFieldLabel": "Plane X",
         "ElevationViews__Labels__PlaneZFieldLabel": "Plane Z",
         "ElevationViews__Labels__ViewDepthFieldLabel": "View depth",
         "ElevationViews__Labels__ViewDepthPlaceholder": "Full",
         "ElevationViews__Labels__CentrePlaneLabel": "Centre on model",
+        "ElevationViews__Labels__FrontOfBuildingLabel": "In front of building",
         "ElevationViews__Labels__ModelBearingFieldLabel": "Model bearing",
         "ElevationViews__Labels__ModelBearingNote": "Measured against the model's own axes, not north. Aim at face sets it by clicking a wall; type it only for a building that is square to nothing. Which elevation this makes it is stated at the top of the row.",
         "ElevationViews__Labels__PreviewLabel": "Preview",

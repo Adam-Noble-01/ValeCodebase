@@ -63,7 +63,7 @@
             "Camera__DefaultMisc__Fov": 29.8628
         }
     },
-    "_rev": 32,
+    "_rev": 40,
     "allImages": [
         "IMG010__3dView__Interior-02____WhitecardImage__26-Nov-2026.png",
         "IMG01__3dView__MainShot____WhitecardImage__26-Nov-2026.png",
@@ -710,7 +710,7 @@
         },
         "Vegetation__SceneData__Tools": {
             "Vegetation__Tools__Linear": {
-                "Vegetation__Path__PaletteUid": "PAL0001",
+                "Vegetation__Path__PaletteUid": "PAL0004",
                 "Vegetation__Path__PlantScale": 1,
                 "Vegetation__Path__SpacingMm": 1150,
                 "Vegetation__Path__Curved": false,
@@ -727,14 +727,14 @@
                 }
             },
             "Vegetation__Tools__Brush": {
-                "Vegetation__Brush__PaletteUid": "",
-                "Vegetation__Brush__PlantScale": 1,
+                "Vegetation__Brush__PaletteUid": "PAL0004",
+                "Vegetation__Brush__PlantScale": 0.45,
                 "Vegetation__Brush__RadiusMm": 900,
-                "Vegetation__Brush__DensityPerSquareM": 0.9,
+                "Vegetation__Brush__DensityPerSquareM": 4.4,
                 "Vegetation__Brush__RotationVariationDeg": 180,
                 "Vegetation__Brush__ScaleVariationPercent": 10,
                 "Vegetation__Brush__MaxSlopeDeg": 35,
-                "Vegetation__Brush__MinSpacingMm": 650,
+                "Vegetation__Brush__MinSpacingMm": 293,
                 "Vegetation__Brush__SameHeightOnly": true,
                 "Vegetation__Brush__SameHeightMm": 200
             },
@@ -1950,14 +1950,162 @@
                     "Tufts__BladesMax": 0,
                     "Tufts__BladeWidthMm": 0
                 }
+            },
+            "VVL_07_2021": {
+                "Asset__Id": "VVL_07_2021",
+                "Asset__Name": "Yew Cone",
+                "Asset__Description": "A clipped cone: an upright formal accent for a corner, or a rhythm along a wall.",
+                "Asset__Meta": {
+                    "Meta__Version": "1.0.0",
+                    "Meta__Created": "04-Nov-2026",
+                    "Meta__Author": "Adam Noble - Noble Architecture",
+                    "Meta__Status": "Active"
+                },
+                "Asset__Identity": {
+                    "Identity__CollectionCode": "07",
+                    "Identity__Type": "Topiary",
+                    "Identity__Family": "202",
+                    "Identity__Item": 1,
+                    "Identity__Name": "YewCone",
+                    "Identity__Variant": "Var-01"
+                },
+                "Asset__Generator": {
+                    "Generator__Name": "ClippedForm",
+                    "Generator__Version": 1
+                },
+                "Asset__Proxy": {
+                    "Proxy__Shape": "Dome",
+                    "Proxy__RingCount": 5,
+                    "Proxy__SectorCount": 10
+                },
+                "Asset__Placement": {
+                    "Placement__RotationVariationDeg": 0,
+                    "Placement__ScaleVariationPercent": 0,
+                    "Placement__HeightVariationPercent": 0,
+                    "Placement__AlignToPath": false,
+                    "Placement__StretchAlongPath": false,
+                    "Placement__Clipped": true,
+                    "Placement__MinSpacingMm": 900,
+                    "Placement__DefaultWeight": 0
+                },
+                "Asset__Catalogue": {
+                    "Catalogue__Keywords": [
+                        "ornamental",
+                        "topiary",
+                        "cone",
+                        "clipped",
+                        "formal",
+                        "accent"
+                    ],
+                    "Catalogue__Season": "AllYear",
+                    "Catalogue__BotanicalName": null
+                },
+                "Asset__Form": {
+                    "Form__Shape": "Cone",
+                    "Form__Inset": 0.6,
+                    "Form__Waver": 0.14,
+                    "Form__EdgeShare": 0,
+                    "Form__MarkShare": 0.18
+                },
+                "Asset__Size": {
+                    "Size__WidthMm": 760,
+                    "Size__DepthMm": 760,
+                    "Size__HeightMm": 1500,
+                    "Size__JitterShare": 0
+                },
+                "Asset__Masses": {
+                    "Masses__Layout": "Mound",
+                    "Masses__CountMin": 1,
+                    "Masses__CountMax": 1,
+                    "Masses__ScallopChordMinMm": 40,
+                    "Masses__ScallopChordMaxMm": 90,
+                    "Masses__ScallopDepth": 0.25,
+                    "Masses__ScallopSkew": 1.2,
+                    "Masses__TipShare": 0
+                },
+                "Asset__Clumps": {
+                    "Clumps__RadiusMinMm": 38,
+                    "Clumps__RadiusMaxMm": 66,
+                    "Clumps__Skew": 1.1,
+                    "Clumps__Spacing": 0.9,
+                    "Clumps__ReachMin": 1,
+                    "Clumps__ReachMax": 1,
+                    "Clumps__ScallopDepth": 0.14,
+                    "Clumps__TipShare": 0,
+                    "Clumps__Ellipse": 0.05,
+                    "Clumps__Wobble": 0.01
+                },
+                "Asset__Nubs": {
+                    "Nubs__Share": 0.12,
+                    "Nubs__RadiusMinMm": 12,
+                    "Nubs__RadiusMaxMm": 20
+                },
+                "Asset__Line": {
+                    "Line__InteriorChance": 0.22,
+                    "Line__InteriorSpanDeg": 80,
+                    "Line__TailChance": 0.32,
+                    "Line__TailMinRad": 0.16,
+                    "Line__TailMaxRad": 0.7,
+                    "Line__CurlChance": 0.12,
+                    "Line__CurlAmount": 0.45,
+                    "Line__BreakChance": 0.04,
+                    "Line__CuspHookChance": 0.2,
+                    "Line__CuspHookMinMm": 16,
+                    "Line__CuspHookMaxMm": 40,
+                    "Line__SpurShare": 0.06
+                },
+                "Asset__Tufts": {
+                    "Tufts__CountMin": 0,
+                    "Tufts__CountMax": 0,
+                    "Tufts__HeightMinMm": 0,
+                    "Tufts__HeightMaxMm": 0,
+                    "Tufts__BladesMin": 0,
+                    "Tufts__BladesMax": 0,
+                    "Tufts__BladeWidthMm": 0
+                }
             }
         },
-        "Vegetation__SceneData__Plops": [],
+        "Vegetation__SceneData__Plops": [
+            {
+                "Vegetation__Plop__Uid": "A0001",
+                "Vegetation__Plop__AssetId": "VVL_07_2021",
+                "Vegetation__Plop__Seed": 17966170,
+                "Vegetation__Plop__PositionMm": [
+                    29931,
+                    -141,
+                    -14300
+                ],
+                "Vegetation__Plop__YawDeg": 0,
+                "Vegetation__Plop__SizeMm": [
+                    760,
+                    760,
+                    1500
+                ],
+                "Vegetation__Plop__Scale": 1.4
+            },
+            {
+                "Vegetation__Plop__Uid": "A0002",
+                "Vegetation__Plop__AssetId": "VVL_07_1061",
+                "Vegetation__Plop__Seed": 344560589,
+                "Vegetation__Plop__PositionMm": [
+                    18640,
+                    -320,
+                    -13098
+                ],
+                "Vegetation__Plop__YawDeg": -3,
+                "Vegetation__Plop__SizeMm": [
+                    2011,
+                    1810,
+                    2514
+                ],
+                "Vegetation__Plop__Scale": 0.65
+            }
+        ],
         "Vegetation__SceneData__Paths": [
             {
-                "Vegetation__Path__PaletteUid": "PAL0002",
-                "Vegetation__Path__PlantScale": 0.7,
-                "Vegetation__Path__SpacingMm": 650,
+                "Vegetation__Path__PaletteUid": "PAL0005",
+                "Vegetation__Path__PlantScale": 0.8,
+                "Vegetation__Path__SpacingMm": 742,
                 "Vegetation__Path__Curved": false,
                 "Vegetation__Path__Advanced": {
                     "Vegetation__PathAdvanced__RotationVariationDeg": 12,
@@ -1995,6 +2143,38 @@
                     ]
                 ],
                 "Vegetation__Path__Seed": 686182235
+            },
+            {
+                "Vegetation__Path__PaletteUid": "PAL0004",
+                "Vegetation__Path__PlantScale": 0.55,
+                "Vegetation__Path__SpacingMm": 800,
+                "Vegetation__Path__Curved": false,
+                "Vegetation__Path__Advanced": {
+                    "Vegetation__PathAdvanced__RotationVariationDeg": 12,
+                    "Vegetation__PathAdvanced__ScaleVariationPercent": 10,
+                    "Vegetation__PathAdvanced__HeightVariationPercent": 8,
+                    "Vegetation__PathAdvanced__SpacingVariationPercent": 15,
+                    "Vegetation__PathAdvanced__SideOffsetMm": 60,
+                    "Vegetation__PathAdvanced__DepthAcrossMm": 0,
+                    "Vegetation__PathAdvanced__HeightFitMm": 0,
+                    "Vegetation__PathAdvanced__AlignToPath": true,
+                    "Vegetation__PathAdvanced__FitLastPlant": true
+                },
+                "Vegetation__Path__Uid": "P0002",
+                "Vegetation__Path__Name": "Path 2",
+                "Vegetation__Path__PointsMm": [
+                    [
+                        22592,
+                        -258,
+                        -10185
+                    ],
+                    [
+                        26300,
+                        -199,
+                        -10226
+                    ]
+                ],
+                "Vegetation__Path__Seed": 676925244
             }
         ],
         "Vegetation__SceneData__Palettes": [
@@ -2068,6 +2248,11 @@
                     {
                         "Vegetation__PaletteItem__AssetId": "VVL_07_1002",
                         "Vegetation__PaletteItem__Weight": 49
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1051",
+                        "Vegetation__PaletteItem__Weight": 25,
+                        "Vegetation__PaletteItem__PlantScale": 2
                     }
                 ]
             },
@@ -2091,6 +2276,53 @@
                     {
                         "Vegetation__PaletteItem__AssetId": "VVL_07_1061",
                         "Vegetation__PaletteItem__Weight": 8
+                    }
+                ]
+            },
+            {
+                "Vegetation__Palette__Uid": "PAL0004",
+                "Vegetation__Palette__Name": "Small Planting Bed Shrubs",
+                "Vegetation__Palette__StandardId": "VVP_0001",
+                "Vegetation__Palette__Items": [
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1001",
+                        "Vegetation__PaletteItem__Weight": 6
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1041",
+                        "Vegetation__PaletteItem__Weight": 25
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1051",
+                        "Vegetation__PaletteItem__Weight": 25,
+                        "Vegetation__PaletteItem__PlantScale": 2
+                    }
+                ]
+            },
+            {
+                "Vegetation__Palette__Uid": "PAL0005",
+                "Vegetation__Palette__Name": "Medium Bed Newer",
+                "Vegetation__Palette__Items": [
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1012",
+                        "Vegetation__PaletteItem__Weight": 47
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_2021",
+                        "Vegetation__PaletteItem__Weight": 16
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1031",
+                        "Vegetation__PaletteItem__Weight": 45
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1002",
+                        "Vegetation__PaletteItem__Weight": 49
+                    },
+                    {
+                        "Vegetation__PaletteItem__AssetId": "VVL_07_1051",
+                        "Vegetation__PaletteItem__Weight": 25,
+                        "Vegetation__PaletteItem__PlantScale": 2
                     }
                 ]
             }
@@ -10116,7 +10348,7 @@
                 }
             }
         ],
-        "LayoutEditor__DrawingsData__SavedIso": "2026-11-27T09:36:00.556Z",
+        "LayoutEditor__DrawingsData__SavedIso": "2026-11-27T09:56:20.864Z",
         "LayoutEditor__DrawingsData__CommonClient": "Hollinwell Golf Club",
         "LayoutEditor__DrawingsData__CommonSiteAddress": "Derby Road, Kirkby-in-Ashfield"
     }

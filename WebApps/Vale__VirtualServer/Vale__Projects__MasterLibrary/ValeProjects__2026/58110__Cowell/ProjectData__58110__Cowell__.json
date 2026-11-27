@@ -94,20 +94,20 @@
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": -0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.712791,
                         "y": 0.701377,
-                        "z": 0.0
+                        "z": 0
                     },
                     "fov_degrees": 26.9915,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -135,20 +135,20 @@
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": -0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": 0.310244,
                         "y": 0.950657,
-                        "z": 0.0
+                        "z": 0
                     },
-                    "fov_degrees": 32.0,
+                    "fov_degrees": 32,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -176,20 +176,20 @@
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.926941,
                         "y": -0.375208,
-                        "z": 0.0
+                        "z": 0
                     },
-                    "fov_degrees": 32.0,
+                    "fov_degrees": 32,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -208,29 +208,29 @@
                     "eye": {
                         "x": 28618.4495,
                         "y": 3069.8547,
-                        "z": 1700.0
+                        "z": 1700
                     },
                     "target": {
                         "x": 20462.1239,
                         "y": 9319.5089,
-                        "z": 1700.0
+                        "z": 1700
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.793772,
                         "y": 0.608215,
-                        "z": 0.0
+                        "z": 0
                     },
                     "fov_degrees": 36.2437,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -249,29 +249,29 @@
                     "eye": {
                         "x": 16823.6172,
                         "y": -3579.0853,
-                        "z": 1700.0
+                        "z": 1700
                     },
                     "target": {
                         "x": 16736.9844,
                         "y": 9985.0171,
-                        "z": 1700.0
+                        "z": 1700
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.006387,
                         "y": 0.99998,
-                        "z": 0.0
+                        "z": 0
                     },
                     "fov_degrees": 36.2437,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -290,7 +290,7 @@
                     "eye": {
                         "x": 31086.231,
                         "y": 12689.8413,
-                        "z": 1700.0
+                        "z": 1700
                     },
                     "target": {
                         "x": 19839.9938,
@@ -311,8 +311,8 @@
                     "fov_degrees": 36.2437,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -349,11 +349,11 @@
                         "y": 0.657023,
                         "z": -0.469302
                     },
-                    "fov_degrees": 30.0,
+                    "fov_degrees": 30,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -365,5 +365,24 @@
                 "section_planes": null
             }
         ]
-    }
+    },
+    "FogPlane__Config": {
+        "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
+        "FogPlane__Config__Enabled": true,
+        "FogPlane__Config__FalloffDistanceMm": 2000,
+        "FogPlane__Config__PlaneA": {
+            "FogPlane__Config__PlaneA__Active": true,
+            "FogPlane__Config__PlaneA__PositionMm": -1882,
+            "FogPlane__Config__PlaneA__NormalX": 1,
+            "FogPlane__Config__PlaneA__NormalZ": 0
+        },
+        "FogPlane__Config__PlaneB": {
+            "FogPlane__Config__PlaneB__Active": true,
+            "FogPlane__Config__PlaneB__PositionMm": -25653,
+            "FogPlane__Config__PlaneB__NormalX": 0,
+            "FogPlane__Config__PlaneB__NormalZ": 1
+        }
+    },
+    "_rev": 3,
+    "Navmode__OrbitMaxDistanceMm": 30000
 }

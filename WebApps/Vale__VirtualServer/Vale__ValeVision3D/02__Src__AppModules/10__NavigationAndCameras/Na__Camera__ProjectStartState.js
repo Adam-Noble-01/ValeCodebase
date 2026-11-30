@@ -17,7 +17,7 @@
 //   authoritative source) AND an applied snapshot of the camera/controls
 //   (the guaranteed-valid fallback when no project config exists).
 // - Na__CameraStartState__ResetView restores position, rotation, FOV and
-//   orbit target exactly as loaded — never a hard-coded generic location.
+//   orbit target exactly as loaded, never a hard-coded generic location.
 // - Reset always lands in Orbit mode; callers must exit Walk/Fly first
 //   (the navigation toolbar routes through the 'return-to-orbit' toggles
 //   before invoking the reset).
@@ -30,6 +30,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 30-Nov-2026 - Version 1.0.1 (v2.99.18)
+// - Disarmed exterior Orbit pivot re-anchoring on Reset View so the restored
+//   canonical start target stays clean.
+//
 // 10-Jun-2026 - Version 1.0.0
 // - Initial implementation for the floating navigation toolbar Reset View.
 //
@@ -43,6 +47,11 @@
     // MODULE IMPORTS | Camera Config Application Helper
     // ------------------------------------------------------------
     import { Na__UiFeature__ApplyCameraConfig } from '../11__CameraUtils/Na__UiFeature__CameraPosition__Controls.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Orbit Pivot Interaction Swap
+    // ------------------------------------------------------------
+    import { Na__OrbitPivot__Disarm } from './Na__Navmode__OrbitPivot__InteractionSwap.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Render Loop Invalidation
@@ -73,11 +82,6 @@
 // -----------------------------------------------------------------------------
 
     // FUNCTION | Capture Canonical Start State from the Applied Camera
-    // ------------------------------------------------------------
-    // Call AFTER the project.json camera config + orbit target have been
-    // applied so the snapshot equals the project's true starting view.
-    // projectCameraConfig may be null (no project.json) — the snapshot
-    // alone then serves as the canonical reset state.
     // ------------------------------------------------------------
     function Na__CameraStartState__CaptureStartState(camera, controls, projectCameraConfig) {
         if (!camera || !controls) return;
@@ -129,20 +133,17 @@
 
     // FUNCTION | Reset View to the Project Start State
     // ------------------------------------------------------------
-    // Restores the orbit camera to the canonical state loaded from the
-    // project JSON. Returns true when a reset was performed. Callers must
-    // already be in (or returning to) Orbit mode.
-    // ------------------------------------------------------------
     function Na__CameraStartState__ResetView() {
         const camera   = Na__CameraStartState__Camera;
         const controls = Na__CameraStartState__Controls;
         const snapshot = Na__CameraStartState__Snapshot;
 
         if (!camera || !controls || !snapshot) {
-            console.warn('[ValeVision3D] Reset View skipped — start state not captured yet.');
+            console.warn('[ValeVision3D] Reset View skipped: start state not captured yet.');
             return false;
         }
 
+        Na__OrbitPivot__Disarm();
         Na__CameraStartState__ApplySnapshot(camera, controls, snapshot);     // <-- Exact applied start state (incl. orbit target)
 
         if (Na__CameraStartState__ProjectConfig) {

@@ -3,6 +3,8 @@
 // =============================================================================
 //
 // FILE       : Na__UiFeature__FlyModeEventListeners.js
+// STATUS     : RETIRED / UNIMPORTED (superseded by Na__UiFeature__NavigationToolbar__Controls.js
+//              and Na__AppUtils__ValeVision__HotkeyHandler__.js - note Alt+Shift+F is now Fog/Barrier)
 // NAMESPACE  : Na__UiFeature
 // MODULE     : FlyModeEventListeners
 // AUTHOR     : Adam Noble - Noble Architecture

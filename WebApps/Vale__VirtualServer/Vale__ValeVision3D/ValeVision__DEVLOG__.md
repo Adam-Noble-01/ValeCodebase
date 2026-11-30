@@ -1,6 +1,76 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.18 - 30-Nov-2026 - Seamless 3D Raycast Dolly-Zoom Across Orbit, Walk, and Fly Modes With Mode Confirmation Banner
+### Adam: "Next, apply the same updates to ValeVision 3D. The sister app that Vale Garden Houses uses. Save memories because, in the future, there will be quite a lot of this, where I fix something in TrueVision and it has to port it to ValeVision, and vice versa (because both of them are basically the same app in different wrappers, but with a few extra features each to suit the different businesses)."
+### Ported from TrueVision3D v2.190.2 (Adam-confirmed in TrueVision: "That was fucking phenomenal. Well done, indeed.")
+
+**What was wrong:**
+- Switching between Orbit, Walk, and Fly jumped the camera across projects and scenes authored at varying millimetre lenses:
+  1. `Na__Navmode__ModeTransition.js` (1.1.0) only compensated 65% of lens widening on entry (`Navmode__FovCompensation__Scale: 0.65`), measured depth to `OrbitHelperCube` rather than the surface at screen centre, did zero compensation when entering from a wider scene lens, and added a hardcoded `1000 mm` forward jump in `Na__UiFeature__WalkModeControls.js`.
+  2. Leaving Walk or Fly (`WalkToOrbit`, `FlyToOrbit`) did zero inverse lens compensation and placed the camera on a fixed-radius cylinder around `OrbitHelperCube`, ejecting interior orangery views outside the building.
+  3. Switching directly between Walk and Fly routed through `'silent-off'`, snapping the camera onto the `OrbitHelperCube` cylinder mid-switch and overwriting `SavedOrbitState.cameraFov` with the intermediate mode's lens.
+  4. `Na__Navmode__WalkMode__SystemLogic.js` (1.1.0) included fat linework (`LineSegments2`) and furniture/furnishings in downward floor raycasts (stepping onto tables and sofas), and dropped into infinite free-fall outside finite ground plinths.
+  5. Switching modes gave no secondary visual confirmation on screen for viewers who pressed a button or hotkey without realising what mode they had entered.
+
+**Now:**
+- **Bidirectional 3D raycast dolly-zoom and indoor wall-clamp** (`Na__Navmode__ModeTransition.js` 1.1.1, `Na__AppConfig__Main.json`):
+  1. Raycasts visible architectural meshes along the active 3D look ray to find the true surface depth at screen centre (preserving the entry focal point when aiming at empty sky), then applies full optical dolly-zoom (`D2 = D1 * tan(alpha1 / 2) / tan(alpha2 / 2)`, `Scale: 1.0`, `EntryForwardNudgeMm: 0`) in both directions across any millimetre lens (`18 mm` to `50 mm` and beyond).
+  2. Clamps backward travel `350 mm` clear of solid walls behind the camera when returning to a narrower Orbit lens indoors, keeping the coupled wider lens that matches the clamped distance so framing never jumps and rooms stay wide.
+  3. Re-aims vertical pitch at the 3D focal point when Walk's ground snap changes eye height, keeping horizontal yaw untouched.
+- **Direct Walk/Fly handoff and local-vs-exterior Orbit pivot** (`Na__UiFeature__NavigationToolbar__Controls.js` 1.1.1, `Na__Navmode__OrbitPivot__InteractionSwap.js` 1.0.2, `index.html`):
+  1. Direct `handoff` hints release Walk or Fly in place (`DeactivateInPlace`) and pass the original pre-free-look Orbit lens across `Orbit -> Walk -> Fly -> Orbit` cycles with zero position jump.
+  2. Returning to Orbit places `controls.target` on the raycasted surface point immediately (`0 deg` jump on `controls.update()`), keeps that local room pivot indoors (`IsCameraIndoors`), and arms `Na__OrbitPivot__ArmExteriorReanchor()` outdoors to ease `controls.target` smoothly back onto `OrbitHelperCube` during active rotation drags without disturbing existing SketchUp scene `Arm()` handoffs.
+- **Walk ground filtering and plinth safety** (`Na__Navmode__WalkMode__SystemLogic.js` 1.1.1, `Na__Navmode__FlyMode__SystemLogic.js` 1.1.1):
+  1. Rejects `isLine2` / `isLineSegments2` and `Na__ModelType === 'linework'` from `CollisionMeshes`, separates `GroundMeshes` excluding `Furniture`, `Furnishings`, `Decor`, `Fixtures`, `Vegetation`, `Planting`, `Entourage`, `People`, and `Vehicles`, uses centre-only downward floor rays on stationary entry/sync, caps peripheral step probes during locomotion to `MaxStepHeight`, and falls back to an origin ground datum outside finite site plinths.
+- **Secondary mode confirmation pill and silent programmatic releases** (`Na__UiFeature__NavigationModeToast__.js` 0.0.1, `Na__UiFeature__Styles__NavigationToolbar__.css`, `Na__NavigationModes__Switcher.js` 1.0.1, `Na__PresentationMode__Camera__SceneTransition.js` 1.5.2, `Na__DrawView__Transitions__.js` 1.1.1):
+  1. `#naNavModeToast` displays the ValeVision mode SVG icon, `"You are now in Walk mode"` (and `Fly` / `Orbit`), and a device-aware control hint (`data-na-device` / pointer check), positioned clear of both the top/bottom navigation toolbar and the Presentation Mode scene carousel, and suppressed while any 2D drawing holds the viewport (`na-nav-toolbar--drawing-hidden`).
+  2. `ReleaseToOrbit` and `AnimateToScene` release free-look modes silently before a flight and announce the mode banner once on arrival when the mode changes, while `ApplySceneCameraState` remains Orbit-only on page load (`L329`).
+
+**Changed:**
+- New: `02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__NavigationModeToast__.js` (0.0.1).
+- Changed: `Na__Navmode__OrbitPivot__InteractionSwap.js` (1.0.1 -> 1.0.2), `Na__Navmode__ModeTransition.js` (1.1.0 -> 1.1.1), `Na__Navmode__WalkMode__SystemLogic.js` (1.1.0 -> 1.1.1), `Na__Navmode__FlyMode__SystemLogic.js` (1.1.0 -> 1.1.1), `Na__UiFeature__WalkModeControls.js` (1.1.0 -> 1.1.1), `Na__UiFeature__FlyModeControls.js` (1.1.1 -> 1.1.2), `Na__UiFeature__NavigationToolbar__Controls.js` (1.1.0 -> 1.1.1), `Na__NavigationModes__Switcher.js` (1.0.0 -> 1.0.1), `Na__Camera__ProjectStartState.js` (1.0.0 -> 1.0.1), `21__System__PresentationMode/Na__PresentationMode__Camera__SceneTransition.js` (1.5.1 -> 1.5.2), `40__System__DrawingViewCore/Na__DrawView__Transitions__.js` (1.1.0 -> 1.1.1), `02__AppData/Na__AppConfig__Main.json` (columnified), `03__Style__AppStylesheets/Na__UiFeature__Styles__NavigationToolbar__.css`, `index.html`.
+- Also synchronised open-air `80 m` backward step and sky focal-point retention back to TrueVision3D's uncommitted `v2.190.2` navigation modules so both apps match.
+
+**Checked:**
+- `vv3d_check.py changed`, `lint`, `versions`, and `layout-rule` (ESLint 8): syntax and JSON clean, 0 undeclared names across all changed modules and `index.html` inline scripts, full module graph OK (690 modules under `02__Src__AppModules`, 332 boot modules, 0 imports past the Layout Editor loader).
+- Node transition & UI test suite against the shipped ValeVision modules: 17 of 17 passed (`35 mm <-> 25.7 mm`, `50 mm <-> 25.7 mm`, and `18 mm <-> 25.7 mm` round-trip dolly-zoom, SketchUp `Arm()` vs smooth exterior `ArmExteriorReanchor()`, `55__Furnishings` table exclusion on Walk floor rays, `Orbit -> Walk -> Fly -> Orbit` cycle, `Switcher` silent pre-flight release and `EnterModeAtPose`, `na-floorplan-mode-changed` suppression, and `data-na-device="tablet"` touch hint).
+- Live headless Edge GPU sandbox (`port 8046`, `AppAdmin`, `64135__Washington`): cycled `Orbit (50.0 mm) -> Walk (25.7 mm) -> Fly (25.7 mm) -> Orbit (50.0 mm)` via real `#naNavToolbar*Btn` clicks; verified exact position restoration (`[-31833, 2500, 56339]` -> `[-31833, 2500, 56339]`), 0 script errors, and inspected rendered screenshots of `"You are now in Walk mode"`, `"You are now in Fly mode"`, and `"You are now in Orbit mode"` with ValeVision icons and clear spacing below the top toolbar.
+
+**Not checked:**
+- Live 3D GLB mesh raycasting inside a browser on a ValeVision project with local `Vale__Projects__MasterLibrary` GLB files (none cached on this PC; mesh raycasting, indoor backward wall-clamp, and plinth fallback were verified in Node against synthetic room/plinth AABBs and in live GPU rendering on TrueVision `TV05__TheDemoHouse`). Nothing committed or pushed to the live server.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.17 - 30-Nov-2026 - Section Cut Caps Union Touching and Overlapping Solids Cleanly With Zero Phantom Bridge Triangles
+### Adam: "Make this same change to the ValeVision 3D app, as that uses the same section cut system, so it will likely have the exact same issue. Your task is to, in ValeVision 3D, fix the same issue with the section cut system. Report back to me if you can't find the same bug in that system."
+
+**What was wrong:**
+- `02__Src__AppModules/41__System__CrossSectionView/Na__CrossSectionView__CapGeometry.js` (1.0.0) carried the exact same cap triangulation pipeline that caused phantom grey bridge triangles and missing wall poche fills in TrueVision3D:
+  1. `Na__SectCap__TriangulateLoops` tested nesting depth using a single corner vertex (`pts[0]`) with a ray-casting `PointInLoop` test that treated boundary points on a neighbouring solid's edge as strictly inside. Flush or slightly overlapping solids (open door leaves, embedded screens, door architraves, fitted joinery) were misclassified as interior holes inside adjacent walls, causing `THREE.ShapeUtils.triangulateShape` (earcut) to bridge triangles across empty rooms or drop whole wall fills.
+  2. `Na__SectCap__WeldAndCancel` only cancelled exact endpoint-to-endpoint opposing edges (leaving T-junction walls split by internal seams), `Na__SectCap__ChainLoops` dropped forward edge multiplicity and popped arbitrary outgoing edges at branch vertices without pruning dead-end open fins, and `Na__SectCap__ExtractMeshSegments` did not invert world-space triangle cross products for mirrored (`det < 0`) component instances.
+- Because `Na__DrawView__SectionAdapter__.js` routes floor plans, elevations, ground cuts, and cross-section views through `41__System__CrossSectionView`, the same bug affected both the live 3D Cross Sections tool and every 2D drawing cut.
+
+**Now:**
+- **Pure 2D cap polygon operations** (`Na__CrossSectionView__CapPolygonOps__.js` 0.0.1, ported from TrueVision3D v2.190.3):
+  1. `Na__SectCapOps__WeldAndCancel` preserves forward edge multiplicity so touching solids keep balanced vertex degrees.
+  2. `Na__SectCapOps__ChainSimpleLoops` iteratively prunes dead-end open chains, picks the sharpest-right turn at branch junctions (keeping solid material on the right), and splits revisited vertices immediately so every loop is strictly simple.
+  3. `Na__SectCapOps__ClassifyAndUnionLoops` classifies solid versus genuine interior void using a strict horizontal scanline interior point (`Na__SectCapOps__StrictInteriorPoint`), boundary-aware inclusion (`Na__SectCapOps__PointInLoopWhere`), and winding-sign parity, then runs the app's vendored `Clipper2` (`Clipper64`, `ClipType.Union`, `FillRule.Positive`) on centred exact integers, cleans returned rings in integer maths, and pairs genuine holes with their smallest strictly enclosing outer ring.
+- **Updated cap geometry engine** (`Na__CrossSectionView__CapGeometry.js` 1.0.1): flips world-space triangle normals when `mesh.matrixWorld.determinant() < 0`, delegates 2D welding/chaining/unioning to `Na__CrossSectionView__CapPolygonOps__.js`, preserves `object.userData.naCrossSectionHelper` filtering and the `[CrossSection]` console prefix, and checks every earcut triangle centroid against its outer ring and holes.
+- No service worker change needed (ValeVision3D's service worker is network-first).
+
+**Changed:**
+- New: `02__Src__AppModules/41__System__CrossSectionView/Na__CrossSectionView__CapPolygonOps__.js` (0.0.1).
+- Changed: `02__Src__AppModules/41__System__CrossSectionView/Na__CrossSectionView__CapGeometry.js` (1.0.0 -> 1.0.1), `02__Src__AppModules/41__System__CrossSectionView/README__CrossSectionView__.md` (files table).
+
+**Checked:**
+- `vv3d_check.py changed` (with ESLint 8): syntax and JSON clean, 0 undeclared names across the 2 changed modules and 2 inline module scripts, whole module graph OK (689 modules under `02__Src__AppModules`, exact case resolution, every named import exported, 331 boot modules).
+- Node geometry test script (scratchpad) against the exact shipped ValeVision modules + real vendored `three.module.js` v0.184.0 and `clipper2-js.mjs` v0.9.0: 14 of 14 passed (flush architrave + wall, L-wall + overlapping open door + embedded screen, T-junction walls, corner bowtie, hollow wall + interior column, solid buried inside solid, standalone inside-out solid, dangling single-sided fin, mirrored `det < 0` instance, 500 km world offset, vertical elevation cut, `naCrossSectionHelper` exclusion, concave U-shape strict interior point).
+- Node GLB slice benchmark running the exact shipped ValeVision modules against multi-mesh SketchUp GLBs (Walls + Doors + Fixtures): horizontal plan cut produced 88 unioned loops, 1,905 triangles, 0 open chains; vertical cross-section cut produced 13 unioned loops, 203 triangles, 0 open chains in 28.7 ms.
+
+**Not checked:**
+- Not opened in a live browser on a ValeVision project (no local `Vale__Projects__MasterLibrary` GLBs on this PC; nothing committed or pushed to the server).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.16 - 27-Nov-2026 - A Viewport Loaded From the Cache Says Loading Linework, and Screens at Different Scalings Share the Cache's Pictures
 ### Adam: "In ValeVision 3D Layout Editor was the Drawing Caching system ever completed? we built it yesterday but the drawings still require client side rendereing each load weirdly? check the cahched files are actrually loaded and they arent being unecessarily recompited", then, shown that a cache hit still said Projecting linework and that each screen scaling kept its own pictures: "Yes, fix both"
 

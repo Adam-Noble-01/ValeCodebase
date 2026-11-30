@@ -3,6 +3,8 @@
 // =============================================================================
 //
 // FILE       : Na__UiFeature__WalkModeEventListeners.js
+// STATUS     : RETIRED / UNIMPORTED (superseded by Na__UiFeature__NavigationToolbar__Controls.js
+//              and Na__AppUtils__ValeVision__HotkeyHandler__.js - do not edit expecting an effect)
 // NAMESPACE  : Na__UiFeature
 // MODULE     : WalkModeEventListeners
 // AUTHOR     : Adam Noble - Noble Architecture

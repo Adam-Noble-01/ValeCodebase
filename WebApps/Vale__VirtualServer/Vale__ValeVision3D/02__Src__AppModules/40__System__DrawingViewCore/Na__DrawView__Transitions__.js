@@ -58,6 +58,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 30-Nov-2026 - Version 1.1.1 (v2.99.18)
+// - ReturnToOrbit updates the toolbar silently ({ silent: true }) so entering
+//   the Layout Editor or a 2D drawing from Walk or Fly never pops up the 3D
+//   mode confirmation banner.
+//
 // 21-Sep-2026 - Version 1.1.0
 // - WALK SURVIVED THE LAYOUT EDITOR. SuspendThreeD's "safe mode conversion"
 //   was Na__NavToolbar__SetActiveMode('orbit'), which repaints the toolbar and
@@ -151,7 +156,7 @@
     // and T switched Walk OFF.
     // ------------------------------------------------------------
     function Na__DrawView__Transitions__ReturnToOrbit() {
-        const toOrbit = () => Na__NavToolbar__SetActiveMode('orbit');
+        const toOrbit = () => Na__NavToolbar__SetActiveMode('orbit', { silent: true });
         let left = false;
         if (Na__WalkMode__IsActive()) { Na__UiFeature__ToggleWalkMode(null, toOrbit); left = true; }
         if (Na__FlyMode__IsActive())  { Na__UiFeature__ToggleFlyMode(null, toOrbit);  left = true; }

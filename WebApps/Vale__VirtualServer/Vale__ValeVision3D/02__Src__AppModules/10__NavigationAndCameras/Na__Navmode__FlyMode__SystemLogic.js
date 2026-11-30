@@ -32,14 +32,20 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
-// 09-Jun-2026 - Version 1.0.0
-// - Ported from TrueVision3D Na__Navmode__FlyMode__SystemLogic.js.
-// - Re-headered for ValeVision3D namespace.
+// 30-Nov-2026 - Version 1.1.1 (v2.99.18)
+// - Added DeactivateInPlace, SetSavedOrbitState, extended Deactivate(orbitControls,
+//   overridePos, overrideFov, overrideTarget) and SyncFromCamera(options), and
+//   included cameraQuaternion in GetSavedOrbitState for seamless Walk/Fly/Orbit
+//   cycling. Ported in lockstep from TrueVision3D v2.190.2.
 //
 // 11-Sep-2026 - Version 1.1.0
 // - Added Na__FlyMode__SyncFromCamera: re-seats the look angles on a camera
 //   pose placed from outside (saved scenes and video keyframes viewed in
 //   fly), so fly carries on from that view instead of snapping back.
+//
+// 09-Jun-2026 - Version 1.0.0
+// - Ported from TrueVision3D Na__Navmode__FlyMode__SystemLogic.js.
+// - Re-headered for ValeVision3D namespace.
 //
 // =============================================================================
 
@@ -52,7 +58,6 @@
     // ------------------------------------------------------------
     import * as THREE from 'three';
     // ------------------------------------------------------------
-
 
     // MODULE IMPORTS | Unit Conversion
     // ------------------------------------------------------------
@@ -68,7 +73,7 @@
 
     // MODULE CONSTANTS | Fly Mode Default Configuration (Millimetres + Scalars)
     // ------------------------------------------------------------
-    let Na__FlyMode__Config__HorizontalFovDeg                = 60;          // <-- Fly mode camera FOV (degrees)
+    let Na__FlyMode__Config__HorizontalFovDeg                = 50;          // <-- Fly mode camera vertical FOV (degrees)
     let Na__FlyMode__Config__MovementSpeedMmPerSec           = 5000;        // <-- Horizontal fly speed (mm/sec)
     let Na__FlyMode__Config__VerticalSpeedMmPerSec           = 4000;        // <-- Vertical fly speed (mm/sec)
     let Na__FlyMode__Config__BoostMultiplier                 = 3.0;         // <-- Boost (Shift) speed multiplier
@@ -79,13 +84,11 @@
     let Na__FlyMode__Config__DoorProximityThresholdMm        = 3000;        // <-- Door proximity trigger distance (mm)
     // ------------------------------------------------------------
 
-
     // MODULE CONSTANTS | Converted Units (Populated on Initialize)
     // ------------------------------------------------------------
     let Na__FlyMode__Units__MovementSpeedPerSec              = 0;           // <-- Horizontal speed in units/sec
     let Na__FlyMode__Units__VerticalSpeedPerSec              = 0;           // <-- Vertical speed in units/sec
     // ------------------------------------------------------------
-
 
     // MODULE CONSTANTS | Pitch Clamp (~85deg) and Numeric Epsilon
     // ------------------------------------------------------------
@@ -109,13 +112,11 @@
     let Na__FlyMode__Active                                  = false;       // <-- Fly mode currently active
     // ------------------------------------------------------------
 
-
     // MODULE VARIABLES | Camera Rotation State (Source of Truth for Orientation)
     // ------------------------------------------------------------
     let Na__FlyMode__CameraYaw                               = 0;           // <-- Horizontal rotation (radians)
     let Na__FlyMode__CameraPitch                             = 0;           // <-- Vertical rotation (radians)
     // ------------------------------------------------------------
-
 
     // MODULE VARIABLES | Smoothed Velocity (For Drone-Like Glide)
     // ------------------------------------------------------------
@@ -124,17 +125,16 @@
     let Na__FlyMode__SmoothedVerticalInput                   = 0;           // <-- Eased vertical input [-1, 1]
     // ------------------------------------------------------------
 
-
     // MODULE VARIABLES | Saved Pre-Fly State (Restored on Deactivate)
     // ------------------------------------------------------------
     const Na__FlyMode__SavedOrbitState                       = {
         cameraPosition   : new THREE.Vector3(),                             // <-- Camera position before fly mode
         cameraQuaternion : new THREE.Quaternion(),                          // <-- Camera quaternion before fly mode
         cameraFov        : 45,                                              // <-- Camera FOV before fly mode
-        orbitTarget      : new THREE.Vector3()                              // <-- Orbit target before fly mode
+        orbitTarget      : new THREE.Vector3(),                             // <-- Orbit target before fly mode
+        focalPoint       : null                                             // <-- Optional 3D focal point used on entry
     };
     // ------------------------------------------------------------
-
 
     // MODULE VARIABLES | Input State (Set by Desktop/Touch Controls)
     // ------------------------------------------------------------
@@ -148,7 +148,6 @@
     let Na__FlyMode__InputKeyboardYawRate                    = 0;           // <-- Keyboard yaw rate (radians/sec, -1..1 sign)
     let Na__FlyMode__InputKeyboardPitchRate                  = 0;           // <-- Keyboard pitch rate (radians/sec, -1..1 sign)
     // ------------------------------------------------------------
-
 
     // MODULE VARIABLES | Reusable Scratch Vectors (Avoid Per-Frame Allocation)
     // ------------------------------------------------------------
@@ -165,6 +164,16 @@
 // -----------------------------------------------------------------------------
 // REGION | Configuration and Initialization
 // -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Notify Camera Lens UI Readouts of FOV Change
+    // ------------------------------------------------------------
+    function Na__FlyMode__NotifyFovChanged() {
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('na-camera-fov-changed'));
+        }
+    }
+    // ------------------------------------------------------------
+
 
     // HELPER FUNCTION | Apply Config Values From AppConfig JSON
     // ------------------------------------------------------------
@@ -235,11 +244,6 @@
 
     // HELPER FUNCTION | Apply Accumulated Look Deltas to Yaw / Pitch
     // ------------------------------------------------------------
-    // Pointer-lock + touch deltas accumulate into Na__FlyMode__InputYawDelta
-    // and Na__FlyMode__InputPitchDelta. Keyboard rotation feeds a continuous
-    // rate that is multiplied by deltaSec here so it scales correctly with
-    // frame time.
-    // ------------------------------------------------------------
     function Na__FlyMode__ApplyCameraLook(deltaSec) {
         Na__FlyMode__CameraYaw   -= Na__FlyMode__InputYawDelta;
         Na__FlyMode__CameraPitch -= Na__FlyMode__InputPitchDelta;
@@ -280,10 +284,6 @@
 
     // HELPER FUNCTION | Exponential Damping Towards a Target Value
     // ------------------------------------------------------------
-    // Standard frame-rate-independent ease.  `factor` controls aggressiveness;
-    // 0 means instant snap, infinity means never move.  Clamps tiny residuals
-    // to zero so we do not drift forever on stale floating-point noise.
-    // ------------------------------------------------------------
     function Na__FlyMode__DampTowards(current, target, factor, deltaSec) {
         const t = 1 - Math.exp(-factor * deltaSec);
         const next = current + (target - current) * t;
@@ -317,13 +317,13 @@
         }
 
         const forward = Na__FlyMode__Scratch__Forward.set(0, 0, -1)
-            .applyEuler(Na__FlyMode__Scratch__Euler.set(Na__FlyMode__CameraPitch, Na__FlyMode__CameraYaw, 0, 'YXZ'));   // <-- Look-relative forward (includes pitch)
+            .applyEuler(Na__FlyMode__Scratch__Euler.set(Na__FlyMode__CameraPitch, Na__FlyMode__CameraYaw, 0, 'YXZ'));
 
         const right = Na__FlyMode__Scratch__Right.copy(forward)
             .cross(Na__FlyMode__Scratch__UpAxis)
-            .normalize();                                                                                              // <-- Yaw-aligned strafe axis
+            .normalize();
 
-        const moveDelta = Na__FlyMode__Scratch__MoveDelta.set(0, 0, 0);                                                // <-- Reused scratch (no allocation)
+        const moveDelta = Na__FlyMode__Scratch__MoveDelta.set(0, 0, 0);
         moveDelta.addScaledVector(forward, Na__FlyMode__SmoothedForwardInput * horizontalSpeed * deltaSec);
         moveDelta.addScaledVector(right,   Na__FlyMode__SmoothedStrafeInput  * horizontalSpeed * deltaSec);
         moveDelta.y += Na__FlyMode__SmoothedVerticalInput * verticalSpeed * deltaSec;
@@ -392,7 +392,7 @@
 
         Na__FlyMode__Camera.fov = Na__FlyMode__Config__HorizontalFovDeg;
         Na__FlyMode__Camera.updateProjectionMatrix();
-        window.dispatchEvent(new CustomEvent('na-camera-fov-changed'));         // <-- Keep the lens readout honest
+        Na__FlyMode__NotifyFovChanged();
 
         const euler = new THREE.Euler().setFromQuaternion(Na__FlyMode__Camera.quaternion, 'YXZ');
         Na__FlyMode__CameraYaw   = euler.y;
@@ -413,25 +413,29 @@
 
     // FUNCTION | Deactivate Fly Mode (Switch Back to Orbit)
     // ------------------------------------------------------------
-    // overrideCameraPosition (optional Vector3): when provided the orbit
-    // camera is placed here instead of at the pre-fly snapshot position.
-    // The orbit target and FOV are always restored from the saved state.
-    // ------------------------------------------------------------
-    function Na__FlyMode__Deactivate(orbitControls, overrideCameraPosition) {
+    function Na__FlyMode__Deactivate(orbitControls, overrideCameraPosition, overrideFovDeg, overrideTarget) {
         if (!Na__FlyMode__Active) return false;
 
         const restorePos = (overrideCameraPosition && overrideCameraPosition.isVector3)
             ? overrideCameraPosition
             : Na__FlyMode__SavedOrbitState.cameraPosition;
 
+        const restoreFov = (Number.isFinite(overrideFovDeg) && overrideFovDeg > 0)
+            ? overrideFovDeg
+            : Na__FlyMode__SavedOrbitState.cameraFov;
+
+        const restoreTarget = (overrideTarget && overrideTarget.isVector3)
+            ? overrideTarget
+            : Na__FlyMode__SavedOrbitState.orbitTarget;
+
         Na__FlyMode__Camera.position.copy(restorePos);
-        Na__FlyMode__Camera.fov = Na__FlyMode__SavedOrbitState.cameraFov;
+        Na__FlyMode__Camera.fov = restoreFov;
         Na__FlyMode__Camera.updateProjectionMatrix();
-        window.dispatchEvent(new CustomEvent('na-camera-fov-changed'));         // <-- Keep the lens readout honest
+        Na__FlyMode__NotifyFovChanged();
 
         if (orbitControls) {
             if (orbitControls.target) {
-                orbitControls.target.copy(Na__FlyMode__SavedOrbitState.orbitTarget);
+                orbitControls.target.copy(restoreTarget);
             }
             orbitControls.enabled = true;
             orbitControls.update();
@@ -445,22 +449,52 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Deactivate Fly Mode In Place (For Fly-to-Walk Handoff)
+    // ------------------------------------------------------------
+    function Na__FlyMode__DeactivateInPlace() {
+        if (!Na__FlyMode__Active) return null;
+
+        const savedCopy = Na__FlyMode__GetSavedOrbitState();
+        Na__FlyMode__ResetInputs();
+        Na__FlyMode__Active = false;
+        return savedCopy;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Override Saved Orbit State (Inherited Across Walk/Fly Handoffs)
+    // ------------------------------------------------------------
+    function Na__FlyMode__SetSavedOrbitState(savedState) {
+        if (!savedState) return;
+        if (savedState.cameraPosition && savedState.cameraPosition.isVector3) {
+            Na__FlyMode__SavedOrbitState.cameraPosition.copy(savedState.cameraPosition);
+        }
+        if (savedState.cameraQuaternion && savedState.cameraQuaternion.isQuaternion) {
+            Na__FlyMode__SavedOrbitState.cameraQuaternion.copy(savedState.cameraQuaternion);
+        }
+        if (Number.isFinite(savedState.cameraFov) && savedState.cameraFov > 0) {
+            Na__FlyMode__SavedOrbitState.cameraFov = savedState.cameraFov;
+        }
+        if (savedState.orbitTarget && savedState.orbitTarget.isVector3) {
+            Na__FlyMode__SavedOrbitState.orbitTarget.copy(savedState.orbitTarget);
+        }
+        Na__FlyMode__SavedOrbitState.focalPoint = (savedState.focalPoint && savedState.focalPoint.isVector3)
+            ? savedState.focalPoint.clone()
+            : null;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Re-Seat Fly Mode on Wherever the Camera Now Is
     // ------------------------------------------------------------
-    // For callers that place the camera themselves while fly is active: a
-    // saved scene or video keyframe that is viewed in fly.  Position needs no
-    // work, because fly moves the camera itself and keeps no position of its
-    // own.  The look angles do: they are the source of truth for orientation,
-    // so without this the next frame would swing the view back to wherever
-    // the flyer was last looking.
-    //
-    // Any glide still decaying from the previous move is dropped so the view
-    // does not drift off the new pose.  Keys still held stay held.
-    //
-    // Returns false when fly mode is not active.
-    // ------------------------------------------------------------
-    function Na__FlyMode__SyncFromCamera() {
+    function Na__FlyMode__SyncFromCamera(options = {}) {
         if (!Na__FlyMode__Active || !Na__FlyMode__Camera) return false;
+
+        if (Number.isFinite(options.fovDeg) && options.fovDeg > 0) {
+            Na__FlyMode__Camera.fov = options.fovDeg;
+            Na__FlyMode__Camera.updateProjectionMatrix();
+            Na__FlyMode__NotifyFovChanged();
+        }
 
         const euler = new THREE.Euler().setFromQuaternion(Na__FlyMode__Camera.quaternion, 'YXZ');
         Na__FlyMode__CameraYaw   = euler.y;
@@ -469,9 +503,9 @@
             Math.min(Na__FlyMode__PITCH_CLAMP_RAD, euler.x)
         );
 
-        Na__FlyMode__InputYawDelta         = 0;                              // <-- Unapplied mouse look would turn away from the pose
+        Na__FlyMode__InputYawDelta         = 0;
         Na__FlyMode__InputPitchDelta       = 0;
-        Na__FlyMode__SmoothedForwardInput  = 0;                              // <-- No residual glide carried onto the new pose
+        Na__FlyMode__SmoothedForwardInput  = 0;
         Na__FlyMode__SmoothedStrafeInput   = 0;
         Na__FlyMode__SmoothedVerticalInput = 0;
 
@@ -560,9 +594,6 @@
 
     // FUNCTION | Get Current Camera World Position (For Door Proximity)
     // ------------------------------------------------------------
-    // Returns a fresh Vector3 clone so callers may mutate freely without
-    // touching internal scratch values.
-    // ------------------------------------------------------------
     function Na__FlyMode__GetCameraPosition() {
         if (!Na__FlyMode__Camera) return null;
         return Na__FlyMode__Camera.position.clone();
@@ -574,9 +605,11 @@
     // ------------------------------------------------------------
     function Na__FlyMode__GetSavedOrbitState() {
         return {
-            cameraPosition : Na__FlyMode__SavedOrbitState.cameraPosition.clone(),
-            cameraFov      : Na__FlyMode__SavedOrbitState.cameraFov,
-            orbitTarget    : Na__FlyMode__SavedOrbitState.orbitTarget.clone()
+            cameraPosition   : Na__FlyMode__SavedOrbitState.cameraPosition.clone(),
+            cameraQuaternion : Na__FlyMode__SavedOrbitState.cameraQuaternion.clone(),
+            cameraFov        : Na__FlyMode__SavedOrbitState.cameraFov,
+            orbitTarget      : Na__FlyMode__SavedOrbitState.orbitTarget.clone(),
+            focalPoint       : Na__FlyMode__SavedOrbitState.focalPoint ? Na__FlyMode__SavedOrbitState.focalPoint.clone() : null
         };
     }
     // ------------------------------------------------------------
@@ -612,6 +645,8 @@
         Na__FlyMode__Initialize,
         Na__FlyMode__Activate,
         Na__FlyMode__Deactivate,
+        Na__FlyMode__DeactivateInPlace,
+        Na__FlyMode__SetSavedOrbitState,
         Na__FlyMode__SyncFromCamera,
         Na__FlyMode__Update,
         Na__FlyMode__IsActive,

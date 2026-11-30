@@ -206,9 +206,9 @@
         "Navmode__EnabledModes__Fly"                               : true
     },
     "Navmode__FovCompensation": {
-        "Navmode__FovCompensation__Description"                    : "Compensates for the FOV change when entering walk or fly mode. The orbit lens is typically narrow; walk/fly use a wider FOV which makes the scene appear to jump back. Compensation moves the camera/capsule forward so the apparent visual scale of the scene is preserved. Scale 1.0 = full mathematical compensation; 0.0 = disabled. 0.65 is recommended as a starting value.",
+        "Navmode__FovCompensation__Description"                    : "Bidirectional 3D raycast dolly-zoom across Orbit, Walk, and Fly mode switches so the viewed surface keeps the same apparent screen size and position across any millimetre lens. Scale 1.0 = full optical continuity.",
         "Navmode__FovCompensation__Enabled"                        : true,
-        "Navmode__FovCompensation__Scale"                          : 0.65
+        "Navmode__FovCompensation__Scale"                          : 1.0
     },
     "Navmode__Settings": {
         "Navmode__Settings__Description": "All navmode values are integer millimeters where noted; convert to 3D units in code.",
@@ -231,7 +231,7 @@
             "Navmode__IpadControls__OrbitMinCameraYMm"          : 0
         },
         "Navmode__WalkMode": {
-            "Navmode__WalkMode__Description"                       : "First-person walk mode settings. All distance values are integer millimeters; convert to 3D units in code.",
+            "Navmode__WalkMode__Description"                       : "First-person walk mode settings. All distance values are integer millimeters; convert to 3D units in code. NOTE: Despite its legacy key name, HorizontalFovDeg is assigned directly to THREE.PerspectiveCamera.fov (VERTICAL degrees on a 24 mm sensor height: 50 deg = 25.7 mm full-frame lens).",
             "Navmode__WalkMode__EyeHeightMm"                       : 1620,
             "Navmode__WalkMode__CapsuleHeightMm"                   : 1800,
             "Navmode__WalkMode__CapsuleRadiusMm"                   : 280,
@@ -241,10 +241,11 @@
             "Navmode__WalkMode__GravityMmPerSecSq"                 : 9810,
             "Navmode__WalkMode__MaxStepHeightMm"                   : 350,
             "Navmode__WalkMode__MouseSensitivity"                  : 0.002,
-            "Navmode__WalkMode__DoorProximityThresholdMm"          : 6500
+            "Navmode__WalkMode__DoorProximityThresholdMm"          : 6500,
+            "Navmode__WalkMode__EntryForwardNudgeMm"               : 0
         },
         "Navmode__FlyMode": {
-            "Navmode__FlyMode__Description"                        : "Free-fly camera mode settings. All distance values are integer millimeters; convert to 3D units in code.",
+            "Navmode__FlyMode__Description"                        : "Free-fly camera mode settings. All distance values are integer millimeters; convert to 3D units in code. NOTE: Despite its legacy key name, HorizontalFovDeg is assigned directly to THREE.PerspectiveCamera.fov (VERTICAL degrees on a 24 mm sensor height: 50 deg = 25.7 mm full-frame lens).",
             "Navmode__FlyMode__HorizontalFovDeg"                   : 50,
             "Navmode__FlyMode__MovementSpeedMmPerSec"              : 5000,
             "Navmode__FlyMode__VerticalSpeedMmPerSec"              : 4000,

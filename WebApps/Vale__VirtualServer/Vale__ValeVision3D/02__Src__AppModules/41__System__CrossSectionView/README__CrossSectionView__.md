@@ -21,7 +21,7 @@ one over another.
 | --- | --- | --- |
 | Folder | `41__System__CrossSectionView/` (this folder) | `41__System__SectionCutEngine/` |
 | What it is | The **live Cross Sections user tool** (Tools menu, per-project gate), which also cuts every drawing | A purpose-built clipping engine with **no user tool**, written for TrueVision's drawings |
-| Files | 7 files, 3,697 lines (below) | 7 files, 2,638 lines at TrueVision commit `b2aa9151`: `Na__SectionCut__Engine__`, `__CapGeometry__`, `__CapMeshes__`, `__ConfigState__`, `__SceneData__`, `__Serialize__` and `Na__SectionCut__Engine__AppConfig__.json` |
+| Files | 8 files (below), including `Na__CrossSectionView__CapPolygonOps__.js` (v2.99.17) | 7 files, 2,638 lines at TrueVision commit `b2aa9151` (plus `Na__SectionCut__CapPolygonOps__.js` from v2.190.3): `Na__SectionCut__Engine__`, `__CapGeometry__`, `__CapPolygonOps__`, `__CapMeshes__`, `__ConfigState__`, `__SceneData__`, `__Serialize__` and `Na__SectionCut__Engine__AppConfig__.json` |
 | Saved data | `CrossSection__SceneData`, keyed by scene name, written by `Na__CrossSectionView__SceneData.js` | The same block since TrueVision v2.21.0 (its decision TD06: "Section data is recorded in ValeVision's structure, exactly") |
 | How drawings reach it | Through `40__System__DrawingViewCore/Na__DrawView__SectionAdapter__.js` | Through its own `Na__DrawView__SectionAdapter__.js`, a pass-through to `Na__SectionCut__*` |
 
@@ -77,7 +77,8 @@ placeholder, then the two apps settle on one rule (DR-26, D66). The rule lives i
 | File | Lines | What it is |
 | --- | --- | --- |
 | `Na__CrossSectionView__SystemLogic.js` | 1,753 | The section planes: per-material clipping, cap fills, profile outlines, the gizmo, the per-project gate; the additive exports the section adapter calls (`GetSectionById`, `SetSectionPositionMm`, `ReapplyClipping`). |
-| `Na__CrossSectionView__CapGeometry.js` | 597 | Boolean-style cap fills and clean outer profile loops for one plane. |
+| `Na__CrossSectionView__CapGeometry.js` | 491 | 3D triangle-plane slicing (handling mirrored `det < 0` instances), earcut triangulation with centroid guard, and world-space cap/outline lifting for one plane. |
+| `Na__CrossSectionView__CapPolygonOps__.js` | 803 | Pure 2D segment welding, dead-end pruning, sharpest-right simple-loop chaining, vendored Clipper2 boolean union (`ClipType.Union`, `FillRule.Positive`), and strict-interior hole assignment. |
 | `Na__CrossSectionView__PlaneGizmo.js` | 204 | The draggable in-scene plane widget. |
 | `Na__CrossSectionView__SceneData.js` | 503 | The `CrossSection__SceneData` block: section states bound to Presentation Mode scenes by name, with the drawing approach scenes skipped. |
 | `Na__UiFeature__CrossSectionView__Controls.js` | 387 | The Tools menu Cross Section dropdown. |

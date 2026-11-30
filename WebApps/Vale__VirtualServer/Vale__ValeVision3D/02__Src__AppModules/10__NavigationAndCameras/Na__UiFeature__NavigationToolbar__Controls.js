@@ -18,14 +18,12 @@
 //   configuration tools).
 // - Button order: Orbit | Walk | Fly | Reset View | Help | [Menu].
 // - Orbit is always available; Walk and Fly buttons reveal only when enabled
-//   for the current model (project.json Navmode__EnabledModes), matching the
-//   gating previously used by the retired Tools-menu Navigation Mode section.
-// - Enforces Walk/Fly mutual exclusivity via the same toggle wrappers the
-//   old menu used ('silent-off' / 'return-to-orbit' hints).
+//   for the current model (project.json Navmode__EnabledModes).
+// - Enforces Walk/Fly mutual exclusivity via direct handoff hints so switching
+//   between Walk and Fly never routes through an intermediate Orbit snap.
 // - Na__NavToolbar__SetActiveMode is the single UI entry point for active
-//   mode highlighting — hotkeys and any other mode-changing code path call
-//   it, so the toolbar always reflects the true mode. It also dispatches the
-//   'na-navigation-mode-changed' CustomEvent for other interested modules.
+//   mode highlighting and triggers the secondary confirmation pill
+//   ("You are now in Walk mode" / Fly / Orbit) whenever the mode changes.
 // - Reset View exits Walk/Fly (return-to-orbit) then restores the canonical
 //   project.json start state via Na__Camera__ProjectStartState.js.
 //
@@ -36,35 +34,25 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
-// 16-Sep-2026 - Views Button Retired
-// - Removed the Views button (it shared the Reset View icon and only toggled
-//   the scene carousel, which now always shows itself whenever a project has
-//   valid saved scenes — see Na__PresentationMode__UI__SceneCarousel.js). The
-//   toolbar is narrower as a result, which lets the mobile menu swap's
-//   collision breakpoint below be tightened.
+// 30-Nov-2026 - Version 1.1.1 (v2.99.18)
+// - Wired Na__NavModeToast__Show / Hide into SetActiveMode and
+//   SetHiddenForDrawing, routed Walk <-> Fly switches through direct 'handoff'
+//   hints instead of 'silent-off' Orbit snaps, and added inPlace / preservePose
+//   / silent options on Set*Mode for programmatic scene and video transitions.
+//   Ported in lockstep from TrueVision3D v2.190.2.
 //
-// 16-Sep-2026 - Mobile Menu Swap
-// - Button order: Orbit | Walk | Fly | Reset View | Help | [Menu].
-//   The Menu (hamburger) button is mobile-only (<=768px, CSS-gated): it swaps
-//   the toolbar out for the Tools & Settings dropdown so the two no longer
-//   render at once and overlap in portrait layouts. Ported from TrueVision3D
-//   v2.9.0 (29-Aug-2026).
+// 16-Sep-2026 - Views Button Retired & Mobile Menu Swap
+// - Removed the Views button and added mobile-only Menu hamburger swap.
 //
 // 09-Sep-2026 - Drawing mode visibility (port Phase 2)
-// - The pill hides from the start of a floor plan or elevation transition and
-// - returns on exit, so it never sits under the drawing markup toolbar.
-//
-// 10-Jun-2026 - Version 1.0.0
-// - Initial implementation. Supersedes the Tools-menu "Navigation Mode"
-//   section from Na__UiFeature__NavigationModes__Controls.js (retired).
+// - Hides the pill from the start of a floor plan or elevation transition.
 //
 // 28-Jul-2026 - Version 1.1.0
-// - Idle fade: toolbar idles at 50% opacity with no shadow, exactly like
-//   the Tools & Settings menu — pure CSS hover/focus response (0.3s), no
-//   JS timer lag in either direction. The only JS is FlashWake(): a 1s
-//   opaque flash on mode changes so hotkey switches (which CSS hover
-//   cannot see) still show the moved highlight. Boot never flashes
-//   (WakeEnabled latch set after the initial SetActiveMode call).
+// - Idle fade: toolbar idles at 50% opacity with no shadow, plus FlashWake()
+//   for hotkey mode changes.
+//
+// 10-Jun-2026 - Version 1.0.0
+// - Initial implementation.
 //
 // =============================================================================
 
@@ -76,6 +64,14 @@
     // MODULE IMPORTS | Camera Project Start State (Reset View)
     // ------------------------------------------------------------
     import { Na__CameraStartState__ResetView } from './Na__Camera__ProjectStartState.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Navigation Mode Confirmation Banner
+    // ------------------------------------------------------------
+    import {
+        Na__NavModeToast__Show,
+        Na__NavModeToast__Hide
+    } from './Na__UiFeature__NavigationModeToast__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -98,16 +94,16 @@
 
     // MODULE CONSTANTS | CSS Classes and Events
     // ------------------------------------------------------------
-    const Na__NavToolbar__ContainerId   = 'naNavToolbar';                     // <-- Toolbar pill container
-    const Na__NavToolbar__ActiveClass   = 'na-nav-toolbar__btn--active';      // <-- Pale blue active highlight
-    const Na__NavToolbar__WakeClass     = 'na-nav-toolbar--wake';             // <-- Short-lived opaque flash (hotkey mode changes)
-    const Na__NavToolbar__MobileToolsOpenClass = 'na-mobile-tools-open';     // <-- Body class: toolbar swapped out for the Tools menu
-    const NA__NAV_MODE_CHANGED_EVENT    = 'na-navigation-mode-changed';       // <-- Dispatched on every mode change
+    const Na__NavToolbar__ContainerId          = 'naNavToolbar';                // <-- Toolbar pill container
+    const Na__NavToolbar__ActiveClass          = 'na-nav-toolbar__btn--active'; // <-- Pale blue active highlight
+    const Na__NavToolbar__WakeClass            = 'na-nav-toolbar--wake';        // <-- Short-lived opaque flash (hotkey mode changes)
+    const Na__NavToolbar__MobileToolsOpenClass = 'na-mobile-tools-open';        // <-- Body class: toolbar swapped out for the Tools menu
+    const NA__NAV_MODE_CHANGED_EVENT           = 'na-navigation-mode-changed';  // <-- Dispatched on every mode change
     // ------------------------------------------------------------
 
     // MODULE CONSTANTS | Wake Flash Tuning
     // ------------------------------------------------------------
-    const Na__NavToolbar__WakeFlashMs = 1000;                                 // <-- How long a hotkey wake stays opaque before fading back
+    const Na__NavToolbar__WakeFlashMs = 1000;                                   // <-- How long a hotkey wake stays opaque before fading back
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -136,11 +132,6 @@
 
     // FUNCTION | Briefly Wake the Toolbar so a Mode Change is Visible
     // ------------------------------------------------------------
-    // Pointer hover and keyboard focus are handled purely by CSS (instant,
-    // matching the other menus). This flash exists only for hotkey-driven
-    // mode changes, which CSS cannot see: it holds the toolbar opaque for
-    // a moment so the moved highlight registers, then lets it fade back.
-    // ------------------------------------------------------------
     function Na__NavToolbar__FlashWake() {
         if (!Na__NavToolbar__WakeEnabled) return;                            // <-- Stay faded during boot
 
@@ -167,13 +158,16 @@
 // REGION | Active Mode Display
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Update Active Mode Highlight on the Toolbar
+    // FUNCTION | Update Active Mode Highlight and Confirmation Banner
     // ------------------------------------------------------------
-    // Single UI entry point for mode highlighting. Call from every code
-    // path that changes the navigation mode (buttons, hotkeys, etc.).
-    // activeMode: 'orbit' | 'walk' | 'fly'
+    // options.silent     {boolean} - skip wake flash and mode toast (intermediate programmatic release)
+    // options.forceToast {boolean} - show mode toast even when ActiveMode already matches (post-flight Orbit arrival)
     // ------------------------------------------------------------
-    function Na__NavToolbar__SetActiveMode(activeMode) {
+    function Na__NavToolbar__SetActiveMode(activeMode, options = {}) {
+        const prevMode   = Na__NavToolbar__ActiveMode;
+        const isSilent   = Boolean(options && options.silent === true);
+        const forceToast = Boolean(options && options.forceToast === true);
+
         Na__NavToolbar__ActiveMode = activeMode;
 
         const setActive = (btnId, isActive) => {
@@ -187,7 +181,12 @@
         setActive(Na__NavToolbar__WalkBtnId,  activeMode === 'walk');
         setActive(Na__NavToolbar__FlyBtnId,   activeMode === 'fly');
 
-        Na__NavToolbar__FlashWake();                                         // <-- Brief wake so hotkey mode changes are visible
+        if (!isSilent) {
+            Na__NavToolbar__FlashWake();                                     // <-- Brief wake so hotkey mode changes are visible
+            if (Na__NavToolbar__WakeEnabled && (activeMode !== prevMode || forceToast)) {
+                Na__NavModeToast__Show(activeMode);                          // <-- Secondary visual confirmation pill
+            }
+        }
 
         window.dispatchEvent(new CustomEvent(NA__NAV_MODE_CHANGED_EVENT, {
             detail: { mode: activeMode }                                     // <-- Notify other modules of the mode change
@@ -237,28 +236,35 @@
     // ------------------------------------------------------------
 
 
-    // SUB FUNCTION | Toggle Walk Mode (Deactivates Fly First)
+    // SUB FUNCTION | Toggle Walk Mode (Direct Handoff From Fly When Active)
     // ------------------------------------------------------------
     function Na__NavToolbar__HandleWalkClick() {
-        if (Na__NavToolbar__ToggleFlyFn)  Na__NavToolbar__ToggleFlyFn('silent-off');        // <-- Deactivate fly silently if active
+        if (Na__NavToolbar__ActiveMode === 'fly') {
+            if (Na__NavToolbar__ToggleFlyFn)  Na__NavToolbar__ToggleFlyFn('handoff');       // <-- Release Fly in place, keeping saved Orbit lens
+            if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn('from-fly');     // <-- Enter Walk directly from Fly pose
+            return;
+        }
+        if (Na__NavToolbar__ToggleFlyFn)  Na__NavToolbar__ToggleFlyFn('silent-off');        // <-- Defensive guard
         if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn();                   // <-- Standard toggle with UI callbacks
     }
     // ------------------------------------------------------------
 
 
-    // SUB FUNCTION | Toggle Fly Mode (Deactivates Walk First)
+    // SUB FUNCTION | Toggle Fly Mode (Direct Handoff From Walk When Active)
     // ------------------------------------------------------------
     function Na__NavToolbar__HandleFlyClick() {
-        if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn('silent-off');       // <-- Deactivate walk silently if active
+        if (Na__NavToolbar__ActiveMode === 'walk') {
+            if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn('handoff');      // <-- Release Walk in place, keeping saved Orbit lens
+            if (Na__NavToolbar__ToggleFlyFn)  Na__NavToolbar__ToggleFlyFn('from-walk');     // <-- Enter Fly directly from Walk pose
+            return;
+        }
+        if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn('silent-off');       // <-- Defensive guard
         if (Na__NavToolbar__ToggleFlyFn)  Na__NavToolbar__ToggleFlyFn();                    // <-- Standard toggle with UI callbacks
     }
     // ------------------------------------------------------------
 
 
     // SUB FUNCTION | Reset View to the Project Start State
-    // ------------------------------------------------------------
-    // Exits Walk/Fly back to orbit first (safe mode conversion), then
-    // restores the canonical camera state loaded from the project JSON.
     // ------------------------------------------------------------
     function Na__NavToolbar__HandleResetClick() {
         Na__NavToolbar__HandleOrbitClick();                                  // <-- Safely return to orbit before restoring state
@@ -276,13 +282,6 @@
 
 
     // SUB FUNCTION | Swap the Toolbar Out for the Tools & Settings Menu (Mobile)
-    // ------------------------------------------------------------
-    // Mobile-only (<=768px): CSS hides the standalone Tools & Settings
-    // trigger there and reveals this hamburger instead. Adding the body
-    // class hides the toolbar and displays the dropdown in the same row;
-    // opening the <details> AFTER a forced reflow lets the menu list play
-    // its normal drop-down animation from the freshly displayed state.
-    // Ported from TrueVision3D v2.9.0 (29-Aug-2026).
     // ------------------------------------------------------------
     function Na__NavToolbar__HandleMenuClick() {
         const toolsMenu = document.getElementById(Na__NavToolbar__ToolsMenuId);
@@ -307,11 +306,10 @@
 
     // FUNCTION | Hide the Pill While a 2D Drawing Owns the Viewport
     // ------------------------------------------------------------
-    // The annotation toolbar lands where this pill sits. The drawing systems
-    // raise their mode event from the start of the transition, so the pill is
-    // gone before the markup arrives and back the moment 3D returns.
-    // ------------------------------------------------------------
     function Na__NavToolbar__SetHiddenForDrawing(hidden) {
+        if (hidden === true) {
+            Na__NavModeToast__Hide();
+        }
         const container = document.getElementById(Na__NavToolbar__ContainerId);
         if (!container) return;
         container.classList.toggle('na-nav-toolbar--drawing-hidden', hidden === true);
@@ -349,39 +347,31 @@
         wireButton(Na__NavToolbar__MenuBtnId,  Na__NavToolbar__HandleMenuClick);
 
         // MOBILE MENU SWAP | Folding the Tools menu back up restores the toolbar
-        // ------------------------------------------------------------
-        // The <details> toggle event fires however the menu is closed (its
-        // summary, the boot teaser, or a menu item closing it), so this one
-        // listener is the single point that swaps the toolbar back in.
-        // ------------------------------------------------------------
         const toolsMenu = document.getElementById(Na__NavToolbar__ToolsMenuId);
         if (toolsMenu) {
             toolsMenu.addEventListener('toggle', () => {
                 if (toolsMenu.open) return;                                  // <-- Only act when the menu folds up
-                document.body.classList.remove(Na__NavToolbar__MobileToolsOpenClass); // <-- Toolbar back in its row
+                document.body.classList.remove(Na__NavToolbar__MobileToolsOpenClass);
                 const menuBtn = document.getElementById(Na__NavToolbar__MenuBtnId);
                 if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
             });
         }
 
-        // SET INITIAL ACTIVE STATE (Orbit is the default mode on load)
-        // Pointer hover / keyboard focus wake is pure CSS — no listeners needed.
-        // WakeEnabled stays false until after this call so boot never flashes.
+        // SET INITIAL ACTIVE STATE (Orbit is the default mode on load; boot never flashes)
         Na__NavToolbar__SetActiveMode('orbit');
-        Na__NavToolbar__WakeEnabled = true;                                  // <-- Hotkey wake flashes allowed from here on
+        Na__NavToolbar__WakeEnabled = true;                                  // <-- Wake flashes and mode toasts allowed from here on
 
-        // LISTEN FOR PROJECT DATA LOAD EVENT (async — reveals Walk/Fly once modes are known)
+        // LISTEN FOR PROJECT DATA LOAD EVENT (async - reveals Walk/Fly once modes are known)
         window.addEventListener('na-navigation-modes-loaded', (event) => {
             const modes = event.detail && event.detail.enabledModes;
             if (!modes) return;
             Na__UiFeature__RevealNavigationToolbarModes(
-                modes.Navmode__EnabledModes__Walk !== false,                 // <-- Walk enabled unless project.json says false
-                modes.Navmode__EnabledModes__Fly  !== false                  // <-- Fly enabled unless project.json says false
+                modes.Navmode__EnabledModes__Walk !== false,
+                modes.Navmode__EnabledModes__Fly  !== false
             );
         }, { once: true });
 
         // HIDE WHILE A 2D DRAWING IS ON SCREEN (or flying to one)
-        // @delegate: ../42__System__FloorPlanViews/Na__FloorPlan__ModeController__.js
         const Na__NavToolbar__OnDrawingMode = (event) => {
             const detail = event.detail || {};
             Na__NavToolbar__SetHiddenForDrawing(Boolean(detail.state) && detail.state !== 'idle');
@@ -395,22 +385,44 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | Public Hotkey API
+// REGION | Public Hotkey & Programmatic Switch API
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Set Orbit Mode (Public - for hotkey dispatch)
+    // FUNCTION | Set Orbit Mode (Public - for hotkey and programmatic dispatch)
     // ------------------------------------------------------------
-    function Na__NavToolbar__SetOrbitMode() { Na__NavToolbar__HandleOrbitClick(); }
+    function Na__NavToolbar__SetOrbitMode(options) {
+        if (options && options.inPlace === true) {
+            const hint = (options.silent === true) ? 'in-place-orbit-silent' : 'in-place-orbit';
+            if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn(hint);
+            if (Na__NavToolbar__ToggleFlyFn)  Na__NavToolbar__ToggleFlyFn(hint);
+            return;
+        }
+        Na__NavToolbar__HandleOrbitClick();
+    }
     // ------------------------------------------------------------
 
-    // FUNCTION | Set Walk Mode (Public - for hotkey dispatch)
+    // FUNCTION | Set Walk Mode (Public - for hotkey and programmatic dispatch)
     // ------------------------------------------------------------
-    function Na__NavToolbar__SetWalkMode()  { Na__NavToolbar__HandleWalkClick();  }
+    function Na__NavToolbar__SetWalkMode(options) {
+        if (options && options.preservePose === true) {
+            const hint = (options.silent === true) ? 'preserve-pose-silent' : 'preserve-pose';
+            if (Na__NavToolbar__ToggleWalkFn) Na__NavToolbar__ToggleWalkFn(hint);
+            return;
+        }
+        Na__NavToolbar__HandleWalkClick();
+    }
     // ------------------------------------------------------------
 
-    // FUNCTION | Set Fly Mode (Public - for hotkey dispatch)
+    // FUNCTION | Set Fly Mode (Public - for hotkey and programmatic dispatch)
     // ------------------------------------------------------------
-    function Na__NavToolbar__SetFlyMode()   { Na__NavToolbar__HandleFlyClick();   }
+    function Na__NavToolbar__SetFlyMode(options) {
+        if (options && options.preservePose === true) {
+            const hint = (options.silent === true) ? 'preserve-pose-silent' : 'preserve-pose';
+            if (Na__NavToolbar__ToggleFlyFn) Na__NavToolbar__ToggleFlyFn(hint);
+            return;
+        }
+        Na__NavToolbar__HandleFlyClick();
+    }
     // ------------------------------------------------------------
 
     // FUNCTION | Reset View (Public - for hotkey dispatch)

@@ -6,39 +6,56 @@
 // NAMESPACE  : Na__ModeTransition
 // MODULE     : Camera Mode Transition
 // AUTHOR     : Adam Noble - Noble Architecture
-// PURPOSE    : Smooth camera handoff between orbit, walk, and fly modes
-// CREATED    : 09-Jun-2026
+// PURPOSE    : Seamless lens-compensated camera transitions between Orbit, Walk,
+//              and Fly modes across arbitrary scene lenses and indoor/outdoor spaces
+// CREATED    : 27-Feb-2026
 //
 // DESCRIPTION:
-// - Handles the spatial continuity problem when switching camera modes.
-// - Orbit-to-Walk: delegates to WalkMode__Activate then clamps the entry
-//   pitch so the user does not stare at the floor after ground-snap.
-// - Walk-to-Orbit: repositions the orbit camera on the side of the
-//   OrbitHelperCube target closest to where the user walked, preserving
-//   the original orbit distance and elevation.  The orbit target itself
-//   (OrbitHelperCube) is NEVER modified.
-// - Orbit-to-Fly: straight pass-through to FlyMode__Activate.  No
-//   ground-snap recovery needed so no pitch clamp is applied.
-// - Fly-to-Orbit: same repositioning logic as Walk-to-Orbit so the
-//   returning orbit view is never jarring.
-// - Ported from TrueVision3D (27-Feb-2026 / 25-May-2026).
+// - Solves spatial and optical continuity when cycling between Orbit, Walk, and
+//   Fly across projects and scenes authored with any millimetre lens:
+//   1. Raycasts along the active 3D view ray to find the true surface point at
+//      screen centre (falling back to OrbitHelperCube depth if aiming at sky).
+//   2. Applies bidirectional 3D raycast dolly-zoom:
+//      D2 = D1 * tan(alpha1 / 2) / tan(alpha2 / 2)
+//      translating along the 3D view ray so the viewed surface keeps the exact
+//      same screen size and position across lens changes.
+//   3. Clamps backward travel against solid geometry when returning to a
+//      narrower Orbit lens indoors, keeping the coupled wider lens that matches
+//      the clamped distance so framing never jumps and rooms stay wide.
+//   4. Hands off directly between Walk and Fly without routing through Orbit,
+//      preserving the original pre-free-look Orbit lens across multi-hop cycles.
+//   5. Places Orbit's pivot on the raycasted surface point right away, keeping
+//      it local indoors and arming smooth angular re-anchoring to OrbitHelperCube
+//      when outdoors.
 //
 // INTEGRATION:
-// - Called by Na__UiFeature__WalkModeControls.js and
-//   Na__UiFeature__FlyModeControls.js instead of calling
-//   WalkMode/FlyMode Activate / Deactivate directly.
+// - Call Na__ModeTransition__Initialize({ scene, camera, controls, modelRoot })
+//   once from index.html after scene, camera, controls, and modelRoot exist.
+// - Called by Na__UiFeature__WalkModeControls.js and Na__UiFeature__FlyModeControls.js.
+//
+// -----------------------------------------------------------------------------
+//
+// PORT NOTE:
+// - Ported from   : TrueVision3D 02__Src__AppModules/10__NavigationAndCameras/Na__Navmode__ModeTransition.js
+// - Source version: TrueVision 1.0.1 (v2.190.2, 30-Nov-2026)
+// - Ported on     : 30-Nov-2026 for ValeVision3D v2.99.18
+// - Parity        : adapted (reads resolved cube pivot from Na__Navmode__OrbitPivot__InteractionSwap.js)
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
-// 09-Jun-2026 - Version 1.0.0
-// - Ported from TrueVision3D Na__Navmode__ModeTransition.js.
-// - Re-headered for ValeVision3D namespace.
+// 30-Nov-2026 - Version 1.1.1 (v2.99.18)
+// - Replaced fixed cylinder snap and partial OrbitHelperCube compensation with
+//   bidirectional 3D raycast dolly-zoom, indoor backward wall-clamp, Walk/Fly
+//   direct handoff, Walk pitch re-aiming after eye-height change, and
+//   indoor/outdoor Orbit pivot selection. Ported in lockstep from TrueVision3D
+//   v2.190.2.
 //
 // 09-Jun-2026 - Version 1.1.0
-// - Added FOV compensation: when entering walk or fly mode the camera/capsule
-//   is nudged forward to counteract the apparent zoom-out caused by switching
-//   from a narrow orbit lens to the wider walk/fly FOV.
+// - Added CalcFovCompensation and NudgeCameraForward for initial FOV compensation.
+//
+// 27-Feb-2026 - Version 1.0.0
+// - Initial implementation extracted per camera-mode-transition-fix plan.
 //
 // =============================================================================
 
@@ -57,9 +74,14 @@
     import {
         Na__WalkMode__Activate,
         Na__WalkMode__Deactivate,
+        Na__WalkMode__DeactivateInPlace,
+        Na__WalkMode__SetSavedOrbitState,
+        Na__WalkMode__SyncFromCamera,
         Na__WalkMode__ClampEntryPitch,
         Na__WalkMode__NudgeCapsuleForward,
-        Na__WalkMode__GetSavedOrbitState
+        Na__WalkMode__GetSavedOrbitState,
+        Na__WalkMode__GetConfig,
+        Na__WalkMode__GetFallbackGroundY
     } from './Na__Navmode__WalkMode__SystemLogic.js';
     // ------------------------------------------------------------
 
@@ -68,8 +90,21 @@
     import {
         Na__FlyMode__Activate,
         Na__FlyMode__Deactivate,
-        Na__FlyMode__GetSavedOrbitState
+        Na__FlyMode__DeactivateInPlace,
+        Na__FlyMode__SetSavedOrbitState,
+        Na__FlyMode__SyncFromCamera,
+        Na__FlyMode__GetSavedOrbitState,
+        Na__FlyMode__GetConfig
     } from './Na__Navmode__FlyMode__SystemLogic.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Orbit Pivot Interaction Swap and Re-Anchoring
+    // ------------------------------------------------------------
+    import {
+        Na__OrbitPivot__GetPivot,
+        Na__OrbitPivot__ArmExteriorReanchor,
+        Na__OrbitPivot__Disarm
+    } from './Na__Navmode__OrbitPivot__InteractionSwap.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Unit Conversion
@@ -81,56 +116,135 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | FOV Compensation Helper
+// REGION | Module Constants and State
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | Calculate FOV Compensation Forward Distance (Three.js Units)
+    // MODULE CONSTANTS | Raycast and Dolly-Zoom Bounds (Three.js Units = Metres)
     // ------------------------------------------------------------
-    // When the camera FOV widens on entering walk/fly mode the scene appears to
-    // jump back because the same orbit distance subtends a smaller visual angle.
-    // This function returns how far forward to move the camera/capsule (in Three.js
-    // units) so the apparent size of objects at the orbit target is preserved.
-    //
-    // Formula: compensation = distToTarget * (1 - tan(orbitFov/2) / tan(modeFov/2))
-    //   - Returns > 0 when modeFov > orbitFov (FOV widened — needs forward nudge).
-    //   - Returns 0 when FOVs are identical or compensation cannot be calculated.
-    //   - scaleFactor (0.0–1.0) lets the caller apply partial compensation when full
-    //     mathematical correction would feel too aggressive (e.g. spawning near walls).
+    const Na__ModeTransition__MAX_FORWARD_RAY_DIST   = 250.0;  // <-- Max forward focal ray length
+    const Na__ModeTransition__DEFAULT_FOCAL_DIST     = 12.0;   // <-- Fallback focal depth when looking at empty sky
+    const Na__ModeTransition__MIN_FALLBACK_DIST      = 2.0;    // <-- Min fallback depth when projecting OrbitHelperCube
+    const Na__ModeTransition__MAX_FALLBACK_DIST      = 35.0;   // <-- Max fallback depth when projecting OrbitHelperCube
+    const Na__ModeTransition__MIN_FORWARD_STANDOFF   = 0.65;   // <-- Closest stand-off from focal surface when widening lens
+    const Na__ModeTransition__WALL_CLEARANCE_UNITS   = 0.35;   // <-- Clearance kept in front of back wall when narrowing lens
+    const Na__ModeTransition__MAX_BACKWARD_STEP      = 80.0;   // <-- Max open-air backward travel when restoring narrow Orbit lens
+    const Na__ModeTransition__MIN_ORBIT_CAMERA_Y     = 0.05;   // <-- Floor guard matching DefaultNavmode minCameraY (0 m)
+    const Na__ModeTransition__INDOOR_CEILING_DIST    = 10.0;   // <-- Max upward distance to detect an indoor ceiling
+    const Na__ModeTransition__INDOOR_WALL_DIST       = 14.0;   // <-- Max horizontal distance to detect enclosing room walls
+    const Na__ModeTransition__INDOOR_MIN_WALL_HITS   = 5;      // <-- Minimum of 8 horizontal rays hitting walls to count as indoors
     // ------------------------------------------------------------
-    function Na__ModeTransition__CalcFovCompensation(orbitFovDeg, modeFovDeg, distToTargetUnits, scaleFactor) {
-        if (!Number.isFinite(orbitFovDeg) || !Number.isFinite(modeFovDeg)) return 0;
-        if (Math.abs(orbitFovDeg - modeFovDeg) < 0.5) return 0;             // <-- FOVs close enough; skip
-        if (modeFovDeg <= orbitFovDeg) return 0;                             // <-- FOV narrowed or equal; no compensation needed
-        if (!Number.isFinite(distToTargetUnits) || distToTargetUnits < 0.001) return 0;
 
-        const orbitFovRad = orbitFovDeg * Math.PI / 180;
-        const modeFovRad  = modeFovDeg  * Math.PI / 180;
-        const fovRatio    = Math.tan(orbitFovRad * 0.5) / Math.tan(modeFovRad * 0.5); // <-- Scale ratio at new FOV
+    // MODULE CONSTANTS | Exempt Helper Mesh Tokens
+    // ------------------------------------------------------------
+    const Na__ModeTransition__EXEMPT_NAME_TOKENS = [
+        'Dev__DefaultCube',
+        'OrbitHelperCube',
+        'Linetype__'
+    ];
+    // ------------------------------------------------------------
 
-        const rawCompensation = distToTargetUnits * (1 - fovRatio);         // <-- Full mathematical compensation
-        const scale = (Number.isFinite(scaleFactor) && scaleFactor > 0) ? scaleFactor : 1.0;
+    // MODULE VARIABLES | Runtime References and Handoff State
+    // ------------------------------------------------------------
+    let Na__ModeTransition__Scene                    = null;
+    let Na__ModeTransition__Camera                   = null;
+    let Na__ModeTransition__Controls                 = null;
+    let Na__ModeTransition__ModelRoot                = null;
+    let Na__ModeTransition__FovCompEnabled           = true;
+    let Na__ModeTransition__PendingHandoffOrbitState = null;
 
-        return rawCompensation * scale;                                      // <-- Scaled compensation distance (units)
+    const Na__ModeTransition__Raycaster              = new THREE.Raycaster();
+    Na__ModeTransition__Raycaster.layers.enable(1);
+    const Na__ModeTransition__UpVector               = new THREE.Vector3(0, 1, 0);
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Initialisation and Mesh Collection
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Initialise Mode Transition Scene References
+    // ------------------------------------------------------------
+    function Na__ModeTransition__Initialize({ scene, camera, controls, modelRoot, fovCompensationConfig } = {}) {
+        if (scene)     Na__ModeTransition__Scene     = scene;
+        if (camera)    Na__ModeTransition__Camera    = camera;
+        if (controls)  Na__ModeTransition__Controls  = controls;
+        if (modelRoot) Na__ModeTransition__ModelRoot = modelRoot;
+        if (fovCompensationConfig && typeof fovCompensationConfig.Navmode__FovCompensation__Enabled === 'boolean') {
+            Na__ModeTransition__FovCompEnabled = fovCompensationConfig.Navmode__FovCompensation__Enabled;
+        }
     }
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Nudge Camera Forward Along Horizontal Look Direction
+    // HELPER FUNCTION | Test Ancestor Chain for Linework or Exempt Helpers
     // ------------------------------------------------------------
-    // Used by the Orbit-to-Fly transition to move the camera position toward
-    // the scene before fly mode captures the new position.  Operates on the
-    // horizontal plane only (y unchanged) to avoid altitude drift.
+    function Na__ModeTransition__IsExcludedNode(object) {
+        let node = object;
+        while (node) {
+            if (node.userData && node.userData.Na__ModelType === 'linework') return true;
+            if (typeof node.name === 'string' && node.name.length > 0) {
+                for (let i = 0; i < Na__ModeTransition__EXEMPT_NAME_TOKENS.length; i++) {
+                    if (node.name.includes(Na__ModeTransition__EXEMPT_NAME_TOKENS[i])) return true;
+                }
+            }
+            node = node.parent;
+        }
+        return false;
+    }
     // ------------------------------------------------------------
-    function Na__ModeTransition__NudgeCameraForward(camera, distanceUnits) {
-        if (!camera || !Number.isFinite(distanceUnits) || distanceUnits <= 0) return;
 
-        const lookDir = new THREE.Vector3();
-        camera.getWorldDirection(lookDir);
-        lookDir.y = 0;                                                       // <-- Horizontal-only nudge (no altitude change)
-        if (lookDir.lengthSq() < 0.0001) return;                            // <-- Guard: camera pointing straight up/down
-        lookDir.normalize();
 
-        camera.position.addScaledVector(lookDir, distanceUnits);            // <-- Move camera forward
+    // HELPER FUNCTION | Collect Visible Solid Architectural Meshes for Raycasting
+    // ------------------------------------------------------------
+    function Na__ModeTransition__CollectRaycastMeshes() {
+        const root = Na__ModeTransition__ModelRoot || Na__ModeTransition__Scene;
+        const meshes = [];
+        if (!root || typeof root.traverseVisible !== 'function') return meshes;
+
+        root.traverseVisible((child) => {
+            if (!child.isMesh) return;
+            if (child.isLine2 || child.isLineSegments2) return;
+            const mat = child.material;
+            if (Array.isArray(mat)) {
+                if (mat.every((m) => m && m.visible === false)) return;
+            } else if (mat && mat.visible === false) {
+                return;
+            }
+            if (Na__ModeTransition__IsExcludedNode(child)) return;
+            meshes.push(child);
+        });
+
+        return meshes;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Resolve Building Pivot Position in Three.js Units
+    // ------------------------------------------------------------
+    function Na__ModeTransition__ResolveBuildingPivot(orbitControls) {
+        const savedPivot = Na__OrbitPivot__GetPivot();
+        if (savedPivot && Number.isFinite(savedPivot.x) && Number.isFinite(savedPivot.y) && Number.isFinite(savedPivot.z)) {
+            return new THREE.Vector3(savedPivot.x, savedPivot.y, savedPivot.z);
+        }
+
+        if (Na__ModeTransition__Scene && typeof Na__ModeTransition__Scene.getObjectByName === 'function') {
+            const cubeObj = Na__ModeTransition__Scene.getObjectByName('OrbitHelperCube');
+            if (cubeObj) {
+                const box = new THREE.Box3().setFromObject(cubeObj);
+                if (!box.isEmpty()) {
+                    return box.getCenter(new THREE.Vector3());
+                }
+                return cubeObj.getWorldPosition(new THREE.Vector3());
+            }
+        }
+
+        if (orbitControls && orbitControls.target) {
+            return orbitControls.target.clone();
+        }
+
+        return null;
     }
     // ------------------------------------------------------------
 
@@ -138,45 +252,347 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | Orbit to Walk Transition
+// REGION | 3D Raycast Focal Point, Dolly-Zoom Maths and Indoor Detection
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Transition from Orbit Mode to Walk Mode
+    // HELPER FUNCTION | Resolve Screen-Centre 3D Focal Point and Distance
     // ------------------------------------------------------------
-    // camera       : Three.js camera (orbit FOV is read before activation changes it).
-    // modeFovDeg   : the walk mode FOV that will be applied on activation.
-    // fovCompScale : 0.0–1.0 scale applied to the FOV compensation nudge; pass 0 to disable.
+    function Na__ModeTransition__ResolveFocalDistance(cameraPos, lookDir, orbitControls, meshes, fallbackPoint = null) {
+        if (meshes && meshes.length > 0) {
+            Na__ModeTransition__Raycaster.camera = Na__ModeTransition__Camera;
+            Na__ModeTransition__Raycaster.set(cameraPos, lookDir);
+            Na__ModeTransition__Raycaster.near = 0.05;
+            Na__ModeTransition__Raycaster.far  = Na__ModeTransition__MAX_FORWARD_RAY_DIST;
+
+            const hits = Na__ModeTransition__Raycaster.intersectObjects(meshes, false);
+            if (hits.length > 0 && hits[0].distance > 0.1) {
+                return hits[0].distance;
+            }
+        }
+
+        if (fallbackPoint && fallbackPoint.isVector3) {
+            const toSaved = new THREE.Vector3().subVectors(fallbackPoint, cameraPos);
+            const projSaved = toSaved.dot(lookDir);
+            if (projSaved > 0.25) {
+                return projSaved;
+            }
+        }
+
+        const refTarget = Na__ModeTransition__ResolveBuildingPivot(orbitControls);
+        if (refTarget) {
+            const toRef = new THREE.Vector3().subVectors(refTarget, cameraPos);
+            const projected = toRef.dot(lookDir);
+            if (projected > 0.5) {
+                return THREE.MathUtils.clamp(
+                    projected,
+                    Na__ModeTransition__MIN_FALLBACK_DIST,
+                    Na__ModeTransition__MAX_FALLBACK_DIST
+                );
+            }
+            const directDist = toRef.length();
+            if (directDist > 0.5) {
+                return THREE.MathUtils.clamp(
+                    directDist,
+                    Na__ModeTransition__MIN_FALLBACK_DIST,
+                    Na__ModeTransition__MAX_FALLBACK_DIST
+                );
+            }
+        }
+
+        return Na__ModeTransition__DEFAULT_FOCAL_DIST;
+    }
     // ------------------------------------------------------------
-    function Na__ModeTransition__OrbitToWalk(orbitControls, maxEntryPitchDeg, entryForwardNudgeMm, camera, modeFovDeg, fovCompScale) {
-        // CAPTURE PRE-ACTIVATION STATE (camera.fov and distance change after Na__WalkMode__Activate)
-        const orbitFovDeg  = (camera && Number.isFinite(camera.fov)) ? camera.fov : null;
-        const distToTarget = (camera && orbitControls && orbitControls.target)
-            ? camera.position.distanceTo(orbitControls.target)
+
+
+    // HELPER FUNCTION | Measure Distance to Closest Solid Surface Behind Camera
+    // ------------------------------------------------------------
+    function Na__ModeTransition__MeasureBackwardWallDist(cameraPos, lookDir, maxBackDist, meshes) {
+        if (!meshes || meshes.length === 0 || maxBackDist <= 0) return null;
+
+        const backDir = lookDir.clone().negate();
+        Na__ModeTransition__Raycaster.camera = Na__ModeTransition__Camera;
+        Na__ModeTransition__Raycaster.set(cameraPos, backDir);
+        Na__ModeTransition__Raycaster.near = 0.02;
+        Na__ModeTransition__Raycaster.far  = maxBackDist + Na__ModeTransition__WALL_CLEARANCE_UNITS + 0.25;
+
+        const hits = Na__ModeTransition__Raycaster.intersectObjects(meshes, false);
+        return hits.length > 0 ? hits[0].distance : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Pure Bidirectional 3D Dolly-Zoom Solver With Backward Wall-Clamp
+    // ------------------------------------------------------------
+    function Na__ModeTransition__ComputeDollyZoomPose({
+        cameraPos,
+        lookDir,
+        fromFovDeg,
+        toFovDeg,
+        focalDistance,
+        backwardWallDist  = null,
+        wallClearance     = Na__ModeTransition__WALL_CLEARANCE_UNITS,
+        maxBackwardStep   = Na__ModeTransition__MAX_BACKWARD_STEP,
+        minForwardDist    = Na__ModeTransition__MIN_FORWARD_STANDOFF,
+        enforceFloorGuard = false,
+        minCameraY        = Na__ModeTransition__MIN_ORBIT_CAMERA_Y
+    }) {
+        const safeDist   = (Number.isFinite(focalDistance) && focalDistance > 0.1)
+            ? focalDistance
+            : Na__ModeTransition__DEFAULT_FOCAL_DIST;
+        const focalPoint = cameraPos.clone().addScaledVector(lookDir, safeDist);
+
+        if (!Number.isFinite(fromFovDeg) || !Number.isFinite(toFovDeg)
+            || fromFovDeg <= 1 || toFovDeg <= 1
+            || Math.abs(fromFovDeg - toFovDeg) < 1e-4) {
+            return {
+                position    : cameraPos.clone(),
+                fovDeg      : Number.isFinite(toFovDeg) && toFovDeg > 1 ? toFovDeg : fromFovDeg,
+                focalPoint  : focalPoint,
+                newDistance : safeDist,
+                clamped     : false
+            };
+        }
+
+        const tanFrom       = Math.tan(THREE.MathUtils.degToRad(fromFovDeg * 0.5));
+        const tanTo         = Math.tan(THREE.MathUtils.degToRad(toFovDeg   * 0.5));
+        const idealDistance = safeDist * (tanFrom / tanTo);
+
+        let newDistance = idealDistance;
+        let wasClamped  = false;
+
+        if (idealDistance < safeDist) {
+            // Widening lens (for example 35 mm Orbit to 26 mm Walk/Fly): move forward along look ray
+            const minAllowed = Math.min(minForwardDist, safeDist * 0.5);
+            newDistance = Math.max(minAllowed, idealDistance);
+            wasClamped  = Math.abs(newDistance - idealDistance) > 1e-5;
+        } else if (idealDistance > safeDist) {
+            // Narrowing lens (for example 26 mm Walk/Fly to 35 mm Orbit): back up with wall and floor clamp
+            const desiredBack = idealDistance - safeDist;
+            let allowedBack   = Math.min(desiredBack, maxBackwardStep);
+
+            if (Number.isFinite(backwardWallDist)) {
+                allowedBack = Math.min(allowedBack, Math.max(0, backwardWallDist - wallClearance));
+            }
+
+            if (enforceFloorGuard && cameraPos.y >= minCameraY && lookDir.y > 1e-4) {
+                const maxBackToFloor = (cameraPos.y - minCameraY) / lookDir.y;
+                allowedBack = Math.min(allowedBack, Math.max(0, maxBackToFloor));
+            }
+
+            newDistance = safeDist + allowedBack;
+            wasClamped  = Math.abs(newDistance - idealDistance) > 1e-5;
+        }
+
+        const newPosition = focalPoint.clone().addScaledVector(lookDir, -newDistance);
+
+        let finalFovDeg = toFovDeg;
+        if (wasClamped && newDistance > 1e-4) {
+            const tanFinal = (safeDist * tanFrom) / newDistance;
+            finalFovDeg = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(tanFinal)), 10, 120);
+        }
+
+        return {
+            position    : newPosition,
+            fovDeg      : finalFovDeg,
+            focalPoint  : focalPoint,
+            newDistance : newDistance,
+            clamped     : wasClamped
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Detect Whether a World Position Lies Inside an Enclosed Room
+    // ------------------------------------------------------------
+    function Na__ModeTransition__IsCameraIndoors(worldPos, explicitMeshes) {
+        const meshes = explicitMeshes || Na__ModeTransition__CollectRaycastMeshes();
+        if (!meshes || meshes.length === 0) return false;
+
+        // 1. Must have a ceiling or soffit overhead within INDOOR_CEILING_DIST
+        Na__ModeTransition__Raycaster.camera = Na__ModeTransition__Camera;
+        Na__ModeTransition__Raycaster.set(worldPos, Na__ModeTransition__UpVector);
+        Na__ModeTransition__Raycaster.near = 0.05;
+        Na__ModeTransition__Raycaster.far  = Na__ModeTransition__INDOOR_CEILING_DIST;
+
+        const ceilingHits = Na__ModeTransition__Raycaster.intersectObjects(meshes, false);
+        if (ceilingHits.length === 0) return false;
+
+        // 2. Probe 8 horizontal azimuths to distinguish an enclosed room from an open porch
+        const horizDir = new THREE.Vector3();
+        let wallHitCount = 0;
+
+        for (let i = 0; i < 8; i++) {
+            const angle = (i * Math.PI) / 4;
+            horizDir.set(Math.cos(angle), 0, Math.sin(angle));
+            Na__ModeTransition__Raycaster.set(worldPos, horizDir);
+            Na__ModeTransition__Raycaster.near = 0.05;
+            Na__ModeTransition__Raycaster.far  = Na__ModeTransition__INDOOR_WALL_DIST;
+
+            if (Na__ModeTransition__Raycaster.intersectObjects(meshes, false).length > 0) {
+                wallHitCount++;
+            }
+        }
+
+        return wallHitCount >= Na__ModeTransition__INDOOR_MIN_WALL_HITS;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Snapshot Current Orbit Camera State Before Pre-Dolly
+    // ------------------------------------------------------------
+    function Na__ModeTransition__SnapshotOrbitState(camera, orbitControls) {
+        return {
+            cameraPosition   : camera.position.clone(),
+            cameraQuaternion : camera.quaternion.clone(),
+            cameraFov        : camera.fov,
+            orbitTarget      : (orbitControls && orbitControls.target)
+                ? orbitControls.target.clone()
+                : new THREE.Vector3()
+        };
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Orbit / Fly -> Walk Transition
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Transition From Orbit (or Fly Handoff) Into Walk Mode
+    // ------------------------------------------------------------
+    function Na__ModeTransition__OrbitToWalk(orbitControls, maxEntryPitchDeg, entryForwardNudgeMm, options = {}) {
+        const opts   = (options && !options.isCamera) ? options : {};
+        const camera = Na__ModeTransition__Camera
+            || (options && options.isCamera ? options : null)
+            || (orbitControls && orbitControls.object)
+            || null;
+
+        Na__OrbitPivot__Disarm();
+
+        if (opts.preservePose === true && camera) {
+            Na__ModeTransition__PendingHandoffOrbitState = null;
+            const authoredPos  = camera.position.clone();
+            const authoredQuat = camera.quaternion.clone();
+            const authoredFov  = camera.fov;
+            const savedOrbit   = Na__ModeTransition__SnapshotOrbitState(camera, orbitControls);
+
+            const activatedPose = Na__WalkMode__Activate(orbitControls);
+            if (!activatedPose) return false;
+
+            camera.position.copy(authoredPos);
+            camera.quaternion.copy(authoredQuat);
+            Na__WalkMode__SyncFromCamera({ fovDeg: authoredFov, keepEyeHeight: false });
+            Na__WalkMode__SetSavedOrbitState(savedOrbit);
+            return true;
+        }
+
+        const isFromFly    = (opts.fromMode === 'fly') || Boolean(Na__ModeTransition__PendingHandoffOrbitState);
+        const handoffState = opts.savedOrbitState || Na__ModeTransition__PendingHandoffOrbitState;
+        Na__ModeTransition__PendingHandoffOrbitState = null;
+
+        if (!camera) {
+            const activatedFallback = Na__WalkMode__Activate(orbitControls);
+            if (activatedFallback && Number.isFinite(maxEntryPitchDeg)) {
+                Na__WalkMode__ClampEntryPitch(maxEntryPitchDeg * (Math.PI / 180));
+            }
+            return activatedFallback;
+        }
+
+        const savedOrbit = (isFromFly && handoffState)
+            ? handoffState
+            : Na__ModeTransition__SnapshotOrbitState(camera, orbitControls);
+
+        const walkConfig    = Na__WalkMode__GetConfig();
+        const targetWalkFov = (walkConfig && Number.isFinite(walkConfig.horizontalFovDeg))
+            ? walkConfig.horizontalFovDeg
+            : camera.fov;
+
+        const startPos = camera.position.clone();
+        const startFov = camera.fov;
+        const lookDir  = new THREE.Vector3();
+        camera.getWorldDirection(lookDir);
+
+        const meshes        = Na__ModeTransition__CollectRaycastMeshes();
+        const focalDistance = Na__ModeTransition__ResolveFocalDistance(
+            startPos,
+            lookDir,
+            orbitControls,
+            meshes,
+            savedOrbit.focalPoint || null
+        );
+        const compEnabled   = Na__ModeTransition__FovCompEnabled && opts.disableFovCompensation !== true;
+        const needBackCheck = compEnabled && (targetWalkFov < startFov);
+        const backWallDist  = needBackCheck
+            ? Na__ModeTransition__MeasureBackwardWallDist(startPos, lookDir, Na__ModeTransition__MAX_BACKWARD_STEP, meshes)
             : null;
 
-        const activated = Na__WalkMode__Activate(orbitControls);
+        const dolly = compEnabled
+            ? Na__ModeTransition__ComputeDollyZoomPose({
+                cameraPos        : startPos,
+                lookDir          : lookDir,
+                fromFovDeg       : startFov,
+                toFovDeg         : targetWalkFov,
+                focalDistance    : focalDistance,
+                backwardWallDist : backWallDist
+            })
+            : {
+                position    : startPos.clone(),
+                fovDeg      : targetWalkFov,
+                focalPoint  : startPos.clone().addScaledVector(lookDir, focalDistance),
+                newDistance : focalDistance,
+                clamped     : false
+            };
 
-        if (activated && Number.isFinite(maxEntryPitchDeg)) {
+        camera.position.copy(dolly.position);
+
+        const activated = Na__WalkMode__Activate(orbitControls);
+        if (!activated) {
+            camera.position.copy(startPos);
+            return false;
+        }
+
+        // Avoid stranding the walker on a pitched roof when entering from high exterior Orbit/Fly
+        const fallbackGround  = Na__WalkMode__GetFallbackGroundY();
+        const highAboveGround = dolly.position.y > (fallbackGround + 4.5);
+        if (highAboveGround && !Na__ModeTransition__IsCameraIndoors(dolly.position, meshes)) {
+            Na__WalkMode__SyncFromCamera({
+                fovDeg     : dolly.fovDeg,
+                probeFootY : fallbackGround + 2.2
+            });
+        } else if (Math.abs(dolly.fovDeg - camera.fov) > 1e-4) {
+            Na__WalkMode__SyncFromCamera({ fovDeg: dolly.fovDeg, keepEyeHeight: true });
+        }
+
+        if (!savedOrbit.focalPoint && dolly.focalPoint) {
+            savedOrbit.focalPoint = dolly.focalPoint.clone();
+        }
+        Na__WalkMode__SetSavedOrbitState(savedOrbit);
+
+        // Re-aim vertical pitch at the focal point when ground-snap changed eye height,
+        // keeping horizontal yaw completely untouched so the camera never twists sideways
+        const eyeDropY  = dolly.position.y - camera.position.y;
+        const toFocalX  = dolly.focalPoint.x - camera.position.x;
+        const toFocalZ  = dolly.focalPoint.z - camera.position.z;
+        const horizDist = Math.hypot(toFocalX, toFocalZ);
+
+        if (Math.abs(eyeDropY) > 0.08 && horizDist > 0.35) {
+            const euler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+            euler.x = Math.atan2(dolly.focalPoint.y - camera.position.y, horizDist);
+            camera.quaternion.setFromEuler(euler);
+            Na__WalkMode__SyncFromCamera({ keepEyeHeight: true });
+        }
+
+        if (Number.isFinite(maxEntryPitchDeg)) {
             const maxEntryPitchRad = maxEntryPitchDeg * (Math.PI / 180);
             Na__WalkMode__ClampEntryPitch(maxEntryPitchRad);
         }
 
-        // FIXED FORWARD NUDGE (safety margin — avoids spawning directly on top of entry geometry)
-        if (activated && Number.isFinite(entryForwardNudgeMm) && entryForwardNudgeMm > 0) {
+        if (!isFromFly && Number.isFinite(entryForwardNudgeMm) && entryForwardNudgeMm > 0) {
             Na__WalkMode__NudgeCapsuleForward(Na__Math__ConvertMmToUnits(entryForwardNudgeMm));
         }
 
-        // FOV COMPENSATION NUDGE (counteracts apparent zoom-out caused by the wider walk FOV)
-        if (activated && orbitFovDeg !== null && distToTarget !== null && fovCompScale > 0) {
-            const compensationUnits = Na__ModeTransition__CalcFovCompensation(
-                orbitFovDeg, modeFovDeg, distToTarget, fovCompScale
-            );
-            if (compensationUnits > 0) {
-                Na__WalkMode__NudgeCapsuleForward(compensationUnits);        // <-- Move capsule forward to preserve visual scale
-            }
-        }
-
-        return activated;
+        return true;
     }
     // ------------------------------------------------------------
 
@@ -184,53 +600,42 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | Walk to Orbit Transition
+// REGION | Walk -> Orbit (or Walk -> Fly Handoff) Transition
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Transition from Walk Mode to Orbit Mode
+    // FUNCTION | Transition From Walk Mode Back to Orbit (or In-Place Handoff)
     // ------------------------------------------------------------
-    function Na__ModeTransition__WalkToOrbit(camera, orbitControls) {
+    function Na__ModeTransition__WalkToOrbit(camera, orbitControls, options = {}) {
+        if (options && options.handoff === true) {
+            Na__ModeTransition__PendingHandoffOrbitState = Na__WalkMode__DeactivateInPlace();
+            return true;
+        }
+        if (options && options.inPlaceOrbit === true) {
+            Na__ModeTransition__PendingHandoffOrbitState = null;
+            const currentPos = camera ? camera.position.clone() : null;
+            const currentFov = camera ? camera.fov : undefined;
+            const lookDir    = new THREE.Vector3(0, 0, -1);
+            if (camera) camera.getWorldDirection(lookDir);
+            const inPlaceTarget = currentPos ? currentPos.clone().addScaledVector(lookDir, 5.0) : null;
+            Na__OrbitPivot__Disarm();
+            return Na__WalkMode__Deactivate(orbitControls, currentPos, currentFov, inPlaceTarget);
+        }
+
+        Na__ModeTransition__PendingHandoffOrbitState = null;
+
         const savedState = Na__WalkMode__GetSavedOrbitState();
-        if (!savedState) {
+        const cam = camera || Na__ModeTransition__Camera || (orbitControls && orbitControls.object) || null;
+        if (!savedState || !cam) {
             return Na__WalkMode__Deactivate(orbitControls);
         }
 
-        const savedTarget    = savedState.orbitTarget;
-        const savedCamPos    = savedState.cameraPosition;
-        const savedDistance  = savedCamPos.distanceTo(savedTarget);
-        const savedElevation = savedCamPos.y - savedTarget.y;
-
-        const walkPos = camera.position.clone();
-
-        const dirToWalk = new THREE.Vector3(
-            walkPos.x - savedTarget.x,
-            0,
-            walkPos.z - savedTarget.z
+        return Na__ModeTransition__ReturnFreeLookToOrbit(
+            cam,
+            orbitControls,
+            savedState,
+            Na__WalkMode__Deactivate,
+            options
         );
-
-        if (dirToWalk.lengthSq() > 0.001) {
-            dirToWalk.normalize();
-        } else {
-            dirToWalk.set(
-                savedCamPos.x - savedTarget.x,
-                0,
-                savedCamPos.z - savedTarget.z
-            ).normalize();
-        }
-
-        const elevationSq    = savedElevation * savedElevation;
-        const distanceSq     = savedDistance * savedDistance;
-        const horizontalDist = distanceSq > elevationSq
-            ? Math.sqrt(distanceSq - elevationSq)
-            : savedDistance;
-
-        const overridePosition = new THREE.Vector3(
-            savedTarget.x + dirToWalk.x * horizontalDist,
-            savedTarget.y + savedElevation,
-            savedTarget.z + dirToWalk.z * horizontalDist
-        );
-
-        return Na__WalkMode__Deactivate(orbitControls, overridePosition);
     }
     // ------------------------------------------------------------
 
@@ -238,39 +643,107 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | Orbit to Fly Transition
+// REGION | Orbit / Walk -> Fly Transition
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Transition from Orbit Mode to Fly Mode
+    // FUNCTION | Transition From Orbit (or Walk Handoff) Into Fly Mode
     // ------------------------------------------------------------
-    // camera       : Three.js camera (orbit FOV read before activation; position nudged before fly takes over).
-    // modeFovDeg   : the fly mode FOV that will be applied on activation.
-    // fovCompScale : 0.0–1.0 scale; pass 0 to disable FOV compensation.
-    //
-    // FOV compensation: the camera is moved forward along its horizontal look
-    // direction BEFORE Na__FlyMode__Activate so fly mode captures the corrected
-    // position.  Unlike walk mode there is no ground-snap so horizontal+only
-    // movement preserves the correct elevation while closing the apparent gap.
-    // ------------------------------------------------------------
-    function Na__ModeTransition__OrbitToFly(orbitControls, camera, modeFovDeg, fovCompScale) {
-        // APPLY FOV COMPENSATION BEFORE ACTIVATION (fly captures new position)
-        if (camera && orbitControls && orbitControls.target && fovCompScale > 0) {
-            const orbitFovDeg  = Number.isFinite(camera.fov) ? camera.fov : null;
-            const distToTarget = (orbitFovDeg !== null)
-                ? camera.position.distanceTo(orbitControls.target)
-                : null;
+    function Na__ModeTransition__OrbitToFly(orbitControls, options = {}) {
+        const opts   = (options && !options.isCamera) ? options : {};
+        const camera = Na__ModeTransition__Camera
+            || (options && options.isCamera ? options : null)
+            || (orbitControls && orbitControls.object)
+            || null;
 
-            if (orbitFovDeg !== null && distToTarget !== null) {
-                const compensationUnits = Na__ModeTransition__CalcFovCompensation(
-                    orbitFovDeg, modeFovDeg, distToTarget, fovCompScale
-                );
-                if (compensationUnits > 0) {
-                    Na__ModeTransition__NudgeCameraForward(camera, compensationUnits); // <-- Move camera before fly captures state
-                }
-            }
+        Na__OrbitPivot__Disarm();
+
+        if (opts.preservePose === true && camera) {
+            Na__ModeTransition__PendingHandoffOrbitState = null;
+            const authoredPos  = camera.position.clone();
+            const authoredQuat = camera.quaternion.clone();
+            const authoredFov  = camera.fov;
+            const savedOrbit   = Na__ModeTransition__SnapshotOrbitState(camera, orbitControls);
+
+            const activatedPose = Na__FlyMode__Activate(orbitControls);
+            if (!activatedPose) return false;
+
+            camera.position.copy(authoredPos);
+            camera.quaternion.copy(authoredQuat);
+            Na__FlyMode__SyncFromCamera({ fovDeg: authoredFov });
+            Na__FlyMode__SetSavedOrbitState(savedOrbit);
+            return true;
         }
 
-        return Na__FlyMode__Activate(orbitControls);
+        const isFromWalk   = (opts.fromMode === 'walk') || Boolean(Na__ModeTransition__PendingHandoffOrbitState);
+        const handoffState = opts.savedOrbitState || Na__ModeTransition__PendingHandoffOrbitState;
+        Na__ModeTransition__PendingHandoffOrbitState = null;
+
+        if (!camera) {
+            return Na__FlyMode__Activate(orbitControls);
+        }
+
+        const savedOrbit = (isFromWalk && handoffState)
+            ? handoffState
+            : Na__ModeTransition__SnapshotOrbitState(camera, orbitControls);
+
+        const flyConfig    = Na__FlyMode__GetConfig();
+        const targetFlyFov = (flyConfig && Number.isFinite(flyConfig.horizontalFovDeg))
+            ? flyConfig.horizontalFovDeg
+            : camera.fov;
+
+        const startPos = camera.position.clone();
+        const startFov = camera.fov;
+        const lookDir  = new THREE.Vector3();
+        camera.getWorldDirection(lookDir);
+
+        const meshes        = Na__ModeTransition__CollectRaycastMeshes();
+        const focalDistance = Na__ModeTransition__ResolveFocalDistance(
+            startPos,
+            lookDir,
+            orbitControls,
+            meshes,
+            savedOrbit.focalPoint || null
+        );
+        const compEnabled   = Na__ModeTransition__FovCompEnabled && opts.disableFovCompensation !== true;
+        const needBackCheck = compEnabled && (targetFlyFov < startFov);
+        const backWallDist  = needBackCheck
+            ? Na__ModeTransition__MeasureBackwardWallDist(startPos, lookDir, Na__ModeTransition__MAX_BACKWARD_STEP, meshes)
+            : null;
+
+        const dolly = compEnabled
+            ? Na__ModeTransition__ComputeDollyZoomPose({
+                cameraPos        : startPos,
+                lookDir          : lookDir,
+                fromFovDeg       : startFov,
+                toFovDeg         : targetFlyFov,
+                focalDistance    : focalDistance,
+                backwardWallDist : backWallDist
+            })
+            : {
+                position    : startPos.clone(),
+                fovDeg      : targetFlyFov,
+                focalPoint  : startPos.clone().addScaledVector(lookDir, focalDistance),
+                newDistance : focalDistance,
+                clamped     : false
+            };
+
+        camera.position.copy(dolly.position);
+
+        const activated = Na__FlyMode__Activate(orbitControls);
+        if (!activated) {
+            camera.position.copy(startPos);
+            return false;
+        }
+
+        if (!savedOrbit.focalPoint && dolly.focalPoint) {
+            savedOrbit.focalPoint = dolly.focalPoint.clone();
+        }
+        Na__FlyMode__SetSavedOrbitState(savedOrbit);
+        if (Math.abs(dolly.fovDeg - camera.fov) > 1e-4) {
+            Na__FlyMode__SyncFromCamera({ fovDeg: dolly.fovDeg });
+        }
+
+        return true;
     }
     // ------------------------------------------------------------
 
@@ -278,57 +751,108 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | Fly to Orbit Transition
+// REGION | Fly -> Orbit (or Fly -> Walk Handoff) Transition
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Transition from Fly Mode to Orbit Mode
+    // FUNCTION | Transition From Fly Mode Back to Orbit (or In-Place Handoff)
     // ------------------------------------------------------------
-    // Uses the same "reposition orbit camera on the side of the helper cube
-    // closest to where the user ended up" logic as Walk-to-Orbit so the
-    // returning orbit view never snaps to a wildly different vantage point.
-    // ------------------------------------------------------------
-    function Na__ModeTransition__FlyToOrbit(camera, orbitControls) {
+    function Na__ModeTransition__FlyToOrbit(camera, orbitControls, options = {}) {
+        if (options && options.handoff === true) {
+            Na__ModeTransition__PendingHandoffOrbitState = Na__FlyMode__DeactivateInPlace();
+            return true;
+        }
+        if (options && options.inPlaceOrbit === true) {
+            Na__ModeTransition__PendingHandoffOrbitState = null;
+            const currentPos = camera ? camera.position.clone() : null;
+            const currentFov = camera ? camera.fov : undefined;
+            const lookDir    = new THREE.Vector3(0, 0, -1);
+            if (camera) camera.getWorldDirection(lookDir);
+            const inPlaceTarget = currentPos ? currentPos.clone().addScaledVector(lookDir, 5.0) : null;
+            Na__OrbitPivot__Disarm();
+            return Na__FlyMode__Deactivate(orbitControls, currentPos, currentFov, inPlaceTarget);
+        }
+
+        Na__ModeTransition__PendingHandoffOrbitState = null;
+
         const savedState = Na__FlyMode__GetSavedOrbitState();
-        if (!savedState) {
+        const cam = camera || Na__ModeTransition__Camera || (orbitControls && orbitControls.object) || null;
+        if (!savedState || !cam) {
             return Na__FlyMode__Deactivate(orbitControls);
         }
 
-        const savedTarget    = savedState.orbitTarget;
-        const savedCamPos    = savedState.cameraPosition;
-        const savedDistance  = savedCamPos.distanceTo(savedTarget);
-        const savedElevation = savedCamPos.y - savedTarget.y;
-
-        const flyPos = camera.position.clone();
-
-        const dirToFly = new THREE.Vector3(
-            flyPos.x - savedTarget.x,
-            0,
-            flyPos.z - savedTarget.z
+        return Na__ModeTransition__ReturnFreeLookToOrbit(
+            cam,
+            orbitControls,
+            savedState,
+            Na__FlyMode__Deactivate,
+            options
         );
+    }
+    // ------------------------------------------------------------
 
-        if (dirToFly.lengthSq() > 0.001) {
-            dirToFly.normalize();
+
+    // HELPER FUNCTION | Shared Walk/Fly -> Orbit Inverse Dolly-Zoom + Pivot Placement
+    // ------------------------------------------------------------
+    function Na__ModeTransition__ReturnFreeLookToOrbit(camera, orbitControls, savedState, deactivateFn, options = {}) {
+        const startPos       = camera.position.clone();
+        const startFov       = camera.fov;
+        const targetOrbitFov = (Number.isFinite(savedState.cameraFov) && savedState.cameraFov > 1)
+            ? savedState.cameraFov
+            : startFov;
+
+        const lookDir = new THREE.Vector3();
+        camera.getWorldDirection(lookDir);
+
+        const meshes        = Na__ModeTransition__CollectRaycastMeshes();
+        const focalDistance = Na__ModeTransition__ResolveFocalDistance(
+            startPos,
+            lookDir,
+            orbitControls,
+            meshes,
+            savedState.focalPoint || null
+        );
+        const compEnabled   = Na__ModeTransition__FovCompEnabled && options.disableFovCompensation !== true;
+        const backWallDist  = (compEnabled && targetOrbitFov < startFov)
+            ? Na__ModeTransition__MeasureBackwardWallDist(startPos, lookDir, Na__ModeTransition__MAX_BACKWARD_STEP, meshes)
+            : null;
+
+        const dolly = compEnabled
+            ? Na__ModeTransition__ComputeDollyZoomPose({
+                cameraPos         : startPos,
+                lookDir           : lookDir,
+                fromFovDeg        : startFov,
+                toFovDeg          : targetOrbitFov,
+                focalDistance     : focalDistance,
+                backwardWallDist  : backWallDist,
+                enforceFloorGuard : true
+            })
+            : {
+                position    : startPos.clone(),
+                fovDeg      : targetOrbitFov,
+                focalPoint  : startPos.clone().addScaledVector(lookDir, focalDistance),
+                newDistance : focalDistance,
+                clamped     : false
+            };
+
+        const minDist = (orbitControls && Number.isFinite(orbitControls.minDistance) && orbitControls.minDistance > 0)
+            ? orbitControls.minDistance
+            : 0.2;
+        const maxDist = (orbitControls && Number.isFinite(orbitControls.maxDistance) && orbitControls.maxDistance > minDist)
+            ? orbitControls.maxDistance
+            : 60.0;
+        const targetDist     = THREE.MathUtils.clamp(dolly.newDistance, minDist, maxDist);
+        const overrideTarget = dolly.position.clone().addScaledVector(lookDir, targetDist);
+
+        const deactivated = deactivateFn(orbitControls, dolly.position, dolly.fovDeg, overrideTarget);
+
+        // Indoors: keep local room pivot; Outdoors: smoothly ease back to OrbitHelperCube on orbit drag
+        if (Na__ModeTransition__IsCameraIndoors(dolly.position, meshes)) {
+            Na__OrbitPivot__Disarm();
         } else {
-            dirToFly.set(
-                savedCamPos.x - savedTarget.x,
-                0,
-                savedCamPos.z - savedTarget.z
-            ).normalize();
+            Na__OrbitPivot__ArmExteriorReanchor();
         }
 
-        const elevationSq    = savedElevation * savedElevation;
-        const distanceSq     = savedDistance * savedDistance;
-        const horizontalDist = distanceSq > elevationSq
-            ? Math.sqrt(distanceSq - elevationSq)
-            : savedDistance;
-
-        const overridePosition = new THREE.Vector3(
-            savedTarget.x + dirToFly.x * horizontalDist,
-            savedTarget.y + savedElevation,
-            savedTarget.z + dirToFly.z * horizontalDist
-        );
-
-        return Na__FlyMode__Deactivate(orbitControls, overridePosition);
+        return deactivated;
     }
     // ------------------------------------------------------------
 
@@ -342,10 +866,13 @@
     // MODULE EXPORTS | Mode Transition API
     // ------------------------------------------------------------
     export {
+        Na__ModeTransition__Initialize,
         Na__ModeTransition__OrbitToWalk,
         Na__ModeTransition__WalkToOrbit,
         Na__ModeTransition__OrbitToFly,
-        Na__ModeTransition__FlyToOrbit
+        Na__ModeTransition__FlyToOrbit,
+        Na__ModeTransition__ComputeDollyZoomPose,
+        Na__ModeTransition__IsCameraIndoors
     };
     // ------------------------------------------------------------
 

@@ -48,6 +48,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 30-Nov-2026 - Version 1.5.2 (v2.99.18)
+// - AnimateToScene releases Walk or Fly silently before flight and announces
+//   the mode confirmation pill once on arrival when the scene's arrival mode
+//   differs from the pre-flight mode. ApplySceneCameraState stays mode-neutral.
+//
 // 06-Nov-2026 - Version 1.5.1 (v2.91.1)
 // - A scene target beyond controls.maxDistance is moved along its own view
 //   line, level with the OrbitHelperCube or at the reach (ReachableTarget),
@@ -149,6 +154,7 @@
         Na__NavigationModes__ReleaseToOrbit,
         Na__NavigationModes__EnterModeAtPose
     } from '../10__NavigationAndCameras/Na__NavigationModes__Switcher.js';
+    import { Na__NavToolbar__SetActiveMode } from '../10__NavigationAndCameras/Na__UiFeature__NavigationToolbar__Controls.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Per-Scene Lighting (PresentationMode__Scene__Lighting)
@@ -588,8 +594,9 @@
         Na__PresentationMode__Camera__CancelCurrentTransition();
         const myTransitionId = Na__PresentationMode__TransitionId;            // <-- Snapshot id for this transition
 
-        // RELEASE WALK OR FLY IN PLACE | The flight starts from exactly what is on screen
-        Na__NavigationModes__ReleaseToOrbit(camera, controls);
+        // RELEASE WALK OR FLY IN PLACE SILENTLY | Confirm final mode on arrival instead
+        const preFlightMode = Na__NavigationModes__GetActiveMode();
+        Na__NavigationModes__ReleaseToOrbit(camera, controls, { silent: true });
 
         // SYNC TAG-DRIVEN MODEL TOGGLES IMMEDIATELY (not animated — an instant cut reads better than a mid-flight pop-out)
         Na__ModelToggle__ApplySceneLayerVisibility(scene.PresentationMode__Scene__ModelLayerVisibility);
@@ -700,12 +707,22 @@
                 // let go first and orbit takes the scene's own target back from
                 // the release, so arrival is always the scene as it was saved
                 if (Na__NavigationModes__GetActiveMode() !== arrivalMode
-                    && Na__NavigationModes__ReleaseToOrbit(camera, controls)
+                    && Na__NavigationModes__ReleaseToOrbit(camera, controls, { silent: true })
                     && controls) {
                     controls.target.copy(endTarget);
                     controls.update();
                 }
-                Na__NavigationModes__EnterModeAtPose(arrivalMode, camera, controls); // <-- Orbit: nothing to enter
+
+                const isDrawingApproach = scene.PresentationMode__Scene__IsDrawingApproach === true;
+                if (arrivalMode === 'orbit') {
+                    if (preFlightMode !== 'orbit' && !isDrawingApproach) {
+                        Na__NavToolbar__SetActiveMode('orbit', { forceToast: true });
+                    }
+                } else {
+                    Na__NavigationModes__EnterModeAtPose(arrivalMode, camera, controls, {
+                        silent : (arrivalMode === preFlightMode) || isDrawingApproach
+                    });
+                }
 
                 Na__RenderLoop__RequestRender();                              // <-- One final clean frame
 

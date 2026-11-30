@@ -1662,6 +1662,7 @@
     import { Na__Math__ConvertMmToUnits } from './02__Src__AppModules/04__MathUtils/Na__Math__Units.js';
     import { Na__UiFeature__InitializeWalkModeSystem, Na__UiFeature__ToggleWalkMode } from './02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__WalkModeControls.js';
     import { Na__UiFeature__InitializeFlyModeSystem, Na__UiFeature__ToggleFlyMode } from './02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__FlyModeControls.js';
+    import { Na__ModeTransition__Initialize } from './02__Src__AppModules/10__NavigationAndCameras/Na__Navmode__ModeTransition.js';
     import { Na__NavigationModes__IsWalkEnabled, Na__NavigationModes__IsFlyEnabled } from './02__Src__AppModules/10__NavigationAndCameras/Na__NavigationModes__State.js';
     import { Na__WalkMode__IsActive } from './02__Src__AppModules/10__NavigationAndCameras/Na__Navmode__WalkMode__SystemLogic.js';
     import { Na__FlyMode__IsActive } from './02__Src__AppModules/10__NavigationAndCameras/Na__Navmode__FlyMode__SystemLogic.js';
@@ -2100,6 +2101,18 @@
 // REGION | Walk Mode and Fly Mode System Initialization
 // -----------------------------------------------------------------------------
 
+    // MODULE INITIALIZATION | Mode Transition Raycast & Dolly-Zoom Context
+    // ------------------------------------------------------------
+    // @delegate: ./02__Src__AppModules/10__NavigationAndCameras/Na__Navmode__ModeTransition.js
+    Na__ModeTransition__Initialize({
+        scene                 : Na__Scene__Main,
+        camera                : Na__Camera__Main,
+        controls              : Na__Controls__Orbit,
+        modelRoot             : Na__ModelGroup__Root,
+        fovCompensationConfig : Na__Config__FovCompensation
+    });
+    // ------------------------------------------------------------
+
     // MODULE INITIALIZATION | Walk Mode System
     // ------------------------------------------------------------
     // @delegate: ./02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__WalkModeControls.js
@@ -2392,12 +2405,34 @@
 
     // HELPER | Walk/Fly Mutual Exclusivity Toggle Wrappers (Used by Navigation Modes UI)
     // ------------------------------------------------------------
-    // 'silent-off'      : deactivates the mode if active, no UI callback (called by the
-    //                     other mode's button to ensure mutual exclusivity before activating).
-    // 'return-to-orbit' : deactivates the mode if active; always fires orbit status update.
-    // (no hint)         : standard toggle with full UI callbacks.
+    // 'handoff'              : releases mode in place for direct Walk <-> Fly switch.
+    // 'in-place-orbit'       : releases mode in place to Orbit and fires UI callback.
+    // 'in-place-orbit-silent': releases mode in place to Orbit silently (pre-flight).
+    // 'return-to-orbit'      : dolly-zooms back to Orbit and fires UI callback.
+    // 'silent-off'           : deactivates mode without UI callback.
+    // 'from-fly'/'from-walk' : enters mode inheriting the original saved Orbit lens.
+    // 'preserve-pose'        : enters mode at exact authored pose with UI callback.
+    // 'preserve-pose-silent' : enters mode at exact authored pose silently.
+    // (no hint)              : standard toggle with full UI callbacks.
     // ------------------------------------------------------------
     function Na__UiFeature__WalkMode__ToggleFn(hint) {
+        if (hint === 'handoff') {
+            if (Na__WalkMode__IsActive()) {
+                Na__UiFeature__ToggleWalkMode(null, null, { handoff: true });
+            }
+            return;
+        }
+        if (hint === 'in-place-orbit' || hint === 'in-place-orbit-silent') {
+            if (Na__WalkMode__IsActive()) {
+                const silent = (hint === 'in-place-orbit-silent');
+                Na__UiFeature__ToggleWalkMode(
+                    null,
+                    () => Na__NavToolbar__SetActiveMode('orbit', { silent }),
+                    { inPlaceOrbit: true }
+                );
+            }
+            return;
+        }
         if (hint === 'return-to-orbit') {
             if (Na__WalkMode__IsActive()) {                                  // <-- Only act if walk is currently active
                 Na__UiFeature__ToggleWalkMode(null, () => Na__NavToolbar__SetActiveMode('orbit'));
@@ -2410,6 +2445,27 @@
             }
             return;
         }
+        if (hint === 'from-fly') {
+            if (!Na__WalkMode__IsActive()) {
+                Na__UiFeature__ToggleWalkMode(
+                    () => Na__NavToolbar__SetActiveMode('walk'),
+                    () => Na__NavToolbar__SetActiveMode('orbit'),
+                    { fromMode: 'fly' }
+                );
+            }
+            return;
+        }
+        if (hint === 'preserve-pose' || hint === 'preserve-pose-silent') {
+            if (!Na__WalkMode__IsActive()) {
+                const silent = (hint === 'preserve-pose-silent');
+                Na__UiFeature__ToggleWalkMode(
+                    () => Na__NavToolbar__SetActiveMode('walk', { silent }),
+                    () => Na__NavToolbar__SetActiveMode('orbit'),
+                    { preservePose: true }
+                );
+            }
+            return;
+        }
         Na__UiFeature__ToggleWalkMode(
             () => Na__NavToolbar__SetActiveMode('walk'),
             () => Na__NavToolbar__SetActiveMode('orbit')
@@ -2417,6 +2473,23 @@
     }
 
     function Na__UiFeature__FlyMode__ToggleFn(hint) {
+        if (hint === 'handoff') {
+            if (Na__FlyMode__IsActive()) {
+                Na__UiFeature__ToggleFlyMode(null, null, { handoff: true });
+            }
+            return;
+        }
+        if (hint === 'in-place-orbit' || hint === 'in-place-orbit-silent') {
+            if (Na__FlyMode__IsActive()) {
+                const silent = (hint === 'in-place-orbit-silent');
+                Na__UiFeature__ToggleFlyMode(
+                    null,
+                    () => Na__NavToolbar__SetActiveMode('orbit', { silent }),
+                    { inPlaceOrbit: true }
+                );
+            }
+            return;
+        }
         if (hint === 'return-to-orbit') {
             if (Na__FlyMode__IsActive()) {                                   // <-- Only act if fly is currently active
                 Na__UiFeature__ToggleFlyMode(null, () => Na__NavToolbar__SetActiveMode('orbit'));
@@ -2426,6 +2499,27 @@
         if (hint === 'silent-off') {
             if (Na__FlyMode__IsActive()) {                                   // <-- Silently deactivate without UI callback
                 Na__UiFeature__ToggleFlyMode(null, null);
+            }
+            return;
+        }
+        if (hint === 'from-walk') {
+            if (!Na__FlyMode__IsActive()) {
+                Na__UiFeature__ToggleFlyMode(
+                    () => Na__NavToolbar__SetActiveMode('fly'),
+                    () => Na__NavToolbar__SetActiveMode('orbit'),
+                    { fromMode: 'walk' }
+                );
+            }
+            return;
+        }
+        if (hint === 'preserve-pose' || hint === 'preserve-pose-silent') {
+            if (!Na__FlyMode__IsActive()) {
+                const silent = (hint === 'preserve-pose-silent');
+                Na__UiFeature__ToggleFlyMode(
+                    () => Na__NavToolbar__SetActiveMode('fly', { silent }),
+                    () => Na__NavToolbar__SetActiveMode('orbit'),
+                    { preservePose: true }
+                );
             }
             return;
         }

@@ -1,0 +1,317 @@
+{
+  "Meta": {
+    "FileName": "ValeSpec__IronmongeryAudit__.json",
+    "Date": "01-Dec-2026",
+    "Author": "ASSISTANT__CasementHardware__Researcher",
+    "JobCode": "VG03",
+    "Scope": "Casement Stays (Peg & Sliding, 10-inch & 12-inch) and Casement Fasteners (Traditional Spoon-End & Showroom Locking Night-Vent)",
+    "Sources": {
+      "ValeSpec__LiveRoot": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec",
+      "ValeSpec__EmptyFolderWarning": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeSpec is empty and MUST NEVER be used.",
+      "ValeSpec__HardwareIndex": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\03__Data__HardwareDataLibrary\\ValeSpec__HardwareDataIndex__.json",
+      "ValeSpec__AppConfig": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\02__Src__AppModules\\02__AppData\\ValeSpec__AppConfig__Main__.json",
+      "ValeSpec__WarningRules": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\02__Src__AppModules\\20__System__ProductAssembly__EditorMode\\ValeSpec__AssemblyEditor__WarningSystem__ConfigAndConditions__.json",
+      "ValeSpec__EarlyStagePlan": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\85__EarlyStage__StarterInfoAndBrief\\ValeSpec__EarlyStagePlan__1.1.0__.md",
+      "ValeSpec__ProvisionalSpreadsheet": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\85__EarlyStage__StarterInfoAndBrief\\ironmongery spreadsheet design-(Provisional 06-02-26)_-_Converted_From_PDF.png",
+      "ObjectLibrary__Root": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards",
+      "ObjectLibrary__MasterIndex": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\ObjectLibrary__MasterIndex__.json",
+      "ObjectLibrary__SeriesRegister": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\ObjectLibrary__Register__SeriesAndShelves__.json",
+      "DataLib__Materials": "C:\\Users\\adamw\\AppData\\Roaming\\SketchUp\\SketchUp 2027\\SketchUp\\Plugins\\Na__Common__DataLib__CoreSuEntityStandards\\Na__DataLib__CoreIndex__Materials__.json",
+      "DataLib__MaterialsVersion": "1.15.0",
+      "PrevJob__MasterSetOut": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\03__Specs\\VG03__MasterSetOut__v3.0__.json"
+    }
+  },
+  "ValeSpec__LiveCodebaseAudit": {
+    "WindowModuleStatus": "Windows Configurator is planned for ValeSpec v0.3.0; 'Window Panel' is currently listed in ValeSpec__AppConfig__Main__.json L42 & L46 inside DisabledDoorTypes. All window hardware rules are already specified in ValeSpec__EarlyStagePlan__1.1.0__.md (L376-418, L580-586), the original provisional spreadsheet (06-02-26), and runtime warning rules in ValeSpec__AssemblyEditor__WarningSystem__ConfigAndConditions__.json (L169-254).",
+    "ExistingHardwareIndexEntries_VG_IRN": [
+      {
+        "Code": "VG_IRN0001",
+        "Name": "Scroll Lever Handle",
+        "Type": "Door Handle",
+        "Supplier": "Croft",
+        "Finishes": ["Unlacquered Brass", "Satin Nickel", "Bronze"]
+      },
+      {
+        "Code": "VG_IRN0002",
+        "Name": "Plain Lever Handle",
+        "Type": "Door Handle",
+        "Supplier": "Croft",
+        "Finishes": ["Unlacquered Brass", "Satin Nickel", "Bronze"]
+      },
+      {
+        "Code": "VG_IRN0003",
+        "Name": "Newton Lever Handle",
+        "Type": "Door Handle",
+        "Supplier": "Croft",
+        "Finishes": []
+      },
+      {
+        "Code": "VG_IRN0101",
+        "Name": "Standard Hinge",
+        "Type": "Hinge",
+        "Supplier": "TBC (Simonswerk per plan L211)",
+        "Finishes": ["Unlacquered Brass", "Satin Nickel", "Bronze"]
+      },
+      {
+        "Code": "VG_IRN0102",
+        "Name": "Standard Hinge with Urns",
+        "Type": "Hinge",
+        "Supplier": "TBC (Simonswerk per plan L211)",
+        "Finishes": ["Unlacquered Brass", "Satin Nickel", "Bronze"]
+      },
+      {
+        "Code": "VG_IRN999_",
+        "Name": "Vale Ghost Guy",
+        "Type": "Evil Spirit (internal test item)",
+        "Supplier": "Mail Order Ghost's 4u Ltd",
+        "Finishes": ["GenericGrey"]
+      }
+    ],
+    "CasementStayAndFastenerCodesInLiveValeSpec": {
+      "ExistsInHardwareDataLibrary": false,
+      "Note": "No VG_IRN02xx JSON files exist in live ValeSpec yet. The retired Object Library v0.0.1 placeholders used provisional codes 'VG-IRN-0210' (Casement Fastener) and 'VG-IRN-0225' (250mm Casement Stay). Following ValeSpec's VG_IRN0000 (Door Handles) and VG_IRN0100 (Hinges) series, future ValeSpec window hardware JSONs naturally belong in VG_IRN0200__Ironmongery__WindowHardware (e.g., VG_IRN0201 Fastener, VG_IRN0202 Peg Stay, VG_IRN0203 Sliding Stay).",
+      "LikelySupplier": "Croft Architectural Hardware (confirmed Vale supplier for solid brass lever handles in EarlyStagePlan L209; DXF Cluster B sliding stay matches Croft 1884 254x46mm, Cluster C peg stay matches Croft 1759 spoon-end stay, Cluster A fastener matches Croft 1798 spoon-end fastener, and Showroom Photos 4/8 match Croft 1797L locking night-vent fastener)."
+    },
+    "CasementStayRules": {
+      "SourceRef": "ValeSpec__EarlyStagePlan__1.1.0__.md L407-412; Provisional Spreadsheet Column 5",
+      "Types": [
+        {
+          "ValeSpecOption": "Peg Stay",
+          "SizesFromCadDxf": ["10 inch (254 mm nominal, 252.425 mm CAD dim)", "12 inch (305 mm nominal, 303.225 mm stretched)"],
+          "Handing": "Non-handed / reversible (symmetrical casting; verified in Showroom Photo 3 & Photo 5 where Left and Right stays are identical castings rotated 180 deg)."
+        },
+        {
+          "ValeSpecOption": "Sliding Stay",
+          "SizesFromCadDxf": ["10 inch (254.0 mm exact CAD dim)", "12 inch (304.8 mm stretched)"],
+          "Handing": "Non-handed / reversible (symmetrical sliding bar, reversible saddle & hinge bracket)."
+        }
+      ],
+      "MountingAndQuantityRules": {
+        "SideHungCasement": "1x stay per window (mounted on interior face of casement bottom rail; pins or sliding saddle mounted on horizontal top face of internal bullnose staff bead at Z = 545 mm on 21_1001).",
+        "TopHungCasement_WidthOver650mm": "2x stays per window (mounted Left and Right symmetrically along casement bottom rail; applies to 21_1002 whose clear opening width is 971 mm > 650 mm).",
+        "TopHungCasement_WidthUnderOrEqual650mm": "1x stay per window (if height also exceeds 850 mm, triggers 2x fasteners and fastener continuity warning WARN_TOP_HUNG_NARROW_TALL_DOUBLE_FASTENER).",
+        "MotorisedOverride": "If Motorised (ETR or Rocker Switch) is selected, standard stays and fasteners are removed (WARN_WINDOW_MOTORISED_OVERRIDE)."
+      }
+    },
+    "CasementFastenerRules": {
+      "SourceRef": "ValeSpec__EarlyStagePlan__1.1.0__.md L401-405, L582; Provisional Spreadsheet Columns 1, 3, 4 & Output; WarningSystem L183-238",
+      "Types": ["Traditional (default pattern: Standard)", "Multi Point"],
+      "VisibilityRule": "Only visible for Side Hung Casements, or Top Hung Casements over 1800 mm high (plus narrow Top Hung < 650 mm wide and > 850 mm tall).",
+      "QuantityRules": {
+        "SideHung_HeightUpTo1200mm": "1x fastener per sash, mounted at mid-height on the opening stile (applies to 21_1001, whose casement timber height is 1063.24 mm < 1200 mm -> 1x fastener on Right opening stile at Z = 1050.5 mm).",
+        "SideHung_HeightOver1200mm_Traditional": "2x fasteners per sash (triggers WARN_SIDE_HUNG_TALL_DOUBLE_FASTENER).",
+        "TopHung_StandardHeightUnder1800mm_Wide": "0x fasteners required (applies to 21_1002 at 971 mm wide x 1063 mm high -> 2x stays only, no fastener).",
+        "IsolatedWindowOverride": "If window is isolated (Bathroom, Porch, Masonry over worktops), fasteners are removed throughout (WARN_WINDOW_ISOLATED_OVERRIDE)."
+      },
+      "HandingRules": {
+        "SourceRef": "Provisional Spreadsheet Column 1 note ('HANDING / FASTENER(S): RIGHT SIDE OR LEFT SIDE') and Output ('CASEMENT FASTENER TYPE, HANDING & NO.')",
+        "FastenerIsHanded": true,
+        "Explanation": "Traditional Spoon-End Casement Fastener (DXF Cluster A) has an asymmetric sideways-sweeping spoon handle and a side-projecting latch tongue. On a casement hinged on the Left (opening stile on the Right, like 21_1001 and Showroom Photo 4), the latch tongue must point Right into the Right frame jamb keep while the spoon handle sweeps Left (away from the Right jamb, toward the glass). On a casement hinged on the Right (opening stile on the Left, as drawn in DXF Cluster A), the latch tongue points Left into the Left jamb keep and the handle sweeps Right."
+      }
+    },
+    "ValeSpecFinishes": [
+      {
+        "ValeSpecName": "Unlacquered Brass",
+        "AppConfigMatCode": "MAT612__Metal__Ironmongery__Brass",
+        "DataLibMatCode": "MAT612__Metal__Ironmongery__Brass",
+        "Hex": "#c0ae8a",
+        "MatchStatus": "EXACT_MATCH"
+      },
+      {
+        "ValeSpecName": "Satin Nickel",
+        "AppConfigMatCode": "MAT614__Metal__Ironmongery__SatinNickle",
+        "DataLibMatCode": "MAT614__Metal__Ironmongery__SatinNickel",
+        "Hex": "#aaacb0",
+        "MatchStatus": "SPELLING_FIX_REQUIRED_IN_VALESPEC (SatinNickle -> SatinNickel)"
+      },
+      {
+        "ValeSpecName": "Bronze",
+        "AppConfigMatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "DataLibMatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "Hex": "#433d37",
+        "MatchStatus": "EXACT_MATCH"
+      },
+      {
+        "ValeSpecName": "Other (free text)",
+        "AppConfigMatCode": null,
+        "DataLibMatCode": "MAT615__Metal__Ironmongery__Chrome / MAT616__Metal__Ironmongery__BrushedSteel / MAT617__Metal__Ironmongery__SatinChrome",
+        "Hex": null,
+        "MatchStatus": "BESPOKE_OPTIONS_IN_DATALIB_V1.15.0"
+      }
+    ]
+  },
+  "ObjectLibrary21__Audit": {
+    "MasterIndexVersion": "0.2.0",
+    "SeriesBand": {
+      "BandPrefix": "30",
+      "Tier": "product",
+      "Folder": "03__Products/30_1000__IronmongeryHardware",
+      "Shelf": "Openings",
+      "Collection": "Ironmongery",
+      "Description": "Butt hinges, top-hung stays, casement fasteners, handles, locks and shoot bolts"
+    },
+    "ExistingTakenCodes_30_Series": [
+      {"ValeId": "30_1001", "Slug": "Hinge__ValeStandardDoorHinge__4x4", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [101.6, 12.6, 104.2]},
+      {"ValeId": "30_1002", "Slug": "Hinge__ValeCasementWindowHinge__Horizontal", "Range": "Casement Window Hinges", "DefaultFaceMat": "MAT613__Metal__Ironmongery__Bronze", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [100.0, 58.0, 12.0]},
+      {"ValeId": "30_1005", "Slug": "Hinge__ValeUrnDoorHinge__4x6", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [152.4, 13.44, 154.5]},
+      {"ValeId": "30_1006", "Slug": "Hinge__ValeStandardDoorHinge__4x5", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [127.0, 12.6, 104.2]},
+      {"ValeId": "30_1007", "Slug": "Hinge__ValeStandardDoorHinge__4x6", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [152.4, 12.6, 104.2]},
+      {"ValeId": "30_1008", "Slug": "Hinge__ValeStandardDoorHinge__4x8", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [203.2, 12.6, 104.2]},
+      {"ValeId": "30_1009", "Slug": "Hinge__ValeUrnDoorHinge__4x4", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [101.6, 13.44, 154.5]},
+      {"ValeId": "30_1010", "Slug": "Hinge__ValeUrnDoorHinge__4x5", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [127.0, 13.44, 154.5]},
+      {"ValeId": "30_1011", "Slug": "Hinge__ValeUrnDoorHinge__4x8", "Range": "Architectural Door Hinges", "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [203.2, 13.44, 154.5]},
+      {"ValeId": "30_1012", "Slug": "Hinge__ValeCasementWindowHinge__Vertical", "Range": "Casement Window Hinges", "DefaultFaceMat": "MAT613__Metal__Ironmongery__Bronze", "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20", "SizeMm": [12.0, 58.0, 100.0]}
+    ],
+    "FreeAndHistoricallyReservedSlots": {
+      "30_1003": {
+        "CurrentlyOnDisk": false,
+        "CurrentlyInMasterIndex": false,
+        "HistoricalReservation": "Seeded in MasterIndex v0.0.1 as '30_1003__Handle__BrassCasementFastener' ('Vale Traditional Brass Casement Fastener & Mortice Plate', placeholder removed prior to v0.2.0). STRONGLY RECOMMENDED to reclaim 30_1003 for the primary Casement Fastener!"
+      },
+      "30_1004": {
+        "CurrentlyOnDisk": false,
+        "CurrentlyInMasterIndex": false,
+        "HistoricalReservation": "Seeded in MasterIndex v0.0.1 as '30_1004__Stay__BrassCasementStay250mm' ('250mm Solid Brass Casement Stay & Dual Sill Pins', placeholder removed prior to v0.2.0). STRONGLY RECOMMENDED to reclaim 30_1004 for the 10-inch (254mm) Traditional Spoon-End Peg Casement Stay!"
+      },
+      "NextSequentialFreeCode": "30_1013"
+    },
+    "ProposedNewProducts_30_Series": [
+      {
+        "ValeId": "30_1003",
+        "Slug": "Fastener__Spoon__LH",
+        "SlugCharCount": 19,
+        "Name": "Vale Traditional Spoon-End Casement Fastener (Left-Hand / Right Stile)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Cluster A (Mirrored across X for Right-Opening Stile as required by 21_1001)",
+        "Notes": "Reclaims historically reserved 30_1003. Handle sweeps Left away from Right frame jamb; latch tongue points Right into Right frame keep. Complete kit with Keep Plate (or paired with 30_1017 for split assembly kinematics)."
+      },
+      {
+        "ValeId": "30_1004",
+        "Slug": "Stay__PegSpoon__10in",
+        "SlugCharCount": 20,
+        "Name": "Vale Traditional Spoon-End Peg Casement Stay 10\" (254mm)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Cluster C (C1 Elevation + C2 End View, 100% verified by Showroom Photos 1, 5, 7)",
+        "Notes": "Reclaims historically reserved 30_1004. Reversible casting with 4 bar holes + 1 tip eye, hinged universal bracket, and 2x tapered sill pins on 52x16x4mm plates."
+      },
+      {
+        "ValeId": "30_1013",
+        "Slug": "Stay__PegSpoon__12in",
+        "SlugCharCount": 20,
+        "Name": "Vale Traditional Spoon-End Peg Casement Stay 12\" (305mm)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Cluster C stretched +50.8 mm on straight bar run",
+        "Notes": "12-inch variant noted on DXF Dim 10F ('10\" & 12\" AVAILABLE')."
+      },
+      {
+        "ValeId": "30_1014",
+        "Slug": "Stay__Sliding__10in",
+        "SlugCharCount": 19,
+        "Name": "Vale Screw-Down Sliding Casement Stay 10\" (254mm)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Cluster B (CAD-exact 253.995 mm bar + knurled thumbwheel saddle + rest pin + hinge bracket)",
+        "Notes": "10-inch sliding/screw-down stay matching ValeSpec 'Sliding Stay' option and Croft 1884 pattern."
+      },
+      {
+        "ValeId": "30_1015",
+        "Slug": "Stay__Sliding__12in",
+        "SlugCharCount": 19,
+        "Name": "Vale Screw-Down Sliding Casement Stay 12\" (305mm)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Cluster B stretched +50.8 mm on left bar run 141",
+        "Notes": "12-inch variant noted on DXF Dim 10E ('10\" & 12\" AVAILABLE')."
+      },
+      {
+        "ValeId": "30_1016",
+        "Slug": "Fastener__Spoon__RH",
+        "SlugCharCount": 19,
+        "Name": "Vale Traditional Spoon-End Casement Fastener (Right-Hand / Left Stile)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Cluster A (Direct DXF orientation: handle sweeps Right, tongue points Left)",
+        "Notes": "Mirror-image partner to 30_1003 for casements hinged on the Right with Left opening stile."
+      },
+      {
+        "ValeId": "30_1017",
+        "Slug": "Keep__Casement__Wedge",
+        "SlugCharCount": 21,
+        "Name": "Vale Casement Fastener Mortise / Wedge Keep Plate (Optional Standalone)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Showroom Photo 8 (P8_04) / Croft 1798 Mortise & Hook Keep standard",
+        "Notes": "OPTIONAL: Publish as standalone frame-mounted product if 21_1001 animates casement opening so fastener rotates with casement leaf (GRP-02) while keep stays stationary on outer frame jamb (GRP-01)."
+      },
+      {
+        "ValeId": "30_1018",
+        "Slug": "Fastener__NightVent__LH",
+        "SlugCharCount": 23,
+        "Name": "Vale Locking Night-Vent Casement Fastener (Optional Showroom Pattern)",
+        "Range": "Casement Window Hardware",
+        "SourceCluster": "Showroom Photos 4 & 8 (Croft 1797L double-slot locking night-vent pattern)",
+        "Notes": "OPTIONAL: Only model if Adam/MANAGER requests the showroom locking night-vent fastener in addition to or instead of the DXF Cluster A traditional spoon-end fastener."
+      }
+    ]
+  },
+  "DataLib_v1_15_0__IronmongeryMaterials": {
+    "FaceMaterials": [
+      {
+        "MatCode": "MAT612__Metal__Ironmongery__Brass",
+        "Label": "Unlacquered Brass",
+        "BaseColor": "rgb(192, 174, 138)",
+        "PbrRoughness": 0.35,
+        "PbrMetallic": 0.85,
+        "EnvMapIntensity": 0.7,
+        "UsageContext": "ValeSpec Primary Finish 1; default on Detail Library door hinges (30_1001, 30_1005..30_1011) and RES-FIN-BRASS-UNLACQUERED; closest match to Showroom Photos 1, 5, 7 Peg Casement Stays (aged/unlacquered brass)."
+      },
+      {
+        "MatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "Label": "Bronze",
+        "BaseColor": "rgb(67, 61, 55)",
+        "PbrRoughness": 0.50,
+        "PbrMetallic": 0.70,
+        "EnvMapIntensity": 0.5,
+        "UsageContext": "ValeSpec Primary Finish 3; default on Detail Library surveyed casement window hinges (30_1002, 30_1012) and default HardwareFinishMat in 21_1001/21_1002 window configurators."
+      },
+      {
+        "MatCode": "MAT614__Metal__Ironmongery__SatinNickel",
+        "Label": "Satin Nickel",
+        "BaseColor": "rgb(170, 172, 176)",
+        "PbrRoughness": 0.45,
+        "PbrMetallic": 0.85,
+        "EnvMapIntensity": 0.6,
+        "UsageContext": "ValeSpec Primary Finish 2 (note spelling fix from ValeSpec's 'SatinNickle')."
+      },
+      {
+        "MatCode": "MAT615__Metal__Ironmongery__Chrome",
+        "Label": "Polished Chrome",
+        "BaseColor": "rgb(205, 210, 214)",
+        "PbrRoughness": 0.10,
+        "PbrMetallic": 1.00,
+        "EnvMapIntensity": 1.0,
+        "UsageContext": "DataLib optional finish; matches the mirror-reflective finish seen on the Showroom Photos 4 & 8 locking night-vent fastener."
+      },
+      {
+        "MatCode": "MAT616__Metal__Ironmongery__BrushedSteel",
+        "Label": "Brushed Stainless Steel",
+        "BaseColor": "rgb(176, 181, 186)",
+        "PbrRoughness": 0.60,
+        "PbrMetallic": 0.85,
+        "EnvMapIntensity": 0.5,
+        "UsageContext": "DataLib optional finish."
+      },
+      {
+        "MatCode": "MAT617__Metal__Ironmongery__SatinChrome",
+        "Label": "Satin Chrome",
+        "BaseColor": "rgb(214, 218, 222)",
+        "PbrRoughness": 0.35,
+        "PbrMetallic": 0.50,
+        "EnvMapIntensity": 0.3,
+        "UsageContext": "DataLib optional finish (SSOT 1.12.0) designed for soft non-mirror metallic sheen in whitecard/PureEngine models."
+      }
+    ],
+    "EdgeMaterial": {
+      "MteCode": "MTE102__LineColour__SoftBlack__L20",
+      "Hex": "#333333",
+      "UsageContext": "Standard edge material on all 10 existing 30_1001..30_1012 ironmongery products."
+    },
+    "DefaultFinishDecisionNote": "Showroom photos show mixed sample finishes on the same demonstration window: Aged/Unlacquered Brass (MAT612) on the two Peg Stays, and Polished Chrome/Nickel (MAT615) on the Night-Vent Fastener. Meanwhile, existing Detail Library 30_1001/30_1005..1011 door hinges default to MAT612 Brass, while surveyed casement hinges 30_1002/30_1012 and assemblies 21_1001/21_1002 default to MAT613 Bronze (with runtime finish swapping across MAT613, MAT612, MAT614, MAT615). MANAGER to confirm whether new casement stays & fasteners should default to MAT612 Brass (matching showroom stays & RES-FIN-BRASS-UNLACQUERED) or MAT613 Bronze (matching 30_1002/30_1012 on 21_1001/21_1002)."
+  }
+}

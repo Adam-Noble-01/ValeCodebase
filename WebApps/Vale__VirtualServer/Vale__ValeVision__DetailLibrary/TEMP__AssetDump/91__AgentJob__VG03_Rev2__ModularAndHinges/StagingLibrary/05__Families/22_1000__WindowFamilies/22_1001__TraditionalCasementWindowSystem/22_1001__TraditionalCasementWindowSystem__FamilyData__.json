@@ -1,0 +1,27 @@
+{
+    "DetailFamily__Record__Meta": {
+        "Meta__FileName"      : "22_1001__TraditionalCasementWindowSystem__FamilyData__.json",
+        "Meta__SchemaVersion" : 1,
+        "Meta__Version"       : "0.0.1",
+        "Meta__Created"       : "01-Dec-2026",
+        "Meta__Author"        : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailFamily__Record__Identity": {
+        "Identity__ValeId"       : "22_1001",
+        "Identity__Tier"         : "family",
+        "Identity__Name"         : "Traditional Flush Casement Window Family",
+        "Identity__Subtitle"     : "Complete rebated Accoya & Oak casement window suite (Side-Hung & Top-Hung arrangements)",
+        "Identity__Shelf"        : "Openings",
+        "Identity__Collection"   : "Doors and Windows",
+        "Identity__Status"       : "Approved Standard",
+        "Identity__ApprovedBy"   : "USR00000001",
+        "Identity__ApprovedOn"   : "01-Dec-2026",
+        "Identity__ThumbnailUrl" : "Content__Thumbnails/22_1001__Thumbnail__.webp"
+    },
+
+    "DetailFamily__Record__Assemblies": [
+        { "Assembly__RefValeId": "21_1001", "Assembly__Role": "Primary Side-Hung Opening Casement" },
+        { "Assembly__RefValeId": "21_1002", "Assembly__Role": "Top-Hung Ventilation Casement" }
+    ]
+}

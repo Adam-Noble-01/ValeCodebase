@@ -1,0 +1,100 @@
+{
+    "ObjectLibrary__Register__Meta": {
+        "Meta__FileName"    : "ObjectLibrary__Register__SeriesAndShelves__.json",
+        "Meta__Description" : "Canonical shelves, collection families, and Vale__Id series bands for ValeVision Detail Library (aligned with Object Library 2.1).",
+        "Meta__Version"     : "0.0.1",
+        "Meta__Created"     : "01-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "ObjectLibrary__Register__Governance": {
+        "Governance__States"       : ["Draft", "Under Review", "Approved Standard", "Superseded"],
+        "Governance__PublicStates" : ["Approved Standard"],
+        "Governance__StaffReadMin" : "Affiliate",
+        "Governance__AuthorMin"    : "Management"
+    },
+
+    "ObjectLibrary__Register__Shelves": [
+        {
+            "Shelf__Key"         : "Columns",
+            "Shelf__Label"       : "Columns & Entablatures",
+            "Shelf__ColourHex"   : "#d5e4f3",
+            "Shelf__Collections" : ["Columns", "Internal Columns", "Pilasters", "Entablatures"]
+        },
+        {
+            "Shelf__Key"         : "Interior",
+            "Shelf__Label"       : "Framework & Interior",
+            "Shelf__ColourHex"   : "#e6e1f2",
+            "Shelf__Collections" : ["Framework", "Misc Internal Joinery", "Tie Bars and Lighting"]
+        },
+        {
+            "Shelf__Key"         : "Openings",
+            "Shelf__Label"       : "Doors, Windows & Gear",
+            "Shelf__ColourHex"   : "#f6edd9",
+            "Shelf__Collections" : ["Doors and Windows", "Ironmongery"]
+        },
+        {
+            "Shelf__Key"         : "Roof",
+            "Shelf__Label"       : "Roof, Lanterns & Eaves",
+            "Shelf__ColourHex"   : "#dcecde",
+            "Shelf__Collections" : ["Roof Lantern", "Roof Finials", "Roof Crestings", "Eaves and Gutters", "Rainwater Goods"]
+        }
+    ],
+
+    "ObjectLibrary__Register__SeriesBands": [
+        {
+            "Band__Prefix"      : "10",
+            "Band__Tier"        : "assembly",
+            "Band__Folder"      : "10_1000__ColumnAssemblies",
+            "Band__Description" : "Classical, Belton, Hardwick, Cragside, Stop Chamfer and Gothic column assemblies"
+        },
+        {
+            "Band__Prefix"      : "11",
+            "Band__Tier"        : "component",
+            "Band__Folder"      : "11_1000__ColumnParts",
+            "Band__Description" : "Column bases, shafts and capitals"
+        },
+        {
+            "Band__Prefix"      : "14",
+            "Band__Tier"        : "assembly",
+            "Band__Folder"      : "14_1000__EntablatureDetails",
+            "Band__Description" : "Architrave, frieze, cornice and gutter eaves details"
+        },
+        {
+            "Band__Prefix"      : "20",
+            "Band__Tier"        : "component",
+            "Band__Folder"      : "20_1000__WindowComponents",
+            "Band__Description" : "Window outer frame heads, cills, jambs, stiles, rails, glazing beads, gaskets and glass units"
+        },
+        {
+            "Band__Prefix"      : "21",
+            "Band__Tier"        : "assembly",
+            "Band__Folder"      : "21_1000__WindowArrangements",
+            "Band__Description" : "Approved window casement, sash and fixed-light construction detail maquettes"
+        },
+        {
+            "Band__Prefix"      : "22",
+            "Band__Tier"        : "family",
+            "Band__Folder"      : "22_1000__WindowFamilies",
+            "Band__Description" : "Complete window system families grouping related window assemblies"
+        },
+        {
+            "Band__Prefix"      : "30",
+            "Band__Tier"        : "product",
+            "Band__Folder"      : "30_1000__IronmongeryHardware",
+            "Band__Description" : "Butt hinges, top-hung stays, casement fasteners, handles, locks and shoot bolts"
+        },
+        {
+            "Band__Prefix"      : "45",
+            "Band__Tier"        : "component",
+            "Band__Folder"      : "45_2000__LanternGlazeBars",
+            "Band__Description" : "Lantern Designer glaze bars and extrusions"
+        },
+        {
+            "Band__Prefix"      : "50",
+            "Band__Tier"        : "product",
+            "Band__Folder"      : "50_1000__RoofFinialsCrestings",
+            "Band__Description" : "Cast and timber finials and ridge crestings"
+        }
+    ]
+}

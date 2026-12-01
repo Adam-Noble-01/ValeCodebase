@@ -689,8 +689,8 @@
             236.499
           ],
           "SideScallopWidthMm": 12.511,
-          "BottomRestLugTipYMm": 224.002,
-          "BottomRestLugDropBelowBarMm": 4.498,
+          "BottomRestLugTipYMm": 224.0000,
+          "BottomRestLugDropBelowBarMm": 4.5000,
           "BottomRestLugWidthEndView_136Mm": 6.0,
           "BottomRestLugFlatFootWidthMm": 2.646,
           "EndViewCentreXMm": 472.8722

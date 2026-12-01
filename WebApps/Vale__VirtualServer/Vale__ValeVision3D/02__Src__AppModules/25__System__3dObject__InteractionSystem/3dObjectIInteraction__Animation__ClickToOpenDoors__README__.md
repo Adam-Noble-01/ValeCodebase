@@ -4,16 +4,60 @@
 **Feature:** Click-to-Open Door Animation for ValeVision3D  
 **Created:** 14-Feb-2026  
 **Author:** Adam Noble - Noble Architecture  
-**Module Version:** 1.9.0 (14-Sep-2026 — door poses readable without animating, for Layout Editor plans)
+**Module Version:** 1.11.1 (30-Nov-2026: double-click doors in Walk and Fly, kept as set; the door tip and light-up. ValeVision3D v2.99.19)
 
 > **ValeVision port note:** taken whole from TrueVision3D's README at b2aa9151 (door module 1.9.0,
 > TrueVision3D v2.42.0) by parity package W1-02 on 01-Oct-2026. ValeVision's differences: the app name,
 > the Main App Integration section (ValeVision's loading sequence), the Video Studio API (ValeVision only)
 > and the ValeVision files under Related Files.
+>
+> **30-Nov-2026 (ValeVision3D v2.99.19):** 1.11.0 and 1.11.1 came across from TrueVision3D v2.190.6 to
+> v2.190.8 (its working tree), three-way merged so the Video Studio API below stays. ValeVision has no
+> right-click menu on the model, so TrueVision's "Let It Open as You Approach" row has no home here:
+> `Na__DoorAnim__ClearAllManual` hands doors back, and a Video Studio session calls it.
 
 ---
 
 ## Recent Changes
+
+**V1.11.1 - 30-Nov-2026 (TrueVision3D v2.190.8)**
+- **A glazed leaf is still the door.** The door raycaster also tests render layer 1, where
+  MaterialSwap puts AO-excluded meshes (glass, water): `intersectObjects` skips a layer the raycaster
+  does not test, so a leaf moved there could not be pointed at. The occlusion test calls each
+  mesh's own raycast and meets layer 1 anyway.
+
+**V1.11.0 - 30-Nov-2026 (TrueVision3D v2.190.6; ported in ValeVision3D v2.99.19)**
+- **Presses told apart from navigation.** Orbit, mouse or pen: one click opens or
+  shuts a door at once, as before; the second click of a double-click is
+  swallowed, so a double-click is one swing. Walk and Fly, mouse or pen: a
+  DOUBLE-CLICK opens or shuts a door; a single click belongs to the look drag.
+  Touch, every mode: a TAP lights the door up and says what to do; a DOUBLE-TAP
+  acts. A press that travels (ClickThresholdPx for a mouse, TouchSlopPx for a
+  finger), is held past PressMaxMs (taps, and clicks in Walk and Fly), or meets a
+  second finger is navigation. No listener stops an event or captures a pointer.
+- **Kept as set.** A door opened or shut in Walk or Fly is MANUAL
+  (`doorRecord.isManual`): the proximity trigger skips it, every other door keeps
+  opening as you approach. `Na__DoorAnim__SetManual` / `IsManual`. ValeVision
+  hands doors back with `Na__DoorAnim__ClearAllManual` (Video Studio below). A new
+  scan (a design phase switch) starts every door automatic again.
+- **The door a person can see.** `Na__DoorAnim__PickDoorAt` (through
+  `Na__DoorInteraction__Picking__.js`): the door meshes first, then "anything
+  solid nearer?" against the visible model, so a click on a wall no longer swings
+  the door behind it; glass, a storey switched off and a section's cut never hide
+  one. Linework is no longer raycast. Measured in TrueVision on TV05 (775k
+  triangles): 2.3 ms on a visible door, 0.36 ms on a hidden one, 0.006 ms off
+  every door.
+- **Doors swing in Orbit.** The frame that wakes an idle view carried the idle gap
+  as its delta, so a 600 ms swing ended in one frame. Each animation's first step
+  is capped at one frame (`FIRST_STEP_MAX_MS`, 17 ms of door time, taken after
+  the Video Studio speed scale); Walk and Fly are unchanged. In an export at
+  30 fps a swing therefore starts about 16 ms of door time later: under a frame.
+- **For the hint module** (`Na__DoorInteraction__Hints__.js`): `OnInteraction`
+  (taps, toggles, manual changes, a new registry), `OnFrame` (each 3D frame after
+  the doors move), `IsClickHeld`, `ToggleHit`; `ToggleDoor` / `TogglePanel` take an
+  optional source (`'proximity'`, `'video-studio'`, `'click'`, `'double-click'`,
+  `'double-tap'`). The registry announces itself: `'na-door-registry-changed'` on
+  window and `<html data-na-door-count>` (the help panel's Interactive Features).
 
 **V1.9.0 — 14-Sep-2026**
 - Layout Editor plan viewports draw every door OPEN, with swing arcs, whatever
@@ -144,6 +188,33 @@
     }
 }
 ```
+
+Since V1.11.0 the same block also carries (defaults shown):
+
+```json
+"3dObject__Interaction__DoorAnimation__DoublePressMs"  : 450,
+"3dObject__Interaction__DoorAnimation__DoublePressMaxPx": 12,
+"3dObject__Interaction__DoorAnimation__DoubleTapMaxPx" : 40,
+"3dObject__Interaction__DoorAnimation__TouchSlopPx"    : 8,
+"3dObject__Interaction__DoorAnimation__PressMaxMs"     : 600,
+"3dObject__Interaction__DoorHints__Enabled"            : true,
+"3dObject__Interaction__DoorHints__HoverDelayMs"       : 450,
+"3dObject__Interaction__DoorHints__HoverWarmMs"        : 120,
+"3dObject__Interaction__DoorHints__TapHoldMs"          : 2800,
+"3dObject__Interaction__DoorHints__RestAfterMotionMs"  : 260,
+"3dObject__Interaction__DoorHints__PromptHoldMs"       : 5000,
+"3dObject__Interaction__DoorHints__PromptMaxShows"     : 3
+```
+
+`DoublePressMs` and the two reach values decide a double-click and a double-tap.
+`TouchSlopPx` matches the Walk and Fly touch dead zone (8 px), so a tap never
+walked. The DoorHints keys time the hover tip (it waits `HoverDelayMs` on a door,
+`HoverWarmMs` moving straight from one to the next), the tapped door's tip
+(`TapHoldMs`), the re-check after the view moves (`RestAfterMotionMs`) and the
+first prompt (shown on at most `PromptMaxShows` visits per device, never again
+once a person has set a door in Walk or Fly; ValeVision's device memory is
+`ValeVision3D__DoorHints__PromptShown` and `ValeVision3D__DoorHints__Used`).
+`DoorHints__Enabled` false takes every hint away and leaves the presses as they are.
 
 `MultiPanelEnabled` is a kill-switch. When set to `false`, the scanner ignores every MOD type except the legacy `ROT_ONLY` pattern, reverting bifold and sliding doors to a static (non-animated) state. Useful for emergency rollback if a multi-panel cascade misbehaves on a specific deployment; in normal operation, leave it `true`.
 
@@ -497,7 +568,7 @@ leaves, the door's otherwise, and 0 for a record built outside the registry.
 
 ### Video Studio (ValeVision only)
 
-`31__System__VideoStudio` drives the doors along a walkthrough. These four are
+`31__System__VideoStudio` drives the doors along a walkthrough. These five are
 ValeVision's own and are added back after every whole-file port from TrueVision.
 
 - `Na__DoorAnimation__SetSpeedScale(scale)` - a global time scale on the
@@ -509,6 +580,11 @@ ValeVision's own and are added back after every whole-file port from TrueVision.
 - `Na__DoorAnimation__SnapAllClosed()` - every door and independent leaf back to
   fully closed in one step, without animating, so an export or a preview from the
   top starts with every door shut. Returns how many doors or leaves moved.
+- `Na__DoorAnim__ClearAllManual()` (V1.11.0) - every door set by hand in Walk or
+  Fly back to proximity. A clip decides every door from its keyframes, so
+  `Na__VideoStudio__SceneAnimations__Begin` calls it as a session opens, and the
+  landing `Na__DoorProximity__CloseAllDoors` calls it before shutting the doors.
+  Returns how many doors were handed back.
 
 ---
 

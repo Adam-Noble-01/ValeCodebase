@@ -1,6 +1,54 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.19 - 30-Nov-2026 - Doors Kept Open or Shut by a Double-Click or Double-Tap in Walk and Fly, a Door Tip and Light-Up, Interactive Features Help, and True Walk and Fly Hints
+### Adam: "Reflect on all of the updates and mirror them to ValeVision 3D."
+### Ported from TrueVision3D v2.190.6, v2.190.7 and v2.190.8 (TrueVision's working tree, not yet committed). Adam's brief there: "Update TrueVision 3D so that, in walk mode and fly mode, if you double-press on a door, it will open and close it."
+
+**What was wrong:**
+1. In Walk and Fly every door belonged to proximity: nobody could keep one open or shut as they passed.
+2. A click picked the door meshes alone, straight through walls: a click on a wall swung the door behind it (trap T19, note 10).
+3. A touch had no way to see what a door would do before it acted, and nothing on screen said a door could be pressed.
+4. The frame that wakes an idle view carried the whole idle gap as its delta, so an Orbit swing could end in one frame (measured in TrueVision: 600 ms in 1 ms; the loop here works the same way).
+5. The mode banner and the Help panel described pointer lock ("Click view to look", "click the view once to take control of the mouse", "Esc: Let go of the mouse"): Walk and Fly have looked by dragging since 14-Aug-2026 (`DragLookEnabled` in both desktop controls). The banner's touch hint said "Left side drag to walk · Right side drag to look": the touch controls move with one finger anywhere and look with two.
+6. The banner picked touch or mouse words from `data-na-device` (what the device is), not from the controls the app built (`Na__Device__UseTouchControls`), so a touch-screen laptop running the touch controls was given the mouse hints.
+
+**Now:**
+- **Presses told apart from navigation** (`3dObjectIInteraction__Animation__ClickToOpenDoors__.js`, TrueVision's 1.11.1, three-way merged over ValeVision's 1.10.0 so the Video Studio API stays):
+  1. Orbit, mouse or pen: one click opens or shuts a door; a double-click is one swing. Walk and Fly: a double-click does, and a single click belongs to the look drag. Touch, every mode: a tap lights the door up, a double-tap acts. A press that travels, is held too long or meets a second finger is navigation; no listener captures a pointer or stops an event.
+  2. A door opened or shut in Walk or Fly stays as set (`isManual`): proximity leaves it while every other door opens as you approach (`3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js` 1.3.1).
+  3. `Na__DoorAnim__PickDoorAt` (new `Na__DoorInteraction__Picking__.js`): the door meshes first, then an occlusion test against the visible model, so a wall hides the door behind it and glass, a storey switched off and a section's cut never do. Closes T19. The door raycaster also tests render layer 1, where MaterialSwap puts glass.
+  4. Each swing's first step is capped at one frame (17 ms of door time, taken after the Video Studio speed scale).
+- **The door tip and light-up** (new `Na__DoorInteraction__Hints__.js`, `Na__DoorInteraction__Styles__.css`, `Icon__NavigationMenu__InteractiveDoor__.svg`; started by the loading sequence beside the door system): a small card in the mode banner's style after 450 ms on a door ("Door · Click to open"; Walk and Fly "Double-click to close and keep it shut", "Kept shut · double-click to open"; touch "Double-tap ..."), a blue outline that follows the leaf, and, when a door first opens by itself, "Doors open as you approach · Double-click (Double-tap) a door to keep it open or shut", once a visit on at most three visits and never once a person has set a door. Device memory: `ValeVision3D__DoorHints__PromptShown`, `ValeVision3D__DoorHints__Used`.
+- **Video Studio decides every door in a clip** (`31__System__VideoStudio/Na__VideoStudio__Playback__SceneAnimations.js` 1.1.1): a preview or export session hands every door set by hand back to proximity as it opens (`Na__DoorAnim__ClearAllManual`, ValeVision only), and the landing `CloseAllDoors` does the same before it shuts the doors, so no door ignores the keyframes or comes out of a clip "kept shut" by nobody.
+- **Help panel** (`index.html`, `Na__UiFeature__NavigationHelpPanel__Controls.js` 1.4.2): an Interactive Features section with PC and touch rows like the mode sections, shown once the model has doors (`na-door-registry-changed`, `<html data-na-door-count>`); its Walk and Fly rows only when one of those modes is on. No right-click row: there is no menu on the model here (TrueVision's has "Let It Open as You Approach"). Walk and Fly's mouse rows read "Left Drag: Look around"; the pointer-capture and Esc rows are gone.
+- **Mode banner** (`Na__UiFeature__NavigationModeToast__.js` 0.0.2): Walk "W A S D or Arrows to walk · Drag to look around" / "1 finger to walk · 2 fingers to look around"; Fly "W A S D to fly · Q and E down or up · Drag to look" / "1 finger to fly · 2 fingers to look". Touch or mouse is read from `<html data-na-controls="touch|mouse">`, which `index.html` now sets from `Na__Device__UseTouchControls`, then `data-na-device`, then the pointer media query.
+- **App config**: the press keys (`DoublePressMs` 450, `DoublePressMaxPx` 12, `DoubleTapMaxPx` 40, `TouchSlopPx` 8, `PressMaxMs` 600) and seven `DoorHints` keys, TrueVision's values.
+- **MCP 1.2.5** (PC only): `vv3d_touch`, a real finger (tap, double_tap, long_press, drag, two_finger_drag, pinch) through the browser's own touch input, from TrueVision's `tv3d_touch`.
+
+**Changed:**
+- New: `02__Src__AppModules/25__System__3dObject__InteractionSystem/Na__DoorInteraction__Picking__.js` (1.0.0), `Na__DoorInteraction__Hints__.js` (1.0.1), `Na__DoorInteraction__Styles__.css` (1.0.0), each with a PORT NOTE; `01__AppAssets__ValeVision/UiIcons__MenuIcons__NavigationMenu/Icon__NavigationMenu__InteractiveDoor__.svg`.
+- Changed: `3dObjectIInteraction__Animation__ClickToOpenDoors__.js` (1.10.0 -> 1.11.1, TrueVision's numbering, as earlier ports) and its README, `3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js` (1.3.0 -> 1.3.1), `31__System__VideoStudio/Na__VideoStudio__Playback__SceneAnimations.js` (1.1.0 -> 1.1.1), `01__AppCore/Na__AppFlow__LoadingSequence.js`, `10__NavigationAndCameras/Na__UiFeature__NavigationHelpPanel__Controls.js` (1.4.1 -> 1.4.2), `Na__UiFeature__NavigationModeToast__.js` (0.0.1 -> 0.0.2), `02__AppData/Na__AppConfig__Main.json`, `03__Style__AppStylesheets/Na__CoreUi__Styles__Index__.css`, `index.html`.
+- MCP: `96__Dev__McpServer__Python/Na__ValeVisionMcp__Tools__Testing__.py`, `Na__ValeVisionMcp__Server__Main__.py` (1.2.4 -> 1.2.5), `Na__ValeVisionMcp__Selftest__.py`, `README__ValeVisionMcp__.md`.
+- The service worker is network-first: no bump.
+
+**Checked:**
+- `vv3d_check.py changed` and `lint` (ESLint 8): syntax and JSON clean, 0 undeclared names in the 8 changed modules and `index.html`'s inline script, every import and imported name resolves (334 boot modules, 692 under `02__Src__AppModules`).
+- MCP: `--check` lists 63 tools with `vv3d_touch`; self-test 79 of 80 (the one miss lists Adam's core component library through the furnishings build util, which is not on this PC).
+- The real app in a sandbox (port 8046, headless Edge GPU, AppAdmin, `64135__Washington`, whose models are not on this PC), with two doors built in the live scene to the ADR / MOD / ROT grammar and the real door system and hints started on them with the app's own config. Real mouse and real touch (`vv3d_mouse`, `vv3d_touch`), real toolbar presses:
+  1. Orbit: the hover tip "Door · Click to open" and the blue outline, a pointer cursor; one click opens (a 600 ms swing from an idle view, halfway at 300 ms), a click on the swung leaf shuts, a double-click is one swing; the door behind a wall gives no tip and ignores a click.
+  2. Walk and Fly (toolbar handoff): the banners read as above; the tip "Double-click to close and keep it shut"; a single click does nothing; a double-click shuts the door and it stays shut 6.2 m away, inside the 6.5 m threshold, while the other door stays automatic; a look drag leaves doors alone.
+  3. Video Studio: `Begin` handed the kept-shut door back; an unticked keyframe landing shut a door kept open and handed it back.
+  4. Phone (390 x 800, `data-na-controls` "touch"): a tap shows "Double-tap to open" inside the screen's edge and moves nothing; a double-tap opens in Orbit; a double-tap on the hidden door's spot does nothing; one- and two-finger drags leave doors alone; the Walk banner gives the finger hints; in Walk a tap says "Double-tap to open and keep it open" and a double-tap keeps the door open 8.2 m away; walking in with one finger opened both doors by themselves and showed the first prompt.
+  5. The Help panel: Interactive Features with the door icon, PC rows open and touch rows folded on a desktop; Walk and Fly's mouse rows as above.
+  6. A door leaf moved to layer 1 alone is picked as on layer 0. No script errors on any page beyond the 404s of the models this PC lacks.
+
+**Not checked:**
+- A real Vale model's doors (bifold, sliding, exterior double), a real Video Studio preview or export, and the Max engine: no project GLBs on this PC. A real iPad or phone in the hand, and Safari.
+- Found, not changed: in an export a swing now starts about 16 ms of door time later at 30 fps (the first-step cap), under one frame. The Help panel's touch rows still offer a pinch in Walk ("Spread fingers to walk forwards") and Fly ("Spread fingers to climb"); TrueVision measured its Fly pinch moving the camera 0 mm, and ValeVision's pinch was not tried.
+- Nothing committed or pushed.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.18 - 30-Nov-2026 - Seamless 3D Raycast Dolly-Zoom Across Orbit, Walk, and Fly Modes With Mode Confirmation Banner
 ### Adam: "Next, apply the same updates to ValeVision 3D. The sister app that Vale Garden Houses uses. Save memories because, in the future, there will be quite a lot of this, where I fix something in TrueVision and it has to port it to ValeVision, and vice versa (because both of them are basically the same app in different wrappers, but with a few extra features each to suit the different businesses)."
 ### Ported from TrueVision3D v2.190.2 (Adam-confirmed in TrueVision: "That was fucking phenomenal. Well done, indeed.")

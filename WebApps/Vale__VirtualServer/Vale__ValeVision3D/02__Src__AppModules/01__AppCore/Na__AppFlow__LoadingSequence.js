@@ -95,6 +95,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 30-Nov-2026 - ValeVision3D v2.99.19
+// - Starts the door hints (Na__DoorHints__Initialize: the tip on a door, the light-up, the first prompt)
+//   beside the door animation, as TrueVision 1.7.3 (v2.190.6) does. Once; later calls do nothing.
+//
 // 25-Nov-2026 - ValeVision3D v2.99.1
 // - Placed furnishings (19__System__Furnishings): the record's Furnishings__SceneData is dispatched with the
 //   people's and plants', and a placed piece's group is dressed by the active engine exactly as the model's
@@ -401,6 +405,12 @@
         Na__DoorAnimation__Update,
         Na__DoorAnimation__HasActiveAnimations
     } from '../25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Door Hints (the tip on a door, the light-up, the first prompt)
+    // @delegate: ../25__System__3dObject__InteractionSystem/Na__DoorInteraction__Hints__.js
+    // ------------------------------------------------------------
+    import { Na__DoorHints__Initialize } from '../25__System__3dObject__InteractionSystem/Na__DoorInteraction__Hints__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Camera Follow Billboard System
@@ -1371,6 +1381,7 @@
                         doorLineworkGroups,                                  // <-- Linework model groups (array)
                         Na__Config__DoorAnimation                            // <-- Door animation config
                     );
+                    Na__DoorHints__Initialize(Na__Camera__Main, Na__Renderer__Main.domElement, Na__Config__DoorAnimation); // <-- Once; later calls do nothing
                     console.log(`[ValeVision3D] Door animation initialized (${doorMeshGroups.length} mesh group(s), ${doorLineworkGroups.length} linework group(s))`);
                 } else {
                     console.log('[ValeVision3D] Door animation enabled but no door model groups found');

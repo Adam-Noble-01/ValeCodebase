@@ -45,6 +45,13 @@
 // - Landing on a keyframe while editing shows the same state: unticked holds
 //   the doors shut until the camera moves about a metre away.
 //
+// DOORS SET BY HAND:
+// - In Walk and Fly a double-click opens or shuts a door and keeps it that way
+//   (Na__DoorAnim__SetManual, v2.99.19), and proximity then leaves it alone.
+//   A clip decides every door from its keyframes, so a session hands them all
+//   back to proximity when it opens (Na__DoorAnim__ClearAllManual), and the
+//   landing CloseAllDoors does the same in the proximity module.
+//
 // INTEGRATION:
 // - SetConfig is called once by the Dev menu with the navmode config block.
 // - Begin / End wrap preview playback and each export session.
@@ -63,6 +70,12 @@
 // - Per-keyframe door animation: SetDoorsLive, ResetDoorsClosed,
 //   ApplyLandingDoors and ReleaseLandingDoors, on top of the proximity
 //   system's new hold-closed state.
+//
+// 30-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.19)
+// - Begin hands every door a person set by hand back to proximity
+//   (Na__DoorAnim__ClearAllManual) as the first session opens, so a door kept
+//   open or shut in Walk or Fly can neither ignore the clip nor come out of it
+//   'kept shut' in a state nobody chose.
 //
 // =============================================================================
 
@@ -88,7 +101,8 @@
         Na__DoorAnimation__SetSpeedScale,
         Na__DoorAnimation__GetSpeedScale,
         Na__DoorAnimation__GetBaseDurationMs,
-        Na__DoorAnimation__SnapAllClosed
+        Na__DoorAnimation__SnapAllClosed,
+        Na__DoorAnim__ClearAllManual
     } from '../25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
     // ------------------------------------------------------------
 
@@ -219,6 +233,7 @@
             Na__DoorProximity__Initialize(thresholdMm);
             Na__DoorProximity__SetEnabled(true);
             Na__DoorProximity__SetHoldClosed(false);                         // <-- A landing hold ends here; frames decide from now on
+            Na__DoorAnim__ClearAllManual();                                  // <-- Doors set by hand in Walk or Fly: the clip's keyframes decide them now
 
             // SPEED | Snapshot whatever the app was using so interactive Walk
             // and Fly get their own pace back when the session closes.

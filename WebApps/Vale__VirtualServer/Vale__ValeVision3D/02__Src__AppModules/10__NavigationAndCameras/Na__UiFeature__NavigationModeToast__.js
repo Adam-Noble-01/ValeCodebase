@@ -32,10 +32,22 @@
 // - Source version: TrueVision 0.0.1 (v2.190.2, 30-Nov-2026)
 // - Ported on     : 30-Nov-2026 for ValeVision3D v2.99.18
 // - Parity        : adapted (ValeVision asset path, drawing-hidden toolbar class, and data-na-device touch detection)
+// - Updated       : 30-Nov-2026 for ValeVision3D v2.99.19 from TrueVision 0.0.2 (v2.190.7): the true Walk and Fly
+//                   hints and <html data-na-controls> first; data-na-device stays as the second answer
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 30-Nov-2026 - Version 0.0.2 (v2.99.19, from TrueVision3D 0.0.2, v2.190.7)
+// - The hints say what the controls really do. Walk and Fly look by DRAGGING
+//   (the default since 14-Aug-2026), not "Click view to look"; on a touch screen
+//   one finger moves and two fingers look (Na__Navmode__*__TouchScreenControls),
+//   not "Left side drag ... Right side drag".
+// - Touch or mouse is first the device decision the navigation controls were
+//   built from (index.html marks <html data-na-controls="touch|mouse">), so a
+//   touch-screen laptop, which runs the touch controls, is told about them; then
+//   data-na-device as before, then the pointer media query.
+//
 // 30-Nov-2026 - Version 0.0.1 (v2.99.18)
 // - Initial release of the navigation mode confirmation pill, ported in lockstep
 //   from TrueVision3D v2.190.2.
@@ -67,14 +79,14 @@
         walk : {
             title       : 'You are now in Walk mode',
             icon        : `${Na__NavModeToast__ICON_BASE}Icon__NavigationMenu__WalkMode__.svg`,
-            desktopHint : 'W A S D or Arrows to walk  \u00b7  Click view to look around',
-            touchHint   : 'Left side drag to walk  \u00b7  Right side drag to look'
+            desktopHint : 'W A S D or Arrows to walk  \u00b7  Drag to look around',
+            touchHint   : '1 finger to walk  \u00b7  2 fingers to look around'
         },
         fly : {
             title       : 'You are now in Fly mode',
             icon        : `${Na__NavModeToast__ICON_BASE}Icon__NavigationMenu__FlyMode__.svg`,
-            desktopHint : 'W A S D to fly  \u00b7  Q and E down or up  \u00b7  Click view to look',
-            touchHint   : 'Left side drag to fly  \u00b7  Right side drag to look'
+            desktopHint : 'W A S D to fly  \u00b7  Q and E down or up  \u00b7  Drag to look',
+            touchHint   : '1 finger to fly  \u00b7  2 fingers to look'
         }
     };
     // ------------------------------------------------------------
@@ -97,8 +109,15 @@
 
     // HELPER FUNCTION | Detect Touch-Primary Input Device
     // ------------------------------------------------------------
+    // The controls running decide first: index.html marks <html data-na-controls>
+    // with the device decision the navigation controls were built from. Then
+    // data-na-device (what the device is), then the pointer media query.
+    // ------------------------------------------------------------
     function Na__NavModeToast__IsTouchPrimary() {
         if (typeof document !== 'undefined' && document.documentElement) {
+            const controls = document.documentElement.getAttribute('data-na-controls');
+            if (controls === 'touch') return true;
+            if (controls === 'mouse') return false;
             const deviceAttr = document.documentElement.getAttribute('data-na-device');
             if (deviceAttr === 'phone' || deviceAttr === 'tablet') return true;
             if (deviceAttr === 'computer') return false;

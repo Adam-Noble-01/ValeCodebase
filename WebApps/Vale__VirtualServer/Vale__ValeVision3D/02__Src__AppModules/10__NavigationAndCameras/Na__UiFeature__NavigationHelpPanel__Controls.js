@@ -26,6 +26,9 @@
 // - Each mode section contains PC / Touchscreen sub-dropdowns
 //   (data-nav-help-device="pc"|"touch"); the one matching the active device
 //   unfolds by default and the other folds shut, both stay clickable.
+// - The Interactive Features section shows only when the model has doors (the
+//   door system's 'na-door-registry-changed', or <html data-na-door-count> when
+//   the panel opens); its Walk and Fly rows only when one of those modes is on.
 //
 // INTEGRATION:
 // - Call Na__UiFeature__InitializeNavigationHelpPanel({ isTouchDevice,
@@ -40,6 +43,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 30-Nov-2026 - Version 1.4.2 (v2.99.19, from TrueVision3D 1.1.0, v2.190.6)
+// - Interactive Features: a section on opening and closing doors (hover or tap,
+//   click in Orbit, double-click or double-tap, walking past), PC and touch rows
+//   like the mode sections, shown when the model has doors. Its Walk and Fly
+//   rows ([data-na-nav-help-freemode]) follow the model's enabled modes. No
+//   right-click row: ValeVision has no menu on the model (TrueVision's has).
+//
 // 01-Oct-2026 - Version 1.4.1 (hotkey file names, v2.71.1)
 // - Reads the Keyboard Shortcuts rows from the 3D tab's hotkey file under
 //   TrueVision's per-tab name, 02__AppData/Na__Hotkeys__3dModelTab__.json.
@@ -82,6 +92,8 @@
     const Na__NavHelp__HotkeyListId          = 'naNavHelpHotkeysList';            // <-- Standard keyboard shortcut rows
     const Na__NavHelp__AdvancedSectionId     = 'naNavHelpAdvancedHotkeysSection'; // <-- Advanced hotkeys fold-out
     const Na__NavHelp__AdvancedHotkeyListId  = 'naNavHelpAdvancedHotkeysList';    // <-- Advanced keyboard shortcut rows
+    const Na__NavHelp__InteractiveSectionId  = 'naNavHelpInteractiveSection';     // <-- Interactive Features (doors) section
+    const Na__NavHelp__FreeModeRowSelector   = '[data-na-nav-help-freemode]';     // <-- Rows about Walk and Fly only
     // ------------------------------------------------------------
 
     // MODULE CONSTANTS | Hotkey Dictionary Path
@@ -108,6 +120,7 @@
     function Na__UiFeature__OpenNavigationHelpPanel() {
         const panel = document.getElementById(Na__NavHelp__PanelId);
         if (!panel) return;
+        Na__NavHelp__RevealInteractiveSection(Number(document.documentElement.dataset.naDoorCount || 0));  // <-- Doors counted before this panel was ready
         panel.classList.add(Na__NavHelp__OpenClass);                         // <-- Reveal modal overlay
         panel.setAttribute('aria-hidden', 'false');
     }
@@ -227,6 +240,20 @@
 
         if (walkSection) walkSection.style.display = walkEnabled ? '' : 'none';   // <-- Walk instructions only when relevant
         if (flySection)  flySection.style.display  = flyEnabled  ? '' : 'none';   // <-- Fly instructions only when relevant
+
+        const freeModeRows = document.querySelectorAll(`#${Na__NavHelp__PanelId} ${Na__NavHelp__FreeModeRowSelector}`);
+        freeModeRows.forEach((row) => {
+            row.style.display = (walkEnabled || flyEnabled) ? '' : 'none';         // <-- Double-click doors and walking past: Walk and Fly only
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Show the Interactive Features Section When the Model Has Doors
+    // ------------------------------------------------------------
+    function Na__NavHelp__RevealInteractiveSection(doorCount) {
+        const section = document.getElementById(Na__NavHelp__InteractiveSectionId);
+        if (section) section.style.display = (Number.isFinite(doorCount) && doorCount > 0) ? '' : 'none';
     }
     // ------------------------------------------------------------
 
@@ -355,6 +382,13 @@
                 modes.Navmode__EnabledModes__Fly  !== false                  // <-- Fly enabled unless project.json says false
             );
         }, { once: true });
+
+        // SHOW INTERACTIVE FEATURES WHEN THE MODEL HAS DOORS (every scan: a design phase may have none)
+        window.addEventListener('na-door-registry-changed', (event) => {
+            const count = event.detail && Number(event.detail.count);
+            Na__NavHelp__RevealInteractiveSection(Number.isFinite(count) ? count : 0);
+        });
+        Na__NavHelp__RevealInteractiveSection(Number(document.documentElement.dataset.naDoorCount || 0));
     }
     // ------------------------------------------------------------
 

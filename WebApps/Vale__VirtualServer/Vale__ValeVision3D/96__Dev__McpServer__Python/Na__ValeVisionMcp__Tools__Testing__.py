@@ -16,6 +16,8 @@
 #                            the install card ate the hover, a throttle dropped the last move, and
 #                            OrbitControls threw on a right press that no real mouse would send.
 #     vv3d_click             Clicks like a person: refuses, naming what is on top, when it is covered.
+#     vv3d_touch             A real finger (30-Nov-2026, MCP 1.2.5, from TrueVision's tv3d_touch): a tap, a
+#                            double tap, a drag, two fingers, a pinch, through the browser's own touch input.
 #     vv3d_ui_read           Reading ids missed three tabs overflowing a panel. It says what shows, and
 #                            what is clipped or scrolls sideways.
 #     vv3d_world_to_screen   Every real click on the model needed this sum.
@@ -136,6 +138,133 @@ def Na__Tool__Mouse(arguments):
     if where is not None:
         answer['at'] = [round(where[0], 1), round(where[1], 1)]
         answer['over'] = Na__Testing__Under(page, where[0], where[1])
+    return Na__Result__Data(answer)
+
+
+@Na__Tool('vv3d_touch', 'Use a real finger on the page',
+          'The browser\'s own touch input (CDP Input.dispatchTouchEvent, touch emulation on for the gesture), so the page meets touch pointers, their implicit capture and '
+          'its touch-action as on a tablet: tap, double_tap (two taps gap_ms apart), long_press (held hold_ms), drag (one finger from x/y to to_x/to_y: the Walk and Fly '
+          'move, an orbit), two_finger_drag (two fingers spread_px apart moved together: the Walk and Fly look, an orbit pan), pinch (two fingers about x/y going from '
+          'spread_px to to_spread_px apart). Aim with x and y in client pixels, or at_mm (integer mm, three.js axes). '
+          'Open the page with vv3d_open phone true for the touch layout and the touch navigation; on a desktop page the desktop controls meet these touches. '
+          'Answers with the pointer types the canvas met, what is under the finger and any script problem.',
+          {'action': {'type': 'string', 'enum': ['tap', 'double_tap', 'long_press', 'drag', 'two_finger_drag', 'pinch']},
+           'x': {'type': 'number'}, 'y': {'type': 'number'}, 'at_mm': NA_POINT,
+           'to_x': {'type': 'number'}, 'to_y': {'type': 'number'}, 'to_mm': NA_POINT,
+           'steps': {'type': 'integer', 'description': 'Moves along a drag. Default 12.'},
+           'step_ms': {'type': 'integer', 'description': 'Wait between moves. Default 16.'},
+           'press_ms': {'type': 'integer', 'description': 'How long a tap stays down. Default 60.'},
+           'gap_ms': {'type': 'integer', 'description': 'Between the two taps of a double_tap. Default 140.'},
+           'hold_ms': {'type': 'integer', 'description': 'For long_press. Default 800.'},
+           'spread_px': {'type': 'number', 'description': 'For two_finger_drag and pinch: the fingers this far apart at the start. Default 120.'},
+           'to_spread_px': {'type': 'number', 'description': 'For pinch: this far apart at the end (wider spreads them, narrower pinches). Default 3 x spread_px.'},
+           'settle_ms': {'type': 'integer', 'description': 'Default 400.'}},
+          required=['action'])
+def Na__Tool__Touch(arguments):
+    """Ported from the TrueVision 3D MCP's tv3d_touch (30-Nov-2026), where it proved double-tap doors on a phone."""
+    page = Na__LiveApp.Na__Browser__RequirePage()
+    action = arguments['action']
+    where = Na__Testing__Where(arguments, 'x', 'y', 'at_mm')
+    if where is None:
+        raise Na__ToolError('%s needs somewhere to touch.' % action, 'Give x and y, or at_mm.')
+    target = None
+    if action in ('drag', 'two_finger_drag'):
+        target = Na__Testing__Where(arguments, 'to_x', 'to_y', 'to_mm')
+        if target is None:
+            raise Na__ToolError('%s needs somewhere to end.' % action, 'Give to_x and to_y, or to_mm.')
+
+    steps = max(2, int(arguments.get('steps') or 12))
+    step_ms = max(0, int(arguments.get('step_ms') if arguments.get('step_ms') is not None else 16))
+    press_ms = max(0, int(arguments.get('press_ms') if arguments.get('press_ms') is not None else 60))
+    gap_ms = max(0, int(arguments.get('gap_ms') if arguments.get('gap_ms') is not None else 140))
+    hold_ms = max(0, int(arguments.get('hold_ms') if arguments.get('hold_ms') is not None else 800))
+    spread = float(arguments.get('spread_px') or 120)
+    seen = len(Na__LiveApp.NA_STATE['errors'])
+
+    # WHAT THE CANVAS MET | A capture listener on the canvas, so the answer says the page saw fingers, not a mouse
+    page.evaluate("""() => {
+        window.__naVvMcpTouchMet = [];
+        const canvas = document.getElementById('renderCanvas') || document.querySelector('canvas');
+        if (!canvas || canvas.__naVvMcpTouchWatch) return;
+        canvas.__naVvMcpTouchWatch = true;
+        ['pointerdown', 'pointerup', 'pointercancel'].forEach((kind) => canvas.addEventListener(kind, (event) => {
+            if (window.__naVvMcpTouchMet && window.__naVvMcpTouchMet.length < 40) window.__naVvMcpTouchMet.push(kind + ':' + event.pointerType);
+        }, { capture : true, passive : true }));
+    }""")
+
+    session = page.context.new_cdp_session(page)
+
+    def send(kind, points):
+        session.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': points})
+
+    def finger(x, y, ident=1):
+        return {'x': x, 'y': y, 'radiusX': 8, 'radiusY': 8, 'force': 1, 'id': ident}
+
+    # A PAGE THAT ALREADY HAS TOUCH (vv3d_open phone true) KEEPS IT | Switching emulation off afterwards would
+    # leave a phone page reporting a mouse (pointer: fine, no touch points) to everything that asks later
+    had_touch = bool(page.evaluate('() => (navigator.maxTouchPoints || 0) > 0'))
+    started = time.time()
+    try:
+        if not had_touch:
+            session.send('Emulation.setTouchEmulationEnabled', {'enabled': True, 'maxTouchPoints': 2})
+        x, y = where
+        if action in ('tap', 'double_tap'):
+            taps = 2 if action == 'double_tap' else 1
+            for index in range(taps):
+                send('touchStart', [finger(x, y)])
+                if press_ms:
+                    page.wait_for_timeout(press_ms)
+                send('touchEnd', [])
+                if index + 1 < taps and gap_ms:
+                    page.wait_for_timeout(gap_ms)
+        elif action == 'long_press':
+            send('touchStart', [finger(x, y)])
+            page.wait_for_timeout(hold_ms)
+            send('touchEnd', [])
+        elif action == 'drag':
+            send('touchStart', [finger(x, y)])
+            for index in range(1, steps + 1):
+                send('touchMove', [finger(x + (target[0] - x) * index / steps, y + (target[1] - y) * index / steps)])
+                if step_ms:
+                    page.wait_for_timeout(step_ms)
+            send('touchEnd', [])
+            where = target
+        elif action == 'pinch':
+            to_spread = float(arguments.get('to_spread_px') or spread * 3)
+            send('touchStart', [finger(x - spread / 2.0, y, 1), finger(x + spread / 2.0, y, 2)])
+            for index in range(1, steps + 1):
+                half = (spread + (to_spread - spread) * index / steps) / 2.0
+                send('touchMove', [finger(x - half, y, 1), finger(x + half, y, 2)])
+                if step_ms:
+                    page.wait_for_timeout(step_ms)
+            send('touchEnd', [])
+        elif action == 'two_finger_drag':
+            half = spread / 2.0
+            send('touchStart', [finger(x - half, y, 1), finger(x + half, y, 2)])
+            for index in range(1, steps + 1):
+                dx = (target[0] - x) * index / steps
+                dy = (target[1] - y) * index / steps
+                send('touchMove', [finger(x - half + dx, y + dy, 1), finger(x + half + dx, y + dy, 2)])
+                if step_ms:
+                    page.wait_for_timeout(step_ms)
+            send('touchEnd', [])
+            where = target
+    finally:
+        if not had_touch:
+            try:
+                session.send('Emulation.setTouchEmulationEnabled', {'enabled': False})
+            except Exception:
+                pass
+        try:
+            session.detach()
+        except Exception:
+            pass
+
+    page.wait_for_timeout(int(arguments.get('settle_ms') or 400))
+    answer = {'done': action, 'problems': Na__Testing__NewProblems(seen), 'seconds': round(time.time() - started, 2), 'pageHadTouch': had_touch}
+    answer['at'] = [round(where[0], 1), round(where[1], 1)]
+    answer['pointerTypesMet'] = page.evaluate('() => window.__naVvMcpTouchMet || []')
+    answer['over'] = Na__Testing__Under(page, where[0], where[1])
     return Na__Result__Data(answer)
 
 

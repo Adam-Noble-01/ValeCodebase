@@ -56,6 +56,7 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_probe_surface` | The real surface at plan spots: height and object. How a bed's edges are found |
 | `vv3d_eval` | JavaScript in the sandbox page, for anything else |
 | `vv3d_mouse`, `vv3d_key` | A real pointer and keyboard. Aim by client pixels or a spot in the model. Move, click, right-click, press, release, drag, wheel, each saying what the pointer ended up over |
+| `vv3d_touch` | A real finger, through the browser's own touch input: `tap`, `double_tap`, `long_press`, `drag`, `two_finger_drag`, `pinch`, saying which pointer types the canvas met. Open with `phone: true` for the touch controls; a page that already has touch keeps it (MCP 1.2.5) |
 | `vv3d_click` | Clicks like a person: refuses, naming what is on top, when something covers it |
 | `vv3d_ui_read` | What is really on screen: its words and state, what is clipped or runs past its panel, and any panel scrolling sideways |
 | `vv3d_world_to_screen` | A spot in the model as client pixels, and what would really be pressed there |

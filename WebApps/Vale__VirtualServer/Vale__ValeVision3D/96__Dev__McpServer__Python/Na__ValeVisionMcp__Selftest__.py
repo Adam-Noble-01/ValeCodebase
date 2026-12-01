@@ -132,7 +132,8 @@ def na_main():
     Na__Check('opening with no testing server is refused', refused and 'vv3d_sandbox_start' in text, text)
 
     # TESTING AS A PERSON WOULD
-    for name, arguments in (('vv3d_mouse', {'action': 'move', 'x': 1, 'y': 1}), ('vv3d_key', {'key': 'Escape'}), ('vv3d_click', {'selector': 'body'}),
+    for name, arguments in (('vv3d_mouse', {'action': 'move', 'x': 1, 'y': 1}), ('vv3d_touch', {'action': 'tap', 'x': 1, 'y': 1}),   # <-- vv3d_touch: MCP 1.2.5
+                            ('vv3d_key', {'key': 'Escape'}), ('vv3d_click', {'selector': 'body'}),
                             ('vv3d_ui_read', {}), ('vv3d_world_to_screen', {'at_mm': [0, 0, 0]}), ('vv3d_run_module', {'file': NA_MAIN})):
         refused, text = Na__Refused(client.tool(name, arguments))
         Na__Check('%s with no page is refused' % name, refused and 'vv3d_open' in text, text)

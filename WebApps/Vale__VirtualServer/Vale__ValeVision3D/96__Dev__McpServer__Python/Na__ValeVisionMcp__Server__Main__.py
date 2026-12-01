@@ -57,14 +57,14 @@ import Na__ValeVisionMcp__Tools__Entourage__                             # noqa:
 import Na__ValeVisionMcp__Tools__FurnishingsLibrary__                    # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Furnishings__                           # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Server__                                # noqa: E402,F401
-import Na__ValeVisionMcp__Tools__Testing__                               # noqa: E402,F401
+import Na__ValeVisionMcp__Tools__Testing__                               # noqa: E402,F401  (vv3d_touch: 1.2.5)
 import Na__ValeVisionMcp__Tools__SceneAssets__                           # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Workshop__                              # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Series__                                # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Linework__                              # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Drawings__                              # noqa: E402,F401  (Layout Editor, plans, elevations: 1.2.2; sheet edits, cut fills, the ground cut: 1.2.3; the elevation finish: 1.2.4)
 
-NA_SERVER_VERSION = '1.2.4'
+NA_SERVER_VERSION = '1.2.5'
 NA_SERVER_INFO = {'name': 'valevision3d', 'title': 'ValeVision 3D MCP', 'version': NA_SERVER_VERSION,
                   'description': 'Open, look at, change and publish ValeVision 3D projects.'}
 NA_INSTRUCTIONS = (
@@ -74,7 +74,7 @@ NA_INSTRUCTIONS = (
     'To change planting: vv3d_vegetation_get reads it as the app will draw it, vv3d_vegetation_edit changes it. Try it on the sandbox, reopen and look, then make it real.\n'
     'People work the same way: vv3d_entourage_get and vv3d_entourage_edit, and vv3d_entourage_import_skp brings new figures into the library from SketchUp.\n'
     'Furniture: vv3d_furnishings_library lists the furnishings library, and vv3d_furnishings_import_skp ports a piece from Adam\'s core component library by its code (18_1001) through an empty SketchUp 2027 window: GLB pair, card picture, index.\n'
-    'To test as a person would: vv3d_click and vv3d_mouse press for real, vv3d_ui_read says what is on screen and what is clipped, vv3d_level_walk says what every level gets. vv3d_scene_changes says who placed what and what waits for an admin.\n'
+    'To test as a person would: vv3d_click and vv3d_mouse press for real, vv3d_touch uses a real finger (open with phone true for the touch controls), vv3d_ui_read says what is on screen and what is clipped, vv3d_level_walk says what every level gets. vv3d_scene_changes says who placed what and what waits for an admin.\n'
     'Building: vv3d_check after an edit, vv3d_consumers before changing a name another program may read, vv3d_reload_tools after writing a tool.\n'
     'To publish, only when the person has asked: vv3d_server_collect_project first (someone may have saved on the live server), the change with confirm_real_data, then vv3d_server_push_project with dry_run false.\n'
     'Never sign in on real data, never touch ports 8020, 8030, 8031 or 8032, and no tool here deletes on the server or forces a push. A gateway refusal is final for now: tell the person, do not retry. '

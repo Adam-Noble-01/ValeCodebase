@@ -1475,10 +1475,10 @@
                                 <span class="na-nav-help__section-arrow" aria-hidden="true">▾</span>
                             </button>
                             <div class="na-nav-help__subsection-body">
+                                <!-- v2.99.19: drag to look (the default since 14-Aug-2026, no pointer lock, so no Esc row), as TrueVision v2.190.7 -->
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">W A S D / Arrows</span><span class="na-nav-help__desc">Walk forwards, backwards, and side to side</span></div>
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Mouse</span><span class="na-nav-help__desc">Look around (click the view once to take control of the mouse)</span></div>
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Left Drag</span><span class="na-nav-help__desc">Look around</span></div>
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">Hold Shift</span><span class="na-nav-help__desc">Walk faster</span></div>
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Esc</span><span class="na-nav-help__desc">Let go of the mouse; press Orbit on the toolbar to leave walk mode</span></div>
                             </div>
                         </div>
 
@@ -1516,9 +1516,8 @@
                             <div class="na-nav-help__subsection-body">
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">W A S D</span><span class="na-nav-help__desc">Fly forwards, backwards, and side to side</span></div>
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">Q / E</span><span class="na-nav-help__desc">Descend / climb</span></div>
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Mouse</span><span class="na-nav-help__desc">Look around (click the view once to take control of the mouse)</span></div>
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Left Drag</span><span class="na-nav-help__desc">Look around</span></div>
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">Hold Shift</span><span class="na-nav-help__desc">Fly faster</span></div>
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Esc</span><span class="na-nav-help__desc">Let go of the mouse; press Orbit on the toolbar to leave fly mode</span></div>
                             </div>
                         </div>
 
@@ -1532,6 +1531,47 @@
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">1 Finger Drag</span><span class="na-nav-help__desc">Drag up to fly forwards, down to go backwards, sideways to strafe</span></div>
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">2 Finger Drag</span><span class="na-nav-help__desc">Look around</span></div>
                                 <div class="na-nav-help__row"><span class="na-nav-help__key">Pinch</span><span class="na-nav-help__desc">Spread fingers to climb, pinch to descend</span></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- UI SECTION | Interactive Features: shown once the model has doors (v2.99.19, from TrueVision3D v2.190.6); the Walk / Fly rows only where those modes are on -->
+                <!-- @delegate: ./02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__NavigationHelpPanel__Controls.js -->
+                <div class="na-nav-help__section na-nav-help__section--collapsed" id="naNavHelpInteractiveSection" style="display:none;">
+                    <button class="na-nav-help__section-header" type="button" aria-expanded="false" data-nav-help-section>
+                        <img class="na-nav-help__section-icon" src="./01__AppAssets__ValeVision/UiIcons__MenuIcons__NavigationMenu/Icon__NavigationMenu__InteractiveDoor__.svg" alt="">
+                        <span class="na-nav-help__section-title">Interactive Features</span>
+                        <span class="na-nav-help__section-arrow" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="na-nav-help__section-body">
+
+                        <!-- SUB DROPDOWN | PC - Mouse & Keyboard -->
+                        <div class="na-nav-help__subsection" data-nav-help-device="pc">
+                            <button class="na-nav-help__subsection-header" type="button" aria-expanded="true" data-nav-help-subsection>
+                                <span class="na-nav-help__subsection-title">PC Controls (Mouse &amp; Keyboard)</span>
+                                <span class="na-nav-help__section-arrow" aria-hidden="true">▾</span>
+                            </button>
+                            <div class="na-nav-help__subsection-body">
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Hover Over a Door</span><span class="na-nav-help__desc">It lights up and shows how to open or close it</span></div>
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Click a Door</span><span class="na-nav-help__desc">Open or close it in Orbit mode</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">Double-Click a Door</span><span class="na-nav-help__desc">Open or close it in Walk or Fly mode; it then stays that way as you pass</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">Walking Past</span><span class="na-nav-help__desc">Doors open as you approach and close behind you, unless you have set them</span></div>
+                            </div>
+                        </div>
+
+                        <!-- SUB DROPDOWN | Touchscreen - iPad / Tablet -->
+                        <div class="na-nav-help__subsection" data-nav-help-device="touch">
+                            <button class="na-nav-help__subsection-header" type="button" aria-expanded="true" data-nav-help-subsection>
+                                <span class="na-nav-help__subsection-title">Touchscreen Controls (iPad &amp; Tablet)</span>
+                                <span class="na-nav-help__section-arrow" aria-hidden="true">▾</span>
+                            </button>
+                            <div class="na-nav-help__subsection-body">
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Tap a Door</span><span class="na-nav-help__desc">It lights up and shows how to open or close it</span></div>
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Double-Tap a Door</span><span class="na-nav-help__desc">Open or close it</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">In Walk or Fly Mode</span><span class="na-nav-help__desc">A door you open or close stays that way as you pass</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">Walking Past</span><span class="na-nav-help__desc">Doors open as you approach and close behind you, unless you have set them</span></div>
                             </div>
                         </div>
 
@@ -1954,6 +1994,7 @@
     const Na__Device__IsIpadOS = navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1;
     const Na__Device__IsMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Na__Device__IsIpadOS;
     const Na__Device__UseTouchControls = Na__Device__IsMobile || Na__Device__HasTouch;
+    document.documentElement.setAttribute('data-na-controls', Na__Device__UseTouchControls ? 'touch' : 'mouse');  // <-- v2.99.19: the one answer the mode banner and the door hints read, so their words match the controls running
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------

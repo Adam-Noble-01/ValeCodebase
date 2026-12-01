@@ -1,0 +1,19 @@
+{
+    "DetailSchema__UnifiedAsset__Meta": {
+        "Meta__FileName"    : "ObjectLibrary__Schema__UnifiedAsset__0.0.1__.json",
+        "Meta__Description" : "Schema contract for Component and Product unified JSON records exported from SketchUp Component Editor Tools or authored via MCP.",
+        "Meta__Version"     : "0.0.1",
+        "Meta__Created"     : "01-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailSchema__UnifiedAsset__RequiredBlocks": [
+        "DetailAsset__Record__Meta",
+        "DetailAsset__Record__Identity",
+        "DetailAsset__Record__Specification",
+        "DetailAsset__Record__OriginAndBounds",
+        "DetailAsset__Record__Views2d",
+        "DetailAsset__Record__Geometry3d",
+        "DetailAsset__Record__SourceFiles"
+    ]
+}

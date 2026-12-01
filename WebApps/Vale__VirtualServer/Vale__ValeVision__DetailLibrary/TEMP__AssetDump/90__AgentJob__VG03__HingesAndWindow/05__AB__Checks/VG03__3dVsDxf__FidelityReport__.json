@@ -1,0 +1,95 @@
+{
+  "gate_tol_mm": 0.5,
+  "all_pass": true,
+  "worst_max_mm": 0.0007,
+  "components": [
+    {
+      "label": "20_1001 Headbeam 94x70 (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0001,
+      "dxf_to_model_max_mm": 0.0007,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1005 Head Rail 95x56 (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0,
+      "dxf_to_model_max_mm": 0.0004,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1006 Ovolo Bead Top (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0003,
+      "dxf_to_model_max_mm": 0.0004,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1011 Staff Bead Head (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0003,
+      "dxf_to_model_max_mm": 0.0003,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1002 Hardwood Cill 216x70 (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0001,
+      "dxf_to_model_max_mm": 0.0007,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1009 Bottom Rail 70x56 (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0001,
+      "dxf_to_model_max_mm": 0.0003,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1012 Windowboard 194x30 (Sec A-A)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0002,
+      "dxf_to_model_max_mm": 0.0003,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1003 Frame Upright 44x94 (Plan C-C)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0003,
+      "dxf_to_model_max_mm": 0.0007,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1004 Panel Stile 65x56 (Plan C-C)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0,
+      "dxf_to_model_max_mm": 0.0004,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1010 Vertical Glazebar 26x56 (Plan C-C)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0002,
+      "dxf_to_model_max_mm": 0.0004,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    },
+    {
+      "label": "20_1011 Staff Bead Left (Plan C-C)",
+      "dxf_to_model_median_mm": 0.0,
+      "dxf_to_model_p95_mm": 0.0003,
+      "dxf_to_model_max_mm": 0.0003,
+      "recall_within_0p5mm_pct": 100.0,
+      "pass_0p5mm": true
+    }
+  ]
+}

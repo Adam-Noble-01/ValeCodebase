@@ -1,0 +1,972 @@
+{
+    "Meta": {
+        "FileName": "UrnHinge__PhotoFlattenCalibration__.json",
+        "Date": "01-Dec-2026",
+        "Author": "WORKER__ValeDetailAssets__3dModeller",
+        "SourcePhoto": "01__ReferenceFiles/IMG_c4cca6e5__Image__.png",
+        "FlattenedPhoto": "04__Captures/Ref04__UrnHinge__Flattened__150x100mm__.png",
+        "VerificationOverlay": "05__AB__Checks/Ref04__FlattenedPhoto_vs_DxfVectorOverlay__.png",
+        "DxfSource": "02__Research/DxfExtract__CadFilesDump__.json (UrnHinge_Green_VG_IRN0102)",
+        "DatumFrame": "X = -75.0 to +75.0 mm (0 = barrel centreline), Z = 0.0 to 100.0 mm (0 = barrel/leaf bottom, 100 = barrel/leaf top), Y = 0 on flat top brass leaf surface."
+    },
+    "ImageFlattenRun": {
+        "Tool": "Na SketchUp MCP image_flatten (isolated scratch SketchUp window pid 696044, closed without saving)",
+        "InputCorners_BL_BR_TR_TL_px": [
+            [
+                210.25,
+                1294.46
+            ],
+            [
+                1530.62,
+                1243.75
+            ],
+            [
+                1510.63,
+                367.79
+            ],
+            [
+                183.63,
+                385.5
+            ]
+        ],
+        "TargetRectangle_mm": {
+            "origin": [
+                -75.0,
+                0.0,
+                0.0
+            ],
+            "width": 150.0,
+            "height": 100.0,
+            "margin": 40.0
+        },
+        "OutputImagePx": [
+            1908,
+            1663
+        ],
+        "OutputWorldBounds_mm": {
+            "x_min": -99.078,
+            "x_max": 107.387,
+            "z_min": -40.0,
+            "z_max": 140.0
+        },
+        "OutputPixelScale_mm_per_px": [
+            0.10821,
+            0.108238
+        ],
+        "HomographyFit": {
+            "rms_px": 0.0,
+            "max_px": 0.0,
+            "mapping_check_px": 0.0,
+            "coverage": 0.977
+        },
+        "IndependentPerspectiveCheck": {
+            "perspective_height_mm": 100.7,
+            "target_height_mm": 100.0,
+            "height_agreement_percent": 0.7,
+            "perspective_focal_px": 3321,
+            "implied_camera_working_distance_mm": 359.4,
+            "proof_note": "Independent pinhole perspective height recovery returns 100.7 mm for a 150.0 mm width (0.7% match to 100.0 mm), proving Ref 04 is the 4\" x 6\" (100 x 150 mm) projection urn hinge."
+        }
+    },
+    "ScrewHoleSpecification": {
+        "Count": 8,
+        "Pattern": "4-hole staggered pattern per leaf with 180-deg point symmetry (Left top-to-bottom: inner, outer, inner, outer; Right: outer, inner, outer, inner) so opposed screws never clash when folded shut.",
+        "MeasuredSummary_150x100_mm": {
+            "outer_col_dist_from_leaf_edge_mean_mm": 8.95,
+            "outer_col_spread_mm": 0.24,
+            "inner_col_dist_from_leaf_edge_mean_mm": 18.4,
+            "inner_col_spread_mm": 0.07,
+            "row_z_means_top_to_bottom_mm": [
+                88.35,
+                62.85,
+                37.55,
+                12.28
+            ],
+            "row_vertical_pitch_mean_mm": 25.36,
+            "csk_outer_dia_mean_mm": 12.41,
+            "csk_outer_dia_std_mm": 0.28,
+            "bore_dia_raw_mean_mm": 5.46,
+            "bore_dia_tangential_mean_mm": 5.44,
+            "bore_dia_depth_corrected_mm": 5.5
+        },
+        "RecommendedEngineeringStandard_150x100_mm": {
+            "preferred_grid_note": "0.5 mm symmetric grid hits raw measurements to 0.381 mm RMS (max 0.594 mm); pure 1.0 mm integer grid hits to 0.518 mm RMS (max 0.915 mm).",
+            "rms_error_0p5mm_grid_mm": 0.381,
+            "max_error_0p5mm_grid_mm": 0.594,
+            "rms_error_1mm_grid_mm": 0.518,
+            "max_error_1mm_grid_mm": 0.915,
+            "outer_col_inset_from_leaf_edge_mm": 9.0,
+            "inner_col_inset_from_leaf_edge_mm": 18.5,
+            "inner_col_inset_1mm_grid_mm": 18.0,
+            "row_z_0p5mm_grid_mm": [
+                88.0,
+                62.5,
+                37.5,
+                12.0
+            ],
+            "row_z_1mm_grid_mm": [
+                88.0,
+                63.0,
+                37.0,
+                12.0
+            ],
+            "through_bore_dia_mm": 5.5,
+            "countersink_outer_dia_measured_mm": 12.4,
+            "countersink_outer_dia_nominal_mm": 12.0,
+            "countersink_included_angle_deg": 90.0,
+            "countersink_cone_depth_at_12p0mm_mm": 3.25,
+            "cylindrical_land_at_4p0mm_leaf_mm": 0.75,
+            "screw_compatibility": "Clears UK No. 10 (4.88 mm shank, DXF block 'No.10 x 38mm Wood Screw') and No. 12 (5.5 mm shank) CSK wood screws; 12.0 to 12.4 mm CSK allows brass screw heads to seat cleanly flush below the leaf face."
+        },
+        "PerHoleMeasurements": [
+            {
+                "id": "L1",
+                "leaf": "Left",
+                "stagger_column": "inner",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        -56.63,
+                        88.53
+                    ],
+                    "dist_from_outer_edge_mm": 18.37,
+                    "csk_outer_dia_mm": 12.81,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        -56.27,
+                        87.61
+                    ],
+                    "bore_dia_raw_mm": 5.53,
+                    "bore_dia_tangential_mm": 5.55,
+                    "bore_dia_depth_corrected_mm": 5.61,
+                    "parallax_shift_xz_mm": [
+                        0.36,
+                        -0.92
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -56.5,
+                        88.0
+                    ],
+                    "dist_from_outer_edge_mm": 18.5,
+                    "delta_from_raw_mm": 0.54
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -57.0,
+                        88.0
+                    ],
+                    "dist_from_outer_edge_mm": 18.0,
+                    "delta_from_raw_mm": 0.64
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        -57.54,
+                        89.94
+                    ],
+                    "symmetric_xz_mm": [
+                        -57.4,
+                        89.41
+                    ],
+                    "dist_from_outer_edge_mm": 18.8
+                }
+            },
+            {
+                "id": "L2",
+                "leaf": "Left",
+                "stagger_column": "outer",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        -65.93,
+                        63.09
+                    ],
+                    "dist_from_outer_edge_mm": 9.07,
+                    "csk_outer_dia_mm": 12.35,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        -65.48,
+                        62.91
+                    ],
+                    "bore_dia_raw_mm": 5.44,
+                    "bore_dia_tangential_mm": 5.46,
+                    "bore_dia_depth_corrected_mm": 5.52,
+                    "parallax_shift_xz_mm": [
+                        0.46,
+                        -0.18
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -66.0,
+                        62.5
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.59
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -66.0,
+                        63.0
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.11
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        -66.99,
+                        64.1
+                    ],
+                    "symmetric_xz_mm": [
+                        -67.06,
+                        63.5
+                    ],
+                    "dist_from_outer_edge_mm": 9.14
+                }
+            },
+            {
+                "id": "L3",
+                "leaf": "Left",
+                "stagger_column": "inner",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        -56.58,
+                        37.82
+                    ],
+                    "dist_from_outer_edge_mm": 18.42,
+                    "csk_outer_dia_mm": 12.16,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        -56.13,
+                        38.24
+                    ],
+                    "bore_dia_raw_mm": 5.45,
+                    "bore_dia_tangential_mm": 5.45,
+                    "bore_dia_depth_corrected_mm": 5.51,
+                    "parallax_shift_xz_mm": [
+                        0.45,
+                        0.43
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -56.5,
+                        37.5
+                    ],
+                    "dist_from_outer_edge_mm": 18.5,
+                    "delta_from_raw_mm": 0.33
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -57.0,
+                        37.0
+                    ],
+                    "dist_from_outer_edge_mm": 18.0,
+                    "delta_from_raw_mm": 0.91
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        -57.49,
+                        38.42
+                    ],
+                    "symmetric_xz_mm": [
+                        -57.4,
+                        38.1
+                    ],
+                    "dist_from_outer_edge_mm": 18.8
+                }
+            },
+            {
+                "id": "L4",
+                "leaf": "Left",
+                "stagger_column": "outer",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        -66.17,
+                        12.49
+                    ],
+                    "dist_from_outer_edge_mm": 8.83,
+                    "csk_outer_dia_mm": 12.88,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        -65.58,
+                        13.55
+                    ],
+                    "bore_dia_raw_mm": 5.58,
+                    "bore_dia_tangential_mm": 5.58,
+                    "bore_dia_depth_corrected_mm": 5.65,
+                    "parallax_shift_xz_mm": [
+                        0.59,
+                        1.05
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -66.0,
+                        12.0
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.52
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        -66.0,
+                        12.0
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.52
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        -67.23,
+                        12.69
+                    ],
+                    "symmetric_xz_mm": [
+                        -67.06,
+                        12.19
+                    ],
+                    "dist_from_outer_edge_mm": 9.14
+                }
+            },
+            {
+                "id": "R1",
+                "leaf": "Right",
+                "stagger_column": "outer",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        66.13,
+                        88.17
+                    ],
+                    "dist_from_outer_edge_mm": 8.87,
+                    "csk_outer_dia_mm": 12.22,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        64.73,
+                        86.89
+                    ],
+                    "bore_dia_raw_mm": 5.4,
+                    "bore_dia_tangential_mm": 5.37,
+                    "bore_dia_depth_corrected_mm": 5.43,
+                    "parallax_shift_xz_mm": [
+                        -1.4,
+                        -1.28
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        66.0,
+                        88.0
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.21
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        66.0,
+                        88.0
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.21
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        67.18,
+                        89.58
+                    ],
+                    "symmetric_xz_mm": [
+                        67.06,
+                        89.41
+                    ],
+                    "dist_from_outer_edge_mm": 9.14
+                }
+            },
+            {
+                "id": "R2",
+                "leaf": "Right",
+                "stagger_column": "inner",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        56.56,
+                        62.61
+                    ],
+                    "dist_from_outer_edge_mm": 18.44,
+                    "csk_outer_dia_mm": 12.53,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        55.46,
+                        62.14
+                    ],
+                    "bore_dia_raw_mm": 5.59,
+                    "bore_dia_tangential_mm": 5.54,
+                    "bore_dia_depth_corrected_mm": 5.6,
+                    "parallax_shift_xz_mm": [
+                        -1.09,
+                        -0.47
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        56.5,
+                        62.5
+                    ],
+                    "dist_from_outer_edge_mm": 18.5,
+                    "delta_from_raw_mm": 0.13
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        57.0,
+                        63.0
+                    ],
+                    "dist_from_outer_edge_mm": 18.0,
+                    "delta_from_raw_mm": 0.59
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        57.46,
+                        63.61
+                    ],
+                    "symmetric_xz_mm": [
+                        57.4,
+                        63.5
+                    ],
+                    "dist_from_outer_edge_mm": 18.8
+                }
+            },
+            {
+                "id": "R3",
+                "leaf": "Right",
+                "stagger_column": "outer",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        65.96,
+                        37.27
+                    ],
+                    "dist_from_outer_edge_mm": 9.04,
+                    "csk_outer_dia_mm": 12.11,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        64.65,
+                        37.57
+                    ],
+                    "bore_dia_raw_mm": 5.34,
+                    "bore_dia_tangential_mm": 5.27,
+                    "bore_dia_depth_corrected_mm": 5.33,
+                    "parallax_shift_xz_mm": [
+                        -1.31,
+                        0.3
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        66.0,
+                        37.5
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.23
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        66.0,
+                        37.0
+                    ],
+                    "dist_from_outer_edge_mm": 9.0,
+                    "delta_from_raw_mm": 0.28
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        67.01,
+                        37.87
+                    ],
+                    "symmetric_xz_mm": [
+                        67.06,
+                        38.1
+                    ],
+                    "dist_from_outer_edge_mm": 9.14
+                }
+            },
+            {
+                "id": "R4",
+                "leaf": "Right",
+                "stagger_column": "inner",
+                "raw_measured_150x100_mm": {
+                    "csk_center_xz_mm": [
+                        56.63,
+                        12.07
+                    ],
+                    "dist_from_outer_edge_mm": 18.37,
+                    "csk_outer_dia_mm": 12.2,
+                    "bore_center_xz_mm_parallax_shifted": [
+                        55.38,
+                        12.96
+                    ],
+                    "bore_dia_raw_mm": 5.35,
+                    "bore_dia_tangential_mm": 5.3,
+                    "bore_dia_depth_corrected_mm": 5.36,
+                    "parallax_shift_xz_mm": [
+                        -1.25,
+                        0.89
+                    ]
+                },
+                "symmetric_0p5mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        56.5,
+                        12.0
+                    ],
+                    "dist_from_outer_edge_mm": 18.5,
+                    "delta_from_raw_mm": 0.14
+                },
+                "symmetric_1mm_grid_150x100_mm": {
+                    "center_xz_mm": [
+                        57.0,
+                        12.0
+                    ],
+                    "dist_from_outer_edge_mm": 18.0,
+                    "delta_from_raw_mm": 0.38
+                },
+                "imperial_4x6_in_152p4x101p6_mm": {
+                    "raw_scaled_xz_mm": [
+                        57.53,
+                        12.27
+                    ],
+                    "symmetric_xz_mm": [
+                        57.4,
+                        12.19
+                    ],
+                    "dist_from_outer_edge_mm": 18.8
+                }
+            }
+        ]
+    },
+    "ValeSpecProjectionFamilySetOut": {
+        "DesignRule": "Architectural parliament/projection hinges retain fixed screw-column insets from the outer leaf edge (9.0 mm outer column, 18.5 mm inner column -> mortise fixing zone ~28 mm wide at outer edge of timber stile/jamb) and fixed vertical row Z positions (88.0, 62.5, 37.5, 12.0 mm on 100.0 mm height), while additional projection width expands the clear solid-brass throwing throat between the barrel and the inner screw column.",
+        "Projections": [
+            {
+                "projection_label": "4 inch (4\" x 4\")",
+                "cad_metric_folded_out_width_mm": 100.0,
+                "cad_metric_height_mm": 100.0,
+                "imperial_exact_size_mm": [
+                    101.6,
+                    101.6
+                ],
+                "half_width_from_pin_axis_mm": 50.0,
+                "net_leaf_flat_width_mm": 42.7,
+                "screw_hole_columns_x_mm": {
+                    "left_outer_x_mm": -41.0,
+                    "left_inner_x_mm": -31.5,
+                    "right_inner_x_mm": 31.5,
+                    "right_outer_x_mm": 41.0,
+                    "outer_col_inset_from_leaf_edge_mm": 9.0,
+                    "inner_col_inset_from_leaf_edge_mm": 18.5,
+                    "stagger_pitch_x_mm": 9.5
+                },
+                "screw_hole_rows_z_mm_0p5mm_grid": [
+                    88.0,
+                    62.5,
+                    37.5,
+                    12.0
+                ],
+                "screw_hole_rows_z_mm_1mm_grid": [
+                    88.0,
+                    63.0,
+                    37.0,
+                    12.0
+                ],
+                "clear_throat_inner_csk_rim_to_leaf_inner_edge_mm": 18.2,
+                "holes_8x_xz_mm_0p5mm_grid": [
+                    {
+                        "id": "L1",
+                        "xz_mm": [
+                            -31.5,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "L2",
+                        "xz_mm": [
+                            -41.0,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "L3",
+                        "xz_mm": [
+                            -31.5,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "L4",
+                        "xz_mm": [
+                            -41.0,
+                            12.0
+                        ]
+                    },
+                    {
+                        "id": "R1",
+                        "xz_mm": [
+                            41.0,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "R2",
+                        "xz_mm": [
+                            31.5,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "R3",
+                        "xz_mm": [
+                            41.0,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "R4",
+                        "xz_mm": [
+                            31.5,
+                            12.0
+                        ]
+                    }
+                ]
+            },
+            {
+                "projection_label": "5 inch (4\" x 5\")",
+                "cad_metric_folded_out_width_mm": 125.0,
+                "cad_metric_height_mm": 100.0,
+                "imperial_exact_size_mm": [
+                    127.0,
+                    101.6
+                ],
+                "half_width_from_pin_axis_mm": 62.5,
+                "net_leaf_flat_width_mm": 55.2,
+                "screw_hole_columns_x_mm": {
+                    "left_outer_x_mm": -53.5,
+                    "left_inner_x_mm": -44.0,
+                    "right_inner_x_mm": 44.0,
+                    "right_outer_x_mm": 53.5,
+                    "outer_col_inset_from_leaf_edge_mm": 9.0,
+                    "inner_col_inset_from_leaf_edge_mm": 18.5,
+                    "stagger_pitch_x_mm": 9.5
+                },
+                "screw_hole_rows_z_mm_0p5mm_grid": [
+                    88.0,
+                    62.5,
+                    37.5,
+                    12.0
+                ],
+                "screw_hole_rows_z_mm_1mm_grid": [
+                    88.0,
+                    63.0,
+                    37.0,
+                    12.0
+                ],
+                "clear_throat_inner_csk_rim_to_leaf_inner_edge_mm": 30.7,
+                "holes_8x_xz_mm_0p5mm_grid": [
+                    {
+                        "id": "L1",
+                        "xz_mm": [
+                            -44.0,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "L2",
+                        "xz_mm": [
+                            -53.5,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "L3",
+                        "xz_mm": [
+                            -44.0,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "L4",
+                        "xz_mm": [
+                            -53.5,
+                            12.0
+                        ]
+                    },
+                    {
+                        "id": "R1",
+                        "xz_mm": [
+                            53.5,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "R2",
+                        "xz_mm": [
+                            44.0,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "R3",
+                        "xz_mm": [
+                            53.5,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "R4",
+                        "xz_mm": [
+                            44.0,
+                            12.0
+                        ]
+                    }
+                ]
+            },
+            {
+                "projection_label": "6 inch (4\" x 6\") [Ref 04 Photographed]",
+                "cad_metric_folded_out_width_mm": 150.0,
+                "cad_metric_height_mm": 100.0,
+                "imperial_exact_size_mm": [
+                    152.4,
+                    101.6
+                ],
+                "half_width_from_pin_axis_mm": 75.0,
+                "net_leaf_flat_width_mm": 67.7,
+                "screw_hole_columns_x_mm": {
+                    "left_outer_x_mm": -66.0,
+                    "left_inner_x_mm": -56.5,
+                    "right_inner_x_mm": 56.5,
+                    "right_outer_x_mm": 66.0,
+                    "outer_col_inset_from_leaf_edge_mm": 9.0,
+                    "inner_col_inset_from_leaf_edge_mm": 18.5,
+                    "stagger_pitch_x_mm": 9.5
+                },
+                "screw_hole_rows_z_mm_0p5mm_grid": [
+                    88.0,
+                    62.5,
+                    37.5,
+                    12.0
+                ],
+                "screw_hole_rows_z_mm_1mm_grid": [
+                    88.0,
+                    63.0,
+                    37.0,
+                    12.0
+                ],
+                "clear_throat_inner_csk_rim_to_leaf_inner_edge_mm": 43.2,
+                "holes_8x_xz_mm_0p5mm_grid": [
+                    {
+                        "id": "L1",
+                        "xz_mm": [
+                            -56.5,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "L2",
+                        "xz_mm": [
+                            -66.0,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "L3",
+                        "xz_mm": [
+                            -56.5,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "L4",
+                        "xz_mm": [
+                            -66.0,
+                            12.0
+                        ]
+                    },
+                    {
+                        "id": "R1",
+                        "xz_mm": [
+                            66.0,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "R2",
+                        "xz_mm": [
+                            56.5,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "R3",
+                        "xz_mm": [
+                            66.0,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "R4",
+                        "xz_mm": [
+                            56.5,
+                            12.0
+                        ]
+                    }
+                ]
+            },
+            {
+                "projection_label": "8 inch (4\" x 8\")",
+                "cad_metric_folded_out_width_mm": 200.0,
+                "cad_metric_height_mm": 100.0,
+                "imperial_exact_size_mm": [
+                    203.2,
+                    101.6
+                ],
+                "half_width_from_pin_axis_mm": 100.0,
+                "net_leaf_flat_width_mm": 92.7,
+                "screw_hole_columns_x_mm": {
+                    "left_outer_x_mm": -91.0,
+                    "left_inner_x_mm": -81.5,
+                    "right_inner_x_mm": 81.5,
+                    "right_outer_x_mm": 91.0,
+                    "outer_col_inset_from_leaf_edge_mm": 9.0,
+                    "inner_col_inset_from_leaf_edge_mm": 18.5,
+                    "stagger_pitch_x_mm": 9.5
+                },
+                "screw_hole_rows_z_mm_0p5mm_grid": [
+                    88.0,
+                    62.5,
+                    37.5,
+                    12.0
+                ],
+                "screw_hole_rows_z_mm_1mm_grid": [
+                    88.0,
+                    63.0,
+                    37.0,
+                    12.0
+                ],
+                "clear_throat_inner_csk_rim_to_leaf_inner_edge_mm": 68.2,
+                "holes_8x_xz_mm_0p5mm_grid": [
+                    {
+                        "id": "L1",
+                        "xz_mm": [
+                            -81.5,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "L2",
+                        "xz_mm": [
+                            -91.0,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "L3",
+                        "xz_mm": [
+                            -81.5,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "L4",
+                        "xz_mm": [
+                            -91.0,
+                            12.0
+                        ]
+                    },
+                    {
+                        "id": "R1",
+                        "xz_mm": [
+                            91.0,
+                            88.0
+                        ]
+                    },
+                    {
+                        "id": "R2",
+                        "xz_mm": [
+                            81.5,
+                            62.5
+                        ]
+                    },
+                    {
+                        "id": "R3",
+                        "xz_mm": [
+                            91.0,
+                            37.5
+                        ]
+                    },
+                    {
+                        "id": "R4",
+                        "xz_mm": [
+                            81.5,
+                            12.0
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "DxfVsFlattenedPhotoAudit": {
+        "BarrelDiameter": {
+            "dxf_mm": 12.6,
+            "photo_flattened_mid_mm": 12.1,
+            "photo_centre_x_mm": 0.34,
+            "note": "Matches within 0.50 mm; DXF 12.60 mm is authoritative."
+        },
+        "LeafInnerClearanceGap": {
+            "left_leaf_inner_x_mm": -7.24,
+            "right_leaf_inner_x_mm": 7.47,
+            "recommended_symmetric_inner_x_mm": 7.3,
+            "radial_clearance_to_dxf_barrel_mm": 1.0,
+            "net_leaf_flat_width_6in_mm": 67.7
+        },
+        "WasherSeams": [
+            {
+                "washer": "W1",
+                "between_knuckles": "K1-K2",
+                "dxf_washer_centre_z_mm": 80.0,
+                "dxf_washer_band_z_mm": [
+                    79.0,
+                    81.0
+                ],
+                "photo_parting_seam_z_mm": 80.28,
+                "photo_minus_dxf_mm": 0.28
+            },
+            {
+                "washer": "W2",
+                "between_knuckles": "K2-K3",
+                "dxf_washer_centre_z_mm": 60.0,
+                "dxf_washer_band_z_mm": [
+                    59.0,
+                    61.0
+                ],
+                "photo_parting_seam_z_mm": 59.87,
+                "photo_minus_dxf_mm": -0.13
+            },
+            {
+                "washer": "W3",
+                "between_knuckles": "K3-K4",
+                "dxf_washer_centre_z_mm": 40.0,
+                "dxf_washer_band_z_mm": [
+                    39.0,
+                    41.0
+                ],
+                "photo_parting_seam_z_mm": 39.73,
+                "photo_minus_dxf_mm": -0.27
+            },
+            {
+                "washer": "W4",
+                "between_knuckles": "K4-K5",
+                "dxf_washer_centre_z_mm": 20.0,
+                "dxf_washer_band_z_mm": [
+                    19.0,
+                    21.0
+                ],
+                "photo_parting_seam_z_mm": 19.42,
+                "photo_minus_dxf_mm": -0.58
+            }
+        ],
+        "UrnFinialComparison": {
+            "dxf_finial_height_each_end_mm": 27.25,
+            "dxf_overall_tip_to_tip_mm": 154.51,
+            "dxf_urn_collar_max_dia_mm": 13.44,
+            "photo_top_tip_z_mm": 132.11,
+            "photo_bottom_tip_z_mm": -31.42,
+            "photo_apparent_tip_to_tip_mm": 163.53,
+            "photo_minus_dxf_per_finial_mm": 4.52,
+            "engineering_finding": "The photographed 4\" x 6\" brass urn hinge carries slightly taller (~31.8 mm) turned urn finials than the 27.25 mm DXF elevation block (about +4.5 mm per finial; only ~0.6 mm of that is height parallax above the leaf plane). The DXF 32-point lathe profile (154.51 mm overall) remains authoritative for CAD parity unless Adam opts to match the taller photographed finial on the 2D approval sheet."
+        }
+    }
+}

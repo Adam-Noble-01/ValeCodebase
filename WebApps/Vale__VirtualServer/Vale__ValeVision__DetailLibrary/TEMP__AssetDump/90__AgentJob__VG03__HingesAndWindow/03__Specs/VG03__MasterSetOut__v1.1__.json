@@ -1,0 +1,319 @@
+{
+  "Meta": {
+    "DocumentId": "VG03__MasterSetOut__v1.1__",
+    "Version": "1.1.0",
+    "Date": "01-Dec-2026",
+    "Author": "MANAGER__ValeDetailLibrary__HingesAndWindow",
+    "Supersedes": "VG03__MasterSetOut__v1.0__.json (reconciles Validator Gate V1b findings V1b-F1, V1b-F2, V1b-W1, V1b-W2 to 0.00 mm arithmetic error)",
+    "ApprovedFor3d": false,
+    "ApprovedBy": null,
+    "BoardTarget": {
+      "BoardId": "BRD_d66ebdf0",
+      "JobId": "JOB_c1c285ce",
+      "Code": "VG03",
+      "Page": "Workspace",
+      "SourceRegionId": "RGN_ce014c1a"
+    },
+    "ModelingExceptions": {
+      "GridMm": 1.0,
+      "MinCurveSegmentMm": 0.2,
+      "CurvedSurfaceSmoothDeg": 22.5,
+      "SourceRule": "Adam (01-Dec-2026, COD_d64ab69e): Use 1mm grid not 5mm at ironmongery/configurator scale; curve segments down to 0.2mm where required for detail."
+    },
+    "AuthoritativeInputs": {
+      "CadFilesDumpDxf": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\CAD Files Dump dxf.dxf",
+      "GreenHouseExampleDxf": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\Example__Project__GreenHouse__.dxf",
+      "DxfExtractCadDumpJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\DxfExtract__CadFilesDump__.json",
+      "DxfExtractGreenHouseJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\DxfExtract__GreenHouseExample__.json",
+      "ValeSpecAuditJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\ValeSpec__HingesAndIronmongery__Audit__.json",
+      "ObjectLibraryAuditJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\ObjectLibrary21__ExistingCatalogue__Audit__.json",
+      "PhotoFlattenCalibrationJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\03__Specs\\UrnHinge__PhotoFlattenCalibration__.json",
+      "Ref04FlattenedPhotoPng": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\Ref04__UrnHinge__Flattened__150x100mm__.png",
+      "Ref04OverlayProofPng": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\05__AB__Checks\\Ref04__FlattenedPhoto_vs_DxfVectorOverlay__.png"
+    }
+  },
+  "Hinges": {
+    "Supplier": "Simonswerk (ValeSpec EarlyStagePlan 1.1.0 L211)",
+    "SharedBarrelSpec": {
+      "BarrelHeightMm": 100.0,
+      "BarrelOuterDiameterMm": 12.6,
+      "BarrelOuterRadiusMm": 6.3,
+      "KnuckleCount": 5,
+      "KnuckleHeightsMm": [19.0, 18.0, 18.0, 18.0, 19.0],
+      "KnuckleOwnership": {
+        "LeftLeafKnuckles": [1, 3, 5],
+        "RightLeafKnuckles": [2, 4]
+      },
+      "WasherCount": 4,
+      "WasherThicknessMm": 2.0,
+      "WasherOuterDiameterMm": 12.6,
+      "WasherCentresZMm": [20.0, 40.0, 60.0, 80.0],
+      "PinCapDiameterMm": 10.69,
+      "PinCapHeightMm": 2.1,
+      "LeafThicknessMm": 4.0,
+      "LeafInnerEdgeFromPinClMm": 7.3,
+      "BarrelToLeafRadialClearanceMm": 1.0
+    },
+    "StandardHinge": {
+      "ValeSpecCode": "VG_IRN0101",
+      "ProposedDetailLibraryIds": {
+        "Vertical4x4": "30_1001",
+        "Horizontal4x4": "30_1002",
+        "AdditionalProjections": "30_1006..30_1008 (TBC with Adam)"
+      },
+      "UiStyleLabel": "Basic",
+      "OverallHeightMm": 104.2,
+      "ZRangeRelBarrelBaseMm": [-2.1, 102.1],
+      "HasUrnFinials": false
+    },
+    "UrnHinge": {
+      "ValeSpecCode": "VG_IRN0102",
+      "ProposedDetailLibraryIds": {
+        "Hero4x6": "30_1005",
+        "AdditionalProjections": "30_1009..30_1011 (TBC with Adam)"
+      },
+      "UiStyleLabel": "Decorative (default)",
+      "OverallHeightDxfMm": 154.51,
+      "FinialHeightEachEndDxfMm": 27.25,
+      "UrnCollarMaxDiameterDxfMm": 13.44,
+      "ZRangeRelBarrelBaseDxfMm": [-27.25, 127.25],
+      "LatheProfilePointCount": 32,
+      "Ref04PhotoComparison": {
+        "MatchedProjection": "6 inch (4\" x 6\")",
+        "PhotoAspectRatioWH": 1.4861,
+        "ExpectedRatio6In": 1.5,
+        "IndependentPerspectiveHeightMm": 100.73,
+        "PhotoApparentFinialHeightMm": 31.8,
+        "PhotoMinusDxfPerFinialMm": 4.52,
+        "RecommendedDefault": "Build exact DXF 32-point lathe profile (154.51 mm overall) for 1:1 CAD parity; show photo comparison on Sheet 02."
+      }
+    },
+    "ScrewHoleStandard": {
+      "TotalHoles": 8,
+      "HolesPerLeaf": 4,
+      "Symmetry": "180-deg point-symmetric staggered pattern (Left top-to-bottom: inner, outer, inner, outer; Right: outer, inner, outer, inner)",
+      "OuterColumnInsetFromLeafEdgeMm": 9.0,
+      "InnerColumnInsetFromLeafEdgeMm": 18.5,
+      "InnerColumnInset1mmGridMm": 18.0,
+      "StaggerPitchXMm": 9.5,
+      "RowsZMm_0p5mmGrid": [88.0, 62.5, 37.5, 12.0],
+      "RowsZMm_1mmGrid": [88.0, 63.0, 37.0, 12.0],
+      "ThroughBoreDiameterMm": 5.5,
+      "CountersinkOuterDiameterNominalMm": 12.0,
+      "CountersinkOuterDiameterMeasuredMm": 12.41,
+      "CountersinkIncludedAngleDeg": 90.0,
+      "CountersinkConeDepthMm": 3.25,
+      "CylindricalLandMm": 0.75,
+      "ScrewCompatibility": "UK No. 10 (4.88 mm, DXF 'No.10 x 38mm Wood Screw') and No. 12 (5.5 mm) CSK wood screws",
+      "PhotoFlattenRms0p5mmGridMm": 0.381,
+      "PhotoFlattenMax0p5mmGridMm": 0.594,
+      "PhotoFlattenRms1mmGridMm": 0.518,
+      "PhotoFlattenMax1mmGridMm": 0.915
+    },
+    "Projections": [
+      {
+        "Label": "4 inch",
+        "ImperialNominal": "4\" x 4\"",
+        "CadMetricOpenWidthMm": 100.0,
+        "CadMetricHeightMm": 100.0,
+        "ImperialExactOpenWidthMm": 101.6,
+        "ImperialExactHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 50.0,
+        "NetFlatLeafWidthMm": 42.7,
+        "ClearThroatMm": 18.2,
+        "ApprovalNote": "Standard; fits inside 56 mm casement head rail with 12.30 mm rear margin when barrel sits at D = 2.70 mm"
+      },
+      {
+        "Label": "5 inch",
+        "ImperialNominal": "4\" x 5\"",
+        "CadMetricOpenWidthMm": 125.0,
+        "CadMetricHeightMm": 100.0,
+        "ImperialExactOpenWidthMm": 127.0,
+        "ImperialExactHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 62.5,
+        "NetFlatLeafWidthMm": 55.2,
+        "ClearThroatMm": 30.7,
+        "ApprovalNote": "Standard; ValeSpec fallback when 8 inch warning is cancelled"
+      },
+      {
+        "Label": "6 inch",
+        "ImperialNominal": "4\" x 6\"",
+        "CadMetricOpenWidthMm": 150.0,
+        "CadMetricHeightMm": 100.0,
+        "ImperialExactOpenWidthMm": 152.4,
+        "ImperialExactHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 75.0,
+        "NetFlatLeafWidthMm": 67.7,
+        "ClearThroatMm": 43.2,
+        "ApprovalNote": "Standard; Ref 04 photographed hero sample & DXF callout '4\" x 6\" FINIAL HINGES'"
+      },
+      {
+        "Label": "8 inch",
+        "ImperialNominal": "4\" x 8\"",
+        "CadMetricOpenWidthMm": 200.0,
+        "CadMetricHeightMm": 100.0,
+        "ImperialExactOpenWidthMm": 203.2,
+        "ImperialExactHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 100.0,
+        "NetFlatLeafWidthMm": 92.7,
+        "ClearThroatMm": 68.2,
+        "ApprovalNote": "Triggers ValeSpec WARN_HINGE_PROJECTION_8 (Senior Architect confirmation required)"
+      }
+    ],
+    "Finishes": [
+      {
+        "ValeSpecName": "Unlacquered Brass",
+        "Tier": "Primary",
+        "MatCode": "MAT612__Metal__Ironmongery__Brass",
+        "Rgb": [192, 174, 138],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Satin Nickel",
+        "Tier": "Primary",
+        "MatCode": "MAT614__Metal__Ironmongery__SatinNickel",
+        "Rgb": [170, 172, 176],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20",
+        "Note": "Fixes ValeSpec AppConfig spelling 'SatinNickle'"
+      },
+      {
+        "ValeSpecName": "Bronze",
+        "Tier": "Primary",
+        "MatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "Rgb": [67, 61, 55],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Polished Chrome",
+        "Tier": "Other (SSOT)",
+        "MatCode": "MAT615__Metal__Ironmongery__Chrome",
+        "Rgb": [205, 210, 214],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Brushed Stainless Steel",
+        "Tier": "Other (SSOT)",
+        "MatCode": "MAT616__Metal__Ironmongery__BrushedSteel",
+        "Rgb": [176, 181, 186],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Satin Chrome",
+        "Tier": "Other (SSOT)",
+        "MatCode": "MAT617__Metal__Ironmongery__SatinChrome",
+        "Rgb": [214, 218, 222],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      }
+    ]
+  },
+  "TopHungWindowMaquette": {
+    "AssemblyTargetValeId": "21_1002",
+    "ExcludeColumn": true,
+    "HorizontalLayout": {
+      "SymmetricMaquetteWidthMm": 2030.0,
+      "RedBoxRawMappedWidthMm": 2054.4,
+      "BayPitchClToClMm": 1015.0,
+      "FrameUprightWidthMm": 44.0,
+      "FrameUprightDepthMm": 94.0,
+      "CasementClearOpeningWidthMm": 971.0,
+      "StubPastUprightOuterFaceEachSideMm": 485.5,
+      "StubFromUprightClEachSideMm": 507.5,
+      "PanelStileNominalWidthMm": 65.0,
+      "PanelStileTimberWidthMm": 62.0,
+      "PanelStileOuterClearanceMm": 3.0,
+      "GlazebarCount": 2,
+      "GlazebarWidthMm": 26.0,
+      "GlazebarDepthMm": 56.0,
+      "GlazingPaneCount": 3,
+      "GlazingPaneSightlineWidthMm": 263.0,
+      "WidthSumCheckMm": "65 + 263 + 26 + 263 + 26 + 263 + 65 = 971.0 mm exact",
+      "PromptDiscrepancyNote": "COD_2cd686fc asks for '2 x glazebars' and 'Glazing Panesx2'; both Ref 03 (Window Plan View) and Ref 05 (GreenHouse DXF) prove 2 glazebars create 3 equal 263 mm panes. Flagged in Q3 for Adam."
+    },
+    "VerticalStackFromInternalCffl": {
+      "ReconciliationRule": "Hold exact GreenHouse Elevation structural frame opening (1,125.00 mm from Cill U/S Z = 460.00 to Headbeam U/S Z = 1,585.00) and seat exact Ref 02 technical profiles inside it with 0.00 mm residual.",
+      "InternalCfflZMm": 0.0,
+      "ExternalGroundLineZMm": -190.0,
+      "ContextualFloorSlabDepthBelowCfflMm": 350.0,
+      "LowWallTopZMm": 450.0,
+      "AluminiumPackersHeightMm": 10.0,
+      "CillUndersideZMm": 460.0,
+      "LowWallExternalHeightAboveGroundMm": 650.0,
+      "CillFrontNoseTopZMm": 509.14,
+      "CillRearBodyTopZMm": 530.0,
+      "WindowboardZRangeMm": [460.0, 490.0],
+      "CasementBottomSealZRangeMm": [516.93, 521.81],
+      "CasementBottomRailZRangeMm": [518.93, 586.93],
+      "CasementBottomRailTimberHeightMm": 68.0,
+      "GlassSightlineZRangeMm": [586.93, 1490.0],
+      "GlassSightlineHeightActualMm": 903.07,
+      "GlassSightlineHeightSchematicElevationRef05Mm": 910.0,
+      "Ref02VsRef05CillStepDeltaMm": 6.93,
+      "CasementHeadRailZRangeMm": [1490.0, 1582.17],
+      "CasementHeadRailNominalDropFromHeadbeamMm": 95.0,
+      "CasementHeadRailTimberHeightMm": 92.17,
+      "CasementHeadTopSealClearanceMm": 2.83,
+      "CasementActualTimberHeightMm": 1063.24,
+      "CasementNominalElevationEnvelopeRef05Mm": 1075.0,
+      "HeadbeamUndersideZMm": 1585.0,
+      "HeadbeamTopZMm": 1655.0,
+      "FrameOpeningHeightCillUsToHeadUsMm": 1125.0,
+      "VerticalClosureCheckMm": "518.93 + 68.00 (bottom rail) + 903.07 (glass sightline) + 92.17 (head rail timber) + 2.83 (top seal/clearance) = 1585.00 mm exact (0.00 mm residual)",
+      "RawDxfCillOffsetCorrectionMm": -100.0
+    },
+    "UnifiedDepthDatumFrontToBackMm": {
+      "CillFrontNoseD": -122.0,
+      "CillDripGrooveCentreD": -109.0,
+      "BrickworkOuterFaceD": -82.0,
+      "OuterFrameFrontFaceD": 0.0,
+      "CasementLeafFrontD": 9.0,
+      "ExternalGlazingSealDRange": [27.0, 29.0],
+      "DguOuterGlassDRange": [29.0, 33.0],
+      "DguArgonCavityAndSpacerDRange": [33.0, 45.0],
+      "DguInnerLowEGlassDRange": [45.0, 49.0],
+      "InternalGlazingTapeDRange": [49.0, 50.5],
+      "InternalOvoloBeadDRange": [50.5, 62.5],
+      "CasementLeafBackD": 65.0,
+      "CompressionSealGapDRange": [65.0, 67.0],
+      "InternalStaffBeadDRange": [67.0, 92.0],
+      "OuterFrameBackFaceD": 94.0,
+      "WindowboardDRange": [82.0, 276.0],
+      "LowWallBrickworkDRange": [-82.0, 20.0],
+      "LowWallPirCavityDRange": [20.0, 120.0],
+      "LowWallBlockworkDRange": [120.0, 220.0],
+      "LowWallPlasterSkimFaceD": 245.0,
+      "AntiCapillaryGrooveRadiusMm": 5.0,
+      "AntiCapillaryGrooveCentreD": 35.0
+    },
+    "TopHungHingesAndKinematics": {
+      "HingeCount": 2,
+      "RecommendedHingeType": "100 x 100 mm (4\" x 4\") Vale Standard Hinge (30_1002 / VG_IRN0101), horizontal orientation",
+      "PivotPointDepthDMm": 2.7,
+      "BarrelFrontTangentDMm": -3.6,
+      "BarrelBackTangentDMm": 9.0,
+      "HalfLeafDepthFromPinClMm": 50.0,
+      "HingeLeafBackEdgeDMm": 52.7,
+      "HingeLeafEmbedmentInHeadRailMm": 43.7,
+      "CasementHeadRailDepthMm": 56.0,
+      "RearMarginInsideHeadRailMm": 12.3,
+      "OuterScrewColumnDMm": 43.7,
+      "InnerScrewColumnDMm": 34.2,
+      "HeadbeamGrooveBridgeNote": "Inner screw column at D = 34.20 mm falls inside the 94 x 70 headbeam underside R = 5.00 mm anti-capillary groove (D = 30.00..40.00 mm). Stop/bridge the groove locally across the two 100 mm hinge mortise pockets (standard joinery workshop practice) and flag in Sheet 04 & Q3.",
+      "HingeCentresFromBayEdgeMm": 150.0,
+      "HingeBarrelLengthMm": 100.0,
+      "RotJointId": "ROT001__TopHinge",
+      "JointAxisSuVector": [-1.0, 0.0, 0.0],
+      "OpeningDirection": "Outward toward Front (-Y exterior) for positive angles 0..45 deg",
+      "PivotPointZMm": 1583.5,
+      "MaxOpenAngleDeg": 45.0
+    },
+    "ContextualMassMaterials": {
+      "Note": "CoreSuEntityStandards v1.15.0 holds masonry textures only in exempt PainterlyNPR series (MAT200). Use clean non-exempt architectural grey/plaster tones for the contextual low wall and floor mass by others.",
+      "RecommendedLowWallBlockoutMat": "MAT010__ModelingUtility__MatCap (or MAT301__Paint__FarrowAndBall__Ammonite)",
+      "RecommendedInternalSkimMat": "MAT302__Paint__FarrowAndBall__Wevet",
+      "JoineryPaintedMat": "MAT310__Paint__ValeCard__ValeWhite",
+      "DguGlassMat": "MAT101__Glass__ClearDefault",
+      "SealsAndSpacerMat": "MAT180__Seal__EpdmGasket__Black",
+      "PackersMat": "MAT622__Metal__Extrusion__MillAluminium"
+    }
+  }
+}

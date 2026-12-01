@@ -1029,14 +1029,38 @@
     {
       "Timecard__Date": "2026-11-26",
       "Timcard__Clock-In__": "08:00",
-      "Timcard__Clock-Out__": "",
-      "Timecard__AuthHash": "sha256__166f5ab425b04839ec44f1ccc7f315502550236d60257961bb0251d2a2703459"
+      "Timcard__Clock-Out__": "18:00",
+      "Timecard__AuthHash": "sha256__2e14873cedbb8a4db0cb76571e808a9eefea7a49681df54398f69f17c86154f0",
+      "Timecard__AdminOverride__": {
+        "Timecard__IsRetrospectiveEdit": true,
+        "Timecard__EditedAtUtcIso": "2026-12-01T08:06:37.549620Z",
+        "Timecard__Reason": "Retrospective correction",
+        "Timecard__EditedBy": "Admin",
+        "Timecard__OriginalClockIn": "08:00",
+        "Timecard__OriginalClockOut": ""
+      }
     },
     {
       "Timecard__Date": "2026-11-27",
       "Timcard__Clock-In__": "08:00",
+      "Timcard__Clock-Out__": "18:30",
+      "Timecard__AuthHash": "sha256__355b5cfd32a15ef628fb6c2fc726728b766201798b5038037c794647eb415264",
+      "Timecard__AdminOverride__": {
+        "Timecard__IsRetrospectiveEdit": true,
+        "Timecard__EditedAtUtcIso": "2026-12-01T08:07:01.295539Z",
+        "Timecard__Reason": "Retrospective correction",
+        "Timecard__EditedBy": "Admin",
+        "Timecard__OriginalClockIn": "08:00",
+        "Timecard__OriginalClockOut": ""
+      }
+    }
+  ],
+  "Timecard__December-2026": [
+    {
+      "Timecard__Date": "2026-12-01",
+      "Timcard__Clock-In__": "08:05",
       "Timcard__Clock-Out__": "",
-      "Timecard__AuthHash": "sha256__20b8c6a722f349190e71c7fd5a8b772240c44be2c2296daeaab75e251102e5b4"
+      "Timecard__AuthHash": "sha256__2c388eaef3a62977706febc357a550a057f34dbc51bb90441ad604ed3495ee52"
     }
   ]
 }

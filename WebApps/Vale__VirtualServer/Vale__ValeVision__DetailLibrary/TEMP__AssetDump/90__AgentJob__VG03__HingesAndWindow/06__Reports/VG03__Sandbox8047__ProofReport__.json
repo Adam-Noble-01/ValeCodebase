@@ -1,0 +1,219 @@
+{
+  "port": 8047,
+  "shots": [
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1002__Closed__.png",
+      "bytes": 195501,
+      "activeValeId": "21_1002",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Top Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 0
+        }
+      ],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1002__Open45__.png",
+      "bytes": 242786,
+      "activeValeId": "21_1002",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Top Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 45
+        }
+      ],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1002__ExplodedOutliner__.png",
+      "bytes": 329166,
+      "activeValeId": "21_1002",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Top Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 0
+        }
+      ],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1002__SectionCutX__.png",
+      "bytes": 129680,
+      "activeValeId": "21_1002",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Top Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 0
+        }
+      ],
+      "sectionEnabled": true,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1001__Closed__.png",
+      "bytes": 202532,
+      "activeValeId": "21_1001",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Side Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 0
+        }
+      ],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1001__Open65__.png",
+      "bytes": 218844,
+      "activeValeId": "21_1001",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Side Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 65
+        }
+      ],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__21_1001__SectionCutPlan__.png",
+      "bytes": 131140,
+      "activeValeId": "21_1001",
+      "meshCount": 24,
+      "joints": [
+        {
+          "id": "JNT-ROT-01",
+          "label": "ROT001 - Side Hinge",
+          "minValue": 0,
+          "maxValue": 80,
+          "currentValue": 0
+        }
+      ],
+      "sectionEnabled": true,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__30_1005__UrnDoorHinge__.png",
+      "bytes": 167903,
+      "activeValeId": "30_1005",
+      "meshCount": 1,
+      "joints": [],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    },
+    {
+      "file": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\VG03__Sandbox8047__30_1002__CasementHinge__.png",
+      "bytes": 131889,
+      "activeValeId": "30_1002",
+      "meshCount": 1,
+      "joints": [],
+      "sectionEnabled": false,
+      "auditBadge": "",
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+      ],
+      "http404s": [
+        "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+      ]
+    }
+  ],
+  "all_404s": [
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json",
+    "404 http://localhost:8047/ValeApps__DeployStamp__.json"
+  ],
+  "all_console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+  ],
+  "login_status": 200
+}

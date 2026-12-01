@@ -1,0 +1,18 @@
+{
+    "DetailSchema__AssemblyDetail__Meta": {
+        "Meta__FileName"    : "ObjectLibrary__Schema__AssemblyDetail__0.0.1__.json",
+        "Meta__Description" : "Schema contract for Assembly Detail Maquettes (nested nodes, multi-axis kinematics, exploded view vectors, 3D callouts, and saved camera scenes).",
+        "Meta__Version"     : "0.0.1",
+        "Meta__Created"     : "01-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailSchema__AssemblyDetail__RequiredBlocks": [
+        "DetailAssembly__Record__Meta",
+        "DetailAssembly__Record__Identity",
+        "DetailAssembly__Record__Nodes",
+        "DetailAssembly__Record__Kinematics",
+        "DetailAssembly__Record__Callouts",
+        "DetailAssembly__Record__Scenes"
+    ]
+}

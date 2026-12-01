@@ -6,7 +6,7 @@ PC only: `9?__Dev__*/` and `*.py` never sync, so nothing here reaches the server
 
 ## Starting It
 
-Registered in `~/.claude.json` as `valevision3d`, beside `sketchup`, so a new Claude Code session has its tools as `mcp__valevision3d__*`. A session that was already open when it was registered does not.
+Registered in `~/.claude.json` as `valevision3d`, beside `sketchup`, so a new Claude Code session has its tools as `mcp__valevision3d__*`. Antigravity has it in `~/.gemini/config/mcp_config.json` under the same name (since 01-Dec-2026). A session that was already open when it was registered does not: it runs the same tools from a shell with the skill's `scripts/vv3d_mcp_run.py`, one server for a whole list of calls.
 
 ```bash
 python Na__ValeVisionMcp__Server__Main__.py --check
@@ -78,6 +78,9 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_elevation_finish` | Adam's elevation finish (skill note 15d) over an elevation viewport, read off its own picture: the whiteout below the ground, the 1 pt `#333333` ground line above it, and white gradient fades at the ends the frame cuts the building off, the fades last; `fades` auto (the ends an earlier finish faded, else where the picture meets the frame's side), `replace` takes an earlier finish away first, `dry_run` says what it would draw and take away (MCP 1.2.4) |
 | `vv3d_sheet_show` | Open a sheet in the editor as a drawing tab's press does, for `vv3d_screenshot` with `selector: ".na-le-paper"`; `leave` goes back to the model |
 | `vv3d_scene_changes` | Who placed what and what waits for an admin. Reads sandbox or real. Approve and revert on the sandbox only |
+| `vv3d_scenes_get` | The carousel: every group, on or off, with its scenes in order, each camera and orbit target, card picture and bound cut. No browser (MCP 1.3.0) |
+| `vv3d_scenes_edit` | Sort scenes into groups (make, rename, switch on, reorder; Order restarts at 1 per group), add a 3D scene by camera position and target, and bind a section cut to a scene: `plan_height_mm` for a 3D plan, `point_mm` with `normal` for a 3D section. `frame: "sketchup"` takes SketchUp mm as `vv3d_glb_region.py` measures. `dry_run`; sandbox by default; real needs `confirm_real_data` (MCP 1.3.0) |
+| `vv3d_scene_thumbnails` | Card pictures by the app's own thumbnail renderer on the open page, filed as `ValeVision3D/Content__AnimationScenes__Thumbnails/<scene id>.webp` with the scene's `ThumbnailUrl` and `ThumbnailVersion`. Real refuses a scene whose camera differs from the one drawn (MCP 1.3.0) |
 | `vv3d_consumers` | Every file naming a key, function or event: the app, API, developer tools, Gallery, Server Manager, Cloud Sync, GLB Builder |
 | `vv3d_patch_file` | Anchored edits keeping each file's line endings, every anchor checked before anything is written. Refuses client data |
 | `vv3d_check` | The skill's static checks and the libraries' validators, in one call |
@@ -112,6 +115,15 @@ Agents never sign in on real data. The real record is written with the API's own
 4. `vv3d_sheet_markup`, `vv3d_sheet_show`, `vv3d_screenshot {selector: ".na-le-paper"}` (a `clip` needs `hide_ui: false`). Look at every 3D frame: the first picture of a fresh page can hold the planting and people alone. While a sheet is still rendering the paper is never stable: read its rectangle with `vv3d_eval` and take a `clip` with `hide_ui: false`.
 5. Adam's sheet checks (26-Nov-2026): every elevation a ground cut just in front of the building (`vv3d_elevation_edit {ground_cut: true, plane: "front_of_building"}`), so the ground in front stops hiding the building; every plan's walls filled (`vv3d_cut_fills`, then `draw: true` in a lighter grey where the engine left them empty); leaders with no backing and a swoop, never a straight drop (`vv3d_sheet_edit`); a round detail centred on its subject. Then every elevation's finish (27-Nov-2026, Adam's house standard): `vv3d_elevation_finish` with `dry_run: true`, check its ground ends and fade sides, then without; a fade only where the building carries on past the frame.
 6. Only on the person's word: `vv3d_promote_to_real` with `LayoutEditor__DrawingsData` and `PresentationMode__SavedCameraScenes`, then `vv3d_server_push_project`. A 3D frame's stored picture is user data and never pushes: live renders it again from the model.
+
+**Scene groups, a 3D plan, a 3D section and their cards** (first done by hand on 64481 Telfer-Smith, 01-Dec-2026, Adam: "You nailed it"; these tools replay it exactly):
+
+1. `vv3d_server_collect_project`, then `vv3d_scenes_get`: the groups, the scenes and their cameras.
+2. Measure before placing a camera or a cut: the skill's `vv3d_glb_region.py <id> --roofs` and `--nodes` give lanterns, columns, walls and floor levels in SketchUp mm. A sketch's section line is read with the user's words first ("through the middle lantern"); the arrows say which side is looked at, which is the side the cut keeps.
+3. `vv3d_sandbox_start`, `vv3d_sandbox_load_project`, `vv3d_scenes_edit` on the sandbox with `frame: "sketchup"`: `groups`, `assign`, and `new_scenes` with a `section` each. A 3D plan: `plan_height_mm` about 1.2 m above the floor, camera well above and a little in front, looking down at the room's middle, FOV 40. A 3D section: `point_mm` on the measured feature, `normal` towards the kept side, camera on the cut-away side about 11 m back, a little in front of the section's middle and above eye height, FOV 45.
+4. `vv3d_open` with `gpu: true`, `vv3d_view` each new scene, `vv3d_screenshot`: look, move the camera with the same `vv3d_scenes_edit` (a name already there is updated in place) until the room fills the frame.
+5. `vv3d_scene_thumbnails` with the group on the sandbox, and look at each picture.
+6. Only on the person's word: `vv3d_scenes_edit` again with `target: real` and `confirm_real_data`, `vv3d_sandbox_load_project` and `vv3d_open` again (so the page shows the real record's cameras), `vv3d_scene_thumbnails` with `target: real`, then `vv3d_server_push_project` (record and pictures).
 
 **Test a change as each person would** (Adam tests too, but this finds what a synthetic event hides):
 
@@ -155,6 +167,7 @@ Agents never sign in on real data. The real record is written with the API's own
 | `Na__ValeVisionMcp__Tools__Server__.py` | Compare, collect, push |
 | `Na__ValeVisionMcp__Tools__Testing__.py` | A real mouse and keyboard, what is on screen, every level, the API as any level, comparing pictures |
 | `Na__ValeVisionMcp__Tools__SceneAssets__.py` | Who placed what |
+| `Na__ValeVisionMcp__Tools__Scenes__.py` | Scene groups, 3D scenes by camera, cuts bound to scenes, scene card pictures (MCP 1.3.0) |
 | `Na__ValeVisionMcp__Tools__Workshop__.py` | Consumers of a name, anchored edits, the checks, reloading the tools |
 | `Na__ValeVisionMcp__Tools__Series__.py` | Shot series |
 | `Na__ValeVisionMcp__Tools__Linework__.py` | The linework survey tool |

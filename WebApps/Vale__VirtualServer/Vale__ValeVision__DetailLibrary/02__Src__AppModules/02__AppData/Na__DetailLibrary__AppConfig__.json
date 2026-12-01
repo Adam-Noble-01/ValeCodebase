@@ -1,0 +1,75 @@
+{
+    "DetailLibrary__AppConfig__Meta": {
+        "Meta__FileName"    : "Na__DetailLibrary__AppConfig__.json",
+        "Meta__Description" : "Master runtime configuration for ValeVision Detail Library (Maquette Studio Stage, shared ValeVision 3D MaxEngine post-processing, kinematics, cross-section caps, and UI defaults).",
+        "Meta__Version"     : "0.3.0",
+        "Meta__Created"     : "01-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailLibrary__AppConfig__Stage": {
+        "Stage__BackgroundHex"       : "#f4f6f8",
+        "Stage__PixelRatioCap"       : 1.75,
+        "Stage__ShowGroundGrid"      : true,
+        "Stage__GridSizeMm"          : 3600,
+        "Stage__GridDivisions"       : 36,
+        "Stage__PrimaryHdriUrl"      : "/lantern-designer/01__AppAssets__VghLantern/05__AppAssets__SkyDomes/HdriSkydome__PureSky-01__SunnyDay__OptimisedVersion__1024p__.hdr",
+        "Stage__FallbackHdriUrl"     : "/valevision/01__AppAssets__ValeVision/05__AppAssets__SkyDomes/HdriSkydome__RuralLandscape__AutumnField__SunnyDay__OptimisedVersion__1024p__.hdr",
+        "Stage__EnvIntensity"        : 0.35,
+        "Stage__AmbientIntensity"    : 1.75,
+        "Stage__KeyLightIntensity"   : 0.82,
+        "Stage__KeyLightPositionMm"  : [2800, 4200, 3200],
+        "Stage__FillLightIntensity"  : 0.24,
+        "Stage__FillLightPositionMm" : [-2600, 1800, -2200],
+        "Stage__BounceIntensity"     : 0.14
+    },
+
+    "DetailLibrary__AppConfig__MaxEngine": {
+        "RenderEffect__ProfileLines": {
+            "RenderEffect__ProfileLines__Enabled"             : true,
+            "RenderEffect__ProfileLines__EdgeColor"           : 2502968,
+            "RenderEffect__ProfileLines__EdgeThresholdNormal" : 0.22,
+            "RenderEffect__ProfileLines__EdgeThresholdDepth"  : 0.002,
+            "RenderEffect__ProfileLines__EdgeWidth"           : 0.22,
+            "RenderEffect__ProfileLines__EdgeWidthMin"        : 0.15,
+            "RenderEffect__ProfileLines__EdgeWidthMax"        : 0.38,
+            "RenderEffect__ProfileLines__EdgeWidthDistanceNear": 0.4,
+            "RenderEffect__ProfileLines__EdgeWidthDistanceFar": 12.0
+        },
+        "RenderEffect__AmbientOcclusion": {
+            "RenderEffect__AmbientOcclusion__Enabled"                          : true,
+            "RenderEffect__AmbientOcclusion__RadiusMm"                         : 45,
+            "RenderEffect__AmbientOcclusion__Intensity"                        : 1.1,
+            "RenderEffect__AmbientOcclusion__Bias"                             : 0.004,
+            "RenderEffect__AmbientOcclusion__Samples"                          : 8,
+            "RenderEffect__AmbientOcclusion__SamplesWhileMoving"               : 4,
+            "RenderEffect__AmbientOcclusion__CullDistanceMm"                   : 30000,
+            "RenderEffect__AmbientOcclusion__BlurRadius"                       : 1.0,
+            "RenderEffect__AmbientOcclusion__FpsThreshold"                     : 22,
+            "RenderEffect__AmbientOcclusion__FpsSampleFrames"                  : 120,
+            "RenderEffect__AmbientOcclusion__PerformanceMonitorStartupDelayMs" : 3000,
+            "RenderEffect__AmbientOcclusion__DebugMode"                        : 0
+        },
+        "MaterialsSystem__Config": {
+            "MaterialsSystem__Config__Enabled"             : true,
+            "MaterialsSystem__Config__FallbackToWhitecard" : true,
+            "MaterialsSystem__Config__PolygonOffsetFactor" : 2,
+            "MaterialsSystem__Config__PolygonOffsetUnits"  : 2
+        }
+    },
+
+    "DetailLibrary__AppConfig__Camera": {
+        "Camera__DefaultFovDeg"   : 32.0,
+        "Camera__NearM"           : 0.02,
+        "Camera__FarM"            : 45.0,
+        "Camera__MinDistanceM"    : 0.12,
+        "Camera__MaxDistanceM"    : 22.0,
+        "Camera__AllowBelowFloor" : true
+    },
+
+    "DetailLibrary__AppConfig__CrossSection": {
+        "Section__CapFillHex"    : "#f0f0f0",
+        "Section__CapOutlineHex" : "#323232",
+        "Section__DefaultAxis"   : "Z"
+    }
+}

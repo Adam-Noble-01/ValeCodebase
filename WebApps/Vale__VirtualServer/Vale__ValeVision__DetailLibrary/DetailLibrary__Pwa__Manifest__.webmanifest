@@ -1,0 +1,23 @@
+{
+    "id"               : "/detail-library/",
+    "name"             : "ValeVision | Detail Library",
+    "short_name"       : "Vale Details",
+    "description"      : "Vale Garden Houses approved construction details and Object Library 2.1.",
+    "start_url"        : "./",
+    "scope"            : "./",
+    "display"          : "standalone",
+    "background_color" : "#172b3a",
+    "theme_color"      : "#172b3a",
+    "icons": [
+        {
+            "src"   : "/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png",
+            "sizes" : "192x192",
+            "type"  : "image/png"
+        },
+        {
+            "src"   : "/AppAssets__CommonApplicationAssets/AppIcons/Icon__MainValeIcon__.svg",
+            "sizes" : "any",
+            "type"  : "image/svg+xml"
+        }
+    ]
+}

@@ -1,0 +1,600 @@
+{
+  "Meta": {
+    "FileName": "DxfExtract__GreenHouseExample__.json",
+    "Date": "01-Dec-2026",
+    "Author": "ASSISTANT__ValeSpecAndCad__Researcher",
+    "SourceDxfPath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\Example__Project__GreenHouse__.dxf",
+    "DxfVersion": "AC1032",
+    "HeaderUnits": {
+      "$INSUNITS": 1,
+      "$MEASUREMENT": 0,
+      "VerifiedModelScale": "1 drawing unit = 1.00 mm (overall length dimension = 11200 mm)"
+    },
+    "Layers": [
+      {
+        "name": "0",
+        "color": 7
+      },
+      {
+        "name": "Defpoints",
+        "color": 7
+      },
+      {
+        "name": "40 - Detail Outline",
+        "color": 142
+      },
+      {
+        "name": "CONCEPT HOUSE",
+        "color": 7
+      }
+    ],
+    "DrawingDimensions": [
+      {
+        "defpoint_mm": [
+          14928.03,
+          9823.36
+        ],
+        "measurement_mm": 11200.0,
+        "text": [
+          "11200mm"
+        ]
+      },
+      {
+        "defpoint_mm": [
+          2527.23,
+          4330.02
+        ],
+        "measurement_mm": 4600.0,
+        "text": [
+          "4600"
+        ]
+      },
+      {
+        "defpoint_mm": [
+          1619.86,
+          3149.02
+        ],
+        "measurement_mm": 5761.0,
+        "text": [
+          "5761"
+        ]
+      },
+      {
+        "defpoint_mm": [
+          10659.03,
+          1824.06
+        ],
+        "measurement_mm": 2705.0,
+        "text": [
+          "2705mm"
+        ]
+      }
+    ]
+  },
+  "FrontElevation_Ref05": {
+    "OverallBuildingWorldX_mm": [
+      3594.5,
+      15041.62
+    ],
+    "OverallBuildingWidthWithColumns_mm": 11447.12,
+    "OverallBuildingWidthDimension_mm": 11200.0,
+    "GroundLineY_mm": 14866.6,
+    "FinialApexY_mm": 19195.44,
+    "OverallHeightGroundToFinialApex_mm": 4328.84,
+    "VerticalLevels_FromGroundLine_mm": {
+      "GroundLine": 0.0,
+      "LowWallTop_UndersideCill": 650.0,
+      "CillVisibleFrontTop": 700.0,
+      "BottomRailTop_GlassSightlineBottom": 770.0,
+      "GlassSightlineTop_HeadRailBottom": 1680.0,
+      "HeadRailTop_CasementTop": 1775.0,
+      "HeadbeamVisibleUndersideLine": 1800.0,
+      "EavesCorniceBase": 1863.83,
+      "EavesCorniceMid": 1877.83,
+      "EavesCorniceUpper": 1917.84,
+      "EavesCorniceTop_RoofGlazingStart": 1932.84
+    },
+    "ComponentHeightsVerified_mm": {
+      "LowWallHeight_GroundToCillUnderside": 650.0,
+      "LowWallNoteVsRef02": "GreenHouse elevation shows 650.00 mm from external ground line to cill underside, whereas Ref 02 standard technical section shows 460.00 mm from internal CFFL (top of tiles) to cill underside (450 mm wall + 10 mm packer), implying a typical ~190 mm external ground step below internal CFFL.",
+      "CillFrontVisibleHeight": 50.0,
+      "WindowBottomRailHeight": 70.0,
+      "GlazedPaneSightlineHeight": 910.0,
+      "WindowHeadRailHeight": 95.0,
+      "CasementLeafOverallHeight": 1075.0,
+      "VisibleHeadbeamDropBelowEaves": 25.0,
+      "CillUndersideToHeadbeamUnderside_FrameOpeningHeight": 1125.0,
+      "CillTopToHeadbeamUnderside_CasementHeight": 1075.0,
+      "HeadSectionAndEavesBandAboveCasement": 157.84
+    },
+    "WindowBayVerification": {
+      "BayPitch_CentreToCentreOf44mmUprights_mm": 1015.0,
+      "FrameUprightWidth_mm": 44.0,
+      "FrameUprightDepthFromFloorPlan_mm": 94.0,
+      "CasementBayClearOpeningWidth_mm": 971.0,
+      "CasementStileWidthEachSide_mm": 65.0,
+      "VerticalGlazebarsPerBay": 2,
+      "GlazebarWidthEach_mm": 26.0,
+      "GlassPanesPerBay": 3,
+      "EachPaneSightlineWidth_mm": 263.0,
+      "HorizontalWidthSumCheck_mm": "65 + 263 + 26 + 263 + 26 + 263 + 65 = 971.00 mm (EXACT)",
+      "NoteOnElevationXShift": "In the elevation CAD lines, pane bottom Y=15636.60 sits at X=3989.03..4830.03 while pane top Y=16546.60 sits at X=3986.06..4827.06 (a 2.97 mm drafting shift between upper and lower elevation copy); clear widths are identical (263.00 mm panes, 26.00 mm glazebars, 971.00 mm bay, 1015.00 mm pitch).",
+      "LeftWingBays": [
+        {
+          "bay_number": 1,
+          "casement_x_range_mm": [
+            3921.06,
+            4892.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 3989.03,
+              "x_end": 4252.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 4278.03,
+              "x_end": 4541.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 4567.03,
+              "x_end": 4830.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 4252.03,
+              "x_end_mm": 4278.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 4541.03,
+              "x_end_mm": 4567.03,
+              "width_mm": 26.0
+            }
+          ]
+        },
+        {
+          "bay_number": 2,
+          "casement_x_range_mm": [
+            4936.06,
+            5907.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 5004.03,
+              "x_end": 5267.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 5293.03,
+              "x_end": 5556.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 5582.03,
+              "x_end": 5845.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 5267.03,
+              "x_end_mm": 5293.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 5556.03,
+              "x_end_mm": 5582.03,
+              "width_mm": 26.0
+            }
+          ]
+        },
+        {
+          "bay_number": 3,
+          "casement_x_range_mm": [
+            5951.06,
+            6922.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 6019.03,
+              "x_end": 6282.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 6308.03,
+              "x_end": 6571.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 6597.03,
+              "x_end": 6860.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 6282.03,
+              "x_end_mm": 6308.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 6571.03,
+              "x_end_mm": 6597.03,
+              "width_mm": 26.0
+            }
+          ]
+        },
+        {
+          "bay_number": 4,
+          "casement_x_range_mm": [
+            6966.06,
+            7937.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 7034.03,
+              "x_end": 7297.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 7323.03,
+              "x_end": 7586.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 7612.03,
+              "x_end": 7875.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 7297.03,
+              "x_end_mm": 7323.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 7586.03,
+              "x_end_mm": 7612.03,
+              "width_mm": 26.0
+            }
+          ]
+        }
+      ],
+      "RightWingBays": [
+        {
+          "bay_number": 1,
+          "casement_x_range_mm": [
+            10699.06,
+            11670.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 10767.03,
+              "x_end": 11030.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 11056.03,
+              "x_end": 11319.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 11345.03,
+              "x_end": 11608.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 11030.03,
+              "x_end_mm": 11056.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 11319.03,
+              "x_end_mm": 11345.03,
+              "width_mm": 26.0
+            }
+          ]
+        },
+        {
+          "bay_number": 2,
+          "casement_x_range_mm": [
+            11714.06,
+            12685.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 11782.03,
+              "x_end": 12045.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 12071.03,
+              "x_end": 12334.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 12360.03,
+              "x_end": 12623.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 12045.03,
+              "x_end_mm": 12071.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 12334.03,
+              "x_end_mm": 12360.03,
+              "width_mm": 26.0
+            }
+          ]
+        },
+        {
+          "bay_number": 3,
+          "casement_x_range_mm": [
+            12729.06,
+            13700.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 12797.03,
+              "x_end": 13060.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 13086.03,
+              "x_end": 13349.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 13375.03,
+              "x_end": 13638.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 13060.03,
+              "x_end_mm": 13086.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 13349.03,
+              "x_end_mm": 13375.03,
+              "width_mm": 26.0
+            }
+          ]
+        },
+        {
+          "bay_number": 4,
+          "casement_x_range_mm": [
+            13744.06,
+            14715.06
+          ],
+          "casement_clear_width_mm": 971.0,
+          "pane_count": 3,
+          "glazebar_count": 2,
+          "panes_sightline_x_and_width_mm": [
+            {
+              "x_start": 13812.03,
+              "x_end": 14075.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 14101.03,
+              "x_end": 14364.03,
+              "width": 263.0
+            },
+            {
+              "x_start": 14390.03,
+              "x_end": 14653.03,
+              "width": 263.0
+            }
+          ],
+          "glazebars_x_and_width_mm": [
+            {
+              "x_start_mm": 14075.03,
+              "x_end_mm": 14101.03,
+              "width_mm": 26.0
+            },
+            {
+              "x_start_mm": 14364.03,
+              "x_end_mm": 14390.03,
+              "width_mm": 26.0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "FloorPlanVerification": {
+    "LeftWingWindowZoneY_mm": [
+      4380.02,
+      4474.02
+    ],
+    "FrameDepth_mm": 94.0,
+    "LeftWingUprightAndBayPitchCheck_mm": [
+      {
+        "element": "Bay 1 Casement",
+        "x_range": [
+          3938.03,
+          4909.03
+        ],
+        "width": 971.0,
+        "stiles": [
+          65.0,
+          65.0
+        ],
+        "glazed_span": 841.0
+      },
+      {
+        "element": "Upright 1-2",
+        "x_range": [
+          4909.03,
+          4953.03
+        ],
+        "width": 44.0
+      },
+      {
+        "element": "Bay 2 Casement",
+        "x_range": [
+          4953.03,
+          5924.03
+        ],
+        "width": 971.0,
+        "stiles": [
+          65.0,
+          65.0
+        ],
+        "glazed_span": 841.0
+      },
+      {
+        "element": "Upright 2-3",
+        "x_range": [
+          5924.03,
+          5968.03
+        ],
+        "width": 44.0
+      },
+      {
+        "element": "Bay 3 Casement",
+        "x_range": [
+          5968.03,
+          6939.03
+        ],
+        "width": 971.0,
+        "stiles": [
+          65.0,
+          65.0
+        ],
+        "glazed_span": 841.0
+      },
+      {
+        "element": "Upright 3-4",
+        "x_range": [
+          6939.03,
+          6983.03
+        ],
+        "width": 44.0
+      },
+      {
+        "element": "Bay 4 Casement",
+        "x_range": [
+          6983.03,
+          7954.03
+        ],
+        "width": 971.0,
+        "stiles": [
+          65.0,
+          65.0
+        ],
+        "glazed_span": 841.0
+      }
+    ]
+  },
+  "Ref05_RedBox_SHP_eb92ab2b_MaquetteExtents": {
+    "IdeaSpaceWorldBox": {
+      "x": [
+        387.8,
+        418.8
+      ],
+      "y": [
+        250.8,
+        289.2
+      ]
+    },
+    "IdeaSpaceImageBox": {
+      "x": [
+        342.9,
+        567.4
+      ],
+      "y": [
+        195.0,
+        298.2
+      ]
+    },
+    "ImageFractions_Percent": {
+      "x_left_pct": 20.0,
+      "x_right_pct": 33.81,
+      "y_top_pct": 54.07,
+      "y_bottom_pct": 91.28
+    },
+    "Ref05ImageSize_px": [
+      2745,
+      1258
+    ],
+    "Ref05BuildingCleanBbox_px": {
+      "x": [
+        395,
+        2507
+      ],
+      "y": [
+        299,
+        1097
+      ],
+      "w": 2112,
+      "h": 798
+    },
+    "VerifiedUniformScale_px_per_mm": {
+      "x": 0.1845,
+      "y": 0.18434,
+      "isotropy_error_pct": 0.09
+    },
+    "RedBoxMappedToDxf_mm": {
+      "x_range": [
+        4429.2,
+        6483.6
+      ],
+      "total_horizontal_width_mm": 2054.4,
+      "y_range": [
+        14588.4,
+        17127.6
+      ],
+      "total_vertical_height_mm": 2539.2
+    },
+    "ArchitecturalInterpretation": {
+      "CentralWorkingBay": "Left Wing Bay 2 (X = 4936.06..5907.06, clear opening 971.00 mm) plus both flanking 44x94 Frame Uprights (X = 4892.06..5951.06, total bay-with-uprights = 1059.00 mm).",
+      "HorizontalStubExtensionsBeyondUprights_mm": {
+        "LeftStubIntoBay1_mm": 462.9,
+        "RightStubIntoBay3_mm": 532.5,
+        "AverageStubEachSide_mm": 497.7,
+        "SuggestedCleanSymmetricMaquetteWidth_mm": "2030 mm (exact 2 x 1015 mm bay pitch: central 971 mm opening bay + two 44 mm uprights + 485.5 mm half-bay stub on Left and Right) or ~1500-2000 mm continuous cill/low-wall/headbeam cut."
+      },
+      "VerticalExtentsRelativeToGroundAndEaves_mm": {
+        "BelowGroundLine_mm": 278.2,
+        "AboveEavesTop_mm": 328.2,
+        "CoversFullVerticalStack": "Floor slab / foundation edge -> 650 mm (or 460 mm from CFFL) low wall -> cill + windowboard -> 1075 mm tall 3-pane casement window -> 94x70 headbeam + head section."
+      }
+    }
+  }
+}

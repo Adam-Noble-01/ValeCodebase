@@ -1,0 +1,543 @@
+#!/usr/bin/env python3
+# =============================================================================
+# VALEVISION DETAIL LIBRARY MCP - TOOLS - OBJECT LIBRARY, SKETCHUP & SERVER
+# =============================================================================
+#
+# FILE       : Na__DetailLibraryMcp__Tools__LibraryAndSu__.py
+# AUTHOR     : Adam Noble - Noble Architecture
+# PURPOSE    : Object Library 2.1 read/upsert/validate tools, two-way SketchUp
+#              2027 authoring/reconstruction tools, and VirtualServerManager
+#              compare/push/collect wrappers
+# CREATED    : 01-Dec-2026
+#
+# =============================================================================
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import Na__DetailLibraryMcp__Server__Core__ as Na__Core
+import Na__DetailLibraryMcp__Tools__LiveApp__ as Na__LiveApp
+from Na__DetailLibraryMcp__Server__Core__ import Na__Result__Data, Na__Tool, Na__ToolError
+
+
+# -----------------------------------------------------------------------------
+# REGION | Helpers
+# -----------------------------------------------------------------------------
+
+def _library_root_for(target: str) -> Path:
+    if target == 'real':
+        return Na__Core.NA_OBJ_LIB_DIR
+    sb_lib = Na__LiveApp.Na__Sandbox__ObjectLibraryDir()
+    if sb_lib.is_dir():
+        return sb_lib
+    return Na__Core.NA_OBJ_LIB_DIR
+
+
+def _load_master_index(lib_root: Path) -> dict:
+    p = lib_root / 'ObjectLibrary__MasterIndex__.json'
+    if not p.is_file():
+        raise Na__ToolError(f'ObjectLibrary__MasterIndex__.json not found under {lib_root}.')
+    return json.loads(p.read_text(encoding='utf-8'))
+
+
+def _today_uk() -> str:
+    months = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+    t = time.localtime()
+    return f'{t.tm_mday:02d}-{months[t.tm_mon - 1]}-{t.tm_year}'
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Status & Library Inspection Tools
+# -----------------------------------------------------------------------------
+
+@Na__Tool(
+    'vvdl_status',
+    'Detail Library Status',
+    'Returns ValeVision Detail Library version, Object Library 2.1 tier counts, sandbox testing server status, open SketchUp 2027 windows, and Playwright readiness.',
+    read_only=True
+)
+def Na__Tool__Status(_args: dict) -> dict:
+    idx = _load_master_index(Na__Core.NA_OBJ_LIB_DIR)
+    items = idx.get('ObjectLibrary__MasterIndex__Items') or []
+    counts: dict[str, int] = {}
+    for it in items:
+        tier = str(it.get('Item__Tier') or 'unknown')
+        counts[tier] = counts.get(tier, 0) + 1
+
+    res_count = len(idx.get('ObjectLibrary__MasterIndex__Resources') or [])
+
+    try:
+        import playwright  # noqa: F401
+        pw_ok = True
+    except ImportError:
+        pw_ok = False
+
+    su_wins = [{'pid': w['pid'], 'port': w['port'], 'sketchupVersion': w['sketchupVersion']} for w in Na__Core.Na__SketchUp__ListWindows()]
+    return Na__Result__Data({
+        'appVersion'         : Na__Core.Na__App__Version(),
+        'appDir'             : str(Na__Core.NA_APP_DIR),
+        'objectLibraryItems' : len(items),
+        'tierCounts'         : counts,
+        'resourceCount'      : res_count,
+        'sandbox'            : Na__LiveApp.Na__Sandbox__Describe(),
+        'sketchupWindows'    : su_wins,
+        'playwrightReady'    : pw_ok
+    })
+
+
+@Na__Tool(
+    'vvdl_library_list',
+    'List Object Library 2.1 Items',
+    'Lists indexed items in 10__ObjectLibrary__ValeStandards filtered by tier, shelf, status, or search query.',
+    {
+        'target' : {'type': 'string', 'enum': ['sandbox', 'real'], 'description': 'Default real (or sandbox when running).'},
+        'tier'   : {'type': 'string', 'enum': ['all', 'resource', 'component', 'product', 'assembly', 'family']},
+        'shelf'  : {'type': 'string'},
+        'status' : {'type': 'string'},
+        'query'  : {'type': 'string'}
+    },
+    read_only=True
+)
+def Na__Tool__LibraryList(args: dict) -> dict:
+    lib_root = _library_root_for(args.get('target') or 'real')
+    tier     = (args.get('tier') or 'all').lower()
+    shelf    = (args.get('shelf') or '').strip().lower()
+    status   = (args.get('status') or '').strip().lower()
+    query    = (args.get('query') or '').strip().lower()
+
+    results = []
+    if tier in ('all', 'resource'):
+        res_path = lib_root / '01__Resources' / 'ObjectLibrary__Resources__CoreCatalogue__.json'
+        if res_path.is_file():
+            rdoc = json.loads(res_path.read_text(encoding='utf-8'))
+            for r in (rdoc.get('ObjectLibrary__Resources__Records') or rdoc.get('Resources__Catalogue__Items') or []):
+                hay = f"{r.get('Resource__Id', '')} {r.get('Resource__ValeId', '')} {r.get('Resource__Name', '')} {r.get('Resource__Group', '')}".lower()
+                if query and query not in hay:
+                    continue
+                if tier == 'resource':
+                    results.append(r)
+
+    if tier != 'resource':
+        idx = _load_master_index(lib_root)
+        for it in (idx.get('ObjectLibrary__MasterIndex__Items') or []):
+            if tier != 'all' and str(it.get('Item__Tier') or '').lower() != tier:
+                continue
+            if shelf and str(it.get('Item__Shelf') or '').lower() != shelf:
+                continue
+            if status and str(it.get('Item__Status') or '').lower() != status:
+                continue
+            if query:
+                hay = json.dumps(it, ensure_ascii=False).lower()
+                if query not in hay:
+                    continue
+            results.append(it)
+
+    return Na__Result__Data({'target': args.get('target') or 'real', 'count': len(results), 'items': results})
+
+
+@Na__Tool(
+    'vvdl_library_get',
+    'Get Object Library Record',
+    'Reads the full JSON record for any Vale__Id (such as 21_1001, 21_1002, 20_1001, 30_1001, or RES-MAT-ACCOYA).',
+    {
+        'vale_id' : {'type': 'string', 'description': 'Vale__Id of the resource, component, product, assembly, or family.'},
+        'target'  : {'type': 'string', 'enum': ['sandbox', 'real']}
+    },
+    required=['vale_id'],
+    read_only=True
+)
+def Na__Tool__LibraryGet(args: dict) -> dict:
+    vale_id  = str(args['vale_id']).strip()
+    lib_root = _library_root_for(args.get('target') or 'real')
+
+    if vale_id.startswith('RES-'):
+        idx = _load_master_index(lib_root)
+        hit = next((r for r in (idx.get('ObjectLibrary__MasterIndex__Resources') or []) if r.get('Resource__Id') == vale_id), None)
+        if not hit:
+            raise Na__ToolError(f'Resource {vale_id} not found.')
+        return Na__Result__Data({'vale_id': vale_id, 'tier': 'resource', 'record': hit})
+
+    idx = _load_master_index(lib_root)
+    hit = next((it for it in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if it.get('Item__ValeId') == vale_id), None)
+    if not hit:
+        raise Na__ToolError(f'Item {vale_id} not found in ObjectLibrary__MasterIndex__.json.')
+    rel_data = hit.get('Item__DataPath') or hit.get('Item__RecordPath')
+    rec_file = lib_root / rel_data
+    if not rec_file.is_file():
+        raise Na__ToolError(f'Record file missing on disk: {rec_file}')
+    return Na__Result__Data({
+        'vale_id'     : vale_id,
+        'index_entry' : hit,
+        'record_path' : str(rec_file),
+        'record'      : json.loads(rec_file.read_text(encoding='utf-8'))
+    })
+
+
+@Na__Tool(
+    'vvdl_validate',
+    'Validate Object Library & App Syntax',
+    'Runs DetailLibrary__BuildUtil__ObjectLibrary__.py validate to verify schemas, cross-references, and house-style JSON.',
+    {
+        'target' : {'type': 'string', 'enum': ['sandbox', 'real']}
+    },
+    read_only=True
+)
+def Na__Tool__Validate(args: dict) -> dict:
+    flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+    proc = subprocess.run(
+        [sys.executable, '-B', str(Na__Core.NA_BUILD_UTIL_FILE), 'validate'],
+        cwd=str(Na__Core.NA_APP_DIR),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        timeout=30,
+        creationflags=flags
+    )
+    return Na__Result__Data({
+        'valid'    : proc.returncode == 0,
+        'exitCode' : proc.returncode,
+        'output'   : ((proc.stdout or '') + (proc.stderr or '')).strip()
+    })
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Upsert Tools (Columnified House JSON)
+# -----------------------------------------------------------------------------
+
+def _require_write_target(args: dict) -> Path:
+    target = args.get('target') or 'sandbox'
+    if target == 'real':
+        if not args.get('confirm_real_data'):
+            raise Na__ToolError(
+                'Writing to the real mirror requires confirm_real_data: true.',
+                'Test on target: "sandbox" first, or pass confirm_real_data: true when Adam has asked to save to the real library.'
+            )
+        return Na__Core.NA_OBJ_LIB_DIR
+    sb_lib = Na__LiveApp.Na__Sandbox__ObjectLibraryDir()
+    if not sb_lib.is_dir():
+        raise Na__ToolError('Sandbox Object Library is not prepared yet.', 'Call vvdl_sandbox_start first, or write to real with confirm_real_data: true.')
+    return sb_lib
+
+
+@Na__Tool(
+    'vvdl_asset_upsert',
+    'Create or Update Detail Asset (Component / Product)',
+    'Writes a Component or Product record in columnified house-style JSON and updates ObjectLibrary__MasterIndex__.json.',
+    {
+        'vale_id'           : {'type': 'string'},
+        'tier'              : {'type': 'string', 'enum': ['component', 'product']},
+        'series_folder'     : {'type': 'string'},
+        'slug'              : {'type': 'string'},
+        'record'            : {'type': 'object', 'description': 'Full or partial DetailAsset__Record__* dictionary.'},
+        'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
+        'confirm_real_data' : {'type': 'boolean'}
+    },
+    required=['vale_id', 'record']
+)
+def Na__Tool__AssetUpsert(args: dict) -> dict:
+    lib_root = _require_write_target(args)
+    vale_id  = str(args['vale_id']).strip()
+    idx      = _load_master_index(lib_root)
+    items    = idx.get('ObjectLibrary__MasterIndex__Items') or []
+    existing = next((it for it in items if it.get('Item__ValeId') == vale_id), None)
+
+    if existing:
+        rel_path = existing.get('Item__DataPath') or existing.get('Item__RecordPath')
+        rec_file = lib_root / rel_path
+        cur_doc  = json.loads(rec_file.read_text(encoding='utf-8')) if rec_file.is_file() else {}
+        cur_doc.update(args['record'])
+        doc = cur_doc
+    else:
+        tier = (args.get('tier') or ('product' if vale_id.startswith(('30_', 'PRD-')) else 'component')).lower()
+        slug = (args.get('slug') or 'DetailElement').strip()
+        series = (args.get('series_folder') or ('30_1000__IronmongeryHardware' if tier == 'product' else '20_1000__WindowComponents')).strip()
+        tier_dir = '03__Products' if tier == 'product' else '02__Components'
+        suffix   = 'ProductData__.json' if tier == 'product' else 'ComponentData__.json'
+        folder   = f'{vale_id}__{slug}'
+        rel_path = f'{tier_dir}/{series}/{folder}/{folder}__{suffix}'
+        rec_file = lib_root / rel_path
+        doc      = args['record']
+
+    Na__Core.Na__WriteHouseJson(rec_file, doc)
+    ident = doc.get('DetailAsset__Record__Identity') or {}
+    spec  = doc.get('DetailAsset__Record__Specification') or {}
+    entry = {
+        'Item__ValeId'       : vale_id,
+        'Item__Tier'         : ident.get('Identity__Tier') or args.get('tier') or 'component',
+        'Item__Name'         : ident.get('Identity__Name') or vale_id,
+        'Item__Subtitle'     : spec.get('Spec__Summary') or '',
+        'Item__Shelf'        : ident.get('Identity__Shelf') or 'Openings',
+        'Item__Collection'   : ident.get('Identity__Collection') or 'Doors and Windows',
+        'Item__Range'        : ident.get('Identity__Range') or 'Casement Window Details',
+        'Item__Status'       : ident.get('Identity__Status') or 'Draft',
+        'Item__Keywords'     : [vale_id.lower()],
+        'Item__ThumbnailUrl' : ident.get('Identity__ThumbnailUrl'),
+        'Item__DataPath'     : rel_path,
+        'Item__ApprovedOn'   : _today_uk()
+    }
+    if existing:
+        existing.update(entry)
+    else:
+        items.append(entry)
+    idx['ObjectLibrary__MasterIndex__Items'] = items
+    Na__Core.Na__WriteHouseJson(lib_root / 'ObjectLibrary__MasterIndex__.json', idx)
+    return Na__Result__Data({'ok': True, 'vale_id': vale_id, 'record_path': rel_path, 'target': args.get('target') or 'sandbox'})
+
+
+@Na__Tool(
+    'vvdl_assembly_upsert',
+    'Create or Update Detail Assembly',
+    'Writes or merges a DetailAssembly__Record__* JSON file (Nodes, Kinematics, Callouts, Scenes) in house-style JSON and updates MasterIndex.',
+    {
+        'vale_id'           : {'type': 'string'},
+        'series_folder'     : {'type': 'string'},
+        'slug'              : {'type': 'string'},
+        'record'            : {'type': 'object'},
+        'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
+        'confirm_real_data' : {'type': 'boolean'}
+    },
+    required=['vale_id', 'record']
+)
+def Na__Tool__AssemblyUpsert(args: dict) -> dict:
+    lib_root = _require_write_target(args)
+    vale_id  = str(args['vale_id']).strip()
+    idx      = _load_master_index(lib_root)
+    items    = idx.get('ObjectLibrary__MasterIndex__Items') or []
+    existing = next((it for it in items if it.get('Item__ValeId') == vale_id), None)
+
+    if existing:
+        rel_path = existing.get('Item__DataPath') or existing.get('Item__RecordPath')
+        rec_file = lib_root / rel_path
+        cur_doc  = json.loads(rec_file.read_text(encoding='utf-8')) if rec_file.is_file() else {}
+        cur_doc.update(args['record'])
+        doc = cur_doc
+    else:
+        slug     = (args.get('slug') or 'DetailAssembly').strip()
+        series   = (args.get('series_folder') or '21_1000__WindowArrangements').strip()
+        folder   = f'{vale_id}__{slug}'
+        rel_path = f'04__Assemblies/{series}/{folder}/{folder}__AssemblyData__.json'
+        rec_file = lib_root / rel_path
+        doc      = args['record']
+
+    Na__Core.Na__WriteHouseJson(rec_file, doc)
+    ident = doc.get('DetailAssembly__Record__Identity') or {}
+    entry = {
+        'Item__ValeId'       : vale_id,
+        'Item__Tier'         : 'assembly',
+        'Item__Name'         : ident.get('Identity__Name') or vale_id,
+        'Item__Subtitle'     : ident.get('Identity__Subtitle') or '',
+        'Item__Shelf'        : ident.get('Identity__Shelf') or 'Openings',
+        'Item__Collection'   : ident.get('Identity__Collection') or 'Doors and Windows',
+        'Item__Range'        : ident.get('Identity__Range') or 'Casement Window Details',
+        'Item__Status'       : ident.get('Identity__Status') or 'Draft',
+        'Item__Keywords'     : ident.get('Identity__Keywords') or [vale_id.lower()],
+        'Item__ThumbnailUrl' : ident.get('Identity__ThumbnailUrl'),
+        'Item__DataPath'     : rel_path,
+        'Item__ApprovedOn'   : _today_uk()
+    }
+    if existing:
+        existing.update(entry)
+    else:
+        items.append(entry)
+    idx['ObjectLibrary__MasterIndex__Items'] = items
+    Na__Core.Na__WriteHouseJson(lib_root / 'ObjectLibrary__MasterIndex__.json', idx)
+    return Na__Result__Data({'ok': True, 'vale_id': vale_id, 'record_path': rel_path, 'target': args.get('target') or 'sandbox'})
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Two-Way SketchUp 2027 Bridge Tools
+# -----------------------------------------------------------------------------
+
+@Na__Tool(
+    'vvdl_sketchup_audit',
+    'Pre-Flight Audit of SketchUp Selection/Definition for Detail Library',
+    'Read-only check of a SketchUp 2027 component or assembly before exporting: inspects 00__OriginPoint markers, NN_NNNN part codes, mirrored instances, ROT### hinge vectors and swing directions, MAT### face materials, and MTE### edge colours.',
+    {
+        'instance_id'     : {'type': 'integer'},
+        'definition_name' : {'type': 'string'},
+        'pid'             : {'type': 'integer'}
+    },
+    read_only=True
+)
+def Na__Tool__SketchUpAudit(args: dict) -> dict:
+    payload = {k: v for k, v in args.items() if k != 'pid' and v is not None}
+    ruby = (
+        "require 'json'; "
+        f"params = JSON.parse({json.dumps(json.dumps(payload))}); "
+        "Na__ComponentEditorTools::Na__McpDetailLibrary.Na__ComponentEditorTools__AuditForDetailLibrary(params)"
+    )
+    res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'))
+    return Na__Result__Data({'sketchupAudit': res})
+
+
+@Na__Tool(
+    'vvdl_sketchup_export_part',
+    'Export SketchUp Component/Product to Detail Library',
+    'Calls Na__ComponentEditorTools::Na__McpDetailLibrary inside a live SketchUp 2027 window to export a component/product to house-style DetailAsset JSON + co-located .skp.',
+    {
+        'vale_id'           : {'type': 'string'},
+        'tier'              : {'type': 'string', 'enum': ['component', 'product']},
+        'instance_id'       : {'type': 'integer'},
+        'definition_name'   : {'type': 'string'},
+        'slug'              : {'type': 'string'},
+        'name'              : {'type': 'string'},
+        'series_folder'     : {'type': 'string'},
+        'pid'               : {'type': 'integer', 'description': 'Optional SketchUp process ID.'},
+        'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
+        'confirm_real_data' : {'type': 'boolean'}
+    }
+)
+def Na__Tool__SketchUpExportPart(args: dict) -> dict:
+    lib_root = _require_write_target(args)
+    payload  = {k: v for k, v in args.items() if k not in ('pid', 'target', 'confirm_real_data') and v is not None}
+    payload['library_root'] = str(lib_root).replace('\\', '/')
+    ruby = (
+        "require 'json'; "
+        f"params = JSON.parse({json.dumps(json.dumps(payload))}); "
+        "Na__ComponentEditorTools::Na__McpDetailLibrary.Na__ComponentEditorTools__ExportDetailAsset(params)"
+    )
+    res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'))
+    return Na__Result__Data({'sketchupExport': res})
+
+
+@Na__Tool(
+    'vvdl_sketchup_export_assembly',
+    'Export SketchUp Assembly to Detail Library',
+    'Exports a parent SketchUp assembly container (decomposing child parts, transforms, and ROT### hinge axes) into DetailAssembly JSON + co-located .skp.',
+    {
+        'vale_id'           : {'type': 'string'},
+        'instance_id'       : {'type': 'integer'},
+        'definition_name'   : {'type': 'string'},
+        'slug'              : {'type': 'string'},
+        'name'              : {'type': 'string'},
+        'series_folder'     : {'type': 'string'},
+        'pid'               : {'type': 'integer'},
+        'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
+        'confirm_real_data' : {'type': 'boolean'}
+    }
+)
+def Na__Tool__SketchUpExportAssembly(args: dict) -> dict:
+    lib_root = _require_write_target(args)
+    payload  = {k: v for k, v in args.items() if k not in ('pid', 'target', 'confirm_real_data') and v is not None}
+    payload['library_root'] = str(lib_root).replace('\\', '/')
+    ruby = (
+        "require 'json'; "
+        f"params = JSON.parse({json.dumps(json.dumps(payload))}); "
+        "Na__ComponentEditorTools::Na__McpDetailLibrary.Na__ComponentEditorTools__ExportDetailAssembly(params)"
+    )
+    res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'), timeout_s=120.0)
+    return Na__Result__Data({'sketchupAssemblyExport': res})
+
+
+@Na__Tool(
+    'vvdl_sketchup_build_from_library',
+    'Reconstruct Detail Library Asset or Assembly in SketchUp',
+    'Two-way parity tool: reads any Vale__Id from Detail Library and reconstructs editable SketchUp ComponentDefinitions, MAT/MTE materials, styled edges, ROT### hinge helpers, and nested instances in one undo step.',
+    {
+        'vale_id'         : {'type': 'string', 'description': 'Vale__Id to reconstruct in SketchUp (e.g. 21_1001, 21_1002, 20_1001).'},
+        'target'          : {'type': 'string', 'enum': ['sandbox', 'real']},
+        'place_in_model'  : {'type': 'boolean'},
+        'save_source_skp' : {'type': 'boolean'},
+        'origin_mm'       : {'type': 'array', 'items': {'type': 'number'}},
+        'pid'             : {'type': 'integer'}
+    },
+    required=['vale_id']
+)
+def Na__Tool__SketchUpBuildFromLibrary(args: dict) -> dict:
+    lib_root = _library_root_for(args.get('target') or 'real')
+    payload  = {
+        'library_root'    : str(lib_root).replace('\\', '/'),
+        'vale_id'         : str(args['vale_id']).strip(),
+        'place_in_model'  : args.get('place_in_model', True),
+        'save_source_skp' : args.get('save_source_skp', False)
+    }
+    if 'origin_mm' in args:
+        payload['origin_mm'] = args['origin_mm']
+    ruby = (
+        "require 'json'; "
+        f"params = JSON.parse({json.dumps(json.dumps(payload))}); "
+        "Na__ComponentEditorTools::Na__McpDetailLibrary.Na__ComponentEditorTools__ImportDetailToSketchUp(params)"
+    )
+    res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'), timeout_s=120.0)
+    return Na__Result__Data({'sketchupImport': res})
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Server Sync Wrappers & Reload
+# -----------------------------------------------------------------------------
+
+@Na__Tool(
+    'vvdl_server_compare',
+    'Compare Detail Library With Live Vale Server',
+    'Runs VirtualServerManager SyncEngine compare for web-detaillibrary and api-detaillibrary (read-only).',
+    read_only=True
+)
+def Na__Tool__ServerCompare(_args: dict) -> dict:
+    c1, t1 = Na__Core.Na__Engine__Run(['compare', '--mapping', 'web-detaillibrary'])
+    c2, t2 = Na__Core.Na__Engine__Run(['compare', '--mapping', 'api-detaillibrary'])
+    return Na__Result__Data({'webExit': c1, 'webOutput': t1, 'apiExit': c2, 'apiOutput': t2})
+
+
+@Na__Tool(
+    'vvdl_server_push',
+    'Push Detail Library to Vale Server',
+    'Runs SyncEngine push for web-detaillibrary and/or api-detaillibrary. Defaults to dry_run: true; never deletes or forces.',
+    {
+        'mapping' : {'type': 'string', 'enum': ['web-detaillibrary', 'api-detaillibrary', 'both']},
+        'dry_run' : {'type': 'boolean', 'description': 'Defaults to true. Set false only when Adam explicitly asks to push.'}
+    }
+)
+def Na__Tool__ServerPush(args: dict) -> dict:
+    dry_run  = args.get('dry_run', True)
+    mapping  = args.get('mapping') or 'both'
+    mappings = ['web-detaillibrary', 'api-detaillibrary'] if mapping == 'both' else [mapping]
+    outputs  = {}
+    for m in mappings:
+        cmd = ['push', '--mapping', m]
+        if dry_run:
+            cmd.append('--dry-run')
+        code, txt = Na__Core.Na__Engine__Run(cmd, timeout_s=180)
+        outputs[m] = {'exitCode': code, 'dryRun': dry_run, 'output': txt}
+    return Na__Result__Data(outputs)
+
+
+@Na__Tool(
+    'vvdl_server_collect',
+    'Collect Detail Library UserData From Vale Server',
+    'Runs SyncEngine collect for web-detaillibrary (UserData__ShareLinks server to PC). Defaults to dry_run: true.',
+    {
+        'dry_run' : {'type': 'boolean'}
+    }
+)
+def Na__Tool__ServerCollect(args: dict) -> dict:
+    dry_run = args.get('dry_run', True)
+    cmd = ['collect', '--mapping', 'web-detaillibrary']
+    if dry_run:
+        cmd.append('--dry-run')
+    code, txt = Na__Core.Na__Engine__Run(cmd, timeout_s=180)
+    return Na__Result__Data({'exitCode': code, 'dryRun': dry_run, 'output': txt})
+
+
+@Na__Tool(
+    'vvdl_reload_tools',
+    'Hot-Reload Detail Library MCP Tools',
+    'Reloads all Na__DetailLibraryMcp__Tools__*.py modules while keeping any active sandbox server and headless browser alive.'
+)
+def Na__Tool__ReloadTools(_args: dict) -> dict:
+    return Na__Result__Data(Na__Core.Na__Tools__Reload())
+
+# endregion -------------------------------------------------------------------

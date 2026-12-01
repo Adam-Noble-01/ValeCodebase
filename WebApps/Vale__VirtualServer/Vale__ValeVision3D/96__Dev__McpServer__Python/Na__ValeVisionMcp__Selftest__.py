@@ -125,6 +125,10 @@ def na_main():
     Na__Check('a furnishings edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_promote_to_real', {'project': project}))
     Na__Check('a promote without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_scenes_edit', {'project': project, 'target': 'real', 'groups': [{'name': 'Selftest'}]}))   # <-- Scenes: MCP 1.3.0
+    Na__Check('a real scenes edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_scene_thumbnails', {'project': project, 'scenes': ['x']}))
+    Na__Check('scene cards with no page are refused', refused and 'vv3d_open' in text, text)
     for name, arguments in (('vv3d_screenshot', {}), ('vv3d_view', {}), ('vv3d_eval', {'expression': '1'}), ('vv3d_probe_surface', {'spots_xz_mm': [[0, 0]]})):
         refused, text = Na__Refused(client.tool(name, arguments))
         Na__Check('%s with no page is refused' % name, refused and 'vv3d_open' in text, text)

@@ -49,9 +49,21 @@
 // infrastructure (ProfileLines, RenderLoop Invalidation) lives in the parent
 // 05__RenderPipeline folder. See .cursor/rules/07-RenderEngine-Architecture-.mdc.
 //
+// SINGLE CORE RENDER ENGINE RULE (CRITICAL - Adam, 01-Dec-2026):
+// This MaxEngine module inside Vale__ValeVision3D is the ONE canonical PBR and
+// SSAO render engine for both ValeVision 3D (/valevision/) and ValeVision
+// Detail Library (/detail-library/). Detail Library imports this module
+// directly across the shared server origin via its import map
+// (10__System__EngineHost). DO NOT clone, copy, or fork MaxEngine into Detail
+// Library or any sibling app: we maintain one core render engine, never two, so
+// improvements and fixes stay in automatic parity without duplicate codebases.
+//
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 01-Dec-2026 - Version 1.0.4 (ValeVision3D v2.99.21)
+// - Recorded the Single Core Render Engine contract for cross-app ES module
+//   hosting by ValeVision Detail Library (10__System__EngineHost).
 // 10-Jun-2026 - Version 1.0.0
 // - Ported from TrueVision3D Na__RenderPipeline__PostProcessing__Setup.js.
 // - Adapted to ValeVision's pipeline-state contract: exposes insertFogPass,

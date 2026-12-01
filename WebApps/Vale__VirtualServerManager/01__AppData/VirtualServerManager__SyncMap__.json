@@ -94,7 +94,8 @@
     "ServerMadeContent": [
         "ValeVision__TheiaVideo",
         "Content__AuraScene__ModelFiles",
-        "Content__AuraScene__AssetFiles"
+        "Content__AuraScene__AssetFiles",
+        "Content__Thumbnails"
     ],
     "Mappings": [
         {
@@ -292,6 +293,24 @@
             ],
             "Content": [],
             "UserData": [],
+            "DefaultLane": "code"
+        },
+        {
+            "Id": "detaillibrary",
+            "Name": "ValeVision Detail Library (Object Library 2.1 & 3D construction detail maquettes)",
+            "Kind": "web",
+            "Local": "Vale__ValeVision__DetailLibrary",
+            "Remote": "Vale__ValeVision__DetailLibrary",
+            "Enabled": true,
+            "AllowDeletes": true,
+            "Exclude": [],
+            "Content": [
+                "10__ObjectLibrary__ValeStandards/**/Content__Thumbnails",
+                "10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles"
+            ],
+            "UserData": [
+                "50__UserData__DetailLibrary"
+            ],
             "DefaultLane": "code"
         }
     ]

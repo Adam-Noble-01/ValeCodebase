@@ -1,0 +1,548 @@
+#!/usr/bin/env python3
+# =============================================================================
+# VALEVISION DETAIL LIBRARY - API - OBJECT LIBRARY, BUNDLES & THUMBNAILS
+# =============================================================================
+#
+# FILE       : DetailLibrary__Api__Library__.py
+# MODULE     : Api__ValeVision__DetailLibrary
+# AUTHOR     : Adam Noble - Noble Architecture
+# PURPOSE    : Serve the Object Library 2.1 MasterIndex, hydrated 3D detail
+#              bundles (Assembly + all referenced Components/Products/Resources
+#              in one round-trip), Management+ authoring saves, 4:3 WebP
+#              thumbnail saves, and gated Employee+ SketchUp/CAD source
+#              downloads
+# CREATED    : 01-Dec-2026
+#
+# =============================================================================
+
+from __future__ import annotations
+
+import base64
+import json
+from pathlib import Path
+
+from flask import Blueprint, g, jsonify, request
+
+import DetailLibrary__Api__Core__ as dl_core
+from ValeShared__Activity__ import Na__Activity__Record
+from ValeShared__Auth__ import Na__Auth__CurrentUser, Na__Auth__Ranks, Na__Auth__Require
+
+detail_library_api = Blueprint('detail_library_api', __name__)
+
+ACTIVITY_APP = 'ValeVision Detail Library'
+
+
+# -----------------------------------------------------------------------------
+# REGION | Index Rebuild Helper
+# -----------------------------------------------------------------------------
+
+def _rebuild_master_index_inline() -> dict:
+    lib_root = dl_core.object_library_dir()
+    reg_path = lib_root / 'ObjectLibrary__Register__SeriesAndShelves__.json'
+    res_path = lib_root / '01__Resources' / 'ObjectLibrary__Resources__CoreCatalogue__.json'
+    register = dl_core.read_json_file(reg_path) or {}
+    res_doc = dl_core.read_json_file(res_path) or {}
+    resources = res_doc.get('ObjectLibrary__Resources__Items') or []
+
+    items: list[dict] = []
+
+    for sub, suffix in (('02__Components', '*__ComponentData__.json'), ('03__Products', '*__ProductData__.json')):
+        tier_dir = lib_root / sub
+        if not tier_dir.exists():
+            continue
+        for jf in sorted(tier_dir.rglob(suffix)):
+            doc = dl_core.read_json_file(jf) or {}
+            ident = doc.get('DetailAsset__Record__Identity') or {}
+            spec = doc.get('DetailAsset__Record__Specification') or {}
+            rel_json = jf.relative_to(lib_root).as_posix()
+
+            thumb_rel = None
+            thumb_dir = jf.parent / 'Content__Thumbnails'
+            if thumb_dir.exists():
+                thumbs = sorted(thumb_dir.glob('*.webp')) + sorted(thumb_dir.glob('*.png')) + sorted(thumb_dir.glob('*.svg'))
+                if thumbs:
+                    thumb_rel = thumbs[0].relative_to(lib_root).as_posix()
+
+            src_dir = jf.parent / 'ServerData__SourceCadFiles'
+            has_skp = any(src_dir.glob('*.skp')) if src_dir.exists() else False
+            has_cad = (any(src_dir.glob('*.dxf')) or any(src_dir.glob('*.dwg'))) if src_dir.exists() else False
+
+            items.append({
+                'Item__ValeId'       : ident.get('Identity__ValeId'),
+                'Item__Tier'         : ident.get('Identity__Tier'),
+                'Item__Name'         : ident.get('Identity__Name'),
+                'Item__Subtitle'     : spec.get('Spec__Summary', ''),
+                'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
+                'Item__Collection'   : ident.get('Identity__Collection', 'Other'),
+                'Item__Range'        : ident.get('Identity__Range', ''),
+                'Item__Status'       : ident.get('Identity__Status', 'Draft'),
+                'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
+                'Item__DataPath'     : rel_json,
+                'Item__ThumbnailUrl' : thumb_rel,
+                'Item__SizeMm'       : [spec.get('Spec__WidthMm', 0), spec.get('Spec__DepthMm', 0), spec.get('Spec__HeightMm', 0)],
+                'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
+                'Item__PartCount'    : 1,
+                'Item__JointCount'   : 0,
+                'Item__HasSkpSource' : has_skp,
+                'Item__HasCadSource' : has_cad,
+                'Item__Keywords'     : [str(ident.get('Identity__ValeId', '')).lower(), str(ident.get('Identity__Name', '')).lower()]
+            })
+
+    asm_dir = lib_root / '04__Assemblies'
+    if asm_dir.exists():
+        for jf in sorted(asm_dir.rglob('*__AssemblyData__.json')):
+            doc = dl_core.read_json_file(jf) or {}
+            ident = doc.get('DetailAssembly__Record__Identity') or {}
+            nodes = doc.get('DetailAssembly__Record__Nodes') or []
+            kin = doc.get('DetailAssembly__Record__Kinematics') or {}
+            joints = kin.get('Kinematics__Joints') or []
+            rel_json = jf.relative_to(lib_root).as_posix()
+
+            thumb_rel = None
+            thumb_dir = jf.parent / 'Content__Thumbnails'
+            if thumb_dir.exists():
+                thumbs = sorted(thumb_dir.glob('*.webp')) + sorted(thumb_dir.glob('*.png')) + sorted(thumb_dir.glob('*.svg'))
+                if thumbs:
+                    thumb_rel = thumbs[0].relative_to(lib_root).as_posix()
+
+            src_dir = jf.parent / 'ServerData__SourceCadFiles'
+            has_skp = any(src_dir.glob('*.skp')) if src_dir.exists() else False
+            has_cad = (any(src_dir.glob('*.dxf')) or any(src_dir.glob('*.dwg'))) if src_dir.exists() else False
+            part_nodes = [n for n in nodes if n.get('Node__RefValeId')]
+            cfg_blk = doc.get('DetailAssembly__Record__Configurator') or {}
+            cfg_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
+
+            items.append({
+                'Item__ValeId'          : ident.get('Identity__ValeId'),
+                'Item__Tier'            : 'assembly',
+                'Item__Name'            : ident.get('Identity__Name'),
+                'Item__Subtitle'        : ident.get('Identity__Subtitle', ''),
+                'Item__Shelf'           : ident.get('Identity__Shelf', 'Openings'),
+                'Item__Collection'      : ident.get('Identity__Collection', 'Doors and Windows'),
+                'Item__Range'           : ident.get('Identity__Range', ''),
+                'Item__Departments'     : ident.get('Identity__Departments') or [],
+                'Item__Status'          : ident.get('Identity__Status', 'Draft'),
+                'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn'),
+                'Item__DataPath'        : rel_json,
+                'Item__ThumbnailUrl'    : thumb_rel,
+                'Item__PartCount'       : sum(int(n.get('Node__Quantity') or 1) for n in part_nodes),
+                'Item__UniqueRefs'      : sorted({n['Node__RefValeId'] for n in part_nodes} | set(cfg_refs)),
+                'Item__JointCount'      : len(joints),
+                'Item__HasExplode'      : bool(kin.get('Kinematics__ExplodeEnabled')),
+                'Item__HasConfigurator' : bool(cfg_blk.get('Configurator__Enabled')),
+                'Item__HasSkpSource'    : has_skp,
+                'Item__HasCadSource'    : has_cad,
+                'Item__Keywords'        : ident.get('Identity__Keywords') or []
+            })
+
+    fam_dir = lib_root / '05__Families'
+    if fam_dir.exists():
+        for jf in sorted(fam_dir.rglob('*__FamilyData__.json')):
+            doc = dl_core.read_json_file(jf) or {}
+            ident = doc.get('DetailFamily__Record__Identity') or {}
+            asms = doc.get('DetailFamily__Record__Assemblies') or []
+            rel_json = jf.relative_to(lib_root).as_posix()
+            fam_thumb = None
+            fam_thumb_dir = jf.parent / 'Content__Thumbnails'
+            if fam_thumb_dir.exists():
+                fthumbs = sorted(fam_thumb_dir.glob('*.webp')) + sorted(fam_thumb_dir.glob('*.svg'))
+                if fthumbs:
+                    fam_thumb = fthumbs[0].relative_to(lib_root).as_posix()
+            items.append({
+                'Item__ValeId'       : ident.get('Identity__ValeId'),
+                'Item__Tier'         : 'family',
+                'Item__Name'         : ident.get('Identity__Name'),
+                'Item__Subtitle'     : ident.get('Identity__Subtitle', ''),
+                'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
+                'Item__Collection'   : ident.get('Identity__Collection', 'Doors and Windows'),
+                'Item__Range'        : '',
+                'Item__Status'       : ident.get('Identity__Status', 'Draft'),
+                'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
+                'Item__DataPath'     : rel_json,
+                'Item__ThumbnailUrl' : fam_thumb,
+                'Item__PartCount'    : len(asms),
+                'Item__UniqueRefs'   : [a.get('Assembly__RefValeId') for a in asms if a.get('Assembly__RefValeId')],
+                'Item__JointCount'   : 0,
+                'Item__HasSkpSource' : False,
+                'Item__HasCadSource' : False,
+                'Item__Keywords'     : ['family']
+            })
+
+    index_doc = {
+        'ObjectLibrary__MasterIndex__Meta': {
+            'Meta__FileName'    : 'ObjectLibrary__MasterIndex__.json',
+            'Meta__Description' : 'Generated master lookup index for ValeVision Detail Library.',
+            'Meta__Version'     : '0.0.1',
+            'Meta__GeneratedOn' : dl_core.today_uk()
+        },
+        'ObjectLibrary__MasterIndex__Shelves'   : register.get('ObjectLibrary__Register__Shelves') or [],
+        'ObjectLibrary__MasterIndex__Resources' : resources,
+        'ObjectLibrary__MasterIndex__Items'     : items
+    }
+    dl_core.write_json_atomic(lib_root / 'ObjectLibrary__MasterIndex__.json', index_doc, house_style=True)
+    return index_doc
+
+
+def _user_is_manager_or_up(user: dict | None) -> bool:
+    if not user:
+        return False
+    ranks = Na__Auth__Ranks()
+    return ranks.get(user.get('level'), 99) <= ranks.get('Management', 2)
+
+
+def _user_is_employee_or_up(user: dict | None) -> bool:
+    if not user:
+        return False
+    ranks = Na__Auth__Ranks()
+    return ranks.get(user.get('level'), 99) <= ranks.get('Employee', 3)
+
+
+def _count_active_demos() -> int:
+    ddir = dl_core.demos_dir()
+    if not ddir.is_dir():
+        return 0
+    count = 0
+    for jf in ddir.glob('DMO-*__CustomDemo__.json'):
+        doc = dl_core.read_json_file(jf) or {}
+        if doc.get('CustomDemo__Record__Status', 'Active') == 'Active':
+            count += 1
+    return count
+
+
+def _strip_for_client(bundle: dict) -> dict:
+    """Remove internal staff fields, non-client callouts, and source file paths for Client Share Links."""
+    record = json.loads(json.dumps(bundle.get('record') or {}))
+    for blk_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+        if isinstance(record.get(blk_key), dict):
+            for k in dl_core.CLIENT_STRIP_IDENTITY_KEYS:
+                record[blk_key].pop(k, None)
+    record.pop('DetailAssembly__Record__SourceFiles', None)
+    record.pop('DetailAsset__Record__SourceFiles', None)
+
+    if isinstance(record.get('DetailAssembly__Record__Callouts'), list):
+        record['DetailAssembly__Record__Callouts'] = [
+            c for c in record['DetailAssembly__Record__Callouts'] if c.get('Callout__ClientVisible') is True
+        ]
+
+    assets = {}
+    for aid, adoc in (bundle.get('assets') or {}).items():
+        acopy = json.loads(json.dumps(adoc))
+        acopy.pop('DetailAsset__Record__SourceFiles', None)
+        if isinstance(acopy.get('DetailAsset__Record__Specification'), dict):
+            acopy['DetailAsset__Record__Specification'].pop('Spec__Supplier', None)
+            acopy['DetailAsset__Record__Specification'].pop('Spec__Cost', None)
+        assets[aid] = acopy
+
+    return {
+        'ok'         : True,
+        'clientMode' : True,
+        'detailId'   : bundle.get('detailId'),
+        'tier'       : bundle.get('tier'),
+        'customDemo' : bundle.get('customDemo'),
+        'record'     : record,
+        'assets'     : assets,
+        'resources'  : []
+    }
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
+# REGION | Routes
+# -----------------------------------------------------------------------------
+
+@detail_library_api.get('/api/health')
+def health():
+    return jsonify({
+        'ok'      : True,
+        'status'  : 'healthy',
+        'app'     : 'ValeVision Detail Library',
+        'service' : 'vale@ValeVision__DetailLibrary'
+    })
+
+
+@detail_library_api.get('/api/datalib/<kind>')
+def get_datalib(kind: str):
+    """Serves local SketchUp DataLib SSOT on Adam's PC when present so newly added MAT/MTE codes work before GitHub push."""
+    mapping = {
+        'materials' : 'Na__DataLib__CoreIndex__Materials__.json',
+        'edges'     : 'Na__DataLib__CoreIndex__EdgeMaterials__.json',
+        'tags'      : 'Na__DataLib__CoreIndex__Tags__.json'
+    }
+    fname = mapping.get(kind.lower())
+    if not fname:
+        return jsonify({'ok': False, 'error': 'unknown datalib kind'}), 400
+
+    appdata = Path(os_appdata) / 'SketchUp' / 'SketchUp 2027' / 'SketchUp' / 'Plugins' / 'Na__Common__DataLib__CoreSuEntityStandards' / fname if (os_appdata := __import__('os').environ.get('APPDATA')) else None
+    if appdata and appdata.is_file():
+        return jsonify(json.loads(appdata.read_text(encoding='utf-8')))
+
+    return jsonify({'ok': False, 'fallbackToGitHub': True}), 404
+
+
+@detail_library_api.get('/api/library/index')
+@Na__Auth__Require(dl_core.READ_LEVEL)
+def get_library_index():
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json')
+    if not idx:
+        idx = _rebuild_master_index_inline()
+
+    user = Na__Auth__CurrentUser()
+    can_see_drafts = _user_is_manager_or_up(user)
+
+    items = idx.get('ObjectLibrary__MasterIndex__Items') or []
+    if not can_see_drafts:
+        items = [it for it in items if it.get('Item__Status') == 'Approved Standard']
+
+    return jsonify({
+        'ok'           : True,
+        'canAuthor'    : can_see_drafts,
+        'canConfigure' : _user_is_employee_or_up(user),
+        'demoCount'    : _count_active_demos(),
+        'shelves'      : idx.get('ObjectLibrary__MasterIndex__Shelves') or [],
+        'resources'    : idx.get('ObjectLibrary__MasterIndex__Resources') or [],
+        'items'        : items
+    })
+
+
+@detail_library_api.get('/api/library/bundle/<vale_id>')
+def get_detail_bundle(vale_id: str):
+    """Returns a complete hydrated 3D bundle (Assembly/Component/Product/Family + all referenced assets & resources)."""
+    if not dl_core.VALE_ID_PATTERN.match(vale_id):
+        return jsonify({'ok': False, 'error': 'invalid Vale__Id'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    items_by_id = {it['Item__ValeId']: it for it in (idx.get('ObjectLibrary__MasterIndex__Items') or [])}
+    item = items_by_id.get(vale_id)
+    if not item:
+        return jsonify({'ok': False, 'error': f'Detail {vale_id} not found'}), 404
+
+    is_client = getattr(g, 'na_detail_access', '') == 'client'
+    user = Na__Auth__CurrentUser()
+    if item.get('Item__Status') != 'Approved Standard':
+        if is_client or not _user_is_manager_or_up(user):
+            return jsonify({'ok': False, 'error': 'This detail is not yet approved for viewing.'}), 403
+
+    # Optional project-specific Custom Demonstration (?demo=DMO-...)
+    demo_param = (request.args.get('demo') or '').strip()
+    custom_demo = None
+    if demo_param:
+        if not dl_core.DEMO_ID_PATTERN.match(demo_param):
+            return jsonify({'ok': False, 'error': 'invalid demo id'}), 400
+        dfile = dl_core.demos_dir() / f'{demo_param}__CustomDemo__.json'
+        ddoc = dl_core.read_json_file(dfile)
+        if not ddoc or ddoc.get('CustomDemo__Record__BaseValeId') != vale_id:
+            return jsonify({'ok': False, 'error': f'Custom demonstration {demo_param} not found'}), 404
+        if is_client:
+            custom_demo = {
+                'demoId'     : ddoc.get('CustomDemo__Record__Id'),
+                'title'      : ddoc.get('CustomDemo__Record__Title', ''),
+                'clientName' : ddoc.get('CustomDemo__Record__ClientName', ''),
+                'parameters' : ddoc.get('CustomDemo__Record__Parameters') or {}
+            }
+        else:
+            custom_demo = {
+                'demoId'        : ddoc.get('CustomDemo__Record__Id'),
+                'baseValeId'    : ddoc.get('CustomDemo__Record__BaseValeId', ''),
+                'projectCode'   : ddoc.get('CustomDemo__Record__ProjectCode', ''),
+                'clientName'    : ddoc.get('CustomDemo__Record__ClientName', ''),
+                'title'         : ddoc.get('CustomDemo__Record__Title', ''),
+                'notes'         : ddoc.get('CustomDemo__Record__Notes', ''),
+                'status'        : ddoc.get('CustomDemo__Record__Status', 'Active'),
+                'parameters'    : ddoc.get('CustomDemo__Record__Parameters') or {},
+                'createdByName' : ddoc.get('CustomDemo__Record__CreatedByName', '')
+            }
+
+    data_file = lib_root / item['Item__DataPath']
+    record = dl_core.read_json_file(data_file)
+    if not record:
+        return jsonify({'ok': False, 'error': 'record data missing'}), 404
+
+    assets: dict[str, dict] = {}
+    tier = item.get('Item__Tier')
+
+    if tier in ('component', 'product'):
+        assets[vale_id] = record
+    elif tier == 'assembly':
+        cfg_blk = record.get('DetailAssembly__Record__Configurator') or {}
+        extra_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
+        for ref_id in sorted(set(item.get('Item__UniqueRefs') or []) | set(extra_refs)):
+            ref_entry = items_by_id.get(ref_id)
+            if ref_entry:
+                ref_doc = dl_core.read_json_file(lib_root / ref_entry['Item__DataPath'])
+                if ref_doc:
+                    assets[ref_id] = ref_doc
+    elif tier == 'family':
+        # Hydrate first assembly or list child assemblies
+        child_asms = {}
+        for ref_id in item.get('Item__UniqueRefs') or []:
+            ref_entry = items_by_id.get(ref_id)
+            if ref_entry:
+                child_doc = dl_core.read_json_file(lib_root / ref_entry['Item__DataPath'])
+                if child_doc:
+                    child_asms[ref_id] = child_doc
+                    for sub_ref in ref_entry.get('Item__UniqueRefs') or []:
+                        sub_entry = items_by_id.get(sub_ref)
+                        if sub_entry and sub_ref not in assets:
+                            sub_doc = dl_core.read_json_file(lib_root / sub_entry['Item__DataPath'])
+                            if sub_doc:
+                                assets[sub_ref] = sub_doc
+        record['_HydratedAssemblies'] = child_asms
+
+    # Collect listed source files on disk (for staff UI badges)
+    source_files = []
+    src_dir = data_file.parent / 'ServerData__SourceCadFiles'
+    if not is_client and src_dir.is_dir():
+        for sf in sorted(src_dir.iterdir()):
+            if sf.is_file() and sf.suffix.lower() in ('.skp', '.dxf', '.dwg', '.pdf'):
+                source_files.append({
+                    'fileName' : sf.name,
+                    'ext'      : sf.suffix.lower().lstrip('.'),
+                    'bytes'    : sf.stat().st_size
+                })
+
+    bundle = {
+        'ok'          : True,
+        'clientMode'  : False,
+        'detailId'    : vale_id,
+        'tier'        : tier,
+        'customDemo'  : custom_demo,
+        'itemMeta'    : item,
+        'record'      : record,
+        'assets'      : assets,
+        'resources'   : idx.get('ObjectLibrary__MasterIndex__Resources') or [],
+        'sourceFiles' : source_files
+    }
+
+    if is_client:
+        return jsonify(_strip_for_client(bundle))
+
+    return jsonify(bundle)
+
+
+@detail_library_api.post('/api/library/item/<vale_id>')
+@Na__Auth__Require(dl_core.AUTHOR_LEVEL)
+def save_library_item(vale_id: str):
+    """Management / AppAdmin authoring update for an Assembly, Component, or Product record."""
+    if not dl_core.VALE_ID_PATTERN.match(vale_id):
+        return jsonify({'ok': False, 'error': 'invalid Vale__Id'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    item = next((x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    if not item:
+        return jsonify({'ok': False, 'error': f'Item {vale_id} not found'}), 404
+
+    payload = request.get_json(silent=True) or {}
+    new_record = payload.get('record')
+    if not isinstance(new_record, dict):
+        return jsonify({'ok': False, 'error': 'missing record object'}), 400
+
+    user = Na__Auth__CurrentUser() or {}
+    # Stamp approval metadata when status becomes Approved Standard
+    for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+        if isinstance(new_record.get(ident_key), dict):
+            ident = new_record[ident_key]
+            if ident.get('Identity__Status') == 'Approved Standard' and not ident.get('Identity__ApprovedOn'):
+                ident['Identity__ApprovedBy'] = user.get('code', 'USR00000001')
+                ident['Identity__ApprovedOn'] = dl_core.today_uk()
+
+    data_file = lib_root / item['Item__DataPath']
+    if not dl_core.is_inside(data_file, lib_root):
+        return jsonify({'ok': False, 'error': 'unsafe path'}), 400
+
+    new_record.pop('_HydratedAssemblies', None)
+    dl_core.write_json_atomic(data_file, new_record, house_style=True)
+    updated_idx = _rebuild_master_index_inline()
+
+    try:
+        Na__Activity__Record(ACTIVITY_APP, 'detail.save', f'Saved detail record {vale_id}', project=vale_id)
+    except Exception:
+        pass
+
+    updated_item = next((x for x in (updated_idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    return jsonify({'ok': True, 'detailId': vale_id, 'itemMeta': updated_item})
+
+
+@detail_library_api.post('/api/library/<vale_id>/thumbnail')
+@Na__Auth__Require(dl_core.AUTHOR_LEVEL)
+def save_detail_thumbnail(vale_id: str):
+    """Saves a 4:3 WebP (or PNG) Gallery thumbnail captured from the 3D Viewer."""
+    if not dl_core.VALE_ID_PATTERN.match(vale_id):
+        return jsonify({'ok': False, 'error': 'invalid Vale__Id'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    item = next((x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    if not item:
+        return jsonify({'ok': False, 'error': f'Item {vale_id} not found'}), 404
+
+    body = request.get_json(silent=True) or {}
+    data_url = str(body.get('dataUrl') or '')
+    if not data_url.startswith('data:image/'):
+        return jsonify({'ok': False, 'error': 'expected data:image/webp;base64,... or png'}), 400
+
+    header, b64 = data_url.split(',', 1)
+    ext = 'webp' if 'webp' in header else 'png'
+    raw_bytes = base64.b64decode(b64)
+    if len(raw_bytes) > 8 * 1024 * 1024:
+        return jsonify({'ok': False, 'error': 'thumbnail exceeds 8 MB limit'}), 413
+
+    data_file = lib_root / item['Item__DataPath']
+    thumb_dir = data_file.parent / 'Content__Thumbnails'
+    thumb_file = thumb_dir / f'{vale_id}__Thumbnail__.{ext}'
+    if not dl_core.is_inside(thumb_file, lib_root):
+        return jsonify({'ok': False, 'error': 'unsafe thumbnail path'}), 400
+
+    dl_core.write_bytes_atomic(thumb_file, raw_bytes)
+
+    doc = dl_core.read_json_file(data_file) or {}
+    rel_local = f'Content__Thumbnails/{thumb_file.name}'
+    for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity'):
+        if isinstance(doc.get(ident_key), dict):
+            doc[ident_key]['Identity__ThumbnailUrl'] = rel_local
+    dl_core.write_json_atomic(data_file, doc, house_style=True)
+
+    updated_idx = _rebuild_master_index_inline()
+    updated_item = next((x for x in (updated_idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+
+    try:
+        Na__Activity__Record(ACTIVITY_APP, 'detail.thumbnail', f'Saved 3D card thumbnail for {vale_id}', project=vale_id)
+    except Exception:
+        pass
+
+    return jsonify({
+        'ok'           : True,
+        'detailId'     : vale_id,
+        'thumbnailUrl' : updated_item.get('Item__ThumbnailUrl') if updated_item else None
+    })
+
+
+@detail_library_api.get('/api/library/<vale_id>/source-download/<filename>')
+@Na__Auth__Require('Employee')
+def download_source_cad_file(vale_id: str, filename: str):
+    """Employee+ gated download of .skp / .dxf / .dwg files stored in ServerData__SourceCadFiles/."""
+    if not dl_core.VALE_ID_PATTERN.match(vale_id) or not dl_core.SAFE_FILE_PATTERN.match(filename):
+        return jsonify({'ok': False, 'error': 'invalid download request'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    item = next((x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    if not item:
+        return jsonify({'ok': False, 'error': f'Item {vale_id} not found'}), 404
+
+    data_file = lib_root / item['Item__DataPath']
+    target = data_file.parent / 'ServerData__SourceCadFiles' / filename
+    if not dl_core.is_inside(target, data_file.parent / 'ServerData__SourceCadFiles') or not target.is_file():
+        return jsonify({'ok': False, 'error': 'source file not yet uploaded for this item'}), 404
+
+    try:
+        Na__Activity__Record(ACTIVITY_APP, 'source.download', f'Downloaded source file {filename}', project=vale_id, detail=filename)
+    except Exception:
+        pass
+
+    return dl_core.send_private_file(target, download_name=filename)
+
+# endregion -------------------------------------------------------------------

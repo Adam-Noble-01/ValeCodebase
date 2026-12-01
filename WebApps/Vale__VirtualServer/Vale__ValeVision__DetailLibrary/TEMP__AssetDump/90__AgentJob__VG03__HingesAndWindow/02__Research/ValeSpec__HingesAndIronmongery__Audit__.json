@@ -1,0 +1,480 @@
+{
+  "Meta": {
+    "FileName": "ValeSpec__HingesAndIronmongery__Audit__.json",
+    "Date": "01-Dec-2026",
+    "Author": "ASSISTANT__ValeSpecAndCad__Researcher",
+    "Sources": {
+      "ValeSpec__LiveRoot": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec",
+      "ValeSpec__PromptPathNote": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeSpec exists as an empty folder; all live ValeSpec app code and hardware JSON files live at D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec",
+      "CoreSuEntityStandards__Materials": "C:\\Users\\adamw\\AppData\\Roaming\\SketchUp\\SketchUp 2027\\SketchUp\\Plugins\\Na__Common__DataLib__CoreSuEntityStandards\\Na__DataLib__CoreIndex__Materials__.json",
+      "CoreSuEntityStandards__MaterialsVersion": "1.15.0",
+      "CoreSuEntityStandards__EdgeMaterials": "C:\\Users\\adamw\\AppData\\Roaming\\SketchUp\\SketchUp 2027\\SketchUp\\Plugins\\Na__Common__DataLib__CoreSuEntityStandards\\Na__DataLib__CoreIndex__EdgeMaterials__.json",
+      "CoreSuEntityStandards__EdgeMaterialsVersion": "2.4.0"
+    }
+  },
+  "HingeProducts": {
+    "VG_IRN0101": {
+      "Name": "Standard Hinge",
+      "ValeSpecStyleToggleValue": "Basic",
+      "Code": "VG_IRN0101",
+      "Type": "Hinge",
+      "Description": "A standard hinge for a door / window.",
+      "IsComplementary": true,
+      "SupplierInJson": "TBC",
+      "SupplierInPlan": "Simonswerk (for non-bifold hinges; cited in ValeSpec__EarlyStagePlan__1.1.0__.md L211)",
+      "AvailableFinishes": [
+        "Unlacquered Brass",
+        "Satin Nickel",
+        "Bronze"
+      ],
+      "VectorBoundingBox_mm": {
+        "MinX_mm": -6.3,
+        "MaxX_mm": 6.3,
+        "MinY_mm": -52.293,
+        "MaxY_mm": 51.903,
+        "Width_mm": 12.6,
+        "Height_mm": 104.196
+      },
+      "DerivedBarrelGeometry_mm": {
+        "BarrelHeight_mm": 100.0,
+        "BarrelDiameter_mm": 12.6,
+        "BarrelRadius_mm": 6.3,
+        "KnuckleCount": 5,
+        "KnuckleHeights_mm": [
+          19.0,
+          18.0,
+          18.0,
+          18.0,
+          19.0
+        ],
+        "WasherCount": 4,
+        "WasherThickness_mm": 2.0,
+        "CapDiameter_mm": 10.686,
+        "CapHeight_mm": 2.098,
+        "OverallHeightWithCaps_mm": 104.196
+      },
+      "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\03__Data__HardwareDataLibrary\\VG_IRN0100__Ironmongery__Hinges\\VG_IRN0101__Hinge__StandardHinge__.json"
+    },
+    "VG_IRN0102": {
+      "Name": "Standard Hinge with Urns",
+      "ValeSpecStyleToggleValue": "Decorative (Default)",
+      "Code": "VG_IRN0102",
+      "Type": "Hinge",
+      "Description": "A standard hinge for a door / window with urns.",
+      "IsComplementary": true,
+      "SupplierInJson": "TBC",
+      "SupplierInPlan": "Simonswerk (for non-bifold hinges; cited in ValeSpec__EarlyStagePlan__1.1.0__.md L211)",
+      "AvailableFinishes": [
+        "Unlacquered Brass",
+        "Satin Nickel",
+        "Bronze"
+      ],
+      "VectorBoundingBox_mm": {
+        "MinX_mm": -6.777,
+        "MaxX_mm": 6.665,
+        "MinY_mm": -77.448,
+        "MaxY_mm": 77.059,
+        "Width_mm": 13.442,
+        "Height_mm": 154.507
+      },
+      "DerivedBarrelGeometry_mm": {
+        "BarrelHeight_mm": 100.0,
+        "BarrelDiameter_mm": 12.6,
+        "BarrelRadius_mm": 6.3,
+        "KnuckleCount": 5,
+        "KnuckleHeights_mm": [
+          19.0,
+          18.0,
+          18.0,
+          18.0,
+          19.0
+        ],
+        "WasherCount": 4,
+        "WasherThickness_mm": 2.0,
+        "CapDiameter_mm": 10.686,
+        "CapHeight_mm": 2.098,
+        "UrnCollarMaxDiameter_mm": 13.442,
+        "SingleUrnFinialHeightAboveBarrel_mm": 27.253,
+        "OverallHeightWithUrns_mm": 154.507
+      },
+      "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\03__Data__HardwareDataLibrary\\VG_IRN0100__Ironmongery__Hinges\\VG_IRN0102__Hinge__StandardHinge__WithUrns__.json"
+    }
+  },
+  "HingeProjectionsAndSizes": {
+    "DoorAndProjectionHingeProjections": [
+      {
+        "Label": "4 inch",
+        "ProjectionInches": 4,
+        "NominalOpenWidth_mm": 101.6,
+        "MetricNominal_mm": "100 x 100 (or 102 x 102)",
+        "SingleLeafFromPinCL_mm": 50.8,
+        "ApprovalWarning": false,
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L68-L77; ValeSpec__AssemblyEditor__DoorConfigurator__Hinges__.js L34-L39",
+        "Notes": "Standard 4x4 butt hinge (also specified for internal doors and side-hung casement windows: 4 x 4 inch hinges)"
+      },
+      {
+        "Label": "5 inch",
+        "ProjectionInches": 5,
+        "NominalOpenWidth_mm": 127.0,
+        "MetricNominal_mm": "100 x 127 (or 102 x 127)",
+        "SingleLeafFromPinCL_mm": 63.5,
+        "ApprovalWarning": false,
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L68-L77; ValeSpec__AssemblyEditor__DoorConfigurator__Hinges__.js L34-L39, L123",
+        "Notes": "Standard 5-inch projection butt/parliament hinge (also the fallback value if the 8-inch confirmation modal is cancelled)"
+      },
+      {
+        "Label": "6 inch",
+        "ProjectionInches": 6,
+        "NominalOpenWidth_mm": 152.4,
+        "MetricNominal_mm": "100 x 152 (or 102 x 152)",
+        "SingleLeafFromPinCL_mm": 76.2,
+        "ApprovalWarning": false,
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L68-L77; CAD Files Dump dxf.dxf MTEXT (14850.7, 13165.5)",
+        "Notes": "6-inch projection finial hinge; explicitly cited in CAD Files Dump dxf.dxf as '4\" x 6\" FINIAL HINGES' and verified to match Ref 04 photograph"
+      },
+      {
+        "Label": "8 inch",
+        "ProjectionInches": 8,
+        "NominalOpenWidth_mm": 203.2,
+        "MetricNominal_mm": "100 x 203 (or 102 x 203)",
+        "SingleLeafFromPinCL_mm": 101.6,
+        "ApprovalWarning": true,
+        "WarningRuleId": "WARN_HINGE_PROJECTION_8",
+        "WarningMessage": "8-inch hinge projection is non-standard and requires senior architect approval before specification. Confirm to proceed or cancel to select a different projection.",
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L76; ValeSpec__AssemblyEditor__WarningSystem__ConfigAndConditions__.json L6, L111-L124",
+        "Notes": "Non-standard 8-inch projection; triggers mandatory senior architect / senior management approval confirmation modal"
+      }
+    ],
+    "WindowAndInternalDoorHingeSizesFromProvisionalBrief": {
+      "TopHungCasementWindow": {
+        "OriginalSpreadsheetText": "2 x 2 5/8\" HINGES FOR TOP HUNG",
+        "HeightInches": 2.0,
+        "OpenWidthInches": 2.625,
+        "MetricApprox_mm": "50.8 x 66.7 mm",
+        "TranscriptionDiscrepancy": "ValeSpec__EarlyStagePlan__1.1.0__.md L581 transcribed this as '2 x 2 1/2\" Hinges' whereas the original provisional spreadsheet image (ironmongery spreadsheet design-(Provisional 06-02-26)_-_Converted_From_PDF.png) clearly shows '2 x 2 5/8\" HINGES FOR TOP HUNG'.",
+        "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\85__EarlyStage__StarterInfoAndBrief\\ironmongery spreadsheet design-(Provisional 06-02-26).pdf"
+      },
+      "SideHungCasementWindow": {
+        "OriginalSpreadsheetText": "4 x 4\" HINGES FOR SIDE HUNG",
+        "HeightInches": 4.0,
+        "OpenWidthInches": 4.0,
+        "MetricApprox_mm": "101.6 x 101.6 mm (100 mm barrel in CAD)",
+        "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\85__EarlyStage__StarterInfoAndBrief\\ironmongery spreadsheet design-(Provisional 06-02-26).pdf"
+      },
+      "InternalDoors": {
+        "OriginalSpreadsheetText": "INTERNAL DOORS WILL NEED 4 x 4 BUTTS",
+        "HeightInches": 4.0,
+        "OpenWidthInches": 4.0,
+        "MetricApprox_mm": "101.6 x 101.6 mm",
+        "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\85__EarlyStage__StarterInfoAndBrief\\ValeSpec__EarlyStagePlan__1.1.0__.md"
+      }
+    },
+    "LeafThicknessAndScrewHoleData": {
+      "InValeSpecCodebase": "NOT SPECIFIED in ValeSpec JSON or JS files. ValeSpec only stores 2D front-elevation knuckle vector profiles in VG_IRN0101 and VG_IRN0102; leaf widths, leaf thicknesses, and screw hole counts are not encoded in ValeSpec.",
+      "InRef04Photograph": "8 staggered countersunk screw holes total (4 per leaf) on the photographed 4\" x 6\" urn finial solid brass butt hinge; heavy-duty solid brass architectural butt hinges of 4\" height typically use 3.5-4.0 mm leaf thickness (placeholder 30_1001 lists 4 mm)."
+    },
+    "ParliamentHingeReferences": "None by name ('parliament' does not appear anywhere in ValeSpec); instead ValeSpec specifies extended clear-throw hinges as 4/5/6/8-inch Projection butt hinges (Decorative with urns vs Basic without urns) supplied by Simonswerk."
+  },
+  "HingeCountAndPlacementRules": {
+    "Doors_LiveCode_HingeCalculator": {
+      "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\02__Src__AppModules\\04__MathUtils\\ValeSpec__MathUtils__HingeCalculator__.js",
+      "Lines": "L30-L83",
+      "WideSingleThreshold_mm": 1000,
+      "WideDoubleThreshold_mm": 1800,
+      "TallDoorThreshold_mm": 2200,
+      "Rules": [
+        "Width >= WideThreshold (1000 single / 1800 double): 4 hinges per leaf, Hanging = 'Double Top'",
+        "Height >= 2200 and Width < WideThreshold: 4 hinges per leaf, Hanging = 'Standard'",
+        "Height < 2200 and Width < WideThreshold: 3 hinges per leaf, Hanging = 'Standard'"
+      ],
+      "VerticalPositions_mm": {
+        "TopHingeCentre_mm": "height_mm - 201",
+        "BottomHingeCentre_mm": 251,
+        "IntermediateHinges": "Evenly spaced between topY and bottomY"
+      }
+    },
+    "Doors_ConfigAndSpreadsheetDiscrepancy": {
+      "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\02__Src__AppModules\\20__System__ProductAssembly__EditorMode\\Na__AssemblyEditor__Config.json",
+      "Lines": "L81-L93",
+      "TallDoorThresholdMm": 2250,
+      "WideLeafThresholdMm": 950,
+      "MaxSingleDoorWidthMm": 1050,
+      "MaxDoubleDoorWidthMm": 1899,
+      "SubjectToReviewNote": "Doors > 950 mm leaf width may become Double Top and Bottom (5 hinges total) subject to review; doors > 2400 mm tall require non-standard hinge spec; doors > 2650 mm require Senior Architect written approval."
+    },
+    "Windows_CasementRules": {
+      "SourcePath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\85__EarlyStage__StarterInfoAndBrief\\ValeSpec__EarlyStagePlan__1.1.0__.md",
+      "Lines": "L376-L418",
+      "WarningRulesPath": "D:\\10_CoreLib__ValeCodebase\\WebApps\\ValeSpec\\02__Src__AppModules\\20__System__ProductAssembly__EditorMode\\ValeSpec__AssemblyEditor__WarningSystem__ConfigAndConditions__.json",
+      "WarningRulesLines": "L169-L254",
+      "HingeCounts": [
+        "Top Hung Casement, width < 849 mm: 2 hinges",
+        "Top Hung Casement, width > 850 mm: 3 hinges",
+        "Side Hung Casement, height < 1299 mm: 2 hinges",
+        "Side Hung Casement, height > 1300 mm: 3 hinges"
+      ],
+      "CasementStays": {
+        "Types": [
+          "Peg Stay",
+          "Sliding Stay"
+        ],
+        "SideHungRule": "1x stay per window",
+        "TopHungWideRule": "If width > 650 mm: 2x stays per window",
+        "TopHungNarrowTallRule": "If width < 650 mm and height > 850 mm: 2x fasteners required (triggers fastener continuity unless isolated)",
+        "MotorisedOverride": "If Motorised (ETR or Rocker Switch) selected: removes standard stays and locking hardware"
+      },
+      "CasementFasteners": {
+        "Visibility": "Side Hung Casements, or Top Hung Casements > 1800 mm high",
+        "Types": [
+          "Traditional (default pattern: Standard)",
+          "Multi Point"
+        ],
+        "SideHungTallRule": "If Side Hung Casement height > 1200 mm and Traditional fasteners: 2x fasteners per sash",
+        "IsolatedOverride": "If window is isolated (Bathroom, Porch, Masonry over worktops): removes fasteners throughout",
+        "SashWindowRules": "Sash windows > 800 mm wide OR with central vertical glazing bar: 2x sliding sash fasteners; fixed 2x sash lifting hooks per instance; fixed 2x sash pulleys per opener"
+      }
+    }
+  },
+  "SuppliersInValeSpec": {
+    "Hinges_NonBifold": "Simonswerk (ValeSpec__EarlyStagePlan__1.1.0__.md L211; CAD Files Dump also notes Allart as fallback for non-stock cabin hooks)",
+    "LeverHandles": "Croft (VG_IRN0001..0003; 3 complementary handles: Plan/Plain, Scroll, Newton; 6 upgrade handles: Fitzroy, Empire, Lindum, Griffin, Aspen, Lipsham)",
+    "BifoldIronmongery": "Centor / Centaur (spelled 'Centaur' in ValeSpec plan L210, 'CENTOR ARCHITECTURAL BI-FOLD DOOR E3 TRACK SYSTEM' and 'CENTOR DCAS' in CAD Files Dump)",
+    "MultiPointLocking": "Winkhaus (ValeSpec plan L212; 5-point on double doors, 3-point on single doors)",
+    "BifoldHookLock": "Banham M5000 Euro Cylinder Hook Lock (ValeSpec plan L432; CAD Files Dump)"
+  },
+  "IronmongeryFinishes": {
+    "ValeSpecDropdownOptions": [
+      {
+        "Name": "Unlacquered Brass",
+        "InAppConfig": true,
+        "ValeSpecMatCode": "MAT612__Metal__Ironmongery__Brass",
+        "ValeSpecHex": "#c0ae8a",
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L13-L17"
+      },
+      {
+        "Name": "Satin Nickel",
+        "InAppConfig": true,
+        "ValeSpecMatCode": "MAT614__Metal__Ironmongery__SatinNickle",
+        "ValeSpecHex": "#aaacb0",
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L18-L22",
+        "SpellingBugNote": "ValeSpec__AppConfig__Main__.json L20 spells 'SatinNickle'; canonical CoreSuEntityStandards SSOT spells 'SatinNickel'."
+      },
+      {
+        "Name": "Bronze",
+        "InAppConfig": true,
+        "ValeSpecMatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "ValeSpecHex": "#433d37",
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L23-L27"
+      },
+      {
+        "Name": "Other (free text)",
+        "InAppConfig": false,
+        "ValeSpecMatCode": null,
+        "ValeSpecHex": null,
+        "SourceRef": "ValeSpec__AssemblyEditor__GlobalSettings__.js L41",
+        "Notes": "Allows free-text finish entry for bespoke finishes (e.g. Polished Chrome, Satin Chrome, Brushed Steel, Antique Brass, Black)."
+      },
+      {
+        "Name": "GenericGrey (internal/misc only)",
+        "InAppConfig": true,
+        "ValeSpecMatCode": "MAT600__Metal__Generic",
+        "ValeSpecHex": "#999999",
+        "SourceRef": "ValeSpec__AppConfig__Main__.json L28-L32",
+        "Notes": "Only assigned to test item VG_IRN999_ (Vale Ghost Guy); MAT600__Metal__Generic does NOT exist in CoreSuEntityStandards Materials SSOT v1.15.0."
+      }
+    ],
+    "AdditionalMetalFinishesInCoreSuEntityStandards": [
+      "MAT612__Metal__Ironmongery__Brass",
+      "MAT613__Metal__Ironmongery__Bronze",
+      "MAT614__Metal__Ironmongery__SatinNickel",
+      "MAT615__Metal__Ironmongery__Chrome",
+      "MAT616__Metal__Ironmongery__BrushedSteel",
+      "MAT617__Metal__Ironmongery__SatinChrome",
+      "MAT620__Metal__Cladding__StandingSeamZinc",
+      "MAT621__Metal__Sheet__WeatheredLead",
+      "MAT622__Metal__Extrusion__MillAluminium"
+    ]
+  },
+  "MaterialAndEdgeCrossMap": {
+    "FaceMaterials_MAT": [
+      {
+        "Role": "Ironmongery: Unlacquered Brass (ValeSpec primary finish 1)",
+        "ValeSpecName": "Unlacquered Brass",
+        "CoreSuMatCode": "MAT612__Metal__Ironmongery__Brass",
+        "SketchUpName": "MAT612__Metal__Ironmongery__Brass",
+        "BaseColor": "rgb(192, 174, 138)",
+        "PbrRoughness": 0.35,
+        "PbrMetallic": 0.85,
+        "EnvMapIntensity": 0.7,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Ironmongery: Bronze (ValeSpec primary finish 3)",
+        "ValeSpecName": "Bronze",
+        "CoreSuMatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "SketchUpName": "MAT613__Metal__Ironmongery__Bronze",
+        "BaseColor": "rgb(67, 61, 55)",
+        "PbrRoughness": 0.5,
+        "PbrMetallic": 0.7,
+        "EnvMapIntensity": 0.5,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Ironmongery: Satin Nickel (ValeSpec primary finish 2)",
+        "ValeSpecName": "Satin Nickel",
+        "CoreSuMatCode": "MAT614__Metal__Ironmongery__SatinNickel",
+        "SketchUpName": "MAT614__Metal__Ironmongery__SatinNickel",
+        "BaseColor": "rgb(170, 172, 176)",
+        "PbrRoughness": 0.45,
+        "PbrMetallic": 0.85,
+        "EnvMapIntensity": 0.6,
+        "Status": "MATCH_WITH_SPELLING_FIX (ValeSpec has 'SatinNickle', SSOT has 'SatinNickel')"
+      },
+      {
+        "Role": "Ironmongery: Polished Chrome (optional / 'Other' finish)",
+        "ValeSpecName": "Other (Chrome)",
+        "CoreSuMatCode": "MAT615__Metal__Ironmongery__Chrome",
+        "SketchUpName": "MAT615__Metal__Ironmongery__Chrome",
+        "BaseColor": "rgb(205, 210, 214)",
+        "PbrRoughness": 0.1,
+        "PbrMetallic": 1.0,
+        "EnvMapIntensity": 1.0,
+        "Status": "AVAILABLE_IN_SSOT"
+      },
+      {
+        "Role": "Ironmongery: Brushed Stainless Steel (optional / 'Other' finish)",
+        "ValeSpecName": "Other (Brushed Steel)",
+        "CoreSuMatCode": "MAT616__Metal__Ironmongery__BrushedSteel",
+        "SketchUpName": "MAT616__Metal__Ironmongery__BrushedSteel",
+        "BaseColor": "rgb(176, 181, 186)",
+        "PbrRoughness": 0.6,
+        "PbrMetallic": 0.85,
+        "EnvMapIntensity": 0.5,
+        "Status": "AVAILABLE_IN_SSOT"
+      },
+      {
+        "Role": "Ironmongery: Satin Chrome (optional / 'Other' finish)",
+        "ValeSpecName": "Other (Satin Chrome)",
+        "CoreSuMatCode": "MAT617__Metal__Ironmongery__SatinChrome",
+        "SketchUpName": "MAT617__Metal__Ironmongery__SatinChrome",
+        "BaseColor": "rgb(214, 218, 222)",
+        "PbrRoughness": 0.35,
+        "PbrMetallic": 0.5,
+        "EnvMapIntensity": 0.3,
+        "Status": "AVAILABLE_IN_SSOT"
+      },
+      {
+        "Role": "Painted Joinery: Vale White (frames, stiles, rails, glazebars, beads, painted hardwood cill, MDF windowboard)",
+        "CoreSuMatCode": "MAT310__Paint__ValeCard__ValeWhite",
+        "SketchUpName": "MAT310__Paint__ValeCard__ValeWhite",
+        "BaseColor": "rgb(244, 242, 236)",
+        "PbrRoughness": 0.42,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Painted Joinery: Vale Lichen (alternative heritage paint swatch)",
+        "CoreSuMatCode": "MAT311__Paint__ValeCard__Lichen",
+        "SketchUpName": "MAT311__Paint__ValeCard__Lichen",
+        "BaseColor": "rgb(184, 188, 174)",
+        "PbrRoughness": 0.44,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Painted Joinery / Dark Extrusion: Vale Anthracite",
+        "CoreSuMatCode": "MAT312__Paint__ValeCard__Anthracite",
+        "SketchUpName": "MAT312__Paint__ValeCard__Anthracite",
+        "BaseColor": "rgb(56, 62, 66)",
+        "PbrRoughness": 0.4,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Exposed Cut Timber: Accoya joinery timber (section cuts / unpainted timber)",
+        "CoreSuMatCode": "MAT542__Timber__Accoya",
+        "SketchUpName": "MAT542__Timber__Accoya",
+        "BaseColor": "rgb(214, 192, 158)",
+        "PbrRoughness": 0.62,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Exposed Cut Timber: European Oak hardwood (window cill core)",
+        "CoreSuMatCode": "MAT543__Timber__EuropeanOak",
+        "SketchUpName": "MAT543__Timber__EuropeanOak",
+        "BaseColor": "rgb(186, 154, 114)",
+        "PbrRoughness": 0.58,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Exposed Cut Timber: Sapele hardwood (alternative structural/joinery hardwood)",
+        "CoreSuMatCode": "MAT541__Timber__Sapele",
+        "SketchUpName": "MAT541__Timber__Sapele",
+        "BaseColor": "rgb(148, 96, 68)",
+        "PbrRoughness": 0.56,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Glazing: Double Glazed Unit clear glass panes",
+        "CoreSuMatCode": "MAT101__GenericGlass",
+        "SketchUpName": "MAT101__Glass__ClearDefault",
+        "BaseColor": "rgb(46, 48, 51)",
+        "Opacity": 0.32,
+        "PbrRoughness": 0.05,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Weatherseal / Gasket / DGU Warm-Edge Spacer and Glazing Tapes",
+        "CoreSuMatCode": "MAT180__Seal__EpdmGasket__Black",
+        "SketchUpName": "MAT180__Seal__EpdmGasket__Black",
+        "BaseColor": "rgb(34, 36, 38)",
+        "PbrRoughness": 0.78,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Aluminium Packers (10mm) / Outriggers / Box Section",
+        "CoreSuMatCode": "MAT622__Metal__Extrusion__MillAluminium",
+        "SketchUpName": "MAT622__Metal__Extrusion__MillAluminium",
+        "BaseColor": "rgb(206, 211, 216)",
+        "PbrRoughness": 0.28,
+        "PbrMetallic": 0.92,
+        "Status": "EXACT_MATCH"
+      },
+      {
+        "Role": "Low Wall Masonry (Brickwork, Blockwork, Plasterboard, PIR Insulation)",
+        "CoreSuMatCode": null,
+        "Status": "NO_NON_EXEMPT_PBR_MASONRY_IN_SSOT_V1.15.0",
+        "Note": "Na__DataLib__CoreIndex__Materials__.json v1.15.0 holds MAT202__Npr__Brick, MAT201__Npr__Render, and MAT203__Npr__Stone ONLY inside MAT200__PainterlyNprSeries__ (exempt MAT000E__ prefix explicitly warned: 'Keep them out of ValeVision 3D and TrueVision presentation models'). For clean non-exempt architectural context maquette low-wall faces, use MAT301__Paint__FarrowAndBall__Ammonite (warm stone/blockwork), MAT302__Paint__FarrowAndBall__Wevet (plasterboard), or MAT010__ModelingUtility__MatCap / MAT001__Default, unless new MAT4xx masonry/insulation entries are added to CoreSuEntityStandards."
+      }
+    ],
+    "EdgeMaterials_MTE": {
+      "SourcePath": "C:\\Users\\adamw\\AppData\\Roaming\\SketchUp\\SketchUp 2027\\SketchUp\\Plugins\\Na__Common__DataLib__CoreSuEntityStandards\\Na__DataLib__CoreIndex__EdgeMaterials__.json",
+      "AssemblyStudioPartDefaults": {
+        "frame": "MTE102__LineColour__SoftBlack__L20",
+        "casement": "MTE103__LineColour__DarkGrey__L40",
+        "glazebar": "MTE103__LineColour__DarkGrey__L40",
+        "leaded": "MTE104__LineColour__MidGrey__L60",
+        "fielded_panel": "MTE103__LineColour__DarkGrey__L40"
+      },
+      "RecommendedMapping": {
+        "OuterFrame_Head_Cill_Upright_LowWall": {
+          "MteCode": "MTE102__LineColour__SoftBlack__L20",
+          "HexValue": "#333333"
+        },
+        "CasementStile_Rail_Glazebar_Bead_StaffBead": {
+          "MteCode": "MTE103__LineColour__DarkGrey__L40",
+          "HexValue": "#666666"
+        },
+        "Ironmongery_Hinges_Fastener_Stay": {
+          "MteCode": "MTE102__LineColour__SoftBlack__L20",
+          "HexValue": "#333333"
+        },
+        "DguGlassAndSeals": {
+          "MteCode": "MTE103__LineColour__DarkGrey__L40",
+          "HexValue": "#666666"
+        },
+        "SubtleInternalJointsOrContextHatch": {
+          "MteCode": "MTE104__LineColour__MidGrey__L60",
+          "HexValue": "#999999"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+    "ObjectLibrary__Resources__Meta": {
+        "Meta__FileName"    : "ObjectLibrary__Resources__CoreCatalogue__.json",
+        "Meta__Description" : "Shared reusable Resource definitions (Materials, Profiles, Paint Finishes, Hardware Finishes, and Specifications).",
+        "Meta__Version"     : "0.0.1",
+        "Meta__Created"     : "01-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "ObjectLibrary__Resources__Items": [
+        {
+            "Resource__Id"        : "RES-MAT-ACCOYA",
+            "Resource__Group"     : "Materials",
+            "Resource__Name"      : "Accoya Acetylated Joinery Timber",
+            "Resource__Summary"   : "Class 1 durable modified timber used across external Vale window frames, stiles, rails, and mouldings.",
+            "Resource__MatCode"   : "MAT542__Timber__Accoya",
+            "Resource__SwatchHex" : "#d6c09e",
+            "Resource__Data"      : { "DensityKgM3": 510, "DurabilityClass": "EN 350 Class 1", "MoistureMovement": "Ultra-low" }
+        },
+        {
+            "Resource__Id"        : "RES-MAT-OAK",
+            "Resource__Group"     : "Materials",
+            "Resource__Name"      : "European Seasoned Hardwood Oak",
+            "Resource__Summary"   : "Weathered hardwood cill and threshold timber with natural tannin durability.",
+            "Resource__MatCode"   : "MAT543__Timber__EuropeanOak",
+            "Resource__SwatchHex" : "#ba9a72",
+            "Resource__Data"      : { "DensityKgM3": 690, "Application": "Window cills and door thresholds" }
+        },
+        {
+            "Resource__Id"        : "RES-MAT-SAPELE",
+            "Resource__Group"     : "Materials",
+            "Resource__Name"      : "Sapele Structural Hardwood",
+            "Resource__Summary"   : "Select kiln-dried Sapele for structural lantern beams, internal joinery, and mouldings.",
+            "Resource__MatCode"   : "MAT541__Timber__Sapele",
+            "Resource__SwatchHex" : "#966246",
+            "Resource__Data"      : { "DensityKgM3": 640, "Application": "Ring beams, hip/ridge rafters, internal trims" }
+        },
+        {
+            "Resource__Id"        : "RES-PRF-OVOLO-REBATE",
+            "Resource__Group"     : "Profiles",
+            "Resource__Name"      : "Vale Classical Ovolo & Rebate Moulding",
+            "Resource__Summary"   : "Internal sightline ovolo mould with 18mm glazing rebate and weather-seal groove.",
+            "Resource__MatCode"   : null,
+            "Resource__SwatchHex" : "#172b3a",
+            "Resource__Data"      : { "RebateDepthMm": 18, "SightlineMouldMm": 14, "CutterRef": "VGH-CUT-OV14" }
+        },
+        {
+            "Resource__Id"        : "RES-FIN-VALE-WHITE",
+            "Resource__Group"     : "Paint Finishes",
+            "Resource__Name"      : "Vale White (Paint Card no.01)",
+            "Resource__Summary"   : "Three-coat factory spray micropore satin joinery finish in Vale White.",
+            "Resource__MatCode"   : "MAT310__Paint__ValeCard__ValeWhite",
+            "Resource__SwatchHex" : "#f4f2ec",
+            "Resource__Data"      : { "PaintSystem": "3-coat waterborne micropore", "SheenPercent": 30 }
+        },
+        {
+            "Resource__Id"        : "RES-FIN-LICHEN",
+            "Resource__Group"     : "Paint Finishes",
+            "Resource__Name"      : "Vale Lichen Heritage Green",
+            "Resource__Summary"   : "Three-coat factory spray micropore satin joinery finish in Vale Lichen.",
+            "Resource__MatCode"   : "MAT311__Paint__ValeCard__Lichen",
+            "Resource__SwatchHex" : "#b8bcae",
+            "Resource__Data"      : { "PaintSystem": "3-coat waterborne micropore", "SheenPercent": 30 }
+        },
+        {
+            "Resource__Id"        : "RES-FIN-BRASS-UNLACQUERED",
+            "Resource__Group"     : "Finishes",
+            "Resource__Name"      : "Solid Unlacquered Brass",
+            "Resource__Summary"   : "ValeSpec architectural brass finish for butt hinges, casement fasteners, and stays.",
+            "Resource__MatCode"   : "MAT612__Metal__Ironmongery__Brass",
+            "Resource__SwatchHex" : "#c0ae8a",
+            "Resource__Data"      : { "Source": "ValeSpec Hardware Library", "Code": "MAT612" }
+        },
+        {
+            "Resource__Id"        : "RES-SPC-DGU-24MM",
+            "Resource__Group"     : "Specifications",
+            "Resource__Name"      : "24mm Argon Low-E Toughened Double Glazing Unit (4-16-4)",
+            "Resource__Summary"   : "4mm toughened outer, 16mm warm-edge argon cavity, 4mm soft-coat Low-E toughened inner.",
+            "Resource__MatCode"   : "MAT101__Glass__ClearDefault",
+            "Resource__SwatchHex" : "#cadbe7",
+            "Resource__Data"      : { "OverallThicknessMm": 24, "CentrePaneUValue": 1.1, "SpacerColour": "Warm-edge black" }
+        },
+        {
+            "Resource__Id"        : "RES-SPC-EPDM-SEAL",
+            "Resource__Group"     : "Specifications",
+            "Resource__Name"      : "Flipper EPDM Perimeter Weather Seal",
+            "Resource__Summary"   : "Continuous acoustic and draught perimeter compression gasket seated in frame rebate groove.",
+            "Resource__MatCode"   : "MAT180__Seal__EpdmGasket__Black",
+            "Resource__SwatchHex" : "#222426",
+            "Resource__Data"      : { "CompressionRangeMm": "2.0 to 4.5", "ShoreHardness": "60A" }
+        }
+    ]
+}

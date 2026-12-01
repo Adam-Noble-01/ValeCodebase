@@ -1,0 +1,311 @@
+/* =============================================================================
+ * VALEVISION DETAIL LIBRARY - TESTING SERVER OVERLAY STYLES
+ * =============================================================================
+ * FILE       : DetailLibrary__TestServer__Styles__Overlay__.css
+ * NAMESPACE  : DetailLibrary__TestServer
+ * AUTHOR     : Adam Noble - Noble Architecture
+ * PURPOSE    : Testing server frame, header label, badge and panel (PC only)
+ * CREATED    : 01-Dec-2026
+ * ============================================================================= */
+
+.DetailLibrary__TestServer__Root {
+    --Dl_TestServer_Sandbox    : #e39b17;
+    --Dl_TestServer_Real       : #c62828;
+    --Dl_TestServer_Accent     : var(--Dl_TestServer_Sandbox);
+    --Dl_TestServer_OnAccent   : #172b3a;
+    --Dl_TestServer_Ink        : #172b3a;
+    --Dl_TestServer_Muted      : #5b6b78;
+    --Dl_TestServer_Paper      : #ffffff;
+    --Dl_TestServer_Rule       : #d9dee3;
+    --Dl_TestServer_Good       : #2e7d32;
+    --Dl_TestServer_Bad        : #c62828;
+    --Dl_TestServer_Down       : #6b6b6b;
+    --Dl_TestServer_Layer      : 2147483000;
+    --Dl_TestServer_FrameWidth : 4px;
+    position                   : fixed;
+    top                        : 0;
+    left                       : 0;
+    width                      : 0;
+    height                     : 0;
+    z-index                    : var(--Dl_TestServer_Layer);
+    font-family                : var(--Vale_FontFamily, 'Segoe UI', 'Open Sans', sans-serif);
+}
+
+.DetailLibrary__TestServer__Root--real {
+    --Dl_TestServer_Accent     : var(--Dl_TestServer_Real);
+    --Dl_TestServer_OnAccent   : #ffffff;
+}
+
+.DetailLibrary__TestServer__Root--down {
+    --Dl_TestServer_Accent     : var(--Dl_TestServer_Down);
+    --Dl_TestServer_OnAccent   : #ffffff;
+}
+
+.DetailLibrary__TestServer__Frame {
+    position                   : fixed;
+    inset                      : 0;
+    box-sizing                 : border-box;
+    border                     : var(--Dl_TestServer_FrameWidth) solid var(--Dl_TestServer_Accent);
+    pointer-events             : none;
+    z-index                    : var(--Dl_TestServer_Layer);
+}
+
+.DetailLibrary__TestServer__HeaderLabel {
+    position                   : fixed;
+    top                        : 0;
+    left                       : 50%;
+    transform                  : translateX(-50%);
+    padding                    : 4px 16px 5px;
+    border-radius              : 0 0 8px 8px;
+    background                 : var(--Dl_TestServer_Accent);
+    color                      : var(--Dl_TestServer_OnAccent);
+    font-size                  : 12px;
+    font-weight                : 700;
+    letter-spacing             : 0.08em;
+    text-transform             : uppercase;
+    white-space                : pre;
+    pointer-events             : none;
+    z-index                    : var(--Dl_TestServer_Layer);
+}
+
+.DetailLibrary__TestServer__Dock {
+    position                   : fixed;
+    bottom                     : 14px;
+    left                       : 14px;
+    display                    : flex;
+    flex-direction             : column;
+    align-items                : flex-start;
+    gap                        : 8px;
+    max-width                  : calc(100vw - 28px);
+    z-index                    : var(--Dl_TestServer_Layer);
+}
+
+.DetailLibrary__TestServer__Root--right .DetailLibrary__TestServer__Dock {
+    left                       : auto;
+    right                      : 14px;
+    align-items                : flex-end;
+}
+
+.DetailLibrary__TestServer__Badge {
+    display                    : inline-flex;
+    align-items                : center;
+    gap                        : 10px;
+    margin                     : 0;
+    padding                    : 7px 8px 7px 14px;
+    border                     : 0;
+    border-radius              : 999px;
+    background                 : var(--Dl_TestServer_Accent);
+    color                      : var(--Dl_TestServer_OnAccent);
+    box-shadow                 : 0 2px 10px rgba(0, 0, 0, 0.25);
+    font-family                : inherit;
+    font-size                  : 12px;
+    line-height                : 1;
+    cursor                     : pointer;
+}
+
+.DetailLibrary__TestServer__BadgeTitle {
+    font-weight                : 700;
+    letter-spacing             : 0.08em;
+    text-transform             : uppercase;
+}
+
+.DetailLibrary__TestServer__BadgeMode {
+    opacity                    : 0.85;
+}
+
+.DetailLibrary__TestServer__BadgeUser {
+    font-size                  : 12px;
+    font-weight                : 700;
+    opacity                    : 0.95;
+}
+
+.DetailLibrary__TestServer__BadgeUser:empty {
+    display                    : none;
+}
+
+.DetailLibrary__TestServer__BadgeCount {
+    min-width                  : 22px;
+    padding                    : 4px 7px;
+    border-radius              : 999px;
+    background                 : var(--Dl_TestServer_Paper);
+    font-weight                : 700;
+    text-align                 : center;
+}
+
+.DetailLibrary__TestServer__BadgeCount--clear {
+    color                      : var(--Dl_TestServer_Good);
+}
+
+.DetailLibrary__TestServer__BadgeCount--issues {
+    background                 : var(--Dl_TestServer_Bad);
+    color                      : var(--Dl_TestServer_Paper);
+    box-shadow                 : 0 0 0 2px var(--Dl_TestServer_Paper);
+}
+
+.DetailLibrary__TestServer__Panel,
+.DetailLibrary__TestServer__SignInHelp {
+    box-sizing                 : border-box;
+    width                      : 410px;
+    max-width                  : 100%;
+    padding                    : 14px 16px;
+    border                     : 2px solid var(--Dl_TestServer_Accent);
+    border-radius              : 8px;
+    background                 : var(--Dl_TestServer_Paper);
+    color                      : var(--Dl_TestServer_Ink);
+    box-shadow                 : 0 8px 28px rgba(0, 0, 0, 0.28);
+    font-size                  : 12px;
+    line-height                : 1.45;
+    text-align                 : left;
+}
+
+.DetailLibrary__TestServer__Panel {
+    max-height                 : 72vh;
+    overflow-y                 : auto;
+}
+
+.DetailLibrary__TestServer__SignInHelp {
+    width                      : 340px;
+}
+
+.DetailLibrary__TestServer__Panel[hidden],
+.DetailLibrary__TestServer__SignInHelp[hidden] {
+    display                    : none !important;
+}
+
+.DetailLibrary__TestServer__PanelHead {
+    display                    : flex;
+    align-items                : center;
+    justify-content            : space-between;
+    gap                        : 12px;
+    margin-bottom              : 10px;
+}
+
+.DetailLibrary__TestServer__PanelTitle {
+    margin                     : 0;
+    font-size                  : 14px;
+    font-weight                : 700;
+}
+
+.DetailLibrary__TestServer__Group {
+    padding-top                : 10px;
+    margin-top                 : 10px;
+    border-top                 : 1px solid var(--Dl_TestServer_Rule);
+}
+
+.DetailLibrary__TestServer__GroupTitle,
+.DetailLibrary__TestServer__SignInTitle {
+    margin                     : 0 0 4px;
+    font-size                  : 12.5px;
+    font-weight                : 700;
+}
+
+.DetailLibrary__TestServer__GroupNote,
+.DetailLibrary__TestServer__Empty,
+.DetailLibrary__TestServer__SignInText,
+.DetailLibrary__TestServer__SignInFoot {
+    margin                     : 0 0 6px;
+    color                      : var(--Dl_TestServer_Muted);
+}
+
+.DetailLibrary__TestServer__SignInButtons {
+    display                    : grid;
+    grid-template-columns      : 1fr 1fr;
+    gap                        : 6px;
+    margin-bottom              : 8px;
+}
+
+.DetailLibrary__TestServer__SignInButton {
+    padding                    : 7px 8px;
+    border                     : 0;
+    border-radius              : 4px;
+    background                 : var(--Dl_TestServer_Ink);
+    color                      : var(--Dl_TestServer_Paper);
+    font-family                : inherit;
+    font-size                  : 12px;
+    font-weight                : 600;
+    cursor                     : pointer;
+}
+
+.DetailLibrary__TestServer__SignInButton:hover,
+.DetailLibrary__TestServer__SignInButton--current,
+.DetailLibrary__TestServer__SignInButton--current:disabled {
+    background                 : var(--Dl_TestServer_Accent);
+    color                      : var(--Dl_TestServer_OnAccent);
+}
+
+.DetailLibrary__TestServer__PanelClose,
+.DetailLibrary__TestServer__Small {
+    padding                    : 3px 9px;
+    border                     : 1px solid var(--Dl_TestServer_Ink);
+    border-radius              : 4px;
+    background                 : var(--Dl_TestServer_Paper);
+    color                      : var(--Dl_TestServer_Ink);
+    font-family                : inherit;
+    font-size                  : 11px;
+    cursor                     : pointer;
+}
+
+.DetailLibrary__TestServer__Facts {
+    display                    : grid;
+    grid-template-columns      : max-content 1fr;
+    gap                        : 3px 12px;
+    margin                     : 10px 0 0;
+}
+
+.DetailLibrary__TestServer__Facts dt {
+    color                      : var(--Dl_TestServer_Muted);
+    font-weight                : 600;
+}
+
+.DetailLibrary__TestServer__Facts dd {
+    margin                     : 0;
+    overflow-wrap              : anywhere;
+}
+
+.DetailLibrary__TestServer__ProjectLinks {
+    display                    : flex;
+    flex-wrap                  : wrap;
+    gap                        : 6px;
+}
+
+.DetailLibrary__TestServer__ProjectLink {
+    padding                    : 3px 8px;
+    border                     : 1px solid #c9cdd2;
+    border-radius              : 6px;
+    color                      : #172b3a;
+    font-size                  : 12px;
+    text-decoration            : none;
+}
+
+.DetailLibrary__TestServer__ProjectLink--current {
+    border-color               : var(--Dl_TestServer_Accent);
+    font-weight                : 700;
+}
+
+.DetailLibrary__TestServer__List {
+    margin                     : 0;
+    padding                    : 0;
+    list-style                 : none;
+}
+
+.DetailLibrary__TestServer__Item {
+    padding                    : 5px 0;
+    border-bottom              : 1px dashed var(--Dl_TestServer_Rule);
+}
+
+.DetailLibrary__TestServer__Mono {
+    font-family                : Consolas, 'Courier New', monospace;
+    font-size                  : 11.5px;
+}
+
+.DetailLibrary__TestServer__Actions {
+    display                    : flex;
+    gap                        : 8px;
+    margin-top                 : 14px;
+}
+
+@media print {
+    .DetailLibrary__TestServer__Root {
+        display                : none !important;
+    }
+}

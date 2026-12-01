@@ -63,7 +63,7 @@
             "Camera__DefaultMisc__Fov": 29.8628
         }
     },
-    "_rev": 40,
+    "_rev": 46,
     "allImages": [
         "IMG010__3dView__Interior-02____WhitecardImage__26-Nov-2026.png",
         "IMG01__3dView__MainShot____WhitecardImage__26-Nov-2026.png",
@@ -108,7 +108,7 @@
                     "eye": {
                         "x": 65733.4986,
                         "y": -26124.5825,
-                        "z": 4000.0
+                        "z": 4000
                     },
                     "target": {
                         "x": 38804.3262,
@@ -129,8 +129,8 @@
                     "fov_degrees": 30.9573,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -152,31 +152,31 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 24237.0,
-                        "y": -22000.0,
-                        "z": 3200.0
+                        "x": 24237,
+                        "y": -22000,
+                        "z": 3200
                     },
                     "target": {
-                        "x": 24237.0,
-                        "y": 14000.0,
-                        "z": 3400.0
+                        "x": 24237,
+                        "y": 14000,
+                        "z": 3400
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
+                        "x": 0,
                         "y": -0.005555,
                         "z": 0.999985
                     },
                     "direction": {
-                        "x": 0.0,
+                        "x": 0,
                         "y": 0.999985,
                         "z": 0.005555
                     },
-                    "fov_degrees": 34.0,
+                    "fov_degrees": 34,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -198,14 +198,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 1500.0,
-                        "y": -21500.0,
-                        "z": 3400.0
+                        "x": 1500,
+                        "y": -21500,
+                        "z": 3400
                     },
                     "target": {
-                        "x": 25500.0,
-                        "y": 14500.0,
-                        "z": 3200.0
+                        "x": 25500,
+                        "y": 14500,
+                        "z": 3200
                     },
                     "target_source": "scene",
                     "up": {
@@ -218,11 +218,11 @@
                         "y": 0.832041,
                         "z": -0.004622
                     },
-                    "fov_degrees": 34.0,
+                    "fov_degrees": 34,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -244,31 +244,31 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 39500.0,
-                        "y": -4000.0,
-                        "z": 2200.0
+                        "x": 39500,
+                        "y": -4000,
+                        "z": 2200
                     },
                     "target": {
-                        "x": 24800.0,
-                        "y": 12800.0,
-                        "z": 2200.0
+                        "x": 24800,
+                        "y": 12800,
+                        "z": 2200
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.658505,
                         "y": 0.752577,
-                        "z": 0.0
+                        "z": 0
                     },
-                    "fov_degrees": 36.0,
+                    "fov_degrees": 36,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -290,31 +290,31 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 24237.0,
-                        "y": -4800.0,
-                        "z": 2000.0
+                        "x": 24237,
+                        "y": -4800,
+                        "z": 2000
                     },
                     "target": {
-                        "x": 24237.0,
-                        "y": 12500.0,
-                        "z": 2150.0
+                        "x": 24237,
+                        "y": 12500,
+                        "z": 2150
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
+                        "x": 0,
                         "y": -0.00867,
                         "z": 0.999962
                     },
                     "direction": {
-                        "x": 0.0,
+                        "x": 0,
                         "y": 0.999962,
                         "z": 0.00867
                     },
-                    "fov_degrees": 36.0,
+                    "fov_degrees": 36,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -336,14 +336,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 9800.0,
-                        "y": -3000.0,
-                        "z": 2000.0
+                        "x": 9800,
+                        "y": -3000,
+                        "z": 2000
                     },
                     "target": {
-                        "x": 24500.0,
-                        "y": 13200.0,
-                        "z": 2150.0
+                        "x": 24500,
+                        "y": 13200,
+                        "z": 2150
                     },
                     "target_source": "scene",
                     "up": {
@@ -356,11 +356,11 @@
                         "y": 0.740543,
                         "z": 0.006857
                     },
-                    "fov_degrees": 36.0,
+                    "fov_degrees": 36,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -382,14 +382,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 45500.0,
-                        "y": -9000.0,
-                        "z": 16500.0
+                        "x": 45500,
+                        "y": -9000,
+                        "z": 16500
                     },
                     "target": {
-                        "x": 26500.0,
-                        "y": 14500.0,
-                        "z": 2500.0
+                        "x": 26500,
+                        "y": 14500,
+                        "z": 2500
                     },
                     "target_source": "scene",
                     "up": {
@@ -402,11 +402,11 @@
                         "y": 0.705591,
                         "z": -0.420352
                     },
-                    "fov_degrees": 35.0,
+                    "fov_degrees": 35,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -428,14 +428,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 2500.0,
-                        "y": -9000.0,
-                        "z": 16500.0
+                        "x": 2500,
+                        "y": -9000,
+                        "z": 16500
                     },
                     "target": {
-                        "x": 24500.0,
-                        "y": 15000.0,
-                        "z": 2500.0
+                        "x": 24500,
+                        "y": 15000,
+                        "z": 2500
                     },
                     "target_source": "scene",
                     "up": {
@@ -448,11 +448,11 @@
                         "y": 0.677199,
                         "z": -0.395033
                     },
-                    "fov_degrees": 35.0,
+                    "fov_degrees": 35,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -474,14 +474,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 19950.0,
-                        "y": 14450.0,
-                        "z": 1650.0
+                        "x": 19950,
+                        "y": 14450,
+                        "z": 1650
                     },
                     "target": {
-                        "x": 27800.0,
-                        "y": 12000.0,
-                        "z": 2200.0
+                        "x": 27800,
+                        "y": 12000,
+                        "z": 2200
                     },
                     "target_source": "scene",
                     "up": {
@@ -494,11 +494,11 @@
                         "y": -0.297265,
                         "z": 0.066733
                     },
-                    "fov_degrees": 58.0,
+                    "fov_degrees": 58,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -543,8 +543,8 @@
                     "fov_degrees": 58.7155,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -589,8 +589,8 @@
                     "fov_degrees": 58.7155,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -632,11 +632,11 @@
                         "y": -0.892916,
                         "z": -0.006602
                     },
-                    "fov_degrees": 58.0,
+                    "fov_degrees": 58,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -685,7 +685,7 @@
         "Vegetation__SceneData__SchemaVersion": 1,
         "Vegetation__SceneData__Enabled": true,
         "Vegetation__SceneData__ShowByDefault": true,
-        "Vegetation__SceneData__DefaultTransparencyPercent": 60,
+        "Vegetation__SceneData__DefaultTransparencyPercent": 31,
         "Vegetation__SceneData__ShowOnLiveDrawings": false,
         "Vegetation__SceneData__LineRules": {
             "Vegetation__LineRules__LineWeightPx": 0.8,
@@ -2332,7 +2332,7 @@
         "Entourage__SceneData__SchemaVersion": 1,
         "Entourage__SceneData__Enabled": true,
         "Entourage__SceneData__ShowByDefault": true,
-        "Entourage__SceneData__DefaultTransparencyPercent": 60,
+        "Entourage__SceneData__DefaultTransparencyPercent": 20,
         "Entourage__SceneData__ShowOnLiveDrawings": false,
         "Entourage__SceneData__LineRules": {
             "Entourage__LineRules__LineWeightPx": 0.6,
@@ -3001,9 +3001,99 @@
                 "PresentationMode__Scene__ThumbnailVersion": 1795696554365
             },
             {
+                "PresentationMode__Scene__Id": "Scene_001",
+                "PresentationMode__Scene__Name": "Ground Floor Plan",
+                "PresentationMode__Scene__Order": 9,
+                "PresentationMode__Scene__CameraPosition": {
+                    "Camera__DefaultPos": {
+                        "Camera__DefaultPos__PosX": 28508,
+                        "Camera__DefaultPos__PosY": 160089,
+                        "Camera__DefaultPos__PosZ": -17000
+                    },
+                    "Camera__DefaultRotation": {
+                        "Camera__DefaultRotation__RotX": -1.5707963267948966,
+                        "Camera__DefaultRotation__RotY": 0,
+                        "Camera__DefaultRotation__RotZ": 0
+                    },
+                    "Camera__DefaultMisc": {
+                        "Camera__DefaultMisc__Fov": 30.9573
+                    }
+                },
+                "PresentationMode__Scene__OrbitHelperCubePosition": {
+                    "OrbitHelperCube__Position__Description": "Floor plan cut centre. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 28508,
+                    "OrbitHelperCube__Position__PosY": 1200,
+                    "OrbitHelperCube__Position__PosZ": -17000
+                },
+                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_001.webp",
+                "PresentationMode__Scene__FloorPlanId": "FloorPlan_001",
+                "PresentationMode__Scene__LayoutEditorOnly": true
+            },
+            {
+                "PresentationMode__Scene__Id": "Scene_002",
+                "PresentationMode__Scene__Name": "Front Elevation",
+                "PresentationMode__Scene__Order": 10,
+                "PresentationMode__Scene__CameraPosition": {
+                    "Camera__DefaultPos": {
+                        "Camera__DefaultPos__PosX": 28508,
+                        "Camera__DefaultPos__PosY": 1685,
+                        "Camera__DefaultPos__PosZ": 50383
+                    },
+                    "Camera__DefaultRotation": {
+                        "Camera__DefaultRotation__RotX": -3.141592653589793,
+                        "Camera__DefaultRotation__RotY": -1.0544899027853614e-16,
+                        "Camera__DefaultRotation__RotZ": -3.141592653589793
+                    },
+                    "Camera__DefaultMisc": {
+                        "Camera__DefaultMisc__Fov": 30.9573
+                    }
+                },
+                "PresentationMode__Scene__OrbitHelperCubePosition": {
+                    "OrbitHelperCube__Position__Description": "Elevation view centre. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 28508,
+                    "OrbitHelperCube__Position__PosY": 1685,
+                    "OrbitHelperCube__Position__PosZ": -17000
+                },
+                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_002.webp",
+                "PresentationMode__Scene__ElevationId": "Elevation_001",
+                "PresentationMode__Scene__LayoutEditorOnly": true
+            },
+            {
+                "PresentationMode__Scene__Id": "Scene_003",
+                "PresentationMode__Scene__Name": "Right Elevation",
+                "PresentationMode__Scene__Order": 11,
+                "PresentationMode__Scene__CameraPosition": {
+                    "Camera__DefaultPos": {
+                        "Camera__DefaultPos__PosX": 111924,
+                        "Camera__DefaultPos__PosY": 1685,
+                        "Camera__DefaultPos__PosZ": -17000
+                    },
+                    "Camera__DefaultRotation": {
+                        "Camera__DefaultRotation__RotX": 0,
+                        "Camera__DefaultRotation__RotY": -1.5707963267948966,
+                        "Camera__DefaultRotation__RotZ": 0
+                    },
+                    "Camera__DefaultMisc": {
+                        "Camera__DefaultMisc__Fov": 30.9573
+                    }
+                },
+                "PresentationMode__Scene__OrbitHelperCubePosition": {
+                    "OrbitHelperCube__Position__Description": "Elevation view centre. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 28508,
+                    "OrbitHelperCube__Position__PosY": 1685,
+                    "OrbitHelperCube__Position__PosZ": -17000
+                },
+                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_003.webp",
+                "PresentationMode__Scene__ElevationId": "Elevation_002",
+                "PresentationMode__Scene__LayoutEditorOnly": true
+            },
+            {
                 "PresentationMode__Scene__Id": "su_scene_9",
                 "PresentationMode__Scene__Name": "Interior 01",
-                "PresentationMode__Scene__Order": 9,
+                "PresentationMode__Scene__Order": 1,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_9.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -3035,14 +3125,14 @@
                     "ValeVision__MainBuildingModel__ProposedWalls": true,
                     "ValeVision__MainBuildingModel__ProposedWindows": true
                 },
-                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__GroupId": "Group_002",
                 "PresentationMode__Scene__LensMm": 22,
                 "PresentationMode__Scene__ThumbnailVersion": 1795696652958
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_10",
                 "PresentationMode__Scene__Name": "Interior 02",
-                "PresentationMode__Scene__Order": 10,
+                "PresentationMode__Scene__Order": 2,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_10.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -3074,14 +3164,14 @@
                     "ValeVision__MainBuildingModel__ProposedWalls": true,
                     "ValeVision__MainBuildingModel__ProposedWindows": true
                 },
-                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__GroupId": "Group_002",
                 "PresentationMode__Scene__LensMm": 22,
                 "PresentationMode__Scene__ThumbnailVersion": 1795696627943
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_11",
                 "PresentationMode__Scene__Name": "Interior 03",
-                "PresentationMode__Scene__Order": 11,
+                "PresentationMode__Scene__Order": 3,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_11.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -3113,14 +3203,14 @@
                     "ValeVision__MainBuildingModel__ProposedWalls": true,
                     "ValeVision__MainBuildingModel__ProposedWindows": true
                 },
-                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__GroupId": "Group_002",
                 "PresentationMode__Scene__ThumbnailVersion": 1795696637667,
                 "PresentationMode__Scene__LensMm": 21
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_12",
                 "PresentationMode__Scene__Name": "Interior 04",
-                "PresentationMode__Scene__Order": 12,
+                "PresentationMode__Scene__Order": 4,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_12.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -3152,99 +3242,89 @@
                     "ValeVision__MainBuildingModel__ProposedWalls": true,
                     "ValeVision__MainBuildingModel__ProposedWindows": true
                 },
-                "PresentationMode__Scene__GroupId": "Group_001",
+                "PresentationMode__Scene__GroupId": "Group_002",
                 "PresentationMode__Scene__ThumbnailVersion": 1795696647710,
                 "PresentationMode__Scene__LensMm": 21
             },
             {
-                "PresentationMode__Scene__Id": "Scene_001",
-                "PresentationMode__Scene__Name": "Ground Floor Plan",
+                "PresentationMode__Scene__Id": "Scene_004",
+                "PresentationMode__Scene__Name": "3D Plan",
                 "PresentationMode__Scene__Order": 1,
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
-                        "Camera__DefaultPos__PosX": 28508,
-                        "Camera__DefaultPos__PosY": 160089,
-                        "Camera__DefaultPos__PosZ": -17000
+                        "Camera__DefaultPos__PosX": 24388,
+                        "Camera__DefaultPos__PosY": 21000,
+                        "Camera__DefaultPos__PosZ": -6500
                     },
                     "Camera__DefaultRotation": {
-                        "Camera__DefaultRotation__RotX": -1.5707963267948966,
+                        "Camera__DefaultRotation__RotX": -1.158,
                         "Camera__DefaultRotation__RotY": 0,
                         "Camera__DefaultRotation__RotZ": 0
                     },
                     "Camera__DefaultMisc": {
-                        "Camera__DefaultMisc__Fov": 30.9573
+                        "Camera__DefaultMisc__Fov": 40
                     }
                 },
                 "PresentationMode__Scene__OrbitHelperCubePosition": {
-                    "OrbitHelperCube__Position__Description": "Floor plan cut centre. Values are integer millimetres; convert to 3D units in code.",
-                    "OrbitHelperCube__Position__PosX": 28508,
-                    "OrbitHelperCube__Position__PosY": 1200,
-                    "OrbitHelperCube__Position__PosZ": -17000
+                    "OrbitHelperCube__Position__Description": "Scene orbit target position. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 24388,
+                    "OrbitHelperCube__Position__PosY": 450,
+                    "OrbitHelperCube__Position__PosZ": -15500
                 },
-                "PresentationMode__Scene__GroupId": "Group_004",
-                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_001.webp",
-                "PresentationMode__Scene__FloorPlanId": "FloorPlan_001",
-                "PresentationMode__Scene__LayoutEditorOnly": true
+                "PresentationMode__Scene__ModelLayerVisibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__Linetype__DoorSwings": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true
+                },
+                "PresentationMode__Scene__GroupId": "Group_007",
+                "PresentationMode__Scene__LensMm": 33,
+                "PresentationMode__Scene__TransitionTimeToNextSceneMs": 1800,
+                "PresentationMode__Scene__TransitionEasing": "easeInOutCubic",
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_004.webp",
+                "PresentationMode__Scene__ThumbnailVersion": 1796116405374
             },
             {
-                "PresentationMode__Scene__Id": "Scene_002",
-                "PresentationMode__Scene__Name": "Front Elevation",
-                "PresentationMode__Scene__Order": 1,
-                "PresentationMode__Scene__CameraPosition": {
-                    "Camera__DefaultPos": {
-                        "Camera__DefaultPos__PosX": 28508,
-                        "Camera__DefaultPos__PosY": 1685,
-                        "Camera__DefaultPos__PosZ": 50383
-                    },
-                    "Camera__DefaultRotation": {
-                        "Camera__DefaultRotation__RotX": -3.141592653589793,
-                        "Camera__DefaultRotation__RotY": -1.0544899027853614e-16,
-                        "Camera__DefaultRotation__RotZ": -3.141592653589793
-                    },
-                    "Camera__DefaultMisc": {
-                        "Camera__DefaultMisc__Fov": 30.9573
-                    }
-                },
-                "PresentationMode__Scene__OrbitHelperCubePosition": {
-                    "OrbitHelperCube__Position__Description": "Elevation view centre. Values are integer millimetres; convert to 3D units in code.",
-                    "OrbitHelperCube__Position__PosX": 28508,
-                    "OrbitHelperCube__Position__PosY": 1685,
-                    "OrbitHelperCube__Position__PosZ": -17000
-                },
-                "PresentationMode__Scene__GroupId": "Group_005",
-                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_002.webp",
-                "PresentationMode__Scene__ElevationId": "Elevation_001",
-                "PresentationMode__Scene__LayoutEditorOnly": true
-            },
-            {
-                "PresentationMode__Scene__Id": "Scene_003",
-                "PresentationMode__Scene__Name": "Right Elevation",
+                "PresentationMode__Scene__Id": "Scene_005",
+                "PresentationMode__Scene__Name": "Section A-A",
                 "PresentationMode__Scene__Order": 2,
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
-                        "Camera__DefaultPos__PosX": 111924,
-                        "Camera__DefaultPos__PosY": 1685,
-                        "Camera__DefaultPos__PosZ": -17000
+                        "Camera__DefaultPos__PosX": 18228,
+                        "Camera__DefaultPos__PosY": 1997,
+                        "Camera__DefaultPos__PosZ": -14930
                     },
                     "Camera__DefaultRotation": {
-                        "Camera__DefaultRotation__RotX": 0,
-                        "Camera__DefaultRotation__RotY": -1.5707963267948966,
-                        "Camera__DefaultRotation__RotZ": 0
+                        "Camera__DefaultRotation__RotX": 0.608,
+                        "Camera__DefaultRotation__RotY": -1.5521,
+                        "Camera__DefaultRotation__RotZ": 0.6079
                     },
                     "Camera__DefaultMisc": {
-                        "Camera__DefaultMisc__Fov": 30.9573
+                        "Camera__DefaultMisc__Fov": 45
                     }
                 },
                 "PresentationMode__Scene__OrbitHelperCubePosition": {
-                    "OrbitHelperCube__Position__Description": "Elevation view centre. Values are integer millimetres; convert to 3D units in code.",
-                    "OrbitHelperCube__Position__PosX": 28508,
-                    "OrbitHelperCube__Position__PosY": 1685,
-                    "OrbitHelperCube__Position__PosZ": -17000
+                    "OrbitHelperCube__Position__Description": "Scene orbit target position. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 32673,
+                    "OrbitHelperCube__Position__PosY": 2152,
+                    "OrbitHelperCube__Position__PosZ": -15152
                 },
-                "PresentationMode__Scene__GroupId": "Group_005",
-                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_003.webp",
-                "PresentationMode__Scene__ElevationId": "Elevation_002",
-                "PresentationMode__Scene__LayoutEditorOnly": true
+                "PresentationMode__Scene__ModelLayerVisibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__Linetype__DoorSwings": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true
+                },
+                "PresentationMode__Scene__GroupId": "Group_007",
+                "PresentationMode__Scene__LensMm": 29,
+                "PresentationMode__Scene__TransitionTimeToNextSceneMs": 1800,
+                "PresentationMode__Scene__TransitionEasing": "easeInOutCubic",
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_005.webp",
+                "PresentationMode__Scene__ThumbnailVersion": 1796116395831
             }
         ],
         "PresentationMode__SavedCameraScenes__Groups": [
@@ -3258,7 +3338,7 @@
                 "PresentationMode__Group__Id": "Group_002",
                 "PresentationMode__Group__Name": "Interior 3D Views",
                 "PresentationMode__Group__Order": 2,
-                "PresentationMode__Group__Enabled": false
+                "PresentationMode__Group__Enabled": true
             },
             {
                 "PresentationMode__Group__Id": "Group_003",
@@ -3283,6 +3363,12 @@
                 "PresentationMode__Group__Name": "Cross Sections",
                 "PresentationMode__Group__Order": 6,
                 "PresentationMode__Group__Enabled": false
+            },
+            {
+                "PresentationMode__Group__Id": "Group_007",
+                "PresentationMode__Group__Name": "Sections & Plan",
+                "PresentationMode__Group__Order": 7,
+                "PresentationMode__Group__Enabled": true
             }
         ]
     },
@@ -3290,7 +3376,7 @@
         "LayoutEditor__DrawingsData__Description": "ValeVision-owned drawing definitions: floor plans, elevations and sections with their markup, and Layout Editor sheets. Distances are integer millimetres.",
         "LayoutEditor__DrawingsData__Version": 1,
         "LayoutEditor__DrawingsData__ClientDimensionsEnabled": false,
-        "LayoutEditor__DrawingsData__LayoutModeEnabled": true,
+        "LayoutEditor__DrawingsData__LayoutModeEnabled": false,
         "LayoutEditor__DrawingsData__FloorPlans": [
             {
                 "FloorPlan__Id": "FloorPlan_001",
@@ -10348,8 +10434,60 @@
                 }
             }
         ],
-        "LayoutEditor__DrawingsData__SavedIso": "2026-11-27T09:56:20.864Z",
+        "LayoutEditor__DrawingsData__SavedIso": "2026-12-01T13:45:03.576Z",
         "LayoutEditor__DrawingsData__CommonClient": "Hollinwell Golf Club",
         "LayoutEditor__DrawingsData__CommonSiteAddress": "Derby Road, Kirkby-in-Ashfield"
+    },
+    "CrossSection__SceneData": {
+        "CrossSection__SceneData__Description": "Per-scene ValeVision cross section bindings. Keyed by Presentation Mode scene NAME (stable across SketchUp cloud re-syncs). Owned by ValeVision — the SketchUp cloud sync plugin must never write this object.",
+        "CrossSection__SceneData__Version": 1,
+        "CrossSection__SceneData__Scenes": {
+            "3D Plan": {
+                "CrossSection__SceneBinding__SceneId": "Scene_004",
+                "CrossSection__SceneBinding__UpdatedIso": "2026-12-01T09:04:34.000Z",
+                "CrossSection__SceneBinding__GizmosVisible": false,
+                "CrossSection__SceneBinding__SliceDepthM": null,
+                "CrossSection__SceneBinding__FillColor": "#f0f0f0",
+                "CrossSection__SceneBinding__LineColor": "#323232",
+                "CrossSection__SceneBinding__LineWidthPx": 2,
+                "CrossSection__SceneBinding__Sections": [
+                    {
+                        "CrossSection__Section__Name": "Plan Section 1",
+                        "CrossSection__Section__Mode": "PLAN",
+                        "CrossSection__Section__NormalXyz": [
+                            0,
+                            -1,
+                            0
+                        ],
+                        "CrossSection__Section__PositionMm": -1650,
+                        "CrossSection__Section__Enabled": true,
+                        "CrossSection__Section__GizmoVisible": false
+                    }
+                ]
+            },
+            "Section A-A": {
+                "CrossSection__SceneBinding__SceneId": "Scene_005",
+                "CrossSection__SceneBinding__UpdatedIso": "2026-12-01T09:04:34.000Z",
+                "CrossSection__SceneBinding__GizmosVisible": false,
+                "CrossSection__SceneBinding__SliceDepthM": null,
+                "CrossSection__SceneBinding__FillColor": "#f0f0f0",
+                "CrossSection__SceneBinding__LineColor": "#323232",
+                "CrossSection__SceneBinding__LineWidthPx": 2,
+                "CrossSection__SceneBinding__Sections": [
+                    {
+                        "CrossSection__Section__Name": "Section A-A",
+                        "CrossSection__Section__Mode": "UPRIGHT",
+                        "CrossSection__Section__NormalXyz": [
+                            1,
+                            0,
+                            0
+                        ],
+                        "CrossSection__Section__PositionMm": 24388,
+                        "CrossSection__Section__Enabled": true,
+                        "CrossSection__Section__GizmoVisible": false
+                    }
+                ]
+            }
+        }
     }
 }

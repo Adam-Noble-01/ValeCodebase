@@ -87,29 +87,29 @@
                     "eye": {
                         "x": 42470.1983,
                         "y": -9642.5616,
-                        "z": 4500.0
+                        "z": 4500
                     },
                     "target": {
                         "x": 11986.7924,
                         "y": 16499.5441,
-                        "z": 4500.0
+                        "z": 4500
                     },
                     "target_source": "scene",
                     "up": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 1.0
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
                     },
                     "direction": {
                         "x": -0.759091,
                         "y": 0.650985,
-                        "z": 0.0
+                        "z": 0
                     },
                     "fov_degrees": 26.9915,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -126,14 +126,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 1500.0,
-                        "y": -17500.0,
-                        "z": 5200.0
+                        "x": 1500,
+                        "y": -17500,
+                        "z": 5200
                     },
                     "target": {
-                        "x": 11500.0,
-                        "y": 14500.0,
-                        "z": 4600.0
+                        "x": 11500,
+                        "y": 14500,
+                        "z": 4600
                     },
                     "target_source": "scene",
                     "up": {
@@ -149,8 +149,8 @@
                     "fov_degrees": 26.5,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -167,14 +167,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 24200.0,
-                        "y": 200.0,
-                        "z": 2350.0
+                        "x": 24200,
+                        "y": 200,
+                        "z": 2350
                     },
                     "target": {
-                        "x": 12200.0,
-                        "y": 12800.0,
-                        "z": 2550.0
+                        "x": 12200,
+                        "y": 12800,
+                        "z": 2550
                     },
                     "target_source": "scene",
                     "up": {
@@ -187,11 +187,11 @@
                         "y": 0.72409,
                         "z": 0.011493
                     },
-                    "fov_degrees": 33.0,
+                    "fov_degrees": 33,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -208,14 +208,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 5600.0,
-                        "y": -600.0,
-                        "z": 2500.0
+                        "x": 5600,
+                        "y": -600,
+                        "z": 2500
                     },
                     "target": {
-                        "x": 12200.0,
-                        "y": 13000.0,
-                        "z": 2400.0
+                        "x": 12200,
+                        "y": 13000,
+                        "z": 2400
                     },
                     "target_source": "scene",
                     "up": {
@@ -228,11 +228,11 @@
                         "y": 0.899637,
                         "z": -0.006615
                     },
-                    "fov_degrees": 35.0,
+                    "fov_degrees": 35,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -269,11 +269,11 @@
                         "y": -0.005048,
                         "z": -0.015922
                     },
-                    "fov_degrees": 35.0,
+                    "fov_degrees": 35,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -290,14 +290,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": 37000.0,
-                        "y": -11000.0,
-                        "z": 20500.0
+                        "x": 37000,
+                        "y": -11000,
+                        "z": 20500
                     },
                     "target": {
-                        "x": 12200.0,
-                        "y": 16500.0,
-                        "z": 4200.0
+                        "x": 12200,
+                        "y": 16500,
+                        "z": 4200
                     },
                     "target_source": "scene",
                     "up": {
@@ -310,11 +310,11 @@
                         "y": 0.67969,
                         "z": -0.402871
                     },
-                    "fov_degrees": 33.0,
+                    "fov_degrees": 33,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -331,14 +331,14 @@
                 "include_in_animation": true,
                 "camera": {
                     "eye": {
-                        "x": -10000.0,
-                        "y": -11000.0,
-                        "z": 21000.0
+                        "x": -10000,
+                        "y": -11000,
+                        "z": 21000
                     },
                     "target": {
-                        "x": 10500.0,
-                        "y": 16500.0,
-                        "z": 4200.0
+                        "x": 10500,
+                        "y": 16500,
+                        "z": 4200
                     },
                     "target_source": "scene",
                     "up": {
@@ -351,11 +351,11 @@
                         "y": 0.720019,
                         "z": -0.439866
                     },
-                    "fov_degrees": 34.0,
+                    "fov_degrees": 34,
                     "fov_is_height": true,
                     "is_perspective": true,
-                    "aspect_ratio": 0.0,
-                    "image_width": 0.0
+                    "aspect_ratio": 0,
+                    "image_width": 0
                 },
                 "model_layer_visibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
@@ -369,7 +369,7 @@
         ]
     },
     "projectNameAlias": "Cooper | Scheme – 02",
-    "_rev": 2,
+    "_rev": 4,
     "FogPlane__Config": {
         "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
         "FogPlane__Config__Enabled": true,
@@ -386,5 +386,72 @@
             "FogPlane__Config__PlaneB__NormalX": 0,
             "FogPlane__Config__PlaneB__NormalZ": 1
         }
+    },
+    "Navmode__OrbitMaxDistanceMm": 40000,
+    "Vegetation__SceneData": {
+        "Vegetation__SceneData__SchemaVersion": 1,
+        "Vegetation__SceneData__Enabled": true,
+        "Vegetation__SceneData__ShowByDefault": false,
+        "Vegetation__SceneData__DefaultTransparencyPercent": 0,
+        "Vegetation__SceneData__ShowOnLiveDrawings": false,
+        "Vegetation__SceneData__LineRules": {
+            "Vegetation__LineRules__LineWeightPx": 0.8,
+            "Vegetation__LineRules__InnerWeightShare": 0.8,
+            "Vegetation__LineRules__InnerArcsFactor": 1,
+            "Vegetation__LineRules__HooksFactor": 1,
+            "Vegetation__LineRules__CurlsFactor": 1,
+            "Vegetation__LineRules__PenLiftsFactor": 1,
+            "Vegetation__LineRules__ScallopSizeFactor": 1,
+            "Vegetation__LineRules__SmallBumpsFactor": 1,
+            "Vegetation__LineRules__Advanced": {
+                "Vegetation__LineRulesAdvanced__SegmentPx": 4,
+                "Vegetation__LineRulesAdvanced__LodSkipPx": 1,
+                "Vegetation__LineRulesAdvanced__LodInnerArcsPx": 6,
+                "Vegetation__LineRulesAdvanced__LodHooksPx": 3,
+                "Vegetation__LineRulesAdvanced__LodCurlsPx": 5,
+                "Vegetation__LineRulesAdvanced__LodBladesPx": 7,
+                "Vegetation__LineRulesAdvanced__FillWallShare": 1,
+                "Vegetation__LineRulesAdvanced__FillTone": 0.975,
+                "Vegetation__LineRulesAdvanced__DepthBias": 3e-05
+            }
+        },
+        "Vegetation__SceneData__Tools": {
+            "Vegetation__Tools__Linear": {
+                "Vegetation__Path__PaletteUid": "",
+                "Vegetation__Path__PlantScale": 1,
+                "Vegetation__Path__SpacingMm": 1150,
+                "Vegetation__Path__Curved": false,
+                "Vegetation__Path__Advanced": {
+                    "Vegetation__PathAdvanced__RotationVariationDeg": 12,
+                    "Vegetation__PathAdvanced__ScaleVariationPercent": 10,
+                    "Vegetation__PathAdvanced__HeightVariationPercent": 8,
+                    "Vegetation__PathAdvanced__SpacingVariationPercent": 15,
+                    "Vegetation__PathAdvanced__SideOffsetMm": 60,
+                    "Vegetation__PathAdvanced__DepthAcrossMm": 0,
+                    "Vegetation__PathAdvanced__HeightFitMm": 0,
+                    "Vegetation__PathAdvanced__AlignToPath": true,
+                    "Vegetation__PathAdvanced__FitLastPlant": true
+                }
+            },
+            "Vegetation__Tools__Brush": {
+                "Vegetation__Brush__PaletteUid": "",
+                "Vegetation__Brush__PlantScale": 1,
+                "Vegetation__Brush__RadiusMm": 900,
+                "Vegetation__Brush__DensityPerSquareM": 0.9,
+                "Vegetation__Brush__RotationVariationDeg": 180,
+                "Vegetation__Brush__ScaleVariationPercent": 10,
+                "Vegetation__Brush__MaxSlopeDeg": 35,
+                "Vegetation__Brush__MinSpacingMm": 650,
+                "Vegetation__Brush__SameHeightOnly": true,
+                "Vegetation__Brush__SameHeightMm": 200
+            },
+            "Vegetation__Tools__Place": {
+                "Vegetation__Place__PlantScale": 1
+            }
+        },
+        "Vegetation__SceneData__Assets": {},
+        "Vegetation__SceneData__Plops": [],
+        "Vegetation__SceneData__Paths": [],
+        "Vegetation__SceneData__Palettes": []
     }
 }

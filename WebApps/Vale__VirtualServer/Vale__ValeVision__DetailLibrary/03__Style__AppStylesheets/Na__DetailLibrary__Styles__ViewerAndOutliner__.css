@@ -1,0 +1,667 @@
+/* =============================================================================
+   VALEVISION DETAIL LIBRARY - 3D VIEWER, LEFT-TO-RIGHT OUTLINER & MODALS
+   =============================================================================
+   FILE       : Na__DetailLibrary__Styles__ViewerAndOutliner__.css
+   NAMESPACE  : ValeVisionDetailLibrary
+   AUTHOR     : Adam Noble - Noble Architecture
+   PURPOSE    : #renderCanvas box, Right Tools Dock, Left-to-Right Nested
+                Assembly Outliner, Hover Prompt Chip, Kinematics Bar, 2D Views,
+                Share Modal, and Client Mode overrides
+   CREATED    : 01-Dec-2026
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   REGION | 3D Viewport Stage (#renderCanvas owned by CSS for Na__ViewportSize__Get)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-viewer {
+    position                           : fixed;
+    top                                : var(--Vale_HeaderHeight);
+    left                               : 0;
+    right                              : 0;
+    bottom                             : 0;
+    overflow                           : hidden;
+    background                         : #f4f6f8;
+}
+
+#renderCanvas {
+    position                           : absolute;
+    top                                : 0;
+    left                               : 0;
+    width                              : 100%;
+    height                             : 100%;
+    display                            : block;
+    outline                            : none;
+}
+
+.na-dl-svg-overlay {
+    position                           : absolute;
+    inset                              : 0;
+    width                              : 100%;
+    height                             : 100%;
+    pointer-events                     : none;
+    z-index                            : 20;
+}
+
+.na-dl-callouts-layer {
+    position                           : absolute;
+    inset                              : 0;
+    pointer-events                     : none;
+    z-index                            : 25;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | 3D Callout Leader Pins
+   ----------------------------------------------------------------------------- */
+
+.na-dl-callout-pin {
+    position                           : absolute;
+    transform                          : translate(-50%, -50%);
+    pointer-events                     : auto;
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 7px;
+    background                         : rgba(255, 255, 255, 0.95);
+    border                             : 1.5px solid var(--Vale_PrimaryBrand);
+    border-radius                      : 999px;
+    padding                            : 4px 11px 4px 5px;
+    box-shadow                         : 0 4px 12px rgba(23, 43, 58, 0.16);
+    cursor                             : pointer;
+    font-size                          : 12px;
+    font-weight                        : 600;
+    color                              : var(--Vale_PrimaryBrand);
+    max-width                          : 280px;
+}
+
+.na-dl-callout-pin__num {
+    width                              : 20px;
+    height                             : 20px;
+    border-radius                      : 50%;
+    background                         : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+    font-size                          : 11px;
+    font-weight                        : 700;
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    flex-shrink                        : 0;
+}
+
+.na-dl-callout-card {
+    position                           : absolute;
+    left                               : 20px;
+    bottom                             : 86px;
+    width                              : 320px;
+    background                         : rgba(255, 255, 255, 0.97);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-left                        : 4px solid var(--Vale_PrimaryBrand);
+    border-radius                      : 8px;
+    padding                            : 12px 14px;
+    box-shadow                         : 0 8px 24px rgba(23, 43, 58, 0.14);
+    z-index                            : 45;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | ValeVision 3D-Style Hover Door/Casement Prompt Chip
+   ----------------------------------------------------------------------------- */
+
+.na-dl-hover-prompt {
+    position                           : fixed;
+    pointer-events                     : none;
+    z-index                            : 60;
+    transform                          : translate(14px, -50%);
+    background                         : rgba(23, 43, 58, 0.92);
+    color                              : #ffffff;
+    padding                            : 6px 12px;
+    border-radius                      : 999px;
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    box-shadow                         : 0 4px 14px rgba(0, 0, 0, 0.22);
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 7px;
+    white-space                        : nowrap;
+}
+
+.na-dl-hover-prompt__dot {
+    width                              : 8px;
+    height                             : 8px;
+    border-radius                      : 50%;
+    background                         : #38bdf8;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Bottom Scene & Kinematics Bar (Sliders + Saved Camera Scenes)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-bottom-bar {
+    position                           : absolute;
+    left                               : 50%;
+    bottom                             : 16px;
+    transform                          : translateX(-50%);
+    background                         : rgba(255, 255, 255, 0.95);
+    backdrop-filter                    : blur(8px);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 12px;
+    padding                            : 10px 16px;
+    box-shadow                         : 0 8px 24px rgba(23, 43, 58, 0.14);
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    gap                                : 16px;
+    z-index                            : 40;
+    max-width                          : calc(100vw - 40px);
+}
+
+.na-dl-scenes-strip {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 6px;
+}
+
+.na-dl-scene-btn {
+    border                             : 1px solid var(--Vale_BorderColour);
+    background                         : #f8fafc;
+    color                              : var(--Vale_PrimaryBrand);
+    padding                            : 5px 11px;
+    border-radius                      : 6px;
+    font-size                          : 12px;
+    font-weight                        : 600;
+    cursor                             : pointer;
+}
+
+.na-dl-scene-btn.is-active {
+    background                         : var(--Vale_PrimaryBrand);
+    border-color                       : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+}
+
+.na-dl-slider-group {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 8px;
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-slider-group input[type="range"] {
+    width                              : 130px;
+    accent-color                       : var(--Vale_PrimaryBrand);
+    cursor                             : pointer;
+}
+
+.na-dl-slider-readout {
+    min-width                          : 42px;
+    text-align                         : right;
+    font-variant-numeric               : tabular-nums;
+    color                              : var(--Vale_TextSecondary);
+    font-size                          : 12px;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Right Tools & Inspector Panel (Matches Lantern Designer / ValeVision)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-right-dock {
+    position                           : absolute;
+    top                                : 14px;
+    right                              : 14px;
+    width                              : 330px;
+    max-height                         : calc(100% - 104px);
+    background                         : rgba(255, 255, 255, 0.96);
+    backdrop-filter                    : blur(8px);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 10px;
+    box-shadow                         : 0 8px 24px rgba(23, 43, 58, 0.12);
+    display                            : flex;
+    flex-direction                     : column;
+    overflow-y                         : auto;
+    z-index                            : 40;
+}
+
+.na-dl-panel-section {
+    border-bottom                      : 1px solid #edf2f7;
+    padding                            : 12px 14px;
+}
+
+.na-dl-panel-section:last-child {
+    border-bottom                      : none;
+}
+
+.na-dl-panel-heading {
+    margin                             : 0 0 8px 0;
+    font-size                          : 12px;
+    font-weight                        : 700;
+    text-transform                     : uppercase;
+    letter-spacing                     : 0.04em;
+    color                              : var(--Vale_TextMuted);
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+}
+
+.na-dl-kv-list {
+    display                            : grid;
+    grid-template-columns              : 105px 1fr;
+    gap                                : 5px 8px;
+    font-size                          : 12.5px;
+}
+
+.na-dl-kv-key {
+    color                              : var(--Vale_TextMuted);
+    font-weight                        : 600;
+}
+
+.na-dl-kv-val {
+    color                              : var(--Vale_TextPrimary);
+    font-weight                        : 600;
+    word-break                         : break-word;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Left-to-Right Nested Assembly Tree Outliner (Decision D10)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-outliner {
+    position                           : absolute;
+    top                                : 14px;
+    left                               : 14px;
+    max-width                          : calc(100% - 372px);
+    max-height                         : calc(100% - 108px);
+    background                         : rgba(255, 255, 255, 0.97);
+    backdrop-filter                    : blur(8px);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 10px;
+    box-shadow                         : 0 8px 26px rgba(23, 43, 58, 0.14);
+    display                            : flex;
+    flex-direction                     : column;
+    z-index                            : 42;
+    overflow                           : hidden;
+}
+
+.na-dl-outliner__bar {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 12px;
+    padding                            : 10px 14px;
+    background                         : #f8fafc;
+    border-bottom                      : 1px solid var(--Vale_BorderColour);
+}
+
+.na-dl-outliner__title {
+    font-size                          : 13px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-outliner__columns {
+    display                            : flex;
+    flex-direction                     : row;
+    align-items                        : stretch;
+    overflow-x                         : auto;
+    overflow-y                         : hidden;
+    min-height                         : 250px;
+    max-height                         : 440px;
+}
+
+.na-dl-outliner__col {
+    min-width                          : 225px;
+    max-width                          : 255px;
+    border-right                       : 1px solid var(--Vale_BorderColour);
+    overflow-y                         : auto;
+    padding                            : 8px;
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 5px;
+}
+
+.na-dl-outliner__col:last-child {
+    border-right                       : none;
+}
+
+.na-dl-outliner__col-hdr {
+    font-size                          : 10.5px;
+    font-weight                        : 700;
+    text-transform                     : uppercase;
+    letter-spacing                     : 0.05em;
+    color                              : var(--Vale_TextMuted);
+    padding                            : 2px 6px 6px 6px;
+    border-bottom                      : 1px solid #edf2f7;
+    margin-bottom                      : 2px;
+}
+
+.na-dl-tree-node {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 6px;
+    padding                            : 7px 9px;
+    border-radius                      : 6px;
+    border                             : 1px solid transparent;
+    background                         : #ffffff;
+    cursor                             : pointer;
+    text-align                         : left;
+    font-family                        : inherit;
+    font-size                          : 12.5px;
+    color                              : var(--Vale_TextPrimary);
+}
+
+.na-dl-tree-node:hover {
+    background                         : var(--Vale_HoverColour);
+    border-color                       : var(--Vale_BorderColour);
+}
+
+.na-dl-tree-node.is-open {
+    background                         : #f1f5f9;
+    border-color                       : #cbd5e1;
+    font-weight                        : 600;
+}
+
+.na-dl-tree-node.is-selected {
+    background                         : #e8f1fd;
+    border-color                       : var(--Vale_AccentBlue);
+    color                              : #0f3e8a;
+    font-weight                        : 700;
+}
+
+.na-dl-tree-badge {
+    font-size                          : 10px;
+    font-weight                        : 700;
+    padding                            : 1px 5px;
+    border-radius                      : 4px;
+    text-transform                     : uppercase;
+    flex-shrink                        : 0;
+}
+
+.na-dl-tree-badge--asm { background: #dcfce7; color: #166534; }
+.na-dl-tree-badge--cmp { background: #fef3c7; color: #92400e; }
+.na-dl-tree-badge--prd { background: #fee2e2; color: #991b1b; }
+.na-dl-tree-badge--res { background: #e0f2fe; color: #075985; }
+
+/* -----------------------------------------------------------------------------
+   REGION | Modals (Share Links, 2D Orthographic Views, Authoring)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-modal-backdrop {
+    position                           : fixed;
+    inset                              : 0;
+    background                         : rgba(15, 30, 40, 0.55);
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : center;
+    padding                            : 24px;
+    z-index                            : 2000;
+}
+
+.na-dl-modal {
+    background                         : #ffffff;
+    border-radius                      : 12px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    box-shadow                         : 0 20px 50px rgba(15, 30, 40, 0.28);
+    width                              : 100%;
+    max-width                          : 760px;
+    max-height                         : 88vh;
+    display                            : flex;
+    flex-direction                     : column;
+    overflow                           : hidden;
+}
+
+.na-dl-modal--wide {
+    max-width                          : 980px;
+}
+
+.na-dl-modal__hdr {
+    padding                            : 16px 20px;
+    border-bottom                      : 1px solid var(--Vale_BorderColour);
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+}
+
+.na-dl-modal__title {
+    margin                             : 0;
+    font-size                          : 17px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-modal__body {
+    padding                            : 20px;
+    overflow-y                         : auto;
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 16px;
+}
+
+.na-dl-views2d-grid {
+    display                            : grid;
+    grid-template-columns              : repeat(3, 1fr);
+    gap                                : 14px;
+}
+
+.na-dl-views2d-box {
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 8px;
+    background                         : #f8fafc;
+    padding                            : 10px;
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 8px;
+}
+
+.na-dl-views2d-box svg {
+    width                              : 100%;
+    height                             : 210px;
+    background                         : #ffffff;
+    border                             : 1px solid #e2e8f0;
+    border-radius                      : 6px;
+}
+
+.na-dl-form-row {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    gap                                : 10px;
+    align-items                        : flex-end;
+}
+
+.na-dl-field {
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 4px;
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextSecondary);
+    flex                               : 1;
+}
+
+.na-dl-input, .na-dl-select {
+    height                             : 36px;
+    padding                            : 0 10px;
+    border-radius                      : 6px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    font-family                        : inherit;
+    font-size                          : 13px;
+    color                              : var(--Vale_TextPrimary);
+}
+
+.na-dl-share-row {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 10px;
+    padding                            : 10px 12px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 8px;
+    background                         : #f8fafc;
+    font-size                          : 12.5px;
+}
+
+.na-dl-toast {
+    position                           : fixed;
+    bottom                             : 20px;
+    right                              : 20px;
+    background                         : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+    padding                            : 10px 16px;
+    border-radius                      : 8px;
+    font-size                          : 13px;
+    font-weight                        : 600;
+    box-shadow                         : 0 8px 24px rgba(15, 30, 40, 0.25);
+    z-index                            : 3000;
+}
+
+.na-dl-toast--error {
+    background                         : #b91c1c;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Custom Configurator Drawer (Glaze Bars, Proportions & Demo Save)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-configurator {
+    position                           : absolute;
+    top                                : 14px;
+    left                               : 14px;
+    width                              : 360px;
+    max-width                          : calc(100vw - 28px);
+    max-height                         : calc(100% - 104px);
+    background                         : rgba(255, 255, 255, 0.97);
+    backdrop-filter                    : blur(8px);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 10px;
+    box-shadow                         : 0 8px 26px rgba(23, 43, 58, 0.14);
+    display                            : flex;
+    flex-direction                     : column;
+    z-index                            : 43;
+    overflow                           : hidden;
+}
+
+.na-dl-cfg-body {
+    overflow-y                         : auto;
+    display                            : flex;
+    flex-direction                     : column;
+}
+
+.na-dl-cfg-summary {
+    margin                             : 10px 14px 2px 14px;
+    padding                            : 7px 10px;
+    background                         : #e8f1fd;
+    border                             : 1px solid #bfdbfe;
+    border-radius                      : 6px;
+    font-size                          : 12px;
+    font-weight                        : 700;
+    color                              : #0f3e8a;
+}
+
+.na-dl-cfg-presets {
+    display                            : grid;
+    grid-template-columns              : repeat(2, 1fr);
+    gap                                : 6px;
+}
+
+.na-dl-cfg-preset-btn {
+    border                             : 1px solid var(--Vale_BorderColour);
+    background                         : #f8fafc;
+    color                              : var(--Vale_TextPrimary);
+    border-radius                      : 6px;
+    padding                            : 7px 8px;
+    font-family                        : inherit;
+    font-size                          : 11.5px;
+    font-weight                        : 600;
+    cursor                             : pointer;
+    text-align                         : left;
+    transition                         : background 0.12s ease, border-color 0.12s ease;
+}
+
+.na-dl-cfg-preset-btn:hover {
+    background                         : var(--Vale_HoverColour);
+}
+
+.na-dl-cfg-preset-btn.is-active {
+    background                         : var(--Vale_PrimaryBrand);
+    border-color                       : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+}
+
+.na-dl-cfg-stack {
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 10px;
+}
+
+.na-dl-cfg-field {
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 5px;
+}
+
+.na-dl-cfg-field__top {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 8px;
+}
+
+.na-dl-cfg-field__label {
+    font-size                          : 12px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextSecondary);
+}
+
+.na-dl-cfg-stepper {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 4px;
+}
+
+.na-dl-cfg-step-btn {
+    width                              : 24px;
+    height                             : 24px;
+    border-radius                      : 5px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    background                         : #ffffff;
+    color                              : var(--Vale_PrimaryBrand);
+    font-size                          : 14px;
+    font-weight                        : 700;
+    line-height                        : 1;
+    cursor                             : pointer;
+}
+
+.na-dl-cfg-step-btn:disabled {
+    opacity                            : 0.4;
+    cursor                             : default;
+}
+
+.na-dl-cfg-step-val {
+    min-width                          : 48px;
+    text-align                         : center;
+    font-size                          : 12px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+    font-variant-numeric               : tabular-nums;
+}
+
+.na-dl-cfg-range {
+    width                              : 100%;
+    accent-color                       : var(--Vale_PrimaryBrand);
+    cursor                             : pointer;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Client Share Link Streamlined Mode (<html class="na-client-mode">)
+   ----------------------------------------------------------------------------- */
+
+html.na-client-mode .na-dl-staff-only,
+html.na-client-mode #naDlGalleryRoot,
+html.na-client-mode #naDlBreadcrumbBack,
+html.na-client-mode #naDlConfiguratorDrawer,
+html.na-client-mode #naDlOutlinerDrawer,
+html.na-client-mode #naDlRightDock {
+    display                            : none !important;
+}
+
+[hidden] {
+    display                            : none !important;
+}

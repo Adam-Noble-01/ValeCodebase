@@ -1,6 +1,44 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.22 - 01-Dec-2026 - Embedded GLB Texture Anisotropy and MAT000E Baked Pattern Whitecard Parity
+### Adam: "We need to create an optional final step ... that can bake that texture and map to the roof planes at a decent enough quality, and gets exported to ValeVision / TrueVision 3D as a special bespoke texture/material asset as required." (Telfer-Smith 64481 Rosemary roof bake).
+
+**Now:**
+- **Grazing-angle sharpness on baked roof/wall textures** (`Na__ModelLoader__MultiModel.js` v1.3.3): embedded GLB `map` and `emissiveMap` textures now receive `anisotropy = 8`, preventing trilinear mipmap blur when viewing pitched tiled roofs at low oblique camera angles.
+- **Exact whitecard background parity** (`Na__ModelLoader__MultiModel.js` v1.3.3, paired with GLB Builder `2.16.4`): `MAT000E__BakedPattern__*` materials pin base colour to `whiteColor` (`0xffffff`) so `#FFFFFF` pixels on baked roof planes match adjacent untextured whitecard walls in both `MaxEngine` and `PureEngine`.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.21 - 01-Dec-2026 - Shared Master PBR Procedural Materials and Single-Engine Host Seam for ValeVision Detail Library
+### Adam: "load the core engine code from ValeVision 3D Max engine and add robust notes explaining we will maintain only one core render engine not two ... extend more PBR materials with this app to enhance realism ... eventually consolidate the lantern designer to pull from it too so only 1 master material lib for all apps."
+
+**Now:**
+- **Single Core Render Engine documented and enforced** (`Na__RenderPipeline__MaxEngine__Setup.js` v1.0.4, `Na__MaterialsSystem__MaterialSwap.js` v1.3.0): `Vale__ValeVision__DetailLibrary` imports `MaxEngine` and `20__System__MaterialsSystem` directly via ES module import map (`/valevision/02__Src__AppModules/...`) with zero engine file copies.
+- **Deterministic Procedural PBR & ClearCoat support** (`Na__MaterialsSystem__ProceduralPbr__.js` v0.0.1, `Na__DataLib__CoreIndex__Materials__.json` v1.15.0): added seeded seamless procedural roughness and micro-bump maps (`timber_hardwood`, `weathered_lead`, `brushed_aluminium`, `painted_joinery`), optional `RenderAlbedoHex`, and `PbrClearCoat` (`THREE.MeshPhysicalMaterial` promotion) for close-up joinery, Accoya, Oak, Sapele, Vale Paint Card finishes, weathered lead, mill aluminium, and EPDM gaskets, while keeping PureEngine and existing materials untouched.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.20 - 01-Dec-2026 - An Agent Sorts Scenes Into Groups, Adds 3D Plans and 3D Sections, and Draws Their Scene Cards
+### Adam, on 64481 Telfer-Smith: "put the exterior scenes in a scene group for Exterior 3D Views ... Add a "Sections & Plan" group and make 2 new scenes on a plan cut ... both sections use 3d views not 2d." Done by hand and pushed ("You nailed it"), then: "update the code / mcp / skills so you can also do it in the future."
+
+**What was wrong:**
+1. No MCP tool wrote scene groups or a 3D scene made by camera: the Telfer-Smith job was a one-off script against the record.
+2. A scene card's picture needed a person at Update Scene in the Scenes panel: agents never sign in on real data, so the app's upload route was closed to them.
+
+**Now (MCP 1.3.0, PC only, nothing to push):**
+- `vv3d_scenes_get`: every carousel group, on or off, with its scenes in order, cameras, orbit targets, card pictures and bound cuts.
+- `vv3d_scenes_edit`: groups (make, rename, switch on, reorder), `assign` (scenes into a group in the order given, Order 1..n), `new_scenes` (a 3D scene by camera position and target, its rotation the camera's lookAt as Euler XYZ, layers copied from a scene) with an optional `section`, and `sections` on existing scenes: `plan_height_mm` for a 3D plan, `point_mm` with `normal` for a 3D section, written into `CrossSection__SceneData` by scene name with the scene id stamped, as the Cross Sections tool writes it. `frame: "sketchup"` takes SketchUp mm. Sandbox by default; real needs `confirm_real_data` and refuses a newer server copy.
+- `vv3d_scene_thumbnails`: snaps the open sandbox page to each scene (its cut applies), draws the card with the app's own `Na__PresentationMode__Thumbnail__RenderCurrentViewportToWebp` through the new page helper `thumbnailWebp`, files `ValeVision3D/Content__AnimationScenes__Thumbnails/<scene id>.webp` where the API's asset route files it, and sets `ThumbnailUrl` and `ThumbnailVersion`. Real refuses a scene whose camera differs from the one drawn; `vv3d_server_push_project` then sends record and pictures.
+- Antigravity now has the server too (`~/.gemini/config/mcp_config.json`, `valevision3d`), and the skill's `scripts/vv3d_mcp_run.py` runs any list of these tools from a shell in one server, for a session without them.
+
+**Changed:**
+- New: `96__Dev__McpServer__Python/Na__ValeVisionMcp__Tools__Scenes__.py` (1.3.0).
+- Changed: `Na__ValeVisionMcp__PageHelpers__.js` (`thumbnailWebp`), `Na__ValeVisionMcp__Server__Main__.py` (1.2.5 -> 1.3.0), `Na__ValeVisionMcp__Selftest__.py`, `README__ValeVisionMcp__.md`.
+
+**Checked:**
+- MCP `--check` lists 66 tools; self-test 82 of 82.
+- The Telfer-Smith job replayed from its record before the change (rev 40) on the sandbox (port 8042, headless Edge GPU): groups, scene order, both new scenes' cameras, rotations and orbit targets, and both cuts came out identical to the pushed hand-made rev 41; both card pictures drawn with their cuts (the plan from above, the section through the middle lantern).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.19 - 30-Nov-2026 - Doors Kept Open or Shut by a Double-Click or Double-Tap in Walk and Fly, a Door Tip and Light-Up, Interactive Features Help, and True Walk and Fly Hints
 ### Adam: "Reflect on all of the updates and mirror them to ValeVision 3D."
 ### Ported from TrueVision3D v2.190.6, v2.190.7 and v2.190.8 (TrueVision's working tree, not yet committed). Adam's brief there: "Update TrueVision 3D so that, in walk mode and fly mode, if you double-press on a door, it will open and close it."

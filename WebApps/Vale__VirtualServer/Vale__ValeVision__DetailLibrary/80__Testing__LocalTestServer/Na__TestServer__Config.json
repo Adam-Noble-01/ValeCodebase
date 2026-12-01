@@ -1,0 +1,44 @@
+{
+    "DetailLibrary__TestServer__Config": {
+        "__Description": "Settings for the ValeVision Detail Library testing server (DetailLibrary__TestServer__LocalServer__.py in the app root, started by Start__DetailLibrary__TestServer__8033__.bat). Runs the app on this PC exactly as app.valegardenhouses.com runs it, on sandbox data with fake users, so changes can be tested at every permission level before pushing. PC-only: the sync map's 8?__Testing*/ rule never sends this folder to the server.",
+
+        "DetailLibrary__TestServer__Config__Server": {
+            "Port"                    : 8033,
+            "PortNote"                : "8030 is the shared Vale dev server, 8031 the Lantern Designer testing server, 8032 ValeVision 3D testing server, 8033 Detail Library testing server. Agents run their own isolated sandbox copies from 8046 up.",
+            "BindHost"                : "127.0.0.1",
+            "BindHostNote"            : "Only this PC can reach it. Never 0.0.0.0: sandbox test passwords are shown by the overlay.",
+            "BrowserHost"             : "localhost",
+            "BrowserHostNote"         : "Opens http://localhost:<port>/ rather than 127.0.0.1 so test sign-ins do not overwrite the 8030 dev server's vale_session cookie.",
+            "AppRoute"                : "/detail-library/",
+            "AppRouteNote"            : "The route the browser opens, with trailing slash.",
+            "StartDetail"             : "",
+            "StartDetailNote"         : "Blank opens the Standards Gallery; set e.g. 21_1001 to open directly into a 3D detail.",
+            "ReloadOnPythonChange"    : true
+        },
+
+        "DetailLibrary__TestServer__Config__Sandbox": {
+            "RootPath"                : "%LOCALAPPDATA%\\DetailLibrary__TestServer\\Sandbox",
+            "RootPathNote"            : "Outside the public git repo and outside every served folder. Holds generated test accounts and a sandbox copy of 10__ObjectLibrary__ValeStandards so edits, saved scenes and share links never touch the real mirror unless --real is passed.",
+            "Details"                 : [
+                "21_1001",
+                "21_1002"
+            ],
+            "AccountEmailDomain"      : "sandbox.test",
+            "Accounts"                : [
+                { "Code": "USR90000001", "Level": "AppAdmin",   "First": "Test", "Last": "AppAdmin",  "Email": "appadmin"  },
+                { "Code": "USR90000002", "Level": "Management", "First": "Test", "Last": "Manager",   "Email": "manager"   },
+                { "Code": "USR90000003", "Level": "Employee",   "First": "Test", "Last": "Employee",  "Email": "employee"  },
+                { "Code": "USR90000004", "Level": "Affiliate",  "First": "Test", "Last": "Affiliate", "Email": "affiliate" }
+            ]
+        },
+
+        "DetailLibrary__TestServer__Config__Checks": {
+            "DeployCheck"             : true,
+            "ExpectedMissing"         : [
+                "/ValeApps__DeployStamp__.json"
+            ],
+            "StatusPollMs"            : 4000,
+            "KeepEntries"             : 200
+        }
+    }
+}

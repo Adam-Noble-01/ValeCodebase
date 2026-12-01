@@ -1,8 +1,5 @@
-# Visual Studio 2015 user specific files
-.vs/
-
-
-# Critical Environment Variables
+WebApps/ValePlanner/Na__ValePlannerServer__Startup.log
+cal Environment Variables
 *.env
 .dev.vars
 
@@ -269,3 +266,14 @@ WebApps/Vale__Presentations/*__EmailTo*/*.pdf
 WebApps/Vale__VirtualServerManager/01__AppData/VirtualServerManager__SyncLedger__.json
 WebApps/ValeSpec/Na__ValeSpecServer__Startup.log
 WebApps/ValePlanner/Na__ValePlannerServer__Startup.log
+WebApps/ValeSpec/Na__ValeSpecServer__Startup.log
+
+# VALEVISION DETAIL LIBRARY (01-Dec-2026). Client share links and user configs stay out of git
+# (public repository), and co-located SketchUp / 2D CAD master files under ServerData__SourceCadFiles
+# stay private on PC and the Vale VPS (streamed via X-Accel-Redirect only to signed-in Employees).
+WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/50__UserData__DetailLibrary/
+WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.skp
+WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.skb
+WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.dxf
+WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.dwg
+WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.pdf

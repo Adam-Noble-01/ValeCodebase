@@ -1,0 +1,559 @@
+/* =============================================================================
+   VALEVISION DETAIL LIBRARY - TOKENS, HEADER SHELL & GALLERY STYLES
+   =============================================================================
+   FILE       : Na__DetailLibrary__Styles__ShellAndGallery__.css
+   NAMESPACE  : ValeVisionDetailLibrary
+   AUTHOR     : Adam Noble - Noble Architecture
+   PURPOSE    : Vale brand tokens, 60px top header, Gallery search/filters/cards
+   CREATED    : 01-Dec-2026
+   ============================================================================= */
+
+:root {
+    --Vale_PrimaryBrand                : #172b3a;
+    --Vale_PrimaryBrand_Dark           : #0f1e28;
+    --Vale_AccentBlue                  : #2b7de9;
+    --Vale_AccentGold                  : #b78118;
+    --Vale_AccentGoldBg                : #fef8eb;
+    --Vale_SuccessGreen                : #15803d;
+    --Vale_SuccessBg                   : #ecfdf3;
+    --Vale_BackgroundPage              : #f5f7fa;
+    --Vale_BackgroundWhite             : #ffffff;
+    --Vale_BorderColour                : #dce3ec;
+    --Vale_HoverColour                 : #edf2f7;
+    --Vale_TextPrimary                 : #172b3a;
+    --Vale_TextSecondary               : #475569;
+    --Vale_TextMuted                   : #64748b;
+    --Vale_HeaderHeight                : 60px;
+    --Vale_FontFamily                  : 'Segoe UI', 'Open Sans', system-ui, -apple-system, sans-serif;
+}
+
+* {
+    box-sizing                         : border-box;
+}
+
+html, body {
+    margin                             : 0;
+    padding                            : 0;
+    height                             : 100%;
+    font-family                        : var(--Vale_FontFamily);
+    color                              : var(--Vale_TextPrimary);
+    background                         : var(--Vale_BackgroundPage);
+    overflow-x                         : hidden;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Fixed 60px Vale Application Header
+   ----------------------------------------------------------------------------- */
+
+.na-dl-header {
+    position                           : fixed;
+    top                                : 0;
+    left                               : 0;
+    right                              : 0;
+    height                             : var(--Vale_HeaderHeight);
+    background                         : var(--Vale_BackgroundWhite);
+    border-bottom                      : 2px solid var(--Vale_PrimaryBrand);
+    box-shadow                         : 0 2px 8px rgba(23, 43, 58, 0.08);
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 14px;
+    padding                            : 0 20px;
+    z-index                            : 1000;
+}
+
+.na-dl-header__brand {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 12px;
+    cursor                             : pointer;
+    text-decoration                    : none;
+    color                              : inherit;
+}
+
+.na-dl-header__logo {
+    height                             : 38px;
+    width                              : auto;
+    display                            : block;
+}
+
+.na-dl-header__divider {
+    width                              : 1px;
+    height                             : 28px;
+    background                         : var(--Vale_BorderColour);
+}
+
+.na-dl-header__titles {
+    display                            : flex;
+    flex-direction                     : column;
+    line-height                        : 1.15;
+}
+
+.na-dl-header__title {
+    font-size                          : 17px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+    letter-spacing                     : -0.01em;
+}
+
+.na-dl-header__subtitle {
+    font-size                          : 11.5px;
+    color                              : var(--Vale_TextMuted);
+    font-weight                        : 500;
+}
+
+.na-dl-header__breadcrumb {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 8px;
+    margin-left                        : 8px;
+    padding                            : 5px 12px;
+    border-radius                      : 6px;
+    background                         : var(--Vale_HoverColour);
+    border                             : 1px solid var(--Vale_BorderColour);
+    font-size                          : 13px;
+    font-weight                        : 600;
+    color                              : var(--Vale_PrimaryBrand);
+    cursor                             : pointer;
+}
+
+.na-dl-header__breadcrumb:hover {
+    background                         : #e2e8f0;
+}
+
+.na-dl-header__spacer {
+    flex                               : 1;
+}
+
+.na-dl-header__actions {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 8px;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Buttons & Pills
+   ----------------------------------------------------------------------------- */
+
+.na-dl-btn {
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    gap                                : 6px;
+    height                             : 34px;
+    padding                            : 0 12px;
+    border-radius                      : 6px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    background                         : var(--Vale_BackgroundWhite);
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 13px;
+    font-weight                        : 600;
+    cursor                             : pointer;
+    transition                         : background 0.14s ease, border-color 0.14s ease;
+    white-space                        : nowrap;
+}
+
+.na-dl-btn:hover {
+    background                         : var(--Vale_HoverColour);
+    border-color                       : #cbd5e1;
+}
+
+.na-dl-btn--primary {
+    background                         : var(--Vale_PrimaryBrand);
+    border-color                       : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+}
+
+.na-dl-btn--primary:hover {
+    background                         : var(--Vale_PrimaryBrand_Dark);
+}
+
+.na-dl-btn--active {
+    background                         : #e8f1fd;
+    border-color                       : var(--Vale_AccentBlue);
+    color                              : #1659b8;
+}
+
+.na-dl-btn--danger {
+    color                              : #b91c1c;
+    border-color                       : #fecaca;
+    background                         : #fef2f2;
+}
+
+.na-dl-btn--danger:hover {
+    background                         : #fee2e2;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Gallery Page Layout, Search Box, Tier Tabs & Shelf Pills
+   ----------------------------------------------------------------------------- */
+
+.na-dl-gallery {
+    padding-top                        : calc(var(--Vale_HeaderHeight) + 24px);
+    padding-bottom                     : 48px;
+    max-width                          : 1440px;
+    margin                             : 0 auto;
+    padding-left                       : 24px;
+    padding-right                      : 24px;
+}
+
+.na-dl-gallery__toolbar {
+    background                         : var(--Vale_BackgroundWhite);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 10px;
+    padding                            : 16px 20px;
+    box-shadow                         : 0 2px 6px rgba(23, 43, 58, 0.04);
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 14px;
+    margin-bottom                      : 22px;
+}
+
+.na-dl-gallery__top-row {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 14px;
+}
+
+.na-dl-search {
+    position                           : relative;
+    flex                               : 1 1 340px;
+    max-width                          : 520px;
+}
+
+.na-dl-search__input {
+    width                              : 100%;
+    height                             : 40px;
+    padding                            : 0 38px 0 38px;
+    border-radius                      : 8px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    background                         : #f8fafc;
+    font-family                        : inherit;
+    font-size                          : 14px;
+    color                              : var(--Vale_TextPrimary);
+}
+
+.na-dl-search__input:focus {
+    outline                            : none;
+    background                         : #ffffff;
+    border-color                       : var(--Vale_AccentBlue);
+    box-shadow                         : 0 0 0 3px rgba(43, 125, 233, 0.14);
+}
+
+.na-dl-search__icon {
+    position                           : absolute;
+    left                               : 12px;
+    top                                : 50%;
+    transform                          : translateY(-50%);
+    width                              : 16px;
+    height                             : 16px;
+    color                              : var(--Vale_TextMuted);
+    pointer-events                     : none;
+}
+
+.na-dl-search__kbd {
+    position                           : absolute;
+    right                              : 10px;
+    top                                : 50%;
+    transform                          : translateY(-50%);
+    font-size                          : 11px;
+    padding                            : 2px 6px;
+    border-radius                      : 4px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    color                              : var(--Vale_TextMuted);
+    background                         : #ffffff;
+}
+
+.na-dl-tabs {
+    display                            : inline-flex;
+    background                         : #f1f5f9;
+    padding                            : 3px;
+    border-radius                      : 8px;
+    gap                                : 3px;
+}
+
+.na-dl-tab {
+    border                             : none;
+    background                         : transparent;
+    padding                            : 7px 14px;
+    border-radius                      : 6px;
+    font-family                        : inherit;
+    font-size                          : 13px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextSecondary);
+    cursor                             : pointer;
+}
+
+.na-dl-tab.is-active {
+    background                         : #ffffff;
+    color                              : var(--Vale_PrimaryBrand);
+    box-shadow                         : 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.na-dl-shelves {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    gap                                : 8px;
+}
+
+.na-dl-shelf-pill {
+    border                             : 1px solid var(--Vale_BorderColour);
+    background                         : #ffffff;
+    color                              : var(--Vale_TextSecondary);
+    padding                            : 5px 12px;
+    border-radius                      : 999px;
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    cursor                             : pointer;
+}
+
+.na-dl-shelf-pill.is-active {
+    background                         : var(--Vale_PrimaryBrand);
+    border-color                       : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Gallery Card Grid
+   ----------------------------------------------------------------------------- */
+
+.na-dl-grid {
+    display                            : grid;
+    grid-template-columns              : repeat(auto-fill, minmax(330px, 1fr));
+    gap                                : 20px;
+}
+
+.na-dl-card {
+    background                         : var(--Vale_BackgroundWhite);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 10px;
+    overflow                           : hidden;
+    display                            : flex;
+    flex-direction                     : column;
+    box-shadow                         : 0 2px 6px rgba(23, 43, 58, 0.04);
+    transition                         : transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    cursor                             : pointer;
+}
+
+.na-dl-card:hover {
+    transform                          : translateY(-2px);
+    box-shadow                         : 0 8px 20px rgba(23, 43, 58, 0.10);
+    border-color                       : #b6c6d8;
+}
+
+.na-dl-card__media {
+    position                           : relative;
+    aspect-ratio                       : 4 / 3;
+    background                         : linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+    border-bottom                      : 1px solid var(--Vale_BorderColour);
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : center;
+    overflow                           : hidden;
+}
+
+.na-dl-card__img {
+    width                              : 100%;
+    height                             : 100%;
+    object-fit                         : cover;
+    display                            : block;
+}
+
+.na-dl-card__badges-top {
+    position                           : absolute;
+    top                                : 10px;
+    left                               : 10px;
+    right                              : 10px;
+    display                            : flex;
+    justify-content                    : space-between;
+    align-items                        : center;
+    pointer-events                     : none;
+}
+
+.na-dl-code-chip {
+    background                         : rgba(23, 43, 58, 0.90);
+    color                              : #ffffff;
+    font-size                          : 11.5px;
+    font-weight                        : 700;
+    padding                            : 3px 8px;
+    border-radius                      : 5px;
+    letter-spacing                     : 0.02em;
+}
+
+.na-dl-status-chip {
+    font-size                          : 11px;
+    font-weight                        : 700;
+    padding                            : 3px 9px;
+    border-radius                      : 999px;
+    border                             : 1px solid transparent;
+}
+
+.na-dl-status-chip--approved {
+    background                         : var(--Vale_AccentGoldBg);
+    color                              : var(--Vale_AccentGold);
+    border-color                       : #f3d28c;
+}
+
+.na-dl-status-chip--draft {
+    background                         : #f1f5f9;
+    color                              : #475569;
+    border-color                       : #cbd5e1;
+}
+
+.na-dl-status-chip--live {
+    background                         : var(--Vale_SuccessBg);
+    color                              : var(--Vale_SuccessGreen);
+    border-color                       : #86efac;
+}
+
+.na-dl-status-chip--cfg {
+    background                         : #e8f1fd;
+    color                              : #1659b8;
+    border-color                       : #bfdbfe;
+}
+
+.na-dl-card__body {
+    padding                            : 15px 16px;
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 6px;
+    flex                               : 1;
+}
+
+.na-dl-card__tier-row {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    font-size                          : 11.5px;
+    font-weight                        : 700;
+    text-transform                     : uppercase;
+    letter-spacing                     : 0.04em;
+    color                              : var(--Vale_TextMuted);
+}
+
+.na-dl-card__title {
+    margin                             : 0;
+    font-size                          : 16px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-card__desc {
+    margin                             : 0;
+    font-size                          : 13px;
+    color                              : var(--Vale_TextSecondary);
+    line-height                        : 1.45;
+    flex                               : 1;
+}
+
+.na-dl-card__footer {
+    margin-top                         : 8px;
+    padding-top                        : 10px;
+    border-top                         : 1px solid #edf2f7;
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 8px;
+    font-size                          : 12px;
+    color                              : var(--Vale_TextMuted);
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Client Demonstrations Management System
+   ----------------------------------------------------------------------------- */
+
+.na-dl-demo-banner {
+    background                         : var(--Vale_BackgroundWhite);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 10px;
+    padding                            : 16px 20px;
+    margin-bottom                      : 16px;
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 16px;
+    box-shadow                         : 0 2px 6px rgba(23, 43, 58, 0.04);
+}
+
+.na-dl-demo-kpis {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    gap                                : 22px;
+}
+
+.na-dl-demo-kpi {
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 2px;
+}
+
+.na-dl-demo-kpi__val {
+    font-size                          : 22px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+    line-height                        : 1.1;
+}
+
+.na-dl-demo-kpi__lbl {
+    font-size                          : 11.5px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextMuted);
+    text-transform                     : uppercase;
+    letter-spacing                     : 0.03em;
+}
+
+.na-dl-demo-start {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    gap                                : 8px;
+}
+
+.na-dl-demo-filters {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 12px;
+    margin-bottom                      : 18px;
+}
+
+.na-dl-demo-param-pill {
+    background                         : #f1f5f9;
+    border                             : 1px solid #dce3ec;
+    border-radius                      : 6px;
+    padding                            : 5px 9px;
+    font-size                          : 12px;
+    font-weight                        : 600;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-demo-actions {
+    margin-top                         : 8px;
+    padding-top                        : 10px;
+    border-top                         : 1px solid #edf2f7;
+    display                            : flex;
+    flex-wrap                          : wrap;
+    gap                                : 6px;
+}
+
+.na-dl-demo-actions .na-dl-btn {
+    height                             : 28px;
+    font-size                          : 11.5px;
+    padding                            : 0 9px;
+}
+
+.na-dl-demo-empty {
+    background                         : var(--Vale_BackgroundWhite);
+    border                             : 1px dashed #cbd5e1;
+    border-radius                      : 10px;
+    padding                            : 42px 24px;
+    display                            : flex;
+    flex-direction                     : column;
+    align-items                        : center;
+    text-align                         : center;
+}

@@ -73,6 +73,10 @@ ENVIRONMENT:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+01-Dec-2026 - Version 1.2.3
+- "detaillibrary" (ValeVision Detail Library) joins NA__ACTIVITY__APPS so the
+  shared browser activity logger records visits, searches, and 3D detail views.
+
 06-Nov-2026 - Version 1.2.2
 - drawing.export ("Exported a drawing PDF"): ValeVision 3D's Drawing Editor (the
   simple page layout that bakes one picture) reports each PDF it makes, Full
@@ -158,7 +162,7 @@ NA__ACTIVITY__WARNED              = {"at": 0.0}
 NA__ACTIVITY__APPS                = {"gallery": "ValeVision Gallery", "valevision3d": "ValeVision 3D",
                                      "theia": "ValeVision Theia", "help": "ValeVision Help",
                                      "valespec": "ValeSpec", "lantern": "Lantern Designer",
-                                     "aura": "ValeVision AURA"}
+                                     "aura": "ValeVision AURA", "detaillibrary": "ValeVision Detail Library"}
 
 # What a browser may report, and how it reads in the ledger ({app}, {target} filled in)
 NA__ACTIVITY__CLIENT_ACTIONS      = {

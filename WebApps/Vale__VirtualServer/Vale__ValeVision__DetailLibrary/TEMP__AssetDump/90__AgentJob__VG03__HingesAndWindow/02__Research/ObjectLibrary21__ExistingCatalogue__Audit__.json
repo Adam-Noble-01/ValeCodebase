@@ -1,0 +1,1408 @@
+{
+  "Meta": {
+    "FileName": "ObjectLibrary21__ExistingCatalogue__Audit__.json",
+    "Date": "01-Dec-2026",
+    "Author": "ASSISTANT__ValeSpecAndCad__Researcher",
+    "LibraryRoot": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards",
+    "MasterIndexVersion": "0.0.1",
+    "TotalIndexedItems": 15,
+    "TotalResources": 9
+  },
+  "ShelvesAndSeriesBands": {
+    "Shelves": [
+      {
+        "Shelf__Key": "Columns",
+        "Shelf__Label": "Columns & Entablatures",
+        "Shelf__ColourHex": "#d5e4f3",
+        "Shelf__Collections": [
+          "Columns",
+          "Internal Columns",
+          "Pilasters",
+          "Entablatures"
+        ]
+      },
+      {
+        "Shelf__Key": "Interior",
+        "Shelf__Label": "Framework & Interior",
+        "Shelf__ColourHex": "#e6e1f2",
+        "Shelf__Collections": [
+          "Framework",
+          "Misc Internal Joinery",
+          "Tie Bars and Lighting"
+        ]
+      },
+      {
+        "Shelf__Key": "Openings",
+        "Shelf__Label": "Doors, Windows & Gear",
+        "Shelf__ColourHex": "#f6edd9",
+        "Shelf__Collections": [
+          "Doors and Windows",
+          "Ironmongery"
+        ]
+      },
+      {
+        "Shelf__Key": "Roof",
+        "Shelf__Label": "Roof, Lanterns & Eaves",
+        "Shelf__ColourHex": "#dcecde",
+        "Shelf__Collections": [
+          "Roof Lantern",
+          "Roof Finials",
+          "Roof Crestings",
+          "Eaves and Gutters",
+          "Rainwater Goods"
+        ]
+      }
+    ],
+    "SeriesBands": [
+      {
+        "Band__Prefix": "10",
+        "Band__Tier": "assembly",
+        "Band__Folder": "10_1000__ColumnAssemblies",
+        "Band__Description": "Classical, Belton, Hardwick, Cragside, Stop Chamfer and Gothic column assemblies"
+      },
+      {
+        "Band__Prefix": "11",
+        "Band__Tier": "component",
+        "Band__Folder": "11_1000__ColumnParts",
+        "Band__Description": "Column bases, shafts and capitals"
+      },
+      {
+        "Band__Prefix": "14",
+        "Band__Tier": "assembly",
+        "Band__Folder": "14_1000__EntablatureDetails",
+        "Band__Description": "Architrave, frieze, cornice and gutter eaves details"
+      },
+      {
+        "Band__Prefix": "20",
+        "Band__Tier": "component",
+        "Band__Folder": "20_1000__WindowComponents",
+        "Band__Description": "Window outer frame heads, cills, jambs, stiles, rails, glazing beads, gaskets and glass units"
+      },
+      {
+        "Band__Prefix": "21",
+        "Band__Tier": "assembly",
+        "Band__Folder": "21_1000__WindowArrangements",
+        "Band__Description": "Approved window casement, sash and fixed-light construction detail maquettes"
+      },
+      {
+        "Band__Prefix": "22",
+        "Band__Tier": "family",
+        "Band__Folder": "22_1000__WindowFamilies",
+        "Band__Description": "Complete window system families grouping related window assemblies"
+      },
+      {
+        "Band__Prefix": "30",
+        "Band__Tier": "product",
+        "Band__Folder": "30_1000__IronmongeryHardware",
+        "Band__Description": "Butt hinges, top-hung stays, casement fasteners, handles, locks and shoot bolts"
+      },
+      {
+        "Band__Prefix": "45",
+        "Band__Tier": "component",
+        "Band__Folder": "45_2000__LanternGlazeBars",
+        "Band__Description": "Lantern Designer glaze bars and extrusions"
+      },
+      {
+        "Band__Prefix": "50",
+        "Band__Tier": "product",
+        "Band__Folder": "50_1000__RoofFinialsCrestings",
+        "Band__Description": "Cast and timber finials and ridge crestings"
+      }
+    ],
+    "Governance": {
+      "Governance__States": [
+        "Draft",
+        "Under Review",
+        "Approved Standard",
+        "Superseded"
+      ],
+      "Governance__PublicStates": [
+        "Approved Standard"
+      ],
+      "Governance__StaffReadMin": "Affiliate",
+      "Governance__AuthorMin": "Management"
+    }
+  },
+  "Resources": [
+    {
+      "Resource__Id": "RES-MAT-ACCOYA",
+      "Resource__Group": "Materials",
+      "Resource__Name": "Accoya Acetylated Joinery Timber",
+      "Resource__Summary": "Class 1 durable modified timber used across external Vale window frames, stiles, rails, and mouldings.",
+      "Resource__MatCode": "MAT542__Timber__Accoya",
+      "Resource__SwatchHex": "#d6c09e",
+      "Resource__Data": {
+        "DensityKgM3": 510,
+        "DurabilityClass": "EN 350 Class 1",
+        "MoistureMovement": "Ultra-low"
+      }
+    },
+    {
+      "Resource__Id": "RES-MAT-OAK",
+      "Resource__Group": "Materials",
+      "Resource__Name": "European Seasoned Hardwood Oak",
+      "Resource__Summary": "Weathered hardwood cill and threshold timber with natural tannin durability.",
+      "Resource__MatCode": "MAT543__Timber__EuropeanOak",
+      "Resource__SwatchHex": "#ba9a72",
+      "Resource__Data": {
+        "DensityKgM3": 690,
+        "Application": "Window cills and door thresholds"
+      }
+    },
+    {
+      "Resource__Id": "RES-MAT-SAPELE",
+      "Resource__Group": "Materials",
+      "Resource__Name": "Sapele Structural Hardwood",
+      "Resource__Summary": "Select kiln-dried Sapele for structural lantern beams, internal joinery, and mouldings.",
+      "Resource__MatCode": "MAT541__Timber__Sapele",
+      "Resource__SwatchHex": "#966246",
+      "Resource__Data": {
+        "DensityKgM3": 640,
+        "Application": "Ring beams, hip/ridge rafters, internal trims"
+      }
+    },
+    {
+      "Resource__Id": "RES-PRF-OVOLO-REBATE",
+      "Resource__Group": "Profiles",
+      "Resource__Name": "Vale Classical Ovolo & Rebate Moulding",
+      "Resource__Summary": "Internal sightline ovolo mould with 18mm glazing rebate and weather-seal groove.",
+      "Resource__MatCode": null,
+      "Resource__SwatchHex": "#172b3a",
+      "Resource__Data": {
+        "RebateDepthMm": 18,
+        "SightlineMouldMm": 14,
+        "CutterRef": "VGH-CUT-OV14"
+      }
+    },
+    {
+      "Resource__Id": "RES-FIN-VALE-WHITE",
+      "Resource__Group": "Paint Finishes",
+      "Resource__Name": "Vale White (Paint Card no.01)",
+      "Resource__Summary": "Three-coat factory spray micropore satin joinery finish in Vale White.",
+      "Resource__MatCode": "MAT310__Paint__ValeCard__ValeWhite",
+      "Resource__SwatchHex": "#f4f2ec",
+      "Resource__Data": {
+        "PaintSystem": "3-coat waterborne micropore",
+        "SheenPercent": 30
+      }
+    },
+    {
+      "Resource__Id": "RES-FIN-LICHEN",
+      "Resource__Group": "Paint Finishes",
+      "Resource__Name": "Vale Lichen Heritage Green",
+      "Resource__Summary": "Three-coat factory spray micropore satin joinery finish in Vale Lichen.",
+      "Resource__MatCode": "MAT311__Paint__ValeCard__Lichen",
+      "Resource__SwatchHex": "#b8bcae",
+      "Resource__Data": {
+        "PaintSystem": "3-coat waterborne micropore",
+        "SheenPercent": 30
+      }
+    },
+    {
+      "Resource__Id": "RES-FIN-BRASS-UNLACQUERED",
+      "Resource__Group": "Finishes",
+      "Resource__Name": "Solid Unlacquered Brass",
+      "Resource__Summary": "ValeSpec architectural brass finish for butt hinges, casement fasteners, and stays.",
+      "Resource__MatCode": "MAT612__Metal__Ironmongery__Brass",
+      "Resource__SwatchHex": "#c0ae8a",
+      "Resource__Data": {
+        "Source": "ValeSpec Hardware Library",
+        "Code": "MAT612"
+      }
+    },
+    {
+      "Resource__Id": "RES-SPC-DGU-24MM",
+      "Resource__Group": "Specifications",
+      "Resource__Name": "24mm Argon Low-E Toughened Double Glazing Unit (4-16-4)",
+      "Resource__Summary": "4mm toughened outer, 16mm warm-edge argon cavity, 4mm soft-coat Low-E toughened inner.",
+      "Resource__MatCode": "MAT101__Glass__ClearDefault",
+      "Resource__SwatchHex": "#cadbe7",
+      "Resource__Data": {
+        "OverallThicknessMm": 24,
+        "CentrePaneUValue": 1.1,
+        "SpacerColour": "Warm-edge black"
+      }
+    },
+    {
+      "Resource__Id": "RES-SPC-EPDM-SEAL",
+      "Resource__Group": "Specifications",
+      "Resource__Name": "Flipper EPDM Perimeter Weather Seal",
+      "Resource__Summary": "Continuous acoustic and draught perimeter compression gasket seated in frame rebate groove.",
+      "Resource__MatCode": "MAT180__Seal__EpdmGasket__Black",
+      "Resource__SwatchHex": "#222426",
+      "Resource__Data": {
+        "CompressionRangeMm": "2.0 to 4.5",
+        "ShoreHardness": "60A"
+      }
+    }
+  ],
+  "Components_20_Series": [
+    {
+      "ValeId": "20_1001",
+      "Name": "Outer Window Frame Head Section",
+      "Slug": "WindowFrame__HeadSection",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1001__WindowFrame__HeadSection\\20_1001__WindowFrame__HeadSection__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 900,
+        "Depth": 95,
+        "Height": 70,
+        "SectionProfile": "95 x 70",
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          900,
+          95,
+          70
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT310__Paint__ValeCard__ValeWhite",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-MAT-ACCOYA",
+          "RES-PRF-OVOLO-REBATE",
+          "RES-FIN-VALE-WHITE"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 48,
+        "FaceCount": 12,
+        "EdgeCount": 24
+      }
+    },
+    {
+      "ValeId": "20_1002",
+      "Name": "Weathered European Oak Window Cill",
+      "Slug": "WindowFrame__HardwoodOakCill",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1002__WindowFrame__HardwoodOakCill\\20_1002__WindowFrame__HardwoodOakCill__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 980,
+        "Depth": 145,
+        "Height": 72,
+        "SectionProfile": "145 x 72",
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          980,
+          145,
+          72
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT543__Timber__EuropeanOak",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-MAT-OAK",
+          "RES-PRF-OVOLO-REBATE"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 72,
+        "FaceCount": 18,
+        "EdgeCount": 36
+      }
+    },
+    {
+      "ValeId": "20_1003",
+      "Name": "Outer Window Frame Rebated Jamb",
+      "Slug": "WindowFrame__JambSection",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1003__WindowFrame__JambSection\\20_1003__WindowFrame__JambSection__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 70,
+        "Depth": 95,
+        "Height": 1070,
+        "SectionProfile": "70 x 95",
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          70,
+          95,
+          1070
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT310__Paint__ValeCard__ValeWhite",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-MAT-ACCOYA",
+          "RES-PRF-OVOLO-REBATE",
+          "RES-FIN-VALE-WHITE"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 48,
+        "FaceCount": 12,
+        "EdgeCount": 24
+      }
+    },
+    {
+      "ValeId": "20_1004",
+      "Name": "Flush Casement Vertical Stile",
+      "Slug": "CasementLeaf__VerticalStile",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1004__CasementLeaf__VerticalStile\\20_1004__CasementLeaf__VerticalStile__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 68,
+        "Depth": 56,
+        "Height": 1096,
+        "SectionProfile": "68 x 56",
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          68,
+          56,
+          1096
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT310__Paint__ValeCard__ValeWhite",
+        "DefaultEdgeMat": "MTE103__LineColour__DarkGrey__L40",
+        "ResourceIds": [
+          "RES-MAT-ACCOYA",
+          "RES-PRF-OVOLO-REBATE",
+          "RES-FIN-VALE-WHITE"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 48,
+        "FaceCount": 12,
+        "EdgeCount": 24
+      }
+    },
+    {
+      "ValeId": "20_1005",
+      "Name": "Flush Casement Horizontal Rail",
+      "Slug": "CasementLeaf__HorizontalRail",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1005__CasementLeaf__HorizontalRail\\20_1005__CasementLeaf__HorizontalRail__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 686,
+        "Depth": 56,
+        "Height": 68,
+        "SectionProfile": "68 x 56",
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          686,
+          56,
+          68
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT310__Paint__ValeCard__ValeWhite",
+        "DefaultEdgeMat": "MTE103__LineColour__DarkGrey__L40",
+        "ResourceIds": [
+          "RES-MAT-ACCOYA",
+          "RES-PRF-OVOLO-REBATE",
+          "RES-FIN-VALE-WHITE"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 24,
+        "FaceCount": 6,
+        "EdgeCount": 12
+      }
+    },
+    {
+      "ValeId": "20_1006",
+      "Name": "Mitred Ovolo Glazing Bead Perimeter",
+      "Slug": "CasementLeaf__GlazingBeadPerimeter",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1006__CasementLeaf__GlazingBeadPerimeter\\20_1006__CasementLeaf__GlazingBeadPerimeter__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 686,
+        "Depth": 14,
+        "Height": 992,
+        "SectionProfile": "16 x 14",
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          686,
+          14,
+          992
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT310__Paint__ValeCard__ValeWhite",
+        "DefaultEdgeMat": "MTE103__LineColour__DarkGrey__L40",
+        "ResourceIds": [
+          "RES-MAT-ACCOYA",
+          "RES-PRF-OVOLO-REBATE",
+          "RES-FIN-VALE-WHITE"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 96,
+        "FaceCount": 24,
+        "EdgeCount": 48
+      }
+    },
+    {
+      "ValeId": "20_1007",
+      "Name": "24mm Low-E Argon Double Glazed Unit",
+      "Slug": "GlazingUnit__24mmDoubleGlazedPane",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1007__GlazingUnit__24mmDoubleGlazedPane\\20_1007__GlazingUnit__24mmDoubleGlazedPane__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 682,
+        "Depth": 24,
+        "Height": 988,
+        "SectionProfile": null,
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          682,
+          24,
+          988
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT101__Glass__ClearDefault",
+        "DefaultEdgeMat": "MTE103__LineColour__DarkGrey__L40",
+        "ResourceIds": [
+          "RES-SPC-DGU-24MM"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 144,
+        "FaceCount": 36,
+        "EdgeCount": 72
+      }
+    },
+    {
+      "ValeId": "20_1008",
+      "Name": "Perimeter EPDM Compression Gasket",
+      "Slug": "WeatherSeal__EpdmPerimeterGasket",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\02__Components\\20_1000__WindowComponents\\20_1008__WeatherSeal__EpdmPerimeterGasket\\20_1008__WeatherSeal__EpdmPerimeterGasket__ComponentData__.json",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 796,
+        "Depth": 6,
+        "Height": 1102,
+        "SectionProfile": null,
+        "BoundsMin": [
+          0,
+          0,
+          0
+        ],
+        "BoundsMax": [
+          796,
+          6,
+          1102
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT180__Seal__EpdmGasket__Black",
+        "DefaultEdgeMat": "MTE103__LineColour__DarkGrey__L40",
+        "ResourceIds": [
+          "RES-SPC-EPDM-SEAL"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 96,
+        "FaceCount": 24,
+        "EdgeCount": 48
+      }
+    }
+  ],
+  "Products_30_Series": [
+    {
+      "ValeId": "30_1001",
+      "Name": "100mm Solid Brass Washer-Knuckle Butt Hinge (Vertical)",
+      "Slug": "Hinge__100mmBrassButtHinge__Vertical",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\03__Products\\30_1000__IronmongeryHardware\\30_1001__Hinge__100mmBrassButtHinge__Vertical\\30_1001__Hinge__100mmBrassButtHinge__Vertical__ProductData__.json",
+      "ProductCode": "VG-IRN-0101",
+      "Supplier": "ValeSpec Architectural Hardware",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 12,
+        "Depth": 46,
+        "Height": 100,
+        "BoundsMin": [
+          -6,
+          -10,
+          0
+        ],
+        "BoundsMax": [
+          6,
+          36,
+          100
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-FIN-BRASS-UNLACQUERED"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 72,
+        "FaceCount": 18,
+        "EdgeCount": 36
+      }
+    },
+    {
+      "ValeId": "30_1002",
+      "Name": "100mm Solid Brass Top-Hung Butt Hinge (Horizontal)",
+      "Slug": "Hinge__100mmBrassButtHinge__Horizontal",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\03__Products\\30_1000__IronmongeryHardware\\30_1002__Hinge__100mmBrassButtHinge__Horizontal\\30_1002__Hinge__100mmBrassButtHinge__Horizontal__ProductData__.json",
+      "ProductCode": "VG-IRN-0102",
+      "Supplier": "ValeSpec Architectural Hardware",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 100,
+        "Depth": 46,
+        "Height": 12,
+        "BoundsMin": [
+          0,
+          -10,
+          -6
+        ],
+        "BoundsMax": [
+          100,
+          36,
+          6
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-FIN-BRASS-UNLACQUERED"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 72,
+        "FaceCount": 18,
+        "EdgeCount": 36
+      }
+    },
+    {
+      "ValeId": "30_1003",
+      "Name": "Vale Traditional Brass Casement Fastener & Mortice Plate",
+      "Slug": "Handle__BrassCasementFastener",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\03__Products\\30_1000__IronmongeryHardware\\30_1003__Handle__BrassCasementFastener\\30_1003__Handle__BrassCasementFastener__ProductData__.json",
+      "ProductCode": "VG-IRN-0210",
+      "Supplier": "ValeSpec Architectural Hardware",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 18,
+        "Depth": 32,
+        "Height": 126,
+        "BoundsMin": [
+          0,
+          0,
+          -62
+        ],
+        "BoundsMax": [
+          18,
+          32,
+          64
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-FIN-BRASS-UNLACQUERED"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 72,
+        "FaceCount": 18,
+        "EdgeCount": 36
+      }
+    },
+    {
+      "ValeId": "30_1004",
+      "Name": "250mm Solid Brass Casement Stay & Dual Sill Pins",
+      "Slug": "Stay__BrassCasementStay250mm",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\03__Products\\30_1000__IronmongeryHardware\\30_1004__Stay__BrassCasementStay250mm\\30_1004__Stay__BrassCasementStay250mm__ProductData__.json",
+      "ProductCode": "VG-IRN-0225",
+      "Supplier": "ValeSpec Architectural Hardware",
+      "GeometryNote": "Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.",
+      "IsPlaceholder": true,
+      "ExistingDimensions_mm": {
+        "Width": 262,
+        "Depth": 18,
+        "Height": 24,
+        "BoundsMin": [
+          0,
+          -4,
+          -8
+        ],
+        "BoundsMax": [
+          262,
+          14,
+          16
+        ]
+      },
+      "Materials": {
+        "DefaultFaceMat": "MAT612__Metal__Ironmongery__Brass",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "ResourceIds": [
+          "RES-FIN-BRASS-UNLACQUERED"
+        ]
+      },
+      "MeshStats": {
+        "GeometryMode": "InlineMesh3d",
+        "VertexCount": 72,
+        "FaceCount": 18,
+        "EdgeCount": 36
+      }
+    }
+  ],
+  "Assemblies_21_Series": [
+    {
+      "ValeId": "21_1001",
+      "Name": "Side-Hung Casement Window Arrangement",
+      "Subtitle": "Flush Accoya side-hung casement on 100mm brass butt hinges over European Oak cill",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\04__Assemblies\\21_1000__WindowArrangements\\21_1001__WindowCasement__SideHungArrangement\\21_1001__WindowCasement__SideHungArrangement__AssemblyData__.json",
+      "NodeCount": 17,
+      "ReferencedValeIds": [
+        "20_1001",
+        "20_1002",
+        "20_1003",
+        "20_1004",
+        "20_1005",
+        "20_1006",
+        "20_1007",
+        "20_1008",
+        "30_1001",
+        "30_1003",
+        "30_1004"
+      ],
+      "NodesSummary": [
+        {
+          "Uid": "GRP-OUTER-FRAME",
+          "Kind": "SubAssemblyGroup",
+          "RefValeId": null,
+          "Label": "Outer Rebated Window Frame",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-CILL-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1002",
+          "Label": "Weathered Oak Cill",
+          "PositionSuMm": [
+            -40.0,
+            -50.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-HEAD-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1001",
+          "Label": "Outer Frame Head",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            1130.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-JAMB-LEFT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1003",
+          "Label": "Left Rebated Frame Jamb",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            60.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-JAMB-RIGHT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1003",
+          "Label": "Right Rebated Frame Jamb",
+          "PositionSuMm": [
+            900.0,
+            0.0,
+            60.0
+          ],
+          "Scale": [
+            -1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-GASKET-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1008",
+          "Label": "Perimeter EPDM Weather Seal",
+          "PositionSuMm": [
+            52.0,
+            52.0,
+            58.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-HINGE-TOP",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1001",
+          "Label": "Top 100mm Brass Butt Hinge",
+          "PositionSuMm": [
+            55.0,
+            0.0,
+            940.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-HINGE-BOTTOM",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1001",
+          "Label": "Bottom 100mm Brass Butt Hinge",
+          "PositionSuMm": [
+            55.0,
+            0.0,
+            210.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "GRP-CASEMENT-SIDE",
+          "Kind": "AnimatedSubAssembly",
+          "RefValeId": null,
+          "Label": "Side-Hung Opening Casement Leaf",
+          "PositionSuMm": [
+            55.0,
+            0.0,
+            62.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-STILE-LEFT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1004",
+          "Label": "Left Casement Stile",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-STILE-RIGHT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1004",
+          "Label": "Right Casement Stile",
+          "PositionSuMm": [
+            790.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            -1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-RAIL-BOTTOM",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1005",
+          "Label": "Bottom Casement Rail",
+          "PositionSuMm": [
+            52.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-RAIL-TOP",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1005",
+          "Label": "Top Casement Rail",
+          "PositionSuMm": [
+            52.0,
+            0.0,
+            1028.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-DGU-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1007",
+          "Label": "24mm Low-E Double Glazed Unit",
+          "PositionSuMm": [
+            54.0,
+            16.0,
+            54.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-BEAD-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1006",
+          "Label": "Internal Ovolo Glazing Bead",
+          "PositionSuMm": [
+            52.0,
+            42.0,
+            52.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-FASTENER-01",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1003",
+          "Label": "Brass Casement Fastener Handle",
+          "PositionSuMm": [
+            754.0,
+            56.0,
+            520.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-STAY-01",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1004",
+          "Label": "250mm Brass Casement Stay",
+          "PositionSuMm": [
+            260.0,
+            56.0,
+            18.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "KinematicsJoints": [
+        {
+          "Joint__Id": "JNT-SIDE-CASEMENT",
+          "Joint__Label": "Side-Hung Casement Opening",
+          "Joint__PromptLabel": "Click casement to swing open or shut",
+          "Joint__Type": "HingePivot",
+          "Joint__TargetNodeUid": "GRP-CASEMENT-SIDE",
+          "Joint__PivotPointSuMm": [
+            55.0,
+            -4.0,
+            62.0
+          ],
+          "Joint__AxisSuVector": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "Joint__MinAngleDeg": 0.0,
+          "Joint__MaxAngleDeg": 85.0,
+          "Joint__DefaultAngleDeg": 0.0,
+          "Joint__DurationMs": 650,
+          "Joint__ClientInteractive": true
+        }
+      ],
+      "CalloutCount": 3,
+      "SceneCount": 4,
+      "SourceFiles": {
+        "Source__SketchUpFile": "ServerData__SourceCadFiles/21_1001__WindowCasement__SideHungArrangement__.skp",
+        "Source__Cad2dFile": "ServerData__SourceCadFiles/21_1001__WindowCasement__SideHungArrangement__.dxf"
+      }
+    },
+    {
+      "ValeId": "21_1002",
+      "Name": "Top-Hung Casement Window Arrangement",
+      "Subtitle": "Flush Accoya top-hung outward-opening casement with top-rail brass hinges and stay",
+      "Status": "Approved Standard",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\04__Assemblies\\21_1000__WindowArrangements\\21_1002__WindowCasement__TopHungArrangement\\21_1002__WindowCasement__TopHungArrangement__AssemblyData__.json",
+      "NodeCount": 16,
+      "ReferencedValeIds": [
+        "20_1001",
+        "20_1002",
+        "20_1003",
+        "20_1004",
+        "20_1005",
+        "20_1006",
+        "20_1007",
+        "20_1008",
+        "30_1002",
+        "30_1004"
+      ],
+      "NodesSummary": [
+        {
+          "Uid": "GRP-OUTER-FRAME",
+          "Kind": "SubAssemblyGroup",
+          "RefValeId": null,
+          "Label": "Outer Rebated Window Frame",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-CILL-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1002",
+          "Label": "Weathered Oak Cill",
+          "PositionSuMm": [
+            -40.0,
+            -50.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-HEAD-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1001",
+          "Label": "Outer Frame Head",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            1130.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-JAMB-LEFT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1003",
+          "Label": "Left Rebated Frame Jamb",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            60.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-JAMB-RIGHT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1003",
+          "Label": "Right Rebated Frame Jamb",
+          "PositionSuMm": [
+            900.0,
+            0.0,
+            60.0
+          ],
+          "Scale": [
+            -1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-GASKET-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1008",
+          "Label": "Perimeter EPDM Weather Seal",
+          "PositionSuMm": [
+            52.0,
+            52.0,
+            58.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-TOP-HINGE-LEFT",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1002",
+          "Label": "Left Top-Hung 100mm Brass Hinge",
+          "PositionSuMm": [
+            160.0,
+            0.0,
+            1158.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-TOP-HINGE-RIGHT",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1002",
+          "Label": "Right Top-Hung 100mm Brass Hinge",
+          "PositionSuMm": [
+            640.0,
+            0.0,
+            1158.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "GRP-CASEMENT-TOP",
+          "Kind": "AnimatedSubAssembly",
+          "RefValeId": null,
+          "Label": "Top-Hung Opening Casement Leaf",
+          "PositionSuMm": [
+            55.0,
+            0.0,
+            62.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-STILE-LEFT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1004",
+          "Label": "Left Casement Stile",
+          "PositionSuMm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-STILE-RIGHT",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1004",
+          "Label": "Right Casement Stile",
+          "PositionSuMm": [
+            790.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            -1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-RAIL-BOTTOM",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1005",
+          "Label": "Bottom Casement Rail",
+          "PositionSuMm": [
+            52.0,
+            0.0,
+            0.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-SASH-RAIL-TOP",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1005",
+          "Label": "Top Casement Rail",
+          "PositionSuMm": [
+            52.0,
+            0.0,
+            1028.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-DGU-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1007",
+          "Label": "24mm Low-E Double Glazed Unit",
+          "PositionSuMm": [
+            54.0,
+            16.0,
+            54.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "CMP-BEAD-01",
+          "Kind": "ComponentInstance",
+          "RefValeId": "20_1006",
+          "Label": "Internal Ovolo Glazing Bead",
+          "PositionSuMm": [
+            52.0,
+            42.0,
+            52.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "Uid": "PRD-STAY-CENTRE",
+          "Kind": "ProductInstance",
+          "RefValeId": "30_1004",
+          "Label": "Centre 250mm Brass Casement Stay",
+          "PositionSuMm": [
+            310.0,
+            56.0,
+            18.0
+          ],
+          "Scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "KinematicsJoints": [
+        {
+          "Joint__Id": "JNT-TOP-CASEMENT",
+          "Joint__Label": "Top-Hung Casement Vent Opening",
+          "Joint__PromptLabel": "Click top-hung casement to tilt open or shut",
+          "Joint__Type": "HingePivot",
+          "Joint__TargetNodeUid": "GRP-CASEMENT-TOP",
+          "Joint__PivotPointSuMm": [
+            450.0,
+            -4.0,
+            1158.0
+          ],
+          "Joint__AxisSuVector": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "Joint__MinAngleDeg": 0.0,
+          "Joint__MaxAngleDeg": 45.0,
+          "Joint__DefaultAngleDeg": 0.0,
+          "Joint__DurationMs": 650,
+          "Joint__ClientInteractive": true
+        }
+      ],
+      "CalloutCount": 2,
+      "SceneCount": 3,
+      "SourceFiles": {
+        "Source__SketchUpFile": "ServerData__SourceCadFiles/21_1002__WindowCasement__TopHungArrangement__.skp",
+        "Source__Cad2dFile": "ServerData__SourceCadFiles/21_1002__WindowCasement__TopHungArrangement__.dxf"
+      }
+    }
+  ],
+  "Families_22_Series": [
+    {
+      "ValeId": "22_1001",
+      "Name": "Traditional Flush Casement Window Family",
+      "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\10__ObjectLibrary__ValeStandards\\05__Families\\22_1000__WindowFamilies\\22_1001__TraditionalCasementWindowSystem\\22_1001__TraditionalCasementWindowSystem__FamilyData__.json",
+      "Assemblies": [
+        {
+          "Assembly__RefValeId": "21_1001",
+          "Assembly__Role": "Primary Side-Hung Opening Casement"
+        },
+        {
+          "Assembly__RefValeId": "21_1002",
+          "Assembly__Role": "Top-Hung Ventilation Casement"
+        }
+      ]
+    }
+  ],
+  "UpgradeVsNewCodeAnalysis": {
+    "Summary": "ALL 12 existing 20_xxxx and 30_xxxx records are explicit Wave 0 placeholder box meshes ('Representative clean joinery geometry seeded for platform verification; exact SketchUp workshop section replaces in Wave 6.'). None have SKP or CAD sources yet (HasSkpSource=false, HasCadSource=false).",
+    "CriticalFindingsAndConflicts": [
+      {
+        "Severity": "HIGH",
+        "Item": "30_1001 and 30_1002 vs ValeSpec VG_IRN0101 and VG_IRN0102",
+        "Detail": "Existing 30_1001 uses ProductCode VG-IRN-0101 for a 100mm Vertical Butt Hinge (placeholder 3 boxes, 12x46x100), and 30_1002 uses ProductCode VG-IRN-0102 for a 100mm Horizontal Top-Hung Butt Hinge. In ValeSpec, VG_IRN0101 is 'Standard Hinge' (Regular Hinge without urns, 104.2mm high) and VG_IRN0102 is 'Standard Hinge with Urns' (Urn Finial Hinge, 154.5mm high). Moreover, ValeSpec specifies 4\"/5\"/6\"/8\" projections plus 3 finishes (Unlacquered Brass, Satin Nickel, Bronze). Existing 30_1001 can be upgraded to the true Regular Hinge (VG_IRN0101) and new codes (e.g. 30_1005+) should be allocated cleanly while resolving the VG-IRN-0102 clash on 30_1002."
+      },
+      {
+        "Severity": "HIGH",
+        "Item": "Window Components (20_1001..20_1008) Dimension Mismatches vs Vale CAD Dump",
+        "Detail": "Placeholder 20_1001 Head is 95x70x900 (CAD: 94x70 Headbeam); 20_1002 Cill is 145x72 Oak with horns (CAD: 216x70 Painted Hardwood Window Cill with 40mm brickwork projection, 5-deg weathering slope, R5 drip groove); 20_1003 Jamb is 70x95x1070 (CAD: 44x94 Frame Upright with twin R5 grooves); 20_1004 Stile is 68x56x1096 (CAD: 65x56 Panel Stile, 62mm timber + 3mm clearance); 20_1005 Rail is single 68x56 (CAD has distinct 95x56 Head Rail and 70x56 Bottom Rail); 20_1006 Bead is 16x14 perimeter (CAD: 10x12 internal bead per pane); 20_1007 DGU is 24mm 4-16-4 single pane (CAD: 20mm 4-12-4 across 3 panes separated by two 26x56 Glazebars, bay clear width 971mm)."
+      },
+      {
+        "Severity": "MEDIUM",
+        "Item": "Missing Components Required for CAD-Accurate Window Bay Maquette",
+        "Detail": "Not currently allocated in 20_1000 series: (1) 26x56 Glazebar (x2 per casement leaf), (2) 15x25 Staff Bead (head, jambs, cill), (3) Distinct 95x56 Head Rail vs 70x56 Bottom Rail (existing 20_1005 conflates both as 68x56), (4) 194x30 MDF Bullnose Windowboard, (5) Low Wall 302mm cavity wall + 12mm dot-and-dab plasterboard + 10mm aluminium packers context base, (6) Additional Ironmongery finishes in Resources (RES-FIN-SATIN-NICKEL -> MAT614, RES-FIN-BRONZE -> MAT613) and 20mm DGU specification (RES-SPC-DGU-20MM)."
+      }
+    ],
+    "RecommendedCodeAllocation": {
+      "UpgradeExistingInPlace": [
+        "20_1001 -> Upgrade to CAD 94x70 Outer Window Frame Headbeam",
+        "20_1002 -> Upgrade to CAD 216x70 Painted Hardwood Weathered Window Cill",
+        "20_1003 -> Upgrade to CAD 44x94 Outer Frame Upright (Jamb/Mullion)",
+        "20_1004 -> Upgrade to CAD 65x56 Casement Vertical Panel Stile",
+        "20_1005 -> Upgrade to CAD 95x56 Casement Head Rail (allocate new ID for 70x56 Bottom Rail)",
+        "20_1006 -> Upgrade to CAD 10x12 Internal Ovolo Glazing Bead",
+        "20_1007 -> Upgrade to CAD 20mm (4-12-4) Double Glazed Unit (263mm sightline pane)",
+        "20_1008 -> Upgrade to CAD Perimeter Weather Seal / Glazing Tapes",
+        "30_1001 -> Upgrade to CAD-accurate Regular Butt Hinge (VG_IRN0101, 100mm barrel / 104.2mm with caps)",
+        "21_1001 -> Upgrade Side-Hung Casement Window Arrangement to CAD 971mm bay (3-pane, 2 glazebars) on low wall + windowboard maquette"
+      ],
+      "AllocateNewCodes": [
+        "20_1009 -> Casement Leaf 70x56 Bottom Rail",
+        "20_1010 -> Casement Leaf 26x56 Vertical Glazebar",
+        "20_1011 -> Outer Frame 15x25 Internal Staff Bead",
+        "20_1012 -> Internal 194x30 MDF Bullnose Windowboard",
+        "20_1013 -> Low Wall 302mm Cavity Masonry Base + Plasterboard + 10mm Packers (Context Maquette)",
+        "30_1005+ -> Vale Urn Finial Projection Hinges (VG_IRN0102) across 4\", 5\", 6\", 8\" projections (and/or Regular Hinge projections 4\", 5\", 6\", 8\"; keep 30_1002 clean without breaking 21_1002 Top-Hung Arrangement)"
+      ]
+    }
+  }
+}

@@ -1,0 +1,579 @@
+{
+    "DetailAssembly__Record__Meta": {
+        "Meta__FileName"      : "21_1001__WindowCasement__SideHungArrangement__AssemblyData__.json",
+        "Meta__SchemaVersion" : 1,
+        "Meta__Version"       : "0.0.1",
+        "Meta__Created"       : "01-Dec-2026",
+        "Meta__Author"        : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailAssembly__Record__Identity": {
+        "Identity__ValeId"       : "21_1001",
+        "Identity__Tier"         : "assembly",
+        "Identity__Name"         : "Side-Hung Casement Window Arrangement",
+        "Identity__Subtitle"     : "Flush 3-light Accoya side-hung casement on surveyed 104x100mm flush-back bronze hinges over 216x70mm hardwood cill and dwarf masonry wall.",
+        "Identity__Shelf"        : "Openings",
+        "Identity__Collection"   : "Doors and Windows",
+        "Identity__Range"        : "Casement Window Details",
+        "Identity__Departments"  : ["Concept", "Technical", "Production", "Sales"],
+        "Identity__Status"       : "Approved Standard",
+        "Identity__ApprovedBy"   : "USR00000001",
+        "Identity__ApprovedOn"   : "01-Dec-2026",
+        "Identity__Keywords"     : ["21_1001", "side hung", "casement", "window", "accoya", "bronze hinge", "double let", "glazebar", "cill"],
+        "Identity__ThumbnailUrl" : "04__Assemblies/21_1000__WindowArrangements/21_1001__WindowCasement__SideHungArrangement/Content__Thumbnails/21_1001__Thumbnail__.webp"
+    },
+
+    "DetailAssembly__Record__Configurator": {
+        "Configurator__Enabled"            : true,
+        "Configurator__EngineType"         : "CasementWindowParametric",
+        "Configurator__CasementNodeUid"    : "GRP-02-SIDEHUNGCASEMENTLE",
+        "Configurator__VerticalBarRefId"   : "20_1017",
+        "Configurator__HorizontalBarRefId" : "20_1010",
+        "Configurator__Presets"            : [
+            {
+                "Preset__Id"     : "std_3_light",
+                "Preset__Label"  : "3-Light Standard (2V)",
+                "Preset__Params" : { "GlazeBarPattern": "grid", "VerticalBars": 2, "HorizontalBars": 0, "GlazeBarWidthMm": 26 }
+            },
+            {
+                "Preset__Id"     : "clear_single",
+                "Preset__Label"  : "Single Clear Pane (0V)",
+                "Preset__Params" : { "GlazeBarPattern": "grid", "VerticalBars": 0, "HorizontalBars": 0 }
+            },
+            {
+                "Preset__Id"     : "two_light",
+                "Preset__Label"  : "2-Light Mullion (1V)",
+                "Preset__Params" : { "GlazeBarPattern": "grid", "VerticalBars": 1, "HorizontalBars": 0, "GlazeBarWidthMm": 26 }
+            },
+            {
+                "Preset__Id"     : "georgian_6",
+                "Preset__Label"  : "6-Pane Georgian (2V x 1H)",
+                "Preset__Params" : { "GlazeBarPattern": "grid", "VerticalBars": 2, "HorizontalBars": 1, "GlazeBarWidthMm": 26 }
+            },
+            {
+                "Preset__Id"     : "georgian_9",
+                "Preset__Label"  : "9-Pane Georgian (2V x 2H)",
+                "Preset__Params" : { "GlazeBarPattern": "grid", "VerticalBars": 2, "HorizontalBars": 2, "GlazeBarWidthMm": 22 }
+            },
+            {
+                "Preset__Id"    : "marginal",
+                "Preset__Label" : "Regency Marginal Bars",
+                "Preset__Params": {
+                    "GlazeBarPattern"  : "marginal",
+                    "VerticalBars"     : 2,
+                    "HorizontalBars"   : 2,
+                    "MarginalOffsetMm" : 110,
+                    "GlazeBarWidthMm"  : 18
+                }
+            }
+        ],
+        "Configurator__Parameters"         : [
+            {
+                "Param__Key"     : "GlazeBarPattern",
+                "Param__Label"   : "Glaze Bar Layout",
+                "Param__Kind"    : "select",
+                "Param__Default" : "grid",
+                "Param__Options" : [
+                    { "Value": "grid", "Label": "Equal Georgian / Mullion Grid" },
+                    { "Value": "marginal", "Label": "Regency Marginal Border Bars" },
+                    { "Value": "transom", "Label": "Upper Transom Split (70%)" }
+                ]
+            },
+            {
+                "Param__Key"     : "VerticalBars",
+                "Param__Label"   : "Vertical Glaze Bars",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 0,
+                "Param__Max"     : 4,
+                "Param__Step"    : 1,
+                "Param__Default" : 2
+            },
+            {
+                "Param__Key"     : "HorizontalBars",
+                "Param__Label"   : "Horizontal Glaze Bars",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 0,
+                "Param__Max"     : 4,
+                "Param__Step"    : 1,
+                "Param__Default" : 0
+            },
+            {
+                "Param__Key"     : "MarginalOffsetMm",
+                "Param__Label"   : "Marginal Offset (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 65,
+                "Param__Max"     : 180,
+                "Param__Step"    : 5,
+                "Param__Default" : 110
+            },
+            {
+                "Param__Key"     : "GlazeBarWidthMm",
+                "Param__Label"   : "Astragal Bar Width",
+                "Param__Kind"    : "select_number",
+                "Param__Default" : 26,
+                "Param__Options" : [
+                    { "Value": 18, "Label": "18 mm Slender Lambs-Tongue" },
+                    { "Value": 22, "Label": "22 mm Classic Ovolo" },
+                    { "Value": 26, "Label": "26 mm Standard Vale Ovolo" }
+                ]
+            },
+            {
+                "Param__Key"     : "OverallWidthMm",
+                "Param__Label"   : "Structural Opening Width (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 650,
+                "Param__Max"     : 1350,
+                "Param__Step"    : 25,
+                "Param__Default" : 971
+            },
+            {
+                "Param__Key"     : "OverallHeightMm",
+                "Param__Label"   : "Structural Opening Height (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 650,
+                "Param__Max"     : 1450,
+                "Param__Step"    : 25,
+                "Param__Default" : 1055
+            },
+            {
+                "Param__Key"     : "FrameFinishMat",
+                "Param__Label"   : "Joinery Paint / Stain",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT310__Paint__ValeCard__ValeWhite",
+                "Param__Options" : [
+                    { "Value": "MAT310__Paint__ValeCard__ValeWhite", "Label": "Vale White" },
+                    { "Value": "MAT311__Paint__ValeCard__Lichen", "Label": "Vale Lichen (Sage)" },
+                    { "Value": "MAT312__Paint__ValeCard__Anthracite", "Label": "Vale Anthracite" },
+                    { "Value": "MAT301__Paint__FarrowAndBall__Ammonite", "Label": "F&B Ammonite" },
+                    { "Value": "MAT303__Paint__FarrowAndBall__Mizzle", "Label": "F&B Mizzle" },
+                    { "Value": "MAT304__Paint__FarrowAndBall__DownPipe", "Label": "F&B Down Pipe" },
+                    { "Value": "MAT542__Timber__Accoya", "Label": "Natural Accoya" },
+                    { "Value": "MAT541__Timber__Sapele", "Label": "Stained Sapele" }
+                ]
+            },
+            {
+                "Param__Key"     : "HardwareFinishMat",
+                "Param__Label"   : "Hinge Finish",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT613__Metal__Ironmongery__Bronze",
+                "Param__Options" : [
+                    { "Value": "MAT613__Metal__Ironmongery__Bronze", "Label": "Bronze (Surveyed Standard)" },
+                    { "Value": "MAT612__Metal__Ironmongery__Brass", "Label": "Unlacquered Brass" },
+                    { "Value": "MAT614__Metal__Ironmongery__SatinNickel", "Label": "Satin Nickel" },
+                    { "Value": "MAT615__Metal__Ironmongery__Chrome", "Label": "Polished Chrome" }
+                ]
+            }
+        ]
+    },
+
+    "DetailAssembly__Record__Nodes": [
+        {
+            "Node__Uid"             : "GRP-01-OUTERFRAME",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "SubAssemblyGroup",
+            "Node__Label"           : "Outer Frame",
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1001-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1001",
+            "Node__Label"           : "CMP-HEAD-01 - Headbeam94x70",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 1585.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -40.1, 337.8]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1002-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1002",
+            "Node__Label"           : "CMP-CILL-01 - Hardwood Cill216x70",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 460.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -60.5, -56.0]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1003-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1003",
+            "Node__Label"           : "CMP-JAMB-LEFT - Upright44x94",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [485.5, 0.0, 530.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-177.6, -40.1, 139.3]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1003-02",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1003",
+            "Node__Label"           : "CMP-JAMB-RIGHT - Upright44x94",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1544.5, 0.0, 530.0],
+            "Node__RotationSuDeg"   : [-0.0, 0.0, -0.0],
+            "Node__Scale"           : [-1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [179.4, -40.1, 139.3]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1011-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1011",
+            "Node__Label"           : "CMP-STAFF-01 - Bullnose Staff Bead15x25",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [529.5, 0.0, 530.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -40.4, 140.9]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1012-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1012",
+            "Node__Label"           : "CMP-WBOARD-01 - Mdf Windowboard194x30",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 460.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -8.2, -63.0]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1013-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1013",
+            "Node__Label"           : "CMP-CONTEXT-01 - Low Wall And Floor Mass",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 7.0, -209.1]
+        },
+        {
+            "Node__Uid"             : "PRT-30_1012-01",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_1012",
+            "Node__Label"           : "PRD-SIDE-HINGE-TOP - Vale Casement Window Hinge",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [535.5, 3.0, 1382.17],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-167.0, -46.5, 272.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_1012-02",
+            "Node__ParentUid"       : "GRP-01-OUTERFRAME",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_1012",
+            "Node__Label"           : "PRD-SIDE-HINGE-BOTTOM - Vale Casement Window Hinge",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [535.5, 3.0, 618.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-167.0, -46.5, 4.9]
+        },
+        {
+            "Node__Uid"             : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "AnimatedSubAssembly",
+            "Node__Label"           : "Side Hung Casement Leaf",
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 0.0],
+            "Node__JointId"         : "JNT-ROT-01"
+        },
+        {
+            "Node__Uid"             : "PRT-20_1014-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1014",
+            "Node__Label"           : "CMP-SASH-STILE-LEFT - Panel Stile65x56",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [532.5, 0.0, 518.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-158.0, -45.1, 138.4]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1004-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1004",
+            "Node__Label"           : "CMP-SASH-STILE-RIGHT - Panel Stile65x56",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1497.5, 0.0, 518.93],
+            "Node__RotationSuDeg"   : [-0.0, 0.0, -0.0],
+            "Node__Scale"           : [-1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [159.8, -45.1, 138.4]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1005-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1005",
+            "Node__Label"           : "CMP-SASH-RAIL-TOP - Head Rail95x56",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [594.5, 0.0, 1490.0],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.9, -45.1, 308.4]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1016-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1016",
+            "Node__Label"           : "CMP-SASH-RAIL-BOTTOM - Bottom Rail70x56",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [594.5, 0.0, 518.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.9, -45.1, -35.7]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1017-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1017",
+            "Node__Label"           : "CMP-GLAZEBAR-01 - Vertical Glazebar26x56",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [857.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-50.6, -45.1, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1017-02",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1017",
+            "Node__Label"           : "CMP-GLAZEBAR-02 - Vertical Glazebar26x56",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1146.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [50.6, -45.1, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1007-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1007",
+            "Node__Label"           : "CMP-DGU-01 - 20mm Dgu4 12 4",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [594.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-100.3, -47.9, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1006-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1006",
+            "Node__Label"           : "CMP-BEAD-01 - Ovolo Glazing Bead",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [594.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-100.3, -45.6, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1008-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1008",
+            "Node__Label"           : "CMP-SEAL-01 - Glazing Seals Pane",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [594.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-100.3, -47.7, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1007-02",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1007",
+            "Node__Label"           : "CMP-DGU-02 - 20mm Dgu4 12 4",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [883.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.9, -47.9, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1006-02",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1006",
+            "Node__Label"           : "CMP-BEAD-02 - Ovolo Glazing Bead",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [883.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.9, -45.6, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1008-02",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1008",
+            "Node__Label"           : "CMP-SEAL-02 - Glazing Seals Pane",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [883.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.9, -47.7, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1007-03",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1007",
+            "Node__Label"           : "CMP-DGU-03 - 20mm Dgu4 12 4",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1172.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [102.0, -47.9, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1006-03",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1006",
+            "Node__Label"           : "CMP-BEAD-03 - Ovolo Glazing Bead",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1172.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [102.0, -45.6, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1008-03",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1008",
+            "Node__Label"           : "CMP-SEAL-03 - Glazing Seals Pane",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1172.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [102.0, -47.7, 135.1]
+        }
+    ],
+
+    "DetailAssembly__Record__Kinematics": {
+        "Kinematics__HoverPromptsEnabled" : true,
+        "Kinematics__ExplodeEnabled"      : true,
+        "Kinematics__ExplodeLabel"        : "Explode Joinery, Hinges & Glazing Build-Up",
+        "Kinematics__Joints"              : [
+            {
+                "Joint__Id"                : "JNT-ROT-01",
+                "Joint__Label"             : "ROT001 - Side Hinge",
+                "Joint__PromptLabel"       : "Click casement to open or shut",
+                "Joint__Type"              : "HingePivot",
+                "Joint__TargetNodeUid"     : "GRP-02-SIDEHUNGCASEMENTLE",
+                "Joint__PivotPointSuMm"    : [535.5, 3.0, 1140.55],
+                "Joint__AxisSuVector"      : [0.0, 0.0, -1.0],
+                "Joint__MinAngleDeg"       : 0.0,
+                "Joint__MaxAngleDeg"       : 80.0,
+                "Joint__DefaultAngleDeg"   : 0.0,
+                "Joint__DurationMs"        : 650,
+                "Joint__ClientInteractive" : true
+            }
+        ]
+    },
+
+    "DetailAssembly__Record__Callouts": [
+        {
+            "Callout__Id"            : "CAL-01-HINGE",
+            "Callout__Number"        : 1,
+            "Callout__Title"         : "Surveyed 104x100x4mm Flush-Back Bronze Hinge",
+            "Callout__Body"          : "Double-let into the casement hanging stile only (9.00mm pocket); frame leaf surface-fixed directly onto the unchopped 44x94mm upright.",
+            "Callout__AnchorSuMm"    : [535.5, -3.0, 1432.0],
+            "Callout__OffsetSuMm"    : [-280.0, -180.0, 90.0],
+            "Callout__TargetNodeUid" : "PRT-30_1012-01",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-02-GLAZEBAR",
+            "Callout__Number"        : 2,
+            "Callout__Title"         : "26x56mm Mitred Accoya Ovolo Glazebars & 20mm DGU",
+            "Callout__Body"          : "45-degree V-mitred exterior ovolo cheeks and flush interior glazing bead spine framing 4-12-4 Low-E argon units.",
+            "Callout__AnchorSuMm"    : [870.5, 9.0, 1060.0],
+            "Callout__OffsetSuMm"    : [290.0, -210.0, 110.0],
+            "Callout__TargetNodeUid" : "PRT-20_1017-01",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-03-CILL",
+            "Callout__Number"        : 3,
+            "Callout__Title"         : "216x70mm Hardwood Cill, Mitred Staff Bead & Windowboard",
+            "Callout__Body"          : "Weathered hardwood cill over 10mm aluminium packers and dwarf masonry wall, finished internally with 15x25mm bullnose staff bead and 194x30mm windowboard.",
+            "Callout__AnchorSuMm"    : [1015.0, -90.0, 495.0],
+            "Callout__OffsetSuMm"    : [310.0, -240.0, -90.0],
+            "Callout__TargetNodeUid" : "PRT-20_1002-01",
+            "Callout__ClientVisible" : true
+        }
+    ],
+
+    "DetailAssembly__Record__Scenes": [
+        {
+            "Scene__Id"         : "SCN-EXT-34",
+            "Scene__Label"      : "Exterior 3/4 View",
+            "Scene__PositionMm" : [-320, 1520, 2550],
+            "Scene__TargetMm"   : [1015, 960, -20],
+            "Scene__FovDeg"     : 32.0,
+            "Scene__JointPoses" : { "JNT-SIDE-CASEMENT": 35.0 },
+            "Scene__Explode"    : 0.0
+        },
+        {
+            "Scene__Id"         : "SCN-HINGE-POCKET",
+            "Scene__Label"      : "Surveyed Hinge Detail",
+            "Scene__PositionMm" : [190, 1460, 680],
+            "Scene__TargetMm"   : [545, 1425, -5],
+            "Scene__FovDeg"     : 26.0,
+            "Scene__JointPoses" : { "JNT-SIDE-CASEMENT": 55.0 },
+            "Scene__Explode"    : 0.0
+        },
+        {
+            "Scene__Id"         : "SCN-INT-JOINERY",
+            "Scene__Label"      : "Interior Trim & Cill",
+            "Scene__PositionMm" : [2150, 1420, -2180],
+            "Scene__TargetMm"   : [1015, 960, -90],
+            "Scene__FovDeg"     : 34.0,
+            "Scene__JointPoses" : { "JNT-SIDE-CASEMENT": 20.0 },
+            "Scene__Explode"    : 0.0
+        },
+        {
+            "Scene__Id"         : "SCN-EXPLODED",
+            "Scene__Label"      : "Exploded Build-Up",
+            "Scene__PositionMm" : [-680, 1720, 3250],
+            "Scene__TargetMm"   : [1015, 960, 80],
+            "Scene__FovDeg"     : 34.0,
+            "Scene__JointPoses" : { "JNT-SIDE-CASEMENT": 0.0 },
+            "Scene__Explode"    : 1.0
+        }
+    ],
+
+    "DetailAssembly__Record__SourceFiles": {
+        "Source__SketchUpFile" : "ServerData__SourceCadFiles/21_1001__WindowCasement__SideHungArrangement__.skp",
+        "Source__Cad2dFile"    : "ServerData__SourceCadFiles/21_1001__WindowCasement__SideHungArrangement__.dxf"
+    }
+}

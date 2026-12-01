@@ -1,0 +1,838 @@
+{
+  "Meta": {
+    "FileName": "CasementWindowHinge__SurveyCalibration__.json",
+    "Date": "01-Dec-2026",
+    "Author": "ASSISTANT__ValeSpecAndCad__Researcher",
+    "RegionSource": "RGN_1375a5e4 (Adam's surveyed 4\" x 4\" Vale Casement Window Hinge)",
+    "SourcePhotos": {
+      "WidthPhoto_Raw": "01__ReferenceFiles/02__SurveyedCasementHinge/IMG_2bd5c871__Image__.png",
+      "WidthPhoto_Upright": "01__ReferenceFiles/02__SurveyedCasementHinge/IMG_2bd5c871__Upright__.png",
+      "HeightPhoto_Raw": "01__ReferenceFiles/02__SurveyedCasementHinge/IMG_97570f87__Image__.png",
+      "HeightPhoto_Upright": "01__ReferenceFiles/02__SurveyedCasementHinge/IMG_97570f87__Upright__.png",
+      "EndViewPhoto": "01__ReferenceFiles/02__SurveyedCasementHinge/IMG_7d740e66__Image__.png"
+    },
+    "Outputs": {
+      "FlattenedPhoto": "04__Captures/CasementHinge__Surveyed__Flattened__.png",
+      "VerificationOverlay": "05__AB__Checks/CasementHinge__Surveyed__FlattenedOverlay__.png"
+    },
+    "DatumFrame": "Upright opened flat (180 deg), viewed from Front (knuckle & countersink side). X = -52.0 to +52.0 mm (0 = barrel centreline), Z = 0.0 to 100.0 mm (0 = flush flat barrel/leaf bottom, 100 = flush flat barrel/leaf top), Y = 0 on flush flat back underside (+Y toward Front/knuckle crown)."
+  },
+  "RulerAndOverallDimensionsVerification": {
+    "RotationApplied": "90 deg CCW (= +270 deg CW, matching IdeaSpace board 270 deg rotation) applied cleanly to both IMG_2bd5c871 and IMG_97570f87.",
+    "WidthPhoto_IMG_2bd5c871": {
+      "RulerFit_0_to_105mm": {
+        "scale_px_per_mm": 21.97658,
+        "rms_px": 0.557,
+        "rms_mm": 0.0254,
+        "half_span_linearity_diff_pct": -0.087
+      },
+      "SubPixelCorners_Upright_px": {
+        "TL": [
+          485.205,
+          674.009
+        ],
+        "TR": [
+          2779.987,
+          703.001
+        ],
+        "BR": [
+          2743.661,
+          2907.372
+        ],
+        "BL": [
+          461.288,
+          2887.732
+        ]
+      },
+      "DirectRulerWidth_Bottom_mm": 103.859,
+      "DirectRulerWidth_Avg_mm": 104.143,
+      "DirectRulerHeight_Avg_mm": 100.528,
+      "ParallaxFreeAspectRatio_W_over_H": 1.03596
+    },
+    "HeightPhoto_IMG_97570f87": {
+      "RulerFit_0_to_100mm": {
+        "scale_px_per_mm": 22.32414,
+        "rms_px": 1.308,
+        "rms_mm": 0.0586,
+        "half_span_linearity_diff_pct": 0.718
+      },
+      "SubPixelCorners_Upright_px": {
+        "TL": [
+          1070.037,
+          377.861
+        ],
+        "TR": [
+          3376.074,
+          342.918
+        ],
+        "BR": [
+          3415.377,
+          2579.705
+        ],
+        "BL": [
+          1089.917,
+          2613.742
+        ]
+      },
+      "DirectRulerHeight_Left_mm": 100.159,
+      "DirectRulerHeight_Avg_mm": 100.185,
+      "DirectRulerWidth_Avg_mm": 103.745,
+      "ParallaxFreeAspectRatio_W_over_H": 1.03553
+    },
+    "VerifiedConclusion": {
+      "SurveyedWidth_Nominal_mm": 104.0,
+      "ParallaxCorrectedOpticalWidth_mm": 103.58,
+      "SurveyedHeight_Nominal_mm": 100.0,
+      "Why104mmNot100mm": "Both independent 1:1 mm ruler photos prove the opened hinge is NOT 100.0 mm square: direct ruler readings are 103.86-104.14 mm (Photo W) and 103.75 mm (Photo H), and both photos independently give a parallax-free W/H ratio of 1.0358 (103.6 mm wide at 100.0 mm tall). The 0.4 mm difference between 103.6 mm optical face width and 104.0 mm caliper/ruler span corresponds to slight outer edge bevel/shadow (~0.2 mm each side). Adopted engineering outer width = 104.0 mm, height = 100.0 mm."
+    }
+  },
+  "ImageFlattenRun": {
+    "Tool": "Na SketchUp MCP image_flatten (isolated scratch SketchUp window pid 732424, closed without saving; server restored to pid 621120)",
+    "InputCorners_BL_BR_TR_TL_px": [
+      [
+        461.288,
+        2887.732
+      ],
+      [
+        2743.661,
+        2907.372
+      ],
+      [
+        2779.987,
+        703.001
+      ],
+      [
+        485.205,
+        674.009
+      ]
+    ],
+    "TargetRectangle_mm": {
+      "origin": [
+        -52.0,
+        0.0,
+        0.0
+      ],
+      "x_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "y_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "width": 104.0,
+      "height": 100.0,
+      "margin": 15.0
+    },
+    "OutputImagePx": [
+      2872,
+      2786
+    ],
+    "OutputWorldBounds_mm": {
+      "x_min": -67.0,
+      "x_max": 67.0,
+      "z_min": -15.0,
+      "z_max": 115.0
+    },
+    "OutputPixelScale_mm_per_px": [
+      0.046657,
+      0.046662
+    ],
+    "HomographyFit": {
+      "rms_px": 0.0,
+      "max_px": 0.0,
+      "mapping_check_px": 0.0,
+      "coverage": 0.994,
+      "independent_perspective_height_mm": 100.4
+    },
+    "FlattenedRulerCrossCheck": {
+      "left_edge_on_ruler_mm": 0.357,
+      "right_edge_on_ruler_mm": 104.197,
+      "bottom_span_on_ruler_mm": 103.84
+    }
+  },
+  "BarrelKnucklesAndWashers": {
+    "BarrelEnds": {
+      "Type": "Flush flat barrel ends (ZERO proud pin caps!)",
+      "MeasuredBottomZ_mm": -0.511,
+      "MeasuredTopZ_mm": 100.232,
+      "MeasuredBarrelHeight_mm": 100.743,
+      "EngineeringBarrelHeight_mm": 100.0,
+      "ComparisonToCadDump": "Differs from CAD Files Dump VG_IRN0101 which adds 2.10 mm proud pin caps (104.20 mm overall); the surveyed casement hinge barrel terminates dead flush at Z = 0.0 mm and Z = 100.0 mm."
+    },
+    "BarrelDiameterAndSlots_FlattenedFrontView_mm": {
+      "BarrelCentrelineX_InOuterBox_mm": -0.098,
+      "BarrelLeftEdgeX_mm": -5.748,
+      "BarrelRightEdgeX_mm": 5.552,
+      "MeasuredBarrelDiameter_Flattened_mm": 11.3,
+      "NominalBarrelDiameter_AdamCaliper_mm": 12.0,
+      "LeftLeafInnerSlotCutX_InOuterBox_mm": -6.439,
+      "RightLeafInnerSlotCutX_InOuterBox_mm": 6.112,
+      "LeftLeafSlotClearanceToBarrel_mm": 0.691,
+      "RightLeafSlotClearanceToBarrel_mm": 0.56,
+      "NominalSymmetricalSlotEdges_RelBarrelCL_mm": [
+        -6.5,
+        6.5
+      ],
+      "NominalSlotClearance_mm": 0.5
+    },
+    "KnuckleOwnership_UprightView": {
+      "RightLeaf_3Knuckles": [
+        "K1 (bottom)",
+        "K3 (middle)",
+        "K5 (top)"
+      ],
+      "LeftLeaf_2Knuckles": [
+        "K2 (lower-mid)",
+        "K4 (upper-mid)"
+      ],
+      "PinRetainingDimpleNote": "A small machined pin-retaining dot is visible on K1 (Right 3-knuckle leaf) near Z = 16.5 mm."
+    },
+    "MeasuredWashers_W1_to_W4": [
+      {
+        "id": "W1",
+        "z_bot_mm": 19.53,
+        "z_top_mm": 21.07,
+        "z_centre_mm": 20.3,
+        "thickness_mm": 1.54
+      },
+      {
+        "id": "W2",
+        "z_bot_mm": 39.69,
+        "z_top_mm": 41.04,
+        "z_centre_mm": 40.36,
+        "thickness_mm": 1.35
+      },
+      {
+        "id": "W3",
+        "z_bot_mm": 59.85,
+        "z_top_mm": 61.29,
+        "z_centre_mm": 60.57,
+        "thickness_mm": 1.45
+      },
+      {
+        "id": "W4",
+        "z_bot_mm": 80.0,
+        "z_top_mm": 81.4,
+        "z_centre_mm": 80.7,
+        "thickness_mm": 1.4
+      }
+    ],
+    "MeasuredKnuckles_K1_to_K5": [
+      {
+        "id": "K1",
+        "owner_leaf": "Right (3-knuckle)",
+        "z_start_mm": -0.51,
+        "z_end_mm": 19.53,
+        "length_mm": 20.04
+      },
+      {
+        "id": "K2",
+        "owner_leaf": "Left (2-knuckle)",
+        "z_start_mm": 21.07,
+        "z_end_mm": 39.69,
+        "length_mm": 18.62
+      },
+      {
+        "id": "K3",
+        "owner_leaf": "Right (3-knuckle)",
+        "z_start_mm": 41.04,
+        "z_end_mm": 59.85,
+        "length_mm": 18.81
+      },
+      {
+        "id": "K4",
+        "owner_leaf": "Left (2-knuckle)",
+        "z_start_mm": 61.29,
+        "z_end_mm": 80.0,
+        "length_mm": 18.71
+      },
+      {
+        "id": "K5",
+        "owner_leaf": "Right (3-knuckle)",
+        "z_start_mm": 81.4,
+        "z_end_mm": 100.23,
+        "length_mm": 18.83
+      }
+    ],
+    "EngineeringStandardDivision_mm": {
+      "Pattern": "19 / 2 / 18 / 2 / 18 / 2 / 18 / 2 / 19 = 100.00 mm (identical to CAD Files Dump DXF to within 0.2 mm!)",
+      "Knuckles": [
+        {
+          "id": "K1",
+          "owner": "Right",
+          "z_range_mm": [
+            0.0,
+            19.0
+          ],
+          "length_mm": 19.0
+        },
+        {
+          "id": "K2",
+          "owner": "Left",
+          "z_range_mm": [
+            21.0,
+            39.0
+          ],
+          "length_mm": 18.0
+        },
+        {
+          "id": "K3",
+          "owner": "Right",
+          "z_range_mm": [
+            41.0,
+            59.0
+          ],
+          "length_mm": 18.0
+        },
+        {
+          "id": "K4",
+          "owner": "Left",
+          "z_range_mm": [
+            61.0,
+            79.0
+          ],
+          "length_mm": 18.0
+        },
+        {
+          "id": "K5",
+          "owner": "Right",
+          "z_range_mm": [
+            81.0,
+            100.0
+          ],
+          "length_mm": 19.0
+        }
+      ],
+      "Washers": [
+        {
+          "id": "W1",
+          "z_range_mm": [
+            19.0,
+            21.0
+          ],
+          "thickness_mm": 2.0
+        },
+        {
+          "id": "W2",
+          "z_range_mm": [
+            39.0,
+            41.0
+          ],
+          "thickness_mm": 2.0
+        },
+        {
+          "id": "W3",
+          "z_range_mm": [
+            59.0,
+            61.0
+          ],
+          "thickness_mm": 2.0
+        },
+        {
+          "id": "W4",
+          "z_range_mm": [
+            79.0,
+            81.0
+          ],
+          "thickness_mm": 2.0
+        }
+      ]
+    }
+  },
+  "ScrewHoleSpecification": {
+    "Count": 8,
+    "Pattern": "4-hole staggered countersunk pattern per leaf with 180-deg point symmetry (Left top-to-bottom: inner, outer, inner, outer; Right top-to-bottom: outer, inner, outer, inner) so opposed screw heads never clash when folded shut.",
+    "MeasuredSummary_104x100_mm": {
+      "csk_outer_dia_mean_mm": 12.095,
+      "csk_outer_dia_std_mm": 0.051,
+      "bore_inner_dia_mean_mm": 5.982,
+      "bore_inner_dia_std_mm": 0.084,
+      "outer_col_abs_x_rel_barrel_cl_mean_mm": 41.962,
+      "inner_col_abs_x_rel_barrel_cl_mean_mm": 32.864,
+      "stagger_pitch_x_mm": 9.097,
+      "outer_col_inset_from_52mm_edge_mean_mm": 10.038,
+      "inner_col_inset_from_52mm_edge_mean_mm": 19.136,
+      "row_z_means_top_to_bottom_mm": [
+        87.584,
+        62.258,
+        36.912,
+        11.609
+      ],
+      "row_vertical_pitch_mean_mm": 25.325,
+      "parallax_max_shift_mm": 0.462
+    },
+    "RecommendedEngineeringStandard_104x100_mm": {
+      "Preferred_0p5mm_SymmetricGrid_RelBarrelCL": {
+        "outer_col_abs_x_mm": 42.0,
+        "inner_col_abs_x_mm": 33.0,
+        "stagger_pitch_x_mm": 9.0,
+        "outer_col_inset_from_52mm_edge_mm": 10.0,
+        "inner_col_inset_from_52mm_edge_mm": 19.0,
+        "row_z_top_to_bottom_mm": [
+          88.0,
+          62.5,
+          37.5,
+          12.0
+        ],
+        "vertical_pitch_mean_mm": 25.33,
+        "rms_error_rel_barrel_cl_mm": 0.578,
+        "max_error_rel_barrel_cl_mm": 0.823,
+        "rms_error_rel_outer_box_mm": 0.644,
+        "note": "Exact integer X insets (10.0 mm outer, 19.0 mm inner, 9.0 mm stagger) and symmetric Z rows (88.0/62.5/37.5/12.0, identical to UrnHinge__PhotoFlattenCalibration__.json)."
+      },
+      "Alternative_1mm_IntegerGrid_RelBarrelCL": {
+        "outer_col_abs_x_mm": 42.0,
+        "inner_col_abs_x_mm": 33.0,
+        "stagger_pitch_x_mm": 9.0,
+        "row_z_top_to_bottom_mm": [
+          88.0,
+          62.0,
+          37.0,
+          12.0
+        ],
+        "rms_error_rel_barrel_cl_mm": 0.502,
+        "max_error_rel_barrel_cl_mm": 0.695,
+        "rms_error_rel_outer_box_mm": 0.577
+      },
+      "HoleDiameters_mm": {
+        "through_bore_dia_measured_mm": 5.98,
+        "through_bore_dia_nominal_mm": 6.0,
+        "countersink_outer_dia_measured_mm": 12.1,
+        "countersink_outer_dia_nominal_mm": 12.0,
+        "countersink_included_angle_deg": 90.0,
+        "countersink_cone_depth_at_12p0mm_mm": 3.0,
+        "cylindrical_land_at_4p0mm_leaf_mm": 1.0
+      }
+    },
+    "PerHoleMeasurements": [
+      {
+        "id": "L1",
+        "leaf": "Left (2-knuckle)",
+        "stagger_column": "inner",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            -33.249,
+            87.655
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            -33.347,
+            87.655
+          ],
+          "dist_from_outer_leaf_edge_mm": 18.653,
+          "csk_outer_dia_mm": 12.102,
+          "csk_fit_rms_mm": 0.034,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            -33.153,
+            87.536
+          ],
+          "bore_dia_mm": 5.983,
+          "bore_fit_rms_mm": 0.039,
+          "parallax_bore_minus_csk_xz_mm": [
+            0.096,
+            -0.119
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -33.0,
+            88.0
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.425
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -33.0,
+            88.0
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.425
+        }
+      },
+      {
+        "id": "L2",
+        "leaf": "Left (2-knuckle)",
+        "stagger_column": "outer",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            -42.311,
+            62.366
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            -42.409,
+            62.366
+          ],
+          "dist_from_outer_leaf_edge_mm": 9.591,
+          "csk_outer_dia_mm": 12.045,
+          "csk_fit_rms_mm": 0.029,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            -42.109,
+            62.374
+          ],
+          "bore_dia_mm": 5.934,
+          "bore_fit_rms_mm": 0.021,
+          "parallax_bore_minus_csk_xz_mm": [
+            0.203,
+            0.008
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -42.0,
+            62.5
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.339
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -42.0,
+            62.0
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.48
+        }
+      },
+      {
+        "id": "L3",
+        "leaf": "Left (2-knuckle)",
+        "stagger_column": "inner",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            -33.222,
+            37.031
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            -33.32,
+            37.031
+          ],
+          "dist_from_outer_leaf_edge_mm": 18.68,
+          "csk_outer_dia_mm": 12.037,
+          "csk_fit_rms_mm": 0.031,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            -33.117,
+            37.204
+          ],
+          "bore_dia_mm": 5.883,
+          "bore_fit_rms_mm": 0.022,
+          "parallax_bore_minus_csk_xz_mm": [
+            0.105,
+            0.173
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -33.0,
+            37.5
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.519
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -33.0,
+            37.0
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.225
+        }
+      },
+      {
+        "id": "L4",
+        "leaf": "Left (2-knuckle)",
+        "stagger_column": "outer",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            -42.315,
+            11.722
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            -42.412,
+            11.722
+          ],
+          "dist_from_outer_leaf_edge_mm": 9.588,
+          "csk_outer_dia_mm": 12.099,
+          "csk_fit_rms_mm": 0.031,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            -42.137,
+            12.052
+          ],
+          "bore_dia_mm": 5.858,
+          "bore_fit_rms_mm": 0.02,
+          "parallax_bore_minus_csk_xz_mm": [
+            0.178,
+            0.33
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -42.0,
+            12.0
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.42
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            -42.0,
+            12.0
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.42
+        }
+      },
+      {
+        "id": "R1",
+        "leaf": "Right (3-knuckle)",
+        "stagger_column": "outer",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            41.641,
+            87.513
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            41.544,
+            87.513
+          ],
+          "dist_from_outer_leaf_edge_mm": 10.456,
+          "csk_outer_dia_mm": 12.124,
+          "csk_fit_rms_mm": 0.036,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            41.249,
+            87.423
+          ],
+          "bore_dia_mm": 6.127,
+          "bore_fit_rms_mm": 0.037,
+          "parallax_bore_minus_csk_xz_mm": [
+            -0.392,
+            -0.09
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            42.0,
+            88.0
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.605
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            42.0,
+            88.0
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.605
+        }
+      },
+      {
+        "id": "R2",
+        "leaf": "Right (3-knuckle)",
+        "stagger_column": "inner",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            32.464,
+            62.15
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            32.366,
+            62.15
+          ],
+          "dist_from_outer_leaf_edge_mm": 19.634,
+          "csk_outer_dia_mm": 12.038,
+          "csk_fit_rms_mm": 0.032,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            32.163,
+            62.19
+          ],
+          "bore_dia_mm": 6.063,
+          "bore_fit_rms_mm": 0.028,
+          "parallax_bore_minus_csk_xz_mm": [
+            -0.301,
+            0.04
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            33.0,
+            62.5
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.64
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            33.0,
+            62.0
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.556
+        }
+      },
+      {
+        "id": "R3",
+        "leaf": "Right (3-knuckle)",
+        "stagger_column": "outer",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            41.579,
+            36.793
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            41.481,
+            36.793
+          ],
+          "dist_from_outer_leaf_edge_mm": 10.519,
+          "csk_outer_dia_mm": 12.123,
+          "csk_fit_rms_mm": 0.033,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            41.189,
+            36.999
+          ],
+          "bore_dia_mm": 6.024,
+          "bore_fit_rms_mm": 0.023,
+          "parallax_bore_minus_csk_xz_mm": [
+            -0.389,
+            0.206
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            42.0,
+            37.5
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.823
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            42.0,
+            37.0
+          ],
+          "inset_from_52mm_edge_mm": 10.0,
+          "delta_from_raw_mm": 0.469
+        }
+      },
+      {
+        "id": "R4",
+        "leaf": "Right (3-knuckle)",
+        "stagger_column": "inner",
+        "raw_flattened_104x100_mm": {
+          "csk_center_rel_barrel_cl_xz_mm": [
+            32.522,
+            11.496
+          ],
+          "csk_center_rel_outer_box_xz_mm": [
+            32.424,
+            11.496
+          ],
+          "dist_from_outer_leaf_edge_mm": 19.576,
+          "csk_outer_dia_mm": 12.195,
+          "csk_fit_rms_mm": 0.027,
+          "bore_center_rel_barrel_cl_xz_mm": [
+            32.195,
+            11.823
+          ],
+          "bore_dia_mm": 5.98,
+          "bore_fit_rms_mm": 0.018,
+          "parallax_bore_minus_csk_xz_mm": [
+            -0.327,
+            0.327
+          ]
+        },
+        "symmetric_0p5mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            33.0,
+            12.0
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.695
+        },
+        "symmetric_1mm_grid_rel_barrel_cl_mm": {
+          "center_xz_mm": [
+            33.0,
+            12.0
+          ],
+          "inset_from_52mm_edge_mm": 19.0,
+          "delta_from_raw_mm": 0.695
+        }
+      }
+    ]
+  },
+  "EndViewAndClosedStackGeometry": {
+    "SourcePhoto": "01__ReferenceFiles/02__SurveyedCasementHinge/IMG_7d740e66__Image__.png",
+    "OrientationMapping": "In IMG_7d740e66 End View (looking along barrel axis with flat back down and barrel bulging up), the LEFT leaf is integral with the visible end knuckle (3-knuckle leaf = Right leaf in upright Front view), and the RIGHT leaf is the 2-knuckle leaf (= Left leaf in upright Front view) showing the angled/bevelled clearance root.",
+    "RawPixelMeasurements": {
+      "overall_span_px": 2985.49,
+      "left_leaf_3knuckle_from_barrel_cl_px": 1503.68,
+      "right_leaf_2knuckle_from_barrel_cl_px": 1481.8,
+      "leaf_thickness_left_px": 116.97,
+      "leaf_thickness_right_px": 114.85,
+      "leaf_thickness_avg_px": 115.91,
+      "barrel_circle_centre_px": [
+        2016.2,
+        1538.59
+      ],
+      "barrel_circle_radius_px": 156.15,
+      "barrel_circle_dia_px": 312.3,
+      "barrel_circle_rms_px": 0.96,
+      "barrel_apex_to_flat_back_px": 318.06,
+      "barrel_centre_height_above_back_px": 161.91,
+      "back_plane_rms_px": 1.05,
+      "left_vs_right_back_coplanarity_px": 0.14,
+      "barrel_bottom_vs_back_plane_delta_px": -0.77
+    },
+    "ScaledTo104mmOverallSpan": {
+      "scale_px_per_mm": 28.7066,
+      "overall_span_mm": 104.0,
+      "leaf_3knuckle_width_from_cl_mm": 52.38,
+      "leaf_2knuckle_width_from_cl_mm": 51.62,
+      "leaf_thickness_mm": 4.038,
+      "barrel_circle_dia_mm": 10.879,
+      "barrel_apex_to_back_mm": 11.08,
+      "barrel_centre_above_back_mm": 5.64,
+      "barrel_bottom_vs_back_delta_mm": -0.027,
+      "left_vs_right_back_coplanarity_mm": 0.005
+    },
+    "FlushBackAndBevelRootProof": {
+      "IsFlushFlatBack": true,
+      "SwageOffset_mm": 0.0,
+      "Proof": "Left leaf underside, barrel bottom tangent, and Right leaf underside are dead coplanar to within 0.03 mm (Left vs Right back step = 0.005 mm; barrel bottom vs back plane = -0.027 mm). ZERO crank / ZERO swage.",
+      "RightLeafBevelRootNote": "Where the non-owner leaf meets the barrel cylinder, the inner edge carries an angled bevel/chamfer (~65 deg from horizontal, running ~1.9 mm horizontally across the 4.0 mm leaf thickness from bottom edge to top edge) providing rotational clearance around the \u00d812 mm knuckle without swaging the flat back."
+    },
+    "Closed0DegStackAndMortisePocketDepth": {
+      "GeometryFormula": "For a flush flat-back (unswaged) butt hinge where both leaves lie tangent to the barrel underside, the pin axis lies at height H_pin = R_barrel above the flat back. Rotating one leaf 180 deg to closed (0 deg, leaves parallel) places its flat back at +2 * H_pin = D_barrel. Thus Closed Back-to-Back Stack = D_barrel, consisting of [4.0 mm leaf] + [D_barrel - 8.0 mm parallel inner gap] + [4.0 mm leaf].",
+      "Nominal_AdamCaliper_12p0mm_Barrel": {
+        "barrel_dia_mm": 12.0,
+        "leaf_thickness_mm": 4.0,
+        "barrel_centre_above_back_mm": 6.0,
+        "closed_0deg_back_to_back_stack_mm": 12.0,
+        "closed_0deg_parallel_inner_leaf_gap_mm": 4.0,
+        "double_let_mortise_at_3p0mm_vale_perimeter_clearance_mm": {
+          "total_mortise_depth_mm": 9.0,
+          "per_side_pocket_depth_mm": 4.5,
+          "note": "Each 4.0 mm leaf sits 0.5 mm sub-flush inside a 4.5 mm pocket so timber jamb-to-stile clearance stays exactly 3.0 mm (Vale CAD standard 65 mm nominal stile = 62 mm timber + 3 mm clearance)."
+        },
+        "flush_4p0mm_mortise_option_mm": {
+          "per_side_pocket_depth_mm": 4.0,
+          "resulting_hinge_side_clearance_mm": 4.0,
+          "note": "If each 4.0 mm leaf is mortised dead flush (4.0 mm deep), the parallel closed jamb-to-stile gap equals the 4.0 mm inner leaf gap."
+        }
+      },
+      "MeasuredEndView_11p1mm_Barrel_SensitivityCheck": {
+        "barrel_apex_to_back_mm": 11.08,
+        "barrel_centre_above_back_mm": 5.64,
+        "closed_0deg_back_to_back_stack_mm": 11.28,
+        "closed_0deg_parallel_inner_leaf_gap_mm": 3.2,
+        "double_let_mortise_at_3p0mm_vale_perimeter_clearance_mm": {
+          "total_mortise_depth_mm": 8.28,
+          "per_side_pocket_depth_mm": 4.14,
+          "note": "Nearly dead-flush (4.14 mm vs 4.04 mm leaf) if physical barrel outer diameter is 11.1-11.3 mm rather than 12.0 mm."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,911 @@
+{
+  "gate": "Gate V0 Baseline",
+  "job_code": "VG03__CasementStaysAndFasteners",
+  "captured_utc": "2026-12-01T17:47:32Z",
+  "validator": "VALIDATOR__CasementHardware__QualityControl",
+  "sketchup_status": {
+    "selected_pid": 57064,
+    "port": 8385,
+    "sketchup_version": "27.0.267",
+    "is_pro": true,
+    "ruby_version": "3.4.9",
+    "model_title": "Vale__DetailLibrary__FirstTestAsset__",
+    "model_path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\Vale__DetailLibrary__FirstTestAsset__.skp",
+    "model_modified": false,
+    "active_context": [],
+    "length_unit": "mm",
+    "other_instances_untouched": [
+      {
+        "pid": 20288,
+        "port": 8386,
+        "model_title": "Lebiest__DetailModel__0.1.0__",
+        "selected": false
+      }
+    ]
+  },
+  "bridge_claim_status": {
+    "pid": 57064,
+    "write_claim": null,
+    "read_claims": [],
+    "queue": [],
+    "summary": "Bridge claims on pid 57064: idle (no active claims); queue 0."
+  },
+  "baseline_probe": {
+    "captured_utc": "2026-12-01T17:47:32Z",
+    "model_title": "Vale__DetailLibrary__FirstTestAsset__",
+    "model_path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\Vale__DetailLibrary__FirstTestAsset__.skp",
+    "model_modified": false,
+    "active_path": [],
+    "root_entity_count": 5,
+    "root_non_container_count": 0,
+    "root_persistent_ids": [
+      41159,
+      3912208,
+      3912303,
+      3912304,
+      4158119
+    ],
+    "max_root_persistent_id": 4158119,
+    "max_all_persistent_id": 5493957,
+    "root_entities": [
+      {
+        "typename": "ComponentInstance",
+        "persistent_id": 41159,
+        "name": "",
+        "definition_name": "Colin",
+        "visible": false,
+        "layer": "Layer0",
+        "bounds_mm": {
+          "min": [
+            -923.8024,
+            -1186.996,
+            -0.0845
+          ],
+          "max": [
+            218.3749,
+            -44.8187,
+            1673.2252
+          ],
+          "size": [
+            1142.1773,
+            1142.1773,
+            1673.3097
+          ]
+        }
+      },
+      {
+        "typename": "Group",
+        "persistent_id": 3912208,
+        "name": "VG03__Showcase__CasementHinges",
+        "definition_name": "Group133",
+        "visible": true,
+        "layer": "Layer0",
+        "bounds_mm": {
+          "min": [
+            -5.0,
+            -3006.0,
+            48.0
+          ],
+          "max": [
+            952.0,
+            -2948.0,
+            200.0
+          ],
+          "size": [
+            957.0,
+            58.0,
+            152.0
+          ]
+        }
+      },
+      {
+        "typename": "ComponentInstance",
+        "persistent_id": 3912303,
+        "name": "STAGE__21_1002__TopHungCasementMaquette",
+        "definition_name": "21_1002__WindowCasement__TopHungArrangement",
+        "visible": true,
+        "layer": "Layer0",
+        "bounds_mm": {
+          "min": [
+            -5.0,
+            2478.0,
+            -350.0
+          ],
+          "max": [
+            2030.0,
+            3040.0,
+            1655.0
+          ],
+          "size": [
+            2035.0,
+            562.0,
+            2005.0
+          ]
+        }
+      },
+      {
+        "typename": "ComponentInstance",
+        "persistent_id": 3912304,
+        "name": "STAGE__21_1001__SideHungCasementMaquette",
+        "definition_name": "21_1001__WindowCasement__SideHungArrangement",
+        "visible": true,
+        "layer": "Layer0",
+        "bounds_mm": {
+          "min": [
+            2795.0,
+            2478.0,
+            -350.0
+          ],
+          "max": [
+            4830.0,
+            3040.0,
+            1655.0
+          ],
+          "size": [
+            2035.0,
+            562.0,
+            2005.0
+          ]
+        }
+      },
+      {
+        "typename": "Group",
+        "persistent_id": 4158119,
+        "name": "VG03__Showcase__DoorHinges",
+        "definition_name": "Group280",
+        "visible": true,
+        "layer": "Layer0",
+        "bounds_mm": {
+          "min": [
+            -50.8,
+            -2606.72,
+            72.75
+          ],
+          "max": [
+            1001.6,
+            -2193.7,
+            227.25
+          ],
+          "size": [
+            1052.4,
+            413.02,
+            154.5
+          ]
+        }
+      }
+    ],
+    "definitions_total_count": 265,
+    "component_definitions_count": 30,
+    "group_definitions_count": 235,
+    "image_definitions_count": 0,
+    "component_definitions": [
+      {
+        "name": "20_1001__WindowFrame__Headbeam94x70",
+        "count_instances": 2,
+        "count_used_instances": 2,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "3718220a-efbd-4eac-8949-7c4daed7dea7"
+      },
+      {
+        "name": "20_1002__WindowFrame__HardwoodCill216x70",
+        "count_instances": 2,
+        "count_used_instances": 2,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "3792cdff-42a8-41ea-9c80-d87a39407158"
+      },
+      {
+        "name": "20_1003__WindowFrame__Upright44x94",
+        "count_instances": 4,
+        "count_used_instances": 4,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 135,
+        "guid": "d04730b3-e615-4f0e-9e50-509ebdf7551e"
+      },
+      {
+        "name": "20_1004__CasementLeaf__PanelStile65x56",
+        "count_instances": 3,
+        "count_used_instances": 3,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "b6c4b6a0-f2a5-466a-ac52-45792f1ed3a7"
+      },
+      {
+        "name": "20_1005__CasementLeaf__HeadRail95x56",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "70c309ce-d559-4a79-a5f6-886e2f13a3ba"
+      },
+      {
+        "name": "20_1006__CasementLeaf__OvoloGlazingBead10x12",
+        "count_instances": 6,
+        "count_used_instances": 6,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 5,
+        "guid": "147a59a9-efda-43f2-9265-b6afccf9abfd"
+      },
+      {
+        "name": "20_1007__GlazingUnit__20mmDgu4_12_4",
+        "count_instances": 6,
+        "count_used_instances": 6,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 7,
+        "guid": "46f42412-34bf-436a-80cf-3a8426524dc1"
+      },
+      {
+        "name": "20_1008__WeatherSeal__GlazingSealsPane",
+        "count_instances": 6,
+        "count_used_instances": 6,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "ded0b144-6bb9-4afe-8793-3a9b93443bac"
+      },
+      {
+        "name": "20_1011__WindowFrame__BullnoseStaffBead15x25",
+        "count_instances": 2,
+        "count_used_instances": 2,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 5,
+        "guid": "5a695f08-32ad-4ce4-92da-019f28bc954c"
+      },
+      {
+        "name": "20_1012__WindowFrame__MdfWindowboard194x30",
+        "count_instances": 2,
+        "count_used_instances": 2,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "651c6ab4-7e2c-4f4f-a717-2b2fab26893a"
+      },
+      {
+        "name": "20_1013__Context__LowWallPackersAndFloorMass",
+        "count_instances": 2,
+        "count_used_instances": 2,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 4,
+        "guid": "2966015f-7119-427b-814f-eba88a250603"
+      },
+      {
+        "name": "20_1014__CasementLeaf__PanelStile65x56__SideHungPocketed",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "937657e1-fb4e-4f67-bead-cfefe8e9eaf6"
+      },
+      {
+        "name": "20_1015__CasementLeaf__HeadRail95x56__TopHungPocketed",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "2a347cc7-fe46-4ec9-aa66-0ebdd91db520"
+      },
+      {
+        "name": "20_1016__CasementLeaf__BottomRail70x56",
+        "count_instances": 2,
+        "count_used_instances": 2,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "76dd6a81-8838-4ab5-8f8c-1cbc62c246c5"
+      },
+      {
+        "name": "20_1017__CasementLeaf__VerticalGlazebar26x56",
+        "count_instances": 4,
+        "count_used_instances": 4,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 2,
+        "guid": "337458eb-c27a-4fe5-8732-cbedf77d1810"
+      },
+      {
+        "name": "21_1001__WindowCasement__SideHungArrangement",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 3,
+        "guid": "882881d3-baf3-4162-8022-9a6e3e0f9a42"
+      },
+      {
+        "name": "21_1002__WindowCasement__TopHungArrangement",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 3,
+        "guid": "8cb6ced9-f447-4b00-9a25-3a39a1a477c7"
+      },
+      {
+        "name": "30_1001__Hinge__ValeStandardDoorHinge__4x4",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "5721198e-c3f4-4ada-8b0e-ea43a2000641"
+      },
+      {
+        "name": "30_1002__Hinge__ValeCasementWindowHinge__Horizontal",
+        "count_instances": 3,
+        "count_used_instances": 3,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 12,
+        "guid": "2ebf27f6-7970-426e-a246-b7d5bb24ede5"
+      },
+      {
+        "name": "30_1002__Showcase__FoldedOut",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": true,
+        "entities_count": 12,
+        "guid": "bef4a844-ff20-4c51-8cf1-6313acb0c36c"
+      },
+      {
+        "name": "30_1005__Hinge__ValeUrnDoorHinge__4x6",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "7220af67-5c5f-466b-b006-27ae019748b2"
+      },
+      {
+        "name": "30_1006__Hinge__ValeStandardDoorHinge__4x5",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "ba45fb35-22f6-4644-97d4-b9a7feb7f50b"
+      },
+      {
+        "name": "30_1007__Hinge__ValeStandardDoorHinge__4x6",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "e7f2b3e0-e709-4125-9267-77e9c8e3b90f"
+      },
+      {
+        "name": "30_1008__Hinge__ValeStandardDoorHinge__4x8",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "871edd4d-909c-4c38-bd9c-ac2e12e381b8"
+      },
+      {
+        "name": "30_1009__Hinge__ValeUrnDoorHinge__4x4",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "386e3cdc-fb8b-490a-8c0f-8372c3c984f4"
+      },
+      {
+        "name": "30_1010__Hinge__ValeUrnDoorHinge__4x5",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "2367c2d1-378b-4d1f-a451-c0a96d46aa4b"
+      },
+      {
+        "name": "30_1011__Hinge__ValeUrnDoorHinge__4x8",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 9,
+        "guid": "66be87c0-a139-44d5-b8d2-067b23b8354e"
+      },
+      {
+        "name": "30_1012__Hinge__ValeCasementWindowHinge__Vertical",
+        "count_instances": 3,
+        "count_used_instances": 3,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 12,
+        "guid": "002f5c78-e277-4d0b-a04f-493f4bf4459e"
+      },
+      {
+        "name": "30_1012__Showcase__FoldedOut",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": true,
+        "entities_count": 12,
+        "guid": "9bd2697d-8ba1-4deb-93c7-177474cb7163"
+      },
+      {
+        "name": "Colin",
+        "count_instances": 1,
+        "count_used_instances": 1,
+        "is_group": false,
+        "is_image": false,
+        "is_internal": false,
+        "entities_count": 3275,
+        "guid": "3bfb8457-120a-4611-b993-9035167745af"
+      }
+    ],
+    "materials_count": 32,
+    "materials": [
+      {
+        "name": "Colin_Button_1",
+        "display_name": "Colin_Button_1",
+        "color_rgba": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Button_2",
+        "display_name": "Colin_Button_2",
+        "color_rgba": [
+          40,
+          41,
+          41,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Complexion_1",
+        "display_name": "Colin_Complexion_1",
+        "color_rgba": [
+          166,
+          131,
+          111,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Complexion_2",
+        "display_name": "Colin_Complexion_2",
+        "color_rgba": [
+          151,
+          114,
+          93,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Hair_1",
+        "display_name": "Colin_Hair_1",
+        "color_rgba": [
+          124,
+          105,
+          84,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Hair_2",
+        "display_name": "Colin_Hair_2",
+        "color_rgba": [
+          103,
+          87,
+          70,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Pants_1",
+        "display_name": "Colin_Pants_1",
+        "color_rgba": [
+          53,
+          53,
+          48,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Pants_2",
+        "display_name": "Colin_Pants_2",
+        "color_rgba": [
+          45,
+          45,
+          40,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_1",
+        "display_name": "Colin_PoolCue_1",
+        "color_rgba": [
+          74,
+          76,
+          77,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_2",
+        "display_name": "Colin_PoolCue_2",
+        "color_rgba": [
+          219,
+          217,
+          211,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_3",
+        "display_name": "Colin_PoolCue_3",
+        "color_rgba": [
+          155,
+          133,
+          109,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_4",
+        "display_name": "Colin_PoolCue_4",
+        "color_rgba": [
+          53,
+          53,
+          48,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_5",
+        "display_name": "Colin_PoolCue_5",
+        "color_rgba": [
+          127,
+          20,
+          32,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_6",
+        "display_name": "Colin_PoolCue_6",
+        "color_rgba": [
+          22,
+          58,
+          97,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_PoolCue_7",
+        "display_name": "Colin_PoolCue_7",
+        "color_rgba": [
+          163,
+          143,
+          121,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Shirt_1",
+        "display_name": "Colin_Shirt_1",
+        "color_rgba": [
+          29,
+          39,
+          61,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Shirt_2",
+        "display_name": "Colin_Shirt_2",
+        "color_rgba": [
+          28,
+          35,
+          53,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Shirt_3",
+        "display_name": "Colin_Shirt_3",
+        "color_rgba": [
+          23,
+          32,
+          47,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Shoes_1",
+        "display_name": "Colin_Shoes_1",
+        "color_rgba": [
+          29,
+          29,
+          26,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Shoes_2",
+        "display_name": "Colin_Shoes_2",
+        "color_rgba": [
+          24,
+          24,
+          21,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Watch_1",
+        "display_name": "Colin_Watch_1",
+        "color_rgba": [
+          71,
+          72,
+          67,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Watch_2",
+        "display_name": "Colin_Watch_2",
+        "color_rgba": [
+          40,
+          40,
+          36,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "Colin_Watch_3",
+        "display_name": "Colin_Watch_3",
+        "color_rgba": [
+          26,
+          26,
+          24,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT010__ModelingUtility__MatCap",
+        "display_name": "MAT010__ModelingUtility__MatCap",
+        "color_rgba": [
+          190,
+          190,
+          190,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT101__Glass__ClearDefault",
+        "display_name": "MAT101__Glass__ClearDefault",
+        "color_rgba": [
+          46,
+          48,
+          51,
+          255
+        ],
+        "alpha": 0.32,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT180__Seal__EpdmGasket__Black",
+        "display_name": "MAT180__Seal__EpdmGasket__Black",
+        "color_rgba": [
+          34,
+          36,
+          38,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT302__Paint__FarrowAndBall__Wevet",
+        "display_name": "MAT302__Paint__FarrowAndBall__Wevet",
+        "color_rgba": [
+          238,
+          233,
+          231,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT310__Paint__ValeCard__ValeWhite",
+        "display_name": "MAT310__Paint__ValeCard__ValeWhite",
+        "color_rgba": [
+          244,
+          242,
+          236,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT612__Metal__Ironmongery__Brass",
+        "display_name": "MAT612__Metal__Ironmongery__Brass",
+        "color_rgba": [
+          192,
+          174,
+          138,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT613__Metal__Ironmongery__Bronze",
+        "display_name": "MAT613__Metal__Ironmongery__Bronze",
+        "color_rgba": [
+          67,
+          61,
+          55,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MAT622__Metal__Extrusion__MillAluminium",
+        "display_name": "MAT622__Metal__Extrusion__MillAluminium",
+        "color_rgba": [
+          206,
+          211,
+          216,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      },
+      {
+        "name": "MTE102__LineColour__SoftBlack__L20",
+        "display_name": "MTE102__LineColour__SoftBlack__L20",
+        "color_rgba": [
+          51,
+          51,
+          51,
+          255
+        ],
+        "alpha": 1.0,
+        "material_type": 0,
+        "texture_filename": null
+      }
+    ],
+    "layers_count": 1,
+    "layers": [
+      {
+        "name": "Layer0",
+        "visible": true
+      }
+    ],
+    "scenes": []
+  }
+}

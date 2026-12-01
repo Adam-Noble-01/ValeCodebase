@@ -3,6 +3,86 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.5 - 01-Dec-2026
+### FIX | Upgrade 3D cross section cap fill and profile pipeline to Clipper2 2D boolean union
+
+Adam, 01-Dec-2026: "We recently made a vast improvement to the cross section rendering on ValeVision 3D and TrueVision 3D.
+I want to implement this new improved section cut and fill system to Vale Lantern Designer. Carefully 1. figure out the
+difference 2. Upgrade the lantern designer code to match."
+
+---
+
+#### WHAT WAS WRONG
+
+- `02__Src__AppModules\26__System__CrossSectionView\VghLantern__CrossSection__CapGeometry__.mjs` (ported from
+  ValeVision3D v1.0.0 on 05-Aug-2026) carried the older cap triangulation pipeline that ValeVision3D v2.99.17 and
+  TrueVision3D v2.190.3 replaced on 30-Nov-2026:
+  1. `TriangulateLoops` tested loop nesting depth on a single corner vertex (`Points[0]`) with a naive ray-casting
+     `PointInLoop` check that had no boundary tolerance. Flush or overlapping lantern solids (glaze bar caps on cores,
+     trims on beams, butt-jointed hip/ridge junctions, finials on ridge blocks) could be misclassified as interior holes,
+     producing phantom bridge triangles across empty space or dropped fills.
+  2. `ChainLoops` iterated `segmentCounts.keys()` once per unique key, dropping forward edge multiplicity, did not prune
+     dead-end open fins before walking, and popped arbitrary outgoing edges at branch vertices instead of splitting simple
+     cycles cleanly.
+  3. `WeldAndCancel` only cancelled exact endpoint-to-endpoint opposing pairs, leaving T-junctions split with internal
+     seam lines and overlapping cut polygons instead of clean boolean unions.
+  4. `ExtractMeshSegments` did not guard singular (`det === 0`) transforms or flip world-space triangle normals for
+     mirrored (`det < 0`) component instances, and earcut output had no degenerate-triangle or centroid-inside guard.
+
+---
+
+#### WHAT CHANGED
+
+- **New pure 2D cap polygon module (`VghLantern__CrossSection__CapPolygonOps__.mjs`):** ported from ValeVision3D v2.99.17
+  (`Na__CrossSectionView__CapPolygonOps__.js` / TrueVision3D v2.190.3) in VghLantern house style, importing the
+  existing vendored `04__Src__Dependencies__VersionLocked\03__Vendor__Clipper2Js__v0.9.0\fesm2020\clipper2-js.mjs` by
+  direct relative path for browser and Node parity:
+  1. `WeldAndCancel` preserves forward edge multiplicity so shared boundary vertices keep balanced in/out degree.
+  2. `ChainSimpleLoops` iteratively prunes dead-end open chains, picks the sharpest-right turn at branch junctions
+     (keeping solid material on the right), and splits revisited stack vertices immediately into strictly simple loops.
+  3. `ClassifyAndUnionLoops` distinguishes solid contours from true interior voids using a strict horizontal scanline
+     interior point (`StrictInteriorPoint`), three-state boundary-aware inclusion (`PointInLoopWhere`), full-vertex
+     enclosure check (`AllVerticesInsideOrOn`) and winding-sign parity; then unions all solids and voids via Clipper2
+     `Clipper64` (`ClipType.Union`, `FillRule.Positive`) on centred safe integers, tidies output rings in exact integer
+     maths (`CleanIntegerRing`), filters sub-10-micron numerical hairlines while preserving thin glass and aluminium
+     profiles at the configured 20 mm2 minimum loop area, and pairs genuine holes with their smallest enclosing outer ring.
+- **Upgraded cap geometry engine (`VghLantern__CrossSection__CapGeometry__.mjs`, v1.0.0 -> v1.1.0):**
+  1. Guards singular transforms (`Math.abs(det) < 1e-12`) and flips `SCRATCH_NORMAL` for mirrored (`det < 0`) instances
+     in `ExtractMeshSegments`.
+  2. Delegates 2D welding, simple-loop chaining, Clipper2 union and hole assignment to
+     `VghLantern__CrossSection__CapPolygonOps__.mjs`.
+  3. Replaces `TriangulateLoops` with `TriangulatePolygons` (skipping degenerate triangles `< 1e-10` and checking every
+     triangle centroid against its outer contour and holes), and emits profile outlines from all unioned outer and hole
+     rings. Public API (`Compute`, `PlaneBasis`) and `Na__CrossSection__Config.json` remain unchanged.
+
+---
+
+#### CHECKED
+
+- `node --check` on `VghLantern__CrossSection__CapPolygonOps__.mjs`, `VghLantern__CrossSection__CapGeometry__.mjs` and
+  `VghLantern__Pwa__ServiceWorker__.js`; `VghLantern__AppConfig__Main__.json` parses cleanly; ASCII-only and house-style
+  audit (no arrow functions, template literals, classes or em dashes).
+- Headless Node geometry suite (14 of 14 passed) against the exact shipped modules and vendored Three.js r184 +
+  Clipper2 v0.9.0: flush glaze bar cap on core, T-junction beam/stem merge, overlapping butt-jointed solids,
+  corner-touching bowtie, hollow extrusion with interior core, solid buried inside solid, mirrored (`det < 0`) instance,
+  singular (`det === 0`) transform, dangling single-sided open fin, thin 4 mm glass and 2 x 15 mm aluminium drip,
+  concave U-channel, longitudinal cut with helper subtree exclusion, partially overlapping reversed-normal solid, and
+  500 km world offset.
+- Testing server smoke check on port 8041: CLEAN (610 requests, 0 load failures, 0 named-in-code files that would not
+  work on the server, health 200, all four sandbox sign-ins 200).
+- Not checked in a live browser (handed over for Adam to inspect in the 3D View).
+
+---
+
+#### FILES
+
+- App: `02__Src__AppModules\26__System__CrossSectionView\VghLantern__CrossSection__CapPolygonOps__.mjs` (new),
+  `02__Src__AppModules\26__System__CrossSectionView\VghLantern__CrossSection__CapGeometry__.mjs`,
+  `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.5),
+  `VghLantern__Pwa__ServiceWorker__.js` (`2026-12-01-1`).
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.4 - 26-Nov-2026
 ### FEATURE | Pause and play toggle for drawing regeneration in the Lantern Editor
 

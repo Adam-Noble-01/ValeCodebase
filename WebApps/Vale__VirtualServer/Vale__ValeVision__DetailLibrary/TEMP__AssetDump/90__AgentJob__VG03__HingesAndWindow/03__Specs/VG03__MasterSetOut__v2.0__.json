@@ -1,0 +1,403 @@
+{
+  "Meta": {
+    "DocumentId": "VG03__MasterSetOut__v2.0__",
+    "Version": "2.0.0",
+    "Date": "01-Dec-2026",
+    "Author": "MANAGER__ValeDetailLibrary__HingesAndWindow",
+    "Supersedes": "VG03__MasterSetOut__v1.1__.json (incorporates Adam's 6 Round-1 review rulings at 14:39 UTC: Door Hinge reclassification & ValeSpec exact projections, approved 154.51 mm ValeSpec CAD urn profile, Double-Let-Into-Casement-Only window hinge rule vs Double-Chopped door hinge rule, provisional window hinge placeholders pending Adam's casement hinge CAD, and new Side-Hung Casement Window 21_1001 drawing)",
+    "ApprovedFor3d": false,
+    "RoundStatus": "Round 02 (Revision B) 2D Technical Drawings - 5 ISO A3 Sheets for Approval",
+    "AdamRulings_01Dec2026_1439UTC": [
+      "1. Door hinge sizing & projections as per ValeSpec info (4\", 5\", 6\", 8\" projections; Simonswerk; Unlacquered Brass MAT612, Satin Nickel MAT614, Bronze MAT613).",
+      "2. Decorative urn finial profile as per ValeSpec CAD/vectorwork (exact 32-point DXF lathe profile, 154.51 mm overall, 27.25 mm finial each end).",
+      "3. Window vs Door Hinge Letting Rule (codified in vgh-vale-detail-library): Window casement hinges are double-let into the CASEMENT ONLY and surface screw-fixed onto the flat unchopped orangery framework; Door hinges are double-chopped (routed/chiselled) into BOTH the frame and door panel.",
+      "4. Contextual low wall/floor mass level of detail, 3-pane casement (2x glazebars), 1 mm grid / 0.2 mm curve detail, and dedicated workshop + sandbox-first authoring confirmed.",
+      "5. Ref 01 & Ref 04 hinges are DOOR hinges (VG_IRN0101 / VG_IRN0102). Casement window hinges are marked PROVISIONAL pending Adam's casement window hinge files.",
+      "6. Added new Side-Hung Casement Window technical drawing (Sheet 05, VG03_TD_05, Assembly 21_1001) alongside Top-Hung (21_1002) as both will be modelled in Phase 2."
+    ],
+    "BoardTarget": {
+      "BoardId": "BRD_d66ebdf0",
+      "JobId": "JOB_c1c285ce",
+      "Code": "VG03",
+      "Page": "Workspace",
+      "SourceRegionId": "RGN_ce014c1a",
+      "ProposalRegionId": "RGN_11b60a8d"
+    },
+    "ModelingExceptions": {
+      "GridMm": 1.0,
+      "MinCurveSegmentMm": 0.2,
+      "CurvedSurfaceSmoothDeg": 22.5,
+      "SourceRule": "Adam (01-Dec-2026, COD_d64ab69e): Use 1mm grid not 5mm at ironmongery/configurator scale; curve segments down to 0.2mm where required for detail."
+    },
+    "AuthoritativeInputs": {
+      "CadFilesDumpDxf": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\CAD Files Dump dxf.dxf",
+      "GreenHouseExampleDxf": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\Example__Project__GreenHouse__.dxf",
+      "DxfExtractCadDumpJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\DxfExtract__CadFilesDump__.json",
+      "DxfExtractGreenHouseJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\DxfExtract__GreenHouseExample__.json",
+      "ValeSpecAuditJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\ValeSpec__HingesAndIronmongery__Audit__.json",
+      "ObjectLibraryAuditJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\02__Research\\ObjectLibrary21__ExistingCatalogue__Audit__.json",
+      "PhotoFlattenCalibrationJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\03__Specs\\UrnHinge__PhotoFlattenCalibration__.json",
+      "Ref04FlattenedPhotoPng": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\04__Captures\\Ref04__UrnHinge__Flattened__150x100mm__.png",
+      "Ref04OverlayProofPng": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\05__AB__Checks\\Ref04__FlattenedPhoto_vs_DxfVectorOverlay__.png"
+    }
+  },
+  "DoorHinges": {
+    "Classification": "Architectural Door Hinges (ValeSpec VG_IRN0101 Basic / VG_IRN0102 Decorative Urn)",
+    "Supplier": "Simonswerk (ValeSpec EarlyStagePlan 1.1.0 L211)",
+    "FixingMethod": "DOUBLE-CHOPPED: Routed/chiselled into BOTH the outer door frame and the door panel (4.0 mm single-leaf mortise depth into each timber face).",
+    "SharedBarrelSpec": {
+      "ValeSpecCadBarrelHeightMm": 100.0,
+      "ImperialNominalHeightMm": 101.6,
+      "BarrelOuterDiameterMm": 12.6,
+      "BarrelOuterRadiusMm": 6.3,
+      "KnuckleCount": 5,
+      "KnuckleHeightsMm": [19.0, 18.0, 18.0, 18.0, 19.0],
+      "KnuckleOwnership": {
+        "LeftLeafKnuckles": [1, 3, 5],
+        "RightLeafKnuckles": [2, 4]
+      },
+      "WasherCount": 4,
+      "WasherThicknessMm": 2.0,
+      "WasherOuterDiameterMm": 12.6,
+      "WasherCentresZMm": [20.0, 40.0, 60.0, 80.0],
+      "PinCapDiameterMm": 10.69,
+      "PinCapHeightMm": 2.1,
+      "LeafThicknessMm": 4.0,
+      "FrameMortiseDepthMm": 4.0,
+      "DoorLeafMortiseDepthMm": 4.0,
+      "LeafInnerEdgeFromPinClMm": 7.3,
+      "BarrelToLeafRadialClearanceMm": 1.0
+    },
+    "StandardDoorHinge": {
+      "ValeSpecCode": "VG_IRN0101",
+      "DetailLibraryIdFamily": "30_1001 (4\"x4\"), 30_1006 (4\"x5\"), 30_1007 (4\"x6\"), 30_1008 (4\"x8\")",
+      "UiStyleLabel": "Basic",
+      "OverallHeightMm": 104.2,
+      "ZRangeRelBarrelBaseMm": [-2.1, 102.1],
+      "HasUrnFinials": false
+    },
+    "UrnDoorHinge": {
+      "ValeSpecCode": "VG_IRN0102",
+      "DetailLibraryIdFamily": "30_1005 (Hero 4\"x6\"), 30_1009 (4\"x4\"), 30_1010 (4\"x5\"), 30_1011 (4\"x8\")",
+      "UiStyleLabel": "Decorative (default)",
+      "FinialProfileDecision": "APPROVED (Adam, 01-Dec-2026): Exact ValeSpec CAD/vectorwork 32-point lathe profile (154.51 mm overall, 27.25 mm finial each end).",
+      "OverallHeightDxfMm": 154.51,
+      "FinialHeightEachEndDxfMm": 27.25,
+      "UrnCollarMaxDiameterDxfMm": 13.44,
+      "ZRangeRelBarrelBaseDxfMm": [-27.25, 127.25],
+      "LatheProfilePointCount": 32,
+      "Ref04CalibrationNote": "Ref 04 physical brass sample (4\" x 6\", independent pinhole perspective 100.73 mm vs 100.0 mm = 0.73%) provides the 8-hole staggered CSK set-out (RMS 0.381 mm); urn finial geometry follows the approved ValeSpec CAD profile (154.51 mm overall)."
+    },
+    "ScrewHoleStandard": {
+      "TotalHoles": 8,
+      "HolesPerLeaf": 4,
+      "Symmetry": "180-deg point-symmetric staggered pattern (Left top-to-bottom: inner, outer, inner, outer; Right: outer, inner, outer, inner)",
+      "OuterColumnInsetFromLeafEdgeMm": 9.0,
+      "InnerColumnInsetFromLeafEdgeMm": 18.5,
+      "StaggerPitchXMm": 9.5,
+      "FixedMortiseFixingBandMm": 28.0,
+      "RowsZMm_On100mmBarrel": [88.0, 62.5, 37.5, 12.0],
+      "ThroughBoreDiameterMm": 5.5,
+      "CountersinkOuterDiameterNominalMm": 12.0,
+      "CountersinkOuterDiameterMeasuredMm": 12.41,
+      "CountersinkIncludedAngleDeg": 90.0,
+      "CountersinkConeDepthMm": 3.25,
+      "CylindricalLandMm": 0.75,
+      "ScrewCompatibility": "UK No. 10 (4.88 mm, DXF 'No.10 x 38mm Wood Screw') and No. 12 (5.5 mm) CSK wood screws",
+      "PhotoFlattenRms0p5mmGridMm": 0.381,
+      "PhotoFlattenMax0p5mmGridMm": 0.594,
+      "PhotoFlattenRms1mmGridMm": 0.518,
+      "PhotoFlattenMax1mmGridMm": 0.915
+    },
+    "ValeSpecProjections": [
+      {
+        "Label": "4 inch",
+        "ImperialNominal": "4\" x 4\"",
+        "ValeSpecOpenWidthMm": 101.6,
+        "CadGridOpenWidthMm": 102.0,
+        "ValeSpecBarrelHeightMm": 100.0,
+        "ImperialHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 50.8,
+        "NetFlatLeafWidthMm": 43.5,
+        "ClearThroatMm": 19.0,
+        "Application": "Standard internal/flush doors (4\" x 4\" butts)"
+      },
+      {
+        "Label": "5 inch",
+        "ImperialNominal": "4\" x 5\"",
+        "ValeSpecOpenWidthMm": 127.0,
+        "CadGridOpenWidthMm": 127.0,
+        "ValeSpecBarrelHeightMm": 100.0,
+        "ImperialHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 63.5,
+        "NetFlatLeafWidthMm": 56.2,
+        "ClearThroatMm": 31.7,
+        "Application": "Standard projecting doors; ValeSpec fallback if 8\" warning is cancelled"
+      },
+      {
+        "Label": "6 inch",
+        "ImperialNominal": "4\" x 6\"",
+        "ValeSpecOpenWidthMm": 152.4,
+        "CadGridOpenWidthMm": 152.0,
+        "ValeSpecBarrelHeightMm": 100.0,
+        "ImperialHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 76.2,
+        "NetFlatLeafWidthMm": 68.9,
+        "ClearThroatMm": 44.4,
+        "Application": "Standard projecting doors; Ref 04 hero sample & DXF callout '4\" x 6\" FINIAL HINGES'"
+      },
+      {
+        "Label": "8 inch",
+        "ImperialNominal": "4\" x 8\"",
+        "ValeSpecOpenWidthMm": 203.2,
+        "CadGridOpenWidthMm": 203.0,
+        "ValeSpecBarrelHeightMm": 100.0,
+        "ImperialHeightMm": 101.6,
+        "HalfWidthFromPinClMm": 101.6,
+        "NetFlatLeafWidthMm": 94.3,
+        "ClearThroatMm": 69.8,
+        "Application": "Non-standard deep throw; triggers ValeSpec WARN_HINGE_PROJECTION_8 (Senior Architect confirmation)"
+      }
+    ],
+    "Finishes": [
+      {
+        "ValeSpecName": "Unlacquered Brass",
+        "Tier": "Primary",
+        "MatCode": "MAT612__Metal__Ironmongery__Brass",
+        "Rgb": [192, 174, 138],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Satin Nickel",
+        "Tier": "Primary",
+        "MatCode": "MAT614__Metal__Ironmongery__SatinNickel",
+        "Rgb": [170, 172, 176],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20",
+        "Note": "Fixes ValeSpec AppConfig spelling 'SatinNickle'"
+      },
+      {
+        "ValeSpecName": "Bronze",
+        "Tier": "Primary",
+        "MatCode": "MAT613__Metal__Ironmongery__Bronze",
+        "Rgb": [67, 61, 55],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Polished Chrome",
+        "Tier": "Other (SSOT)",
+        "MatCode": "MAT615__Metal__Ironmongery__Chrome",
+        "Rgb": [205, 210, 214],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Brushed Stainless Steel",
+        "Tier": "Other (SSOT)",
+        "MatCode": "MAT616__Metal__Ironmongery__BrushedSteel",
+        "Rgb": [176, 181, 186],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      },
+      {
+        "ValeSpecName": "Satin Chrome",
+        "Tier": "Other (SSOT)",
+        "MatCode": "MAT617__Metal__Ironmongery__SatinChrome",
+        "Rgb": [214, 218, 222],
+        "EdgeCode": "MTE102__LineColour__SoftBlack__L20"
+      }
+    ]
+  },
+  "WindowFrameworkShared": {
+    "ExcludeColumn": true,
+    "WindowHingeLettingRule": "DOUBLE-LET INTO CASEMENT ONLY (Adam, 01-Dec-2026): Hinge pockets are cut ONLY into the casement head rail (Top-Hung) or casement hanging stile (Side-Hung) to accommodate the full closed hinge stack minus perimeter clearance. The outer orangery frame (94 x 70 headbeam and 44 x 94 frame upright) is NEVER chopped or routed; the frame leaf is surface screw-fixed directly onto the flat unchopped frame face.",
+    "WindowHingeStatus": "PROVISIONAL: Adam confirmed Ref 01/04 are door hinges and will supply casement window hinge CAD separately. Window hinge pocket depths and profiles below are parametric placeholders marked PROVISIONAL on Sheets 03, 04, and 05.",
+    "HorizontalLayout": {
+      "SymmetricMaquetteWidthMm": 2030.0,
+      "RedBoxRawMappedWidthMm": 2054.4,
+      "BayPitchClToClMm": 1015.0,
+      "FrameUprightWidthMm": 44.0,
+      "FrameUprightDepthMm": 94.0,
+      "CasementClearOpeningWidthMm": 971.0,
+      "StubPastUprightOuterFaceEachSideMm": 485.5,
+      "StubFromUprightClEachSideMm": 507.5,
+      "PanelStileNominalWidthMm": 65.0,
+      "PanelStileTimberWidthMm": 62.0,
+      "PanelStileOuterClearanceMm": 3.0,
+      "CasementActualTimberWidthMm": 965.0,
+      "GlazebarCount": 2,
+      "GlazebarWidthMm": 26.0,
+      "GlazebarDepthMm": 56.0,
+      "GlazingPaneCount": 3,
+      "GlazingPaneSightlineWidthMm": 263.0,
+      "WidthSumCheckMm": "65 + 263 + 26 + 263 + 26 + 263 + 65 = 971.0 mm exact (timber width = 971.0 - 2*3.0 = 965.0 mm)"
+    },
+    "VerticalStackFromInternalCffl": {
+      "ReconciliationRule": "Hold exact GreenHouse Elevation structural frame opening (1,125.00 mm from Cill U/S Z = 460.00 to Headbeam U/S Z = 1,585.00) and seat exact Ref 02 technical profiles inside it with 0.00 mm residual.",
+      "InternalCfflZMm": 0.0,
+      "ExternalGroundLineZMm": -190.0,
+      "ContextualFloorSlabDepthBelowCfflMm": 350.0,
+      "LowWallTopZMm": 450.0,
+      "AluminiumPackersHeightMm": 10.0,
+      "CillUndersideZMm": 460.0,
+      "LowWallExternalHeightAboveGroundMm": 650.0,
+      "CillFrontNoseTopZMm": 509.14,
+      "CillRearBodyTopZMm": 530.0,
+      "WindowboardZRangeMm": [460.0, 490.0],
+      "CasementBottomSealZRangeMm": [516.93, 521.81],
+      "CasementBottomRailZRangeMm": [518.93, 586.93],
+      "CasementBottomRailTimberHeightMm": 68.0,
+      "GlassSightlineZRangeMm": [586.93, 1490.0],
+      "GlassSightlineHeightActualMm": 903.07,
+      "GlassSightlineHeightSchematicElevationRef05Mm": 910.0,
+      "Ref02VsRef05CillStepDeltaMm": 6.93,
+      "CasementHeadRailZRangeMm": [1490.0, 1582.17],
+      "CasementHeadRailNominalDropFromHeadbeamMm": 95.0,
+      "CasementHeadRailTimberHeightMm": 92.17,
+      "CasementHeadTopSealClearanceMm": 2.83,
+      "CasementActualTimberHeightMm": 1063.24,
+      "CasementNominalElevationEnvelopeRef05Mm": 1075.0,
+      "HeadbeamUndersideZMm": 1585.0,
+      "HeadbeamTopZMm": 1655.0,
+      "FrameOpeningHeightCillUsToHeadUsMm": 1125.0,
+      "VerticalClosureCheckMm": "518.93 + 68.00 (bottom rail) + 903.07 (glass sightline) + 92.17 (head rail timber) + 2.83 (top seal/clearance) = 1585.00 mm exact (0.00 mm residual)",
+      "RawDxfCillOffsetCorrectionMm": -100.0
+    },
+    "UnifiedDepthDatumFrontToBackMm": {
+      "CillFrontNoseD": -122.0,
+      "CillDripGrooveCentreD": -109.0,
+      "BrickworkOuterFaceD": -82.0,
+      "OuterFrameFrontFaceD": 0.0,
+      "CasementLeafFrontD": 9.0,
+      "ExternalGlazingSealDRange": [27.0, 29.0],
+      "DguOuterGlassDRange": [29.0, 33.0],
+      "DguArgonCavityAndSpacerDRange": [33.0, 45.0],
+      "DguInnerLowEGlassDRange": [45.0, 49.0],
+      "InternalGlazingTapeDRange": [49.0, 50.5],
+      "InternalOvoloBeadDRange": [50.5, 62.5],
+      "CasementLeafBackD": 65.0,
+      "CompressionSealGapDRange": [65.0, 67.0],
+      "InternalStaffBeadDRange": [67.0, 92.0],
+      "OuterFrameBackFaceD": 94.0,
+      "WindowboardDRange": [82.0, 276.0],
+      "LowWallBrickworkDRange": [-82.0, 20.0],
+      "LowWallPirCavityDRange": [20.0, 120.0],
+      "LowWallBlockworkDRange": [120.0, 220.0],
+      "LowWallPlasterSkimFaceD": 245.0,
+      "AntiCapillaryGrooveRadiusMm": 5.0,
+      "AntiCapillaryGrooveCentreD": 35.0
+    },
+    "ContextualMassMaterials": {
+      "ApprovedByAdam": true,
+      "LowWallBlockoutMat": "MAT010__ModelingUtility__MatCap (or MAT301__Paint__FarrowAndBall__Ammonite)",
+      "InternalSkimMat": "MAT302__Paint__FarrowAndBall__Wevet",
+      "JoineryPaintedMat": "MAT310__Paint__ValeCard__ValeWhite",
+      "DguGlassMat": "MAT101__Glass__ClearDefault",
+      "SealsAndSpacerMat": "MAT180__Seal__EpdmGasket__Black",
+      "PackersMat": "MAT622__Metal__Extrusion__MillAluminium"
+    }
+  },
+  "TopHungWindowAssembly_21_1002": {
+    "AssemblyTargetValeId": "21_1002",
+    "AssemblyName": "Top-Hung Casement Window Arrangement",
+    "ProvisionalHingeSpec": {
+      "Status": "PROVISIONAL (pending Adam's casement window hinge CAD)",
+      "ValeSpecProvisionalSize": "2\" x 2 5/8\" (50.8 x 66.7 mm open; 51 x 67 mm on 1 mm grid)",
+      "HingeCount": 2,
+      "HingeCentresFromBayEdgeMm": 150.0,
+      "ProvisionalBarrelLengthMm": 51.0,
+      "ProvisionalBarrelDiameterMm": 9.5,
+      "ProvisionalBarrelRadiusMm": 4.75,
+      "ProvisionalHalfLeafFromPinClMm": 33.35,
+      "ProvisionalLeafThicknessMm": 3.0,
+      "ProvisionalFoldGapMm": 1.0,
+      "ProvisionalClosedStackMm": 7.0
+    },
+    "DoubleLetCasementJoinery": {
+      "HeadbeamMortiseDepthMm": 0.0,
+      "HeadbeamUndersideZMm": 1585.0,
+      "FrameLeafZRangeMm": [1582.0, 1585.0],
+      "ClosedFoldGapZRangeMm": [1581.0, 1582.0],
+      "CasementLeafZRangeMm": [1578.0, 1581.0],
+      "CasementHeadRailTopUnpocketedZMm": 1582.17,
+      "HeadTopPerimeterClearanceMm": 2.83,
+      "CasementDoubleLetPocketDepthMm": 4.17,
+      "VerticalStackClosureCheckMm": "1578.00 + 3.00 (casement leaf) + 1.00 (fold gap) + 3.00 (surface-fixed frame leaf) = 1585.00 mm exact; pocket depth into head rail = 1582.17 - 1578.00 = 4.17 mm; headbeam chop = 0.00 mm",
+      "PivotPointDepthDMm": 4.25,
+      "BarrelFrontTangentDMm": -0.5,
+      "BarrelBackTangentDMm": 9.0,
+      "HingeLeafBackEdgeDMm": 37.6,
+      "HingeLeafEmbedmentInHeadRailMm": 28.6,
+      "RearMarginInsideHeadRailMm": 27.4,
+      "AntiCapillaryGrooveNote": "Frame leaf surface-screws to flat unchopped headbeam underside (D = 9.0..37.6 mm); keep frame screw holes outboard of R5.0 groove (D < 30.0 mm) once Adam supplies exact casement hinge hole layout."
+    },
+    "Kinematics": {
+      "RotJointId": "ROT001__TopHinge",
+      "JointId": "JNT-TOP-CASEMENT",
+      "TargetNodeUid": "GRP-CASEMENT-TOP",
+      "JointAxisSuVector": [-1.0, 0.0, 0.0],
+      "OpeningDirection": "Outward toward Front (-Y exterior) for positive angles 0..45 deg",
+      "PivotPointDepthDMm": 4.25,
+      "PivotPointZMm": 1581.5,
+      "MinAngleDeg": 0.0,
+      "MaxAngleDeg": 45.0
+    },
+    "ProvisionalHardwareZones": {
+      "CasementStays": "2x Peg or Sliding Stays along bottom rail (ValeSpec rule: top-hung width 971 mm > 650 mm -> 2x stays)",
+      "CasementFasteners": "None required below 1,800 mm height (per ValeSpec top-hung rule)"
+    }
+  },
+  "SideHungWindowAssembly_21_1001": {
+    "AssemblyTargetValeId": "21_1001",
+    "AssemblyName": "Side-Hung Casement Window Arrangement",
+    "HingeSide": "Left Hanging Stile (opening outward toward Front -Y, Right Opening Stile)",
+    "ProvisionalHingeSpec": {
+      "Status": "PROVISIONAL (pending Adam's casement window hinge CAD)",
+      "ValeSpecProvisionalSize": "4\" x 4\" (101.6 x 101.6 mm open; 100 x 100 mm CAD barrel height)",
+      "HingeCount": 2,
+      "ValeSpecCountRule": "Side-hung height 1,063.24 mm (1,075 nom.) < 1,299 mm -> 2x vertical casement hinges",
+      "TopHingeCentreZMm": 1432.17,
+      "BottomHingeCentreZMm": 668.93,
+      "HingeInsetFromCasementTopAndBottomMm": 150.0,
+      "HingeVerticalSpanClToClMm": 763.24,
+      "ProvisionalBarrelLengthMm": 100.0,
+      "ProvisionalBarrelDiameterMm": 11.0,
+      "ProvisionalBarrelRadiusMm": 5.5,
+      "ProvisionalHalfLeafFromPinClMm": 50.0,
+      "ProvisionalLeafThicknessMm": 3.0,
+      "ProvisionalFoldGapMm": 1.0,
+      "ProvisionalClosedStackMm": 7.0
+    },
+    "DoubleLetCasementJoinery": {
+      "LeftUprightMortiseDepthMm": 0.0,
+      "LeftUprightInnerFaceXMm": 0.0,
+      "FrameLeafXRangeMm": [0.0, 3.0],
+      "ClosedFoldGapXRangeMm": [3.0, 4.0],
+      "CasementLeafXRangeMm": [4.0, 7.0],
+      "CasementStileOuterUnpocketedXMm": 3.0,
+      "StilePerimeterClearanceMm": 3.0,
+      "CasementDoubleLetPocketDepthMm": 4.0,
+      "HorizontalStackClosureCheckMm": "0.00 + 3.00 (surface-fixed frame leaf) + 1.00 (fold gap) + 3.00 (casement leaf) = 7.00 mm exact; pocket depth into hanging stile = 7.00 - 3.00 = 4.00 mm; Left 44 x 94 upright chop = 0.00 mm",
+      "PivotPointXMm": 3.5,
+      "PivotPointDepthDMm": 3.5,
+      "BarrelFrontTangentDMm": -2.0,
+      "BarrelBackTangentDMm": 9.0,
+      "HingeLeafBackEdgeDMm": 53.5,
+      "HingeLeafEmbedmentInStileMm": 44.5,
+      "RearMarginInsideStileMm": 11.5,
+      "AntiCapillaryGrooveNote": "Frame leaf surface-screws to flat unchopped Left 44 x 94 upright face (D = 9.0..53.5 mm); confirm final screw line vs R5.0 groove (D = 30.0..40.0 mm) once Adam provides casement window hinge CAD."
+    },
+    "Kinematics": {
+      "RotJointId": "ROT001__SideHinge",
+      "JointId": "JNT-SIDE-CASEMENT",
+      "TargetNodeUid": "GRP-CASEMENT-SIDE",
+      "JointAxisSuVector": [0.0, 0.0, -1.0],
+      "OpeningDirection": "Outward toward Front (-Y exterior) around Left vertical hinge axis for positive angles 0..85 deg (verified against 21_1001__AssemblyData__.json L242)",
+      "PivotPointXMm": 3.5,
+      "PivotPointDepthDMm": 3.5,
+      "MinAngleDeg": 0.0,
+      "MaxAngleDeg": 85.0
+    },
+    "ProvisionalHardwareZones": {
+      "CasementFastener": "1x Traditional Brass Casement Fastener on Right Opening Stile mid-height (Z = 1,050.5 mm; ValeSpec rule: < 1,200 mm height -> 1x fastener)",
+      "CasementStay": "1x 250 mm Brass Casement Stay on Bottom Rail interior face (Z = 545 mm; ValeSpec rule: side-hung -> 1x stay)"
+    }
+  }
+}

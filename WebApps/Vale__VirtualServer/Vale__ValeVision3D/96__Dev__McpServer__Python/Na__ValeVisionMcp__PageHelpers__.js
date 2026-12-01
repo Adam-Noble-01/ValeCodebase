@@ -191,6 +191,19 @@
             return Object.assign({ scene : scene.PresentationMode__Scene__Name }, cameraState(camera, controls));
         },
 
+        // A SCENE CARD'S PICTURE | The app's own thumbnail renderer, as the Scenes panel's Update
+        // Scene draws it (MCP 1.3.0): the live viewport through the composer, the section caps
+        // drawn in, scaled to widthPx wide, as WebP. Comes back as base64 for the server to file.
+        async thumbnailWebp(widthPx) {
+            const thumb = await load('21__System__PresentationMode/Na__PresentationMode__Thumbnail__Renderer.js');
+            const blob = await thumb.Na__PresentationMode__Thumbnail__RenderCurrentViewportToWebp(widthPx || 480);
+            if (!blob) throw new Error('the thumbnail renderer gave nothing: has the project finished loading?');
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            let text = '';
+            for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(at, at + 0x8000));
+            return { base64 : btoa(text), bytes : bytes.length, type : blob.type };
+        },
+
         // WHAT A PICTURE SHOWS | Everything but the WebGL canvas and what holds it goes
         async hideUi(hidden) {
             const trans = await load(TRANS);

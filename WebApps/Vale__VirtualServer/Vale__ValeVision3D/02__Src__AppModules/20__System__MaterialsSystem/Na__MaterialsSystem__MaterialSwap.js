@@ -36,10 +36,24 @@
 //   "restored" the opaque material captured before it, so the fade was lost and
 //   a Pure-Max-Pure round trip never came back. Fat lines are left out of the
 //   capture, the swaps and the restore; the AO layer rule still reaches them.
+// - SINGLE MASTER MATERIAL SYSTEM (CRITICAL - Adam, 01-Dec-2026):
+//   Shared directly by ValeVision 3D MaxEngine and ValeVision Detail Library
+//   (and designated as the target master library for Vale Lantern Designer in
+//   a future consolidation pass). Supports RenderAlbedoHex, ClearCoat promotion
+//   to MeshPhysicalMaterial, and deterministic procedural close-up textures via
+//   Na__MaterialsSystem__ProceduralPbr__.js without altering PureEngine or
+//   existing standard materials.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 01-Dec-2026 - Version 1.3.0 (ValeVision3D v2.99.21)
+// - Added optional RenderAlbedoHex, PbrClearCoat / PbrClearCoatRoughness
+//   (MeshPhysicalMaterial promotion), and deterministic ProceduralRecipe maps
+//   (Na__MaterialsSystem__ProceduralPbr__.js), plus exported
+//   Na__MaterialsSystem__CreatePbrMaterial for ValeVision Detail Library's
+//   EngineHost seam.
+//
 // 25-Nov-2026 - Version 1.2.2
 // - Fat lines (isLineSegments2, which Line2 shares) are skipped by the material
 //   capture, ApplyMaterials' swap, the PureEngine whitecard and MAT000E__ passes
@@ -73,6 +87,10 @@ import {
         Na__MaterialsSystem__IsExemptName
     } from './Na__MaterialsSystem__LibraryLoader.js';
 import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__DataLib__Loader.js';
+import {
+        Na__MaterialsPbr__ApplyProceduralMaps,
+        Na__MaterialsPbr__SeedFallbackLookup
+    } from './Na__MaterialsSystem__ProceduralPbr__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -161,13 +179,17 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
     // environment map intensity.
     // ------------------------------------------------------------
     function Na__MaterialsSystem__CreatePbrMaterial(config, polygonOffsetConfig) {
-        const baseColor = Na__MaterialsSystem__ParseRgbString(config.BaseColor);
+        const polyCfg   = polygonOffsetConfig || { factor : 2, units : 2 };
+        const baseColor = (typeof config.RenderAlbedoHex === 'string' && config.RenderAlbedoHex.length > 0)
+            ? new THREE.Color(config.RenderAlbedoHex)
+            : Na__MaterialsSystem__ParseRgbString(config.BaseColor);
         const emissive  = Na__MaterialsSystem__ParseRgbString(config.EmissiveFactor || 'rgb(0,0,0)');
 
         const isTransparent  = (config.Transparent === true);                 // <-- Explicit opt-in, defaults false
         const isDoubleSided  = (config.IsDoubleSided === true);              // <-- Explicit opt-in, defaults false (single-sided is more performant)
         const depthWrite     = (config.DepthWrite !== false);                 // <-- Defaults true, only false when explicitly set
         const opacity        = (typeof config.Opacity === 'number') ? config.Opacity : 1.0;
+        const clearCoat      = (typeof config.PbrClearCoat === 'number') ? config.PbrClearCoat : 0.0;
 
         const materialParams = {
             color               : baseColor,
@@ -181,16 +203,30 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
             emissiveIntensity   : (typeof config.EmissiveIntensity === 'number') ? config.EmissiveIntensity : 0.0,
             envMapIntensity     : (typeof config.EnvMapIntensity === 'number') ? config.EnvMapIntensity : 0.0,
             polygonOffset       : true,
-            polygonOffsetFactor : polygonOffsetConfig.factor,
-            polygonOffsetUnits  : polygonOffsetConfig.units
+            polygonOffsetFactor : polyCfg.factor,
+            polygonOffsetUnits  : polyCfg.units
         };
 
         if (typeof config.AlphaTest === 'number' && config.AlphaTest > 0) {
             materialParams.alphaTest = config.AlphaTest;                      // <-- Alpha testing threshold
         }
 
-        const material  = new THREE.MeshStandardMaterial(materialParams);
-        material.name   = config.SketchUpName || '';                          // <-- Preserve material name for debugging
+        let material;
+        if (clearCoat > 0) {
+            materialParams.clearcoat          = clearCoat;                    // <-- Promotes joinery paint / sealed hardwood to physical clearcoat
+            materialParams.clearcoatRoughness = (typeof config.PbrClearCoatRoughness === 'number')
+                ? config.PbrClearCoatRoughness
+                : 0.4;
+            material = new THREE.MeshPhysicalMaterial(materialParams);
+        } else {
+            material = new THREE.MeshStandardMaterial(materialParams);
+        }
+
+        if (config.ProceduralRecipe) {
+            Na__MaterialsPbr__ApplyProceduralMaps(material, config);          // <-- Deterministic close-up grain / patina maps
+        }
+
+        material.name = config.SketchUpName || '';                            // <-- Preserve material name for debugging
 
         return material;
     }
@@ -390,7 +426,9 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
     //   materialsConfig   - MaterialsSystem__Config section from app config
     // ------------------------------------------------------------
     async function Na__MaterialsSystem__ApplyMaterials(modelGroup, lookupMap, materialsConfig) {
-        if (!modelGroup || !lookupMap || lookupMap.size === 0) return;         // <-- Guard against invalid input
+        if (!modelGroup || !lookupMap) return;                                 // <-- Guard against invalid input
+        Na__MaterialsPbr__SeedFallbackLookup(lookupMap);                       // <-- Ensure SSOT v1.15.0 presets exist before GitHub push
+        if (lookupMap.size === 0) return;
 
         const polygonOffsetConfig = {
             factor : (typeof materialsConfig.MaterialsSystem__Config__PolygonOffsetFactor === 'number')
@@ -787,6 +825,7 @@ import { Na__DataLib__GetPipelineExclusions } from '../01__AppCore/AppCore__Data
     // MODULE EXPORTS | Material Swap API
     // ------------------------------------------------------------
     export {
+        Na__MaterialsSystem__CreatePbrMaterial,
         Na__MaterialsSystem__ApplyMaterials,
         Na__MaterialsSystem__ApplyWhitecardToIndexedMaterials,
         Na__MaterialsSystem__ApplyExemptTextureBrightness,

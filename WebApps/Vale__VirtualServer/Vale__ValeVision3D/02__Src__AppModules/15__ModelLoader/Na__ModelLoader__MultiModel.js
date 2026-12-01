@@ -48,6 +48,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 01-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.22)
+// - Anisotropic filtering (anisotropy = 8) applied to embedded GLB mesh textures (map and
+//   emissiveMap) in Na__ModelLoader__PrepareMeshMaterial, plus neutral 0xffffff base colour
+//   safeguard on MAT000E__BakedPattern__ textures so baked pitched-roof and wall linework stays
+//   razor-sharp at low grazing camera angles and matches adjacent whitecard surfaces.
+//
 // 25-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.1)
 // - Na__ModelLoader__LoadPlacedPair: one placed asset's GLB pair, prepared exactly as a model
 //   category is, for 19__System__Furnishings. Additive: nothing the model loads changed.
@@ -387,8 +393,19 @@ import {
         const meshRoot     = gltf.scene;                                 // <-- Extract scene graph
         Na__ModelStamp__Stamp(meshRoot);                                 // <-- What this file holds, read before anything below alters it: the model fingerprint's content half
 
-        const indexedNameRegex = /^MAT\d{3}__/;                          // <-- Indexed materials that survive to the swap pass (TrueVision parity)
-        const exemptNameRegex  = /^MAT000E__/;                           // <-- MAT000E__ "Material Exempt" one-off materials (never SSOT enriched)
+        const indexedNameRegex      = /^MAT\d{3}__/;                     // <-- Indexed materials that survive to the swap pass (TrueVision parity)
+        const exemptNameRegex       = /^MAT000E__/;                      // <-- MAT000E__ "Material Exempt" one-off materials (never SSOT enriched)
+        const bakedPatternNameRegex = /^MAT000E__BakedPattern__/i;       // <-- Baked vector pattern textures (whitecard albedo parity)
+        const embeddedTexAnisotropy = 8;                                 // <-- Keeps pitched roof / oblique wall linework sharp at grazing angles
+
+        const Na__ApplyEmbeddedTextureAnisotropy = (mat) => {
+            if (mat.map) {
+                mat.map.anisotropy = Math.max(mat.map.anisotropy || 1, embeddedTexAnisotropy);
+            }
+            if (mat.emissiveMap && mat.emissiveMap !== mat.map) {
+                mat.emissiveMap.anisotropy = Math.max(mat.emissiveMap.anisotropy || 1, embeddedTexAnisotropy);
+            }
+        };
 
         const Na__Material__WhiteMat = new THREE.MeshStandardMaterial({
             color               : baseMeshConfig.material.whiteColor,    // <-- White base color
@@ -425,6 +442,7 @@ import {
                 preparedMaterial.polygonOffset       = true;
                 preparedMaterial.polygonOffsetFactor = baseMeshConfig.material.polygonOffsetFactor;
                 preparedMaterial.polygonOffsetUnits  = baseMeshConfig.material.polygonOffsetUnits;
+                Na__ApplyEmbeddedTextureAnisotropy(preparedMaterial);
                 return preparedMaterial;
             }
 
@@ -448,6 +466,7 @@ import {
                     preparedMaterial.emissive          = new THREE.Color(baseMeshConfig.material.textureEmissive);
                     preparedMaterial.emissiveIntensity = 0.0;
                 }
+                Na__ApplyEmbeddedTextureAnisotropy(preparedMaterial);
 
                 return preparedMaterial;
             }
@@ -464,6 +483,10 @@ import {
                 if (preparedMaterial.map && !preparedMaterial.emissiveMap) {
                     preparedMaterial.emissiveMap = preparedMaterial.map; // <-- Use diffuse as emissive fallback
                 }
+                if (bakedPatternNameRegex.test(preparedMaterial.name || '') && preparedMaterial.color) {
+                    preparedMaterial.color.setHex(baseMeshConfig.material.whiteColor);  // <-- Exact whitecard background parity
+                }
+                Na__ApplyEmbeddedTextureAnisotropy(preparedMaterial);
 
                 preparedMaterial.roughness = 1.0;                        // <-- Override roughness for textured
                 preparedMaterial.metalness = 0.0;                        // <-- Override metalness for textured

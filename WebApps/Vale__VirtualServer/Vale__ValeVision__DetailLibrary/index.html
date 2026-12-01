@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
+    <meta name="slurp" content="noindex, nofollow, noarchive, nosnippet">
+    <title>ValeVision | Detail Library</title>
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  BRANDING | Favicon, Brand Icons & Dynamic PWA Manifest -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <link rel="icon" type="image/svg+xml" href="/AppAssets__CommonApplicationAssets/AppIcons/Icon__MainValeIcon__.svg">
+    <link rel="apple-touch-icon" sizes="192x192" href="/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png">
+    <link rel="apple-touch-icon" href="/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png">
+    <meta name="theme-color" content="#172b3a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Detail Library">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="ValeVision Detail Library">
+
+    <!-- Dynamic PWA manifest link (no static <link rel="manifest"> because of WebKit bug 229059) -->
+    <script src="02__Src__AppModules/93__Feature__ClientLinks/Na__DetailLibrary__AppManifest__.js"></script>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Pre-Paint Client Mode & Device Detection               -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <script>
+        (function Na__Boot__MarkClientLink() {
+            try {
+                var params = new URLSearchParams(window.location.search);
+                if ((params.get('share') || '').trim() && (params.get('detail') || '').trim()) {
+                    document.documentElement.classList.add('na-client-mode');
+                }
+            } catch (error) { /* staff mode */ }
+        })();
+
+        (function Na__Boot__MarkDevice() {
+            var html = document.documentElement;
+            var kind = 'computer';
+            try {
+                var ua = navigator.userAgent || '';
+                var uaData = navigator.userAgentData;
+                var ipadOs = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+                if (/iPhone|iPod/.test(ua)) kind = 'phone';
+                else if (/iPad/.test(ua) || ipadOs) kind = 'tablet';
+                else if (/Android/i.test(ua)) kind = (/Mobile/i.test(ua) || (uaData && uaData.mobile === true)) ? 'phone' : 'tablet';
+                else if (uaData && uaData.mobile === true) kind = 'phone';
+                else if (/Windows|Macintosh|CrOS|X11|Linux/.test(ua)) kind = 'computer';
+                else if (/Mobi/i.test(ua)) kind = 'phone';
+            } catch (error) { kind = 'computer'; }
+            html.setAttribute('data-na-device', kind);
+        })();
+    </script>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Shared Vale Sign-In, Updates, Activity & App Install   -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <script src="/AppAssets__CommonApplicationAssets/Shared__AppUpdate/ValeShared__AppUpdate__.js"
+            data-app-base="/detail-library/" data-app-name="ValeVision Detail Library"></script>
+    <script src="/AppAssets__CommonApplicationAssets/Shared__ActivityLog/ValeShared__ActivityLog__.js"
+            data-app="detaillibrary" data-api-base="/detail-library/api/" data-project-param="detail"></script>
+    <link rel="stylesheet" href="/AppAssets__CommonApplicationAssets/Shared__UserLogin/ValeShared__UserLogin__.css">
+    <script src="/AppAssets__CommonApplicationAssets/Shared__UserLogin/ValeShared__UserLogin__.js"></script>
+    <link rel="stylesheet" href="/AppAssets__CommonApplicationAssets/Shared__AppInstall/ValeShared__AppInstall__.css">
+    <script src="/AppAssets__CommonApplicationAssets/Shared__AppInstall/ValeShared__AppInstall__.js"
+            data-app-key="detaillibrary" data-app-name="ValeVision Detail Library" data-app-avoid="#naDlBottomBar"
+            data-app-icon="/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('DetailLibrary__Pwa__ServiceWorker__.js', { scope: './' })
+                    .catch(function (error) { console.warn('[ValeVision Detail Library] Service worker not registered:', error); });
+            });
+        }
+    </script>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Shared MaxEngine & Vendor Import Map                   -->
+    <!-- ----------------------------------------------------------------- -->
+    <!-- CRITICAL ARCHITECTURE RULE (Adam, 01-Dec-2026):                   -->
+    <!-- Do NOT copy Three.js or MaxEngine into this app folder.           -->
+    <!-- Both vendor libraries and MaxEngine load directly from            -->
+    <!-- /valevision/ on the same origin so Vale maintains ONE render      -->
+    <!-- engine across ValeVision 3D and ValeVision Detail Library.        -->
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three"                        : "/valevision/04__Lib__ThirdParty__VersionLocked/01__Vendor__ThreeJs__v0.184.0/build/three.module.js",
+            "three/addons/"                : "/valevision/04__Lib__ThirdParty__VersionLocked/01__Vendor__ThreeJs__v0.184.0/examples/jsm/",
+            "three/webgpu"                 : "/valevision/04__Lib__ThirdParty__VersionLocked/01__Vendor__ThreeJs__v0.184.0/build/three.webgpu.js",
+            "three/tsl"                    : "/valevision/04__Lib__ThirdParty__VersionLocked/01__Vendor__ThreeJs__v0.184.0/build/three.tsl.js",
+            "three-mesh-bvh"               : "/valevision/04__Lib__ThirdParty__VersionLocked/02__Vendor__ThreeMeshBvh__v0.9.9/src/index.js",
+            "three-mesh-bvh/worker"        : "/valevision/04__Lib__ThirdParty__VersionLocked/02__Vendor__ThreeMeshBvh__v0.9.9/src/workers/index.js",
+            "three-mesh-bvh/webgpu"        : "/valevision/04__Lib__ThirdParty__VersionLocked/02__Vendor__ThreeMeshBvh__v0.9.9/src/webgpu/index.js",
+            "clipper2-js"                  : "/valevision/04__Lib__ThirdParty__VersionLocked/03__Vendor__Clipper2Js__v0.9.0/fesm2020/clipper2-js.mjs",
+            "three-edge-projection"        : "/valevision/04__Lib__ThirdParty__VersionLocked/04__Vendor__ThreeEdgeProjection__v0.0.10/src/index.js",
+            "three-edge-projection/worker" : "/valevision/04__Lib__ThirdParty__VersionLocked/04__Vendor__ThreeEdgeProjection__v0.0.10/src/worker/index.js",
+            "three-edge-projection/webgpu" : "/valevision/04__Lib__ThirdParty__VersionLocked/04__Vendor__ThreeEdgeProjection__v0.0.10/src/webgpu/index.js",
+            "vv3d/"                        : "/valevision/02__Src__AppModules/"
+        }
+    }
+    </script>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Application Stylesheets                                -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <link rel="stylesheet" href="03__Style__AppStylesheets/Na__DetailLibrary__Styles__Index__.css">
+
+    <!-- endregion -------------------------------------------------------- -->
+</head>
+<body>
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  60px Vale Application Header                           -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <header class="na-dl-header" role="banner">
+        <a id="naDlBrandHome" class="na-dl-header__brand" href="./" title="ValeVision Detail Library Home">
+            <img class="na-dl-header__logo"
+                 src="/AppAssets__CommonApplicationAssets/AppLogo__ValeHeaderImage_ValeLogo_HorizontalFormat__.png"
+                 alt="Vale Garden Houses">
+            <span class="na-dl-header__divider" aria-hidden="true"></span>
+            <span class="na-dl-header__titles">
+                <span class="na-dl-header__title">ValeVision | Detail Library</span>
+                <span id="naDlHeaderSubtitle" class="na-dl-header__subtitle">Approved Construction Details &amp; Object Library 2.1</span>
+            </span>
+        </a>
+
+        <button id="naDlBreadcrumbBack" type="button" class="na-dl-header__breadcrumb na-dl-staff-only" hidden>
+            &larr; Back to Library
+        </button>
+
+        <div class="na-dl-header__spacer"></div>
+
+        <div class="na-dl-header__actions">
+            <button id="naDlDemosBtn" type="button" class="na-dl-btn na-dl-staff-only" title="Open Client &amp; Custom Configuration Demonstrations Manager">
+                Client Demos
+            </button>
+            <button id="naDlConfiguratorToggle" type="button" class="na-dl-btn na-dl-staff-only" hidden title="Toggle Custom Configurator Mode for Glaze Bars &amp; Sizing (C)">
+                Custom Configurator (C)
+            </button>
+            <button id="naDlOutlinerToggle" type="button" class="na-dl-btn na-dl-staff-only" hidden title="Toggle Left-to-Right Assembly Outliner (O)">
+                Assembly Outliner (O)
+            </button>
+            <button id="naDlShareBtn" type="button" class="na-dl-btn na-dl-btn--primary na-dl-staff-only" hidden title="Create or manage revocable Client Share Links">
+                Share Link
+            </button>
+            <div id="naDlUserSlot" class="na-dl-user-slot"></div>
+        </div>
+    </header>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Mode 1: Visual Standards Gallery & Object Library 2.1  -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <main id="naDlGalleryRoot" class="na-dl-gallery"></main>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Mode 2: Interactive 3D Maquette Stage & Tools          -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <section id="naDlViewerRoot" class="na-dl-viewer" aria-label="3D Detail Maquette Viewer" hidden>
+        <canvas id="renderCanvas"></canvas>
+        <svg id="naDlSvgOverlay" class="na-dl-svg-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="naDlCalloutsLayer" class="na-dl-callouts-layer"></div>
+        <div id="naDlCalloutCard" class="na-dl-callout-card" hidden></div>
+
+        <!-- Custom Configurator Drawer for Project Glaze Bars & Sizing (Staff Mode) -->
+        <aside id="naDlConfiguratorDrawer" class="na-dl-configurator na-dl-staff-only" aria-label="Custom Configurator Mode" hidden></aside>
+
+        <!-- Left-to-Right Nested Assembly Tree Outliner (Staff Mode) -->
+        <aside id="naDlOutlinerDrawer" class="na-dl-outliner na-dl-staff-only" aria-label="Assembly Tree Outliner" hidden></aside>
+
+        <!-- Right Employee / Authoring Dock (Staff Mode) -->
+        <aside id="naDlRightDock" class="na-dl-right-dock na-dl-staff-only" aria-label="Detail Inspection and Authoring Tools"></aside>
+
+        <!-- Bottom Bar: Saved Camera Scenes + Casement Hinge & Exploded Sliders -->
+        <div id="naDlBottomBar" class="na-dl-bottom-bar" role="region" aria-label="Detail Kinematics and Scenes" hidden></div>
+    </section>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  Application Entry Module                               -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <script type="module" src="02__Src__AppModules/01__AppCore/Na__DetailLibrary__Main__.js"></script>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+</body>
+</html>

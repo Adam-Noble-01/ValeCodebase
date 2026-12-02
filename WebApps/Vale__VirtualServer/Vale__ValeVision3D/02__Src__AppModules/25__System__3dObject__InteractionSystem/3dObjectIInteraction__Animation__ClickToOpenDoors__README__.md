@@ -4,7 +4,7 @@
 **Feature:** Click-to-Open Door Animation for ValeVision3D  
 **Created:** 14-Feb-2026  
 **Author:** Adam Noble - Noble Architecture  
-**Module Version:** 1.11.1 (30-Nov-2026: double-click doors in Walk and Fly, kept as set; the door tip and light-up. ValeVision3D v2.99.19)
+**Module Version:** 1.12.0 (01-Dec-2026: cupboard doors and drawers that open on a press only; copies of one definition each register. ValeVision3D v2.99.23)
 
 > **ValeVision port note:** taken whole from TrueVision3D's README at b2aa9151 (door module 1.9.0,
 > TrueVision3D v2.42.0) by parity package W1-02 on 01-Oct-2026. ValeVision's differences: the app name,
@@ -15,10 +15,52 @@
 > v2.190.8 (its working tree), three-way merged so the Video Studio API below stays. ValeVision has no
 > right-click menu on the model, so TrueVision's "Let It Open as You Approach" row has no home here:
 > `Na__DoorAnim__ClearAllManual` hands doors back, and a Video Studio session calls it.
+>
+> **01-Dec-2026 (ValeVision3D v2.99.23):** 1.12.0 came across from TrueVision3D v2.190.11 (its working
+> tree), hunk by hunk over 1.11.1, so the Video Studio API below stays. Two differences: there is no
+> right-click menu here, so TrueVision's "Open Cupboard" and "Open Drawer" rows have no home; and every
+> model is loaded before the door system starts (no staged load), so the loading sequence passes the
+> fixtures categories to `Initialize` and never calls `RefreshFixtures`. `SnapAllClosed` settles
+> fixtures shut with the doors.
 
 ---
 
 ## Recent Changes
+
+**V1.12.0 - 01-Dec-2026 (TrueVision3D v2.190.11; ported in ValeVision3D v2.99.23)**
+- **Fixtures: cupboards and drawers that open on a press.** Adam, 01-Dec-2026:
+  "interior doors will always open by default when you walk up to them, unless
+  toggled. Fixtures, however, have to be opened." A record is a fixture when its
+  ADR name carries a `FixtureAdrNameTokens` token (Element Assembly Studio Pro
+  2.7.20 writes `ADR__CabinetFixture__<cabinet id>__<front>` for a cabinet whose
+  "Openable in TrueVision" toggle is on) or when it was found in a fixtures
+  category (`FixtureCategoryNameTokens`). A fixture opens and shuts on the same
+  presses as a door (a click in Orbit, a double-click in Walk and Fly, a
+  double-tap on touch), is never set manual, is skipped by the proximity
+  trigger, and moves in `FixtureDurationMs`. `record.isFixture`,
+  `record.fixtureKind` (`'door'`, `'drawer'` or `'sliding'`),
+  `Na__DoorAnim__IsFixture`; `Na__DoorAnim__SetManual` refuses a fixture.
+- **The fixtures categories.** `Na__DoorAnimation__CollectFixtureCategories`
+  finds them among the loaded categories; `Initialize` and `RebindModelGroups`
+  take them as a last argument, and the system starts for fixtures alone.
+  TrueVision's staged load refreshes them per stage
+  (`Na__DoorAnimation__RefreshFixtures`, which keeps every record it holds);
+  ValeVision loads everything first and needs no refresh.
+- **Copies each register.** An Assembly Run's spans are copies of one cabinet
+  definition, so their ADRs share a name. A second copy's registry key is
+  `'<name>#2'` (`record.registryKey`; `adrName` stays the node's own name, which
+  a plan viewport's saved door keys use); a hit finds its record by object
+  (`Na__DoorAnim__RecordForObject`), and each copy's linework is paired with its
+  mesh by position.
+- **For checks:** `Na__DoorAnim__ListInteractive` returns every door and fixture
+  as plain rows (key, name, fixture, kind, state, progress, manual, panels,
+  linework, and the ADR's position in mm in three.js axes). The registry
+  announces doors and fixtures apart: `<html data-na-door-count>` (all) and
+  `data-na-fixture-count`, and the event's `detail.doors` / `detail.fixtures`.
+- **Elsewhere:** the hint names a fixture "Cupboard Door", "Sliding Cupboard
+  Door" or "Drawer" and says "Click to open" (Orbit) or "Double-click" /
+  "Double-tap"; the help panel shows a "Cupboards and Drawers" row (and its
+  touch twin) only when the model has one.
 
 **V1.11.1 - 30-Nov-2026 (TrueVision3D v2.190.8)**
 - **A glazed leaf is still the door.** The door raycaster also tests render layer 1, where
@@ -216,6 +258,21 @@ once a person has set a door in Walk or Fly; ValeVision's device memory is
 `ValeVision3D__DoorHints__PromptShown` and `ValeVision3D__DoorHints__Used`).
 `DoorHints__Enabled` false takes every hint away and leaves the presses as they are.
 
+Since V1.12.0 the block also carries the fixture keys (defaults shown):
+
+```json
+"3dObject__Interaction__DoorAnimation__FixturesEnabled"          : true,
+"3dObject__Interaction__DoorAnimation__FixtureDurationMs"        : 500,
+"3dObject__Interaction__DoorAnimation__FixtureAdrNameTokens"     : ["CabinetFixture"],
+"3dObject__Interaction__DoorAnimation__FixtureCategoryNameTokens": ["ProposedFixtures", "ExistingFixtures"]
+```
+
+`FixturesEnabled` false leaves every fixture shut and static (not registered).
+`FixtureAdrNameTokens` marks a fixture by its ADR name wherever it was exported;
+`FixtureCategoryNameTokens` makes every ADR in those categories a fixture. The
+door categories (`CategoryNameTokens`) stay as they are: a fixture never joins
+the proximity trigger or a plan's open doors.
+
 `MultiPanelEnabled` is a kill-switch. When set to `false`, the scanner ignores every MOD type except the legacy `ROT_ONLY` pattern, reverting bifold and sliding doors to a static (non-animated) state. Useful for emergency rollback if a multi-panel cascade misbehaves on a specific deployment; in normal operation, leave it `true`.
 
 `IndependentPanelsEnabled` is the independent-leaf kill-switch. Set it to
@@ -295,6 +352,22 @@ priority order (`__ROT__` + `__MVE__` is checked before plain `__ROT__`).
 - **Purpose:** Visual aid in SketchUp + GLB scene graph; the canonical animation
   axis + magnitude is parsed from the MOD name itself, so the MVE marker is
   not actually read by the runtime animation.
+
+### Cabinet Fixtures (Element Assembly Studio Pro 2.7.20)
+A cabinet whose "Openable in TrueVision" toggle is on builds one ADR per moving
+front, inside `Na__Cabinet__Fronts`:
+
+| Node | Name |
+|---|---|
+| Assembly | `ADR__CabinetFixture__<cabinet id>__<front>` (no 3-digit code: the cabinet id makes it unique in the model) |
+| Hinged door | `MOD001__ROT__<signed deg>-Deg__CabinetDoor`, with `ROT001__RotationPoint__CabinetDoorHingeCentre` at the hinge (left hinge negative, right hinge positive, so both swing out) |
+| Drawer | `MOD001__MVE__Z+<mm>-mm__CabinetDrawer` (ADR local +Z is the cabinet's front), with `MVE001__MovementPoint__CabinetDrawerTrack` |
+
+The handle and the drawer box are built inside the MOD, so they move with it.
+Fixed fronts (fillers) stay where they were. Copies of the cabinet in a run
+share the ADR names in SketchUp; three.js's GLTFLoader suffixes repeats within
+one file (`_1`, `_2`, which every parser here tolerates), and the registry keys
+apart any that still match across files.
 
 ---
 
@@ -667,6 +740,10 @@ ValeVision's own and are added back after every whole-file port from TrueVision.
 ---
 
 ## Version History
+
+**Version 1.12.0** (01-Dec-2026, ValeVision3D v2.99.23)
+- Cabinet fixtures (cupboard doors, sliding cupboard doors, drawers) open on a
+  press only; copies of one definition each register; `ListInteractive`.
 
 **Version 1.7.0** (10-Jul-2026)
 - Explicit token-based independent Exterior Double Door coupling.

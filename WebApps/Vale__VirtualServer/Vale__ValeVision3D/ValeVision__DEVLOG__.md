@@ -1,6 +1,32 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.23 - 01-Dec-2026 - Cupboards and Drawers Made Openable in Entity Studio Pro Open on a Press, Never by Themselves
+### Adam: "We will need handling in both TrueVision 3D, ValeVision 3D, and Entity Studio Pro ... Interior doors will always open by default when you walk up to them, unless toggled. Fixtures, however, have to be opened. Otherwise, if you went into a room, all the doors would be flapping all over the place."
+### Ported from TrueVision3D v2.190.11 (TrueVision's working tree, not yet committed).
+
+**Now:**
+- **A cabinet's fronts can be doors** (Element Assembly Studio Pro 2.7.20, GLB Builder 2.16.5): its "Openable in TrueVision" toggle (off by default) builds each moving front as an ADR, `ADR__CabinetFixture__<cabinet id>__<front>`, with a hinged `MOD001__ROT__<signed deg>-Deg__CabinetDoor` and its `ROT001` hinge marker, or a drawer's `MOD001__MVE__Z+<mm>-mm__CabinetDrawer`; the handle and drawer box ride inside the MOD. The GLB Builder no longer instances a definition holding an ADR, which would have lost the doors.
+- **The door module knows a fixture** (`3dObjectIInteraction__Animation__ClickToOpenDoors__.js` 1.12.0): an ADR name carrying a `FixtureAdrNameTokens` token (`CabinetFixture`), or any ADR in a `FixtureCategoryNameTokens` category (`ProposedFixtures`, `ExistingFixtures`), is a fixture. It opens on the presses a door does (a click in Orbit, a double-click in Walk and Fly, a double-tap), is never kept as set, and moves in `FixtureDurationMs` (500). Copies of one cabinet each register (`'<name>#2'` keys, found by object, linework paired by position). `Na__DoorAnim__ListInteractive` lists every door and fixture.
+- **Walk and Fly never open one** (`3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js` 1.4.0), the Video Studio's hold-closed included.
+- **The words say so**: the tip names a "Cupboard Door", "Sliding Cupboard Door" or "Drawer" and says "Click to open" in Orbit, "Double-click" in Walk and Fly, "Double-tap" on touch (`Na__DoorInteraction__Hints__.js` 1.1.0); the help panel's Interactive Features shows "Cupboards and Drawers" and "Double-Tap a Cupboard" only when the model has one, and its door rows only when it has doors (`Na__UiFeature__NavigationHelpPanel__Controls.js` 1.4.3, `index.html`).
+- **The loading sequence** (`Na__AppFlow__LoadingSequence.js`) hands the door system the fixtures categories (`Na__DoorAnimation__CollectFixtureCategories`) and starts it for fixtures alone. Every model is loaded before it starts here, so TrueVision's per-stage `RefreshFixtures` is not needed.
+- AppConfig door block: `FixturesEnabled` true, `FixtureDurationMs` 500, `FixtureAdrNameTokens`, `FixtureCategoryNameTokens`.
+
+**Differences from TrueVision kept:** no right-click menu on the model (so no "Open Cupboard" row); the Video Studio API; `SnapAllClosed` settles fixtures shut with the doors.
+
+**Changed:**
+- `02__Src__AppModules/25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js` (1.12.0) and its README, `3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js` (1.4.0), `Na__DoorInteraction__Hints__.js` (1.1.0); `02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__NavigationHelpPanel__Controls.js` (1.4.3); `02__Src__AppModules/01__AppCore/Na__AppFlow__LoadingSequence.js`; `02__Src__AppModules/02__AppData/Na__AppConfig__Main.json`; `index.html`.
+
+**Checked:**
+- The three door files took TrueVision's 1.12.0 hunks; the fuzzy ones (the export block, the header) were read back by hand, and the port notes and log lines are in ValeVision's form.
+- TrueVision's `Na__Test__DoorInteraction__.test.mjs` 1.1.0 run against these copies in a scratch tree, with ValeVision's own AppConfig door block (its proximity stub given ValeVision's extra `Na__DoorAnim__ClearAllManual` export): 50 passed, 0 failed. In TrueVision the same suite caught twelve deliberate faults.
+- `vv3d_check.py changed`: 9 files, syntax and JSON clean, every import and exported name resolves (693 modules scanned).
+
+**Not checked:**
+- This copy in a browser, and a real cabinet export: no ValeVision project has an openable cabinet yet.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.22 - 01-Dec-2026 - Embedded GLB Texture Anisotropy and MAT000E Baked Pattern Whitecard Parity
 ### Adam: "We need to create an optional final step ... that can bake that texture and map to the roof planes at a decent enough quality, and gets exported to ValeVision / TrueVision 3D as a special bespoke texture/material asset as required." (Telfer-Smith 64481 Rosemary roof bake).
 

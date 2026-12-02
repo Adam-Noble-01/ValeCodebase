@@ -46,9 +46,9 @@
 //
 // PORT NOTE:
 // - Ported from   : TrueVision3D 02__Src__AppModules/25__System__3dObject__InteractionSystem/Na__DoorInteraction__Hints__.js
-// - Source version: 1.0.1 (TrueVision3D v2.190.6 to v2.190.8, 30-Nov-2026; read from TrueVision's
-//                   working tree, not yet committed)
-// - Ported on     : 30-Nov-2026 for ValeVision3D v2.99.19
+// - Source version: 1.1.0 (TrueVision3D v2.190.11, 01-Dec-2026: the cupboard and drawer words; read from
+//                   TrueVision's working tree, not yet committed, and applied hunk by hunk over 1.0.1)
+// - Ported on     : 01-Dec-2026 for ValeVision3D v2.99.23; 30-Nov-2026 for v2.99.19
 // - Parity        : adapted
 // - Divergences   :
 //   - Banner reads ValeVision3D; the icon is 01__AppAssets__ValeVision's; the first prompt's device
@@ -60,6 +60,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 01-Dec-2026 - Version 1.1.0 (TrueVision3D v2.190.11; ported in ValeVision3D v2.99.23)
+// - Fixtures (Element Assembly Studio Pro's Openable Fronts): the card names a
+//   Cupboard Door, a Drawer or a Sliding Cupboard Door, and says only what a
+//   press does ("Click to open", "Double-click to close", "Double-tap to
+//   open"): a fixture never opens by itself, so there is no "keep it open".
+//   Setting one in Walk or Fly does not count as having learned the door
+//   prompt, which is about doors opening as you approach.
+//
 // 30-Nov-2026 - Version 1.0.1 (v2.190.7)
 // - The first prompt's "Double-tap" or "Double-click" follows the controls
 //   running (<html data-na-controls>), as the mode banner now does, rather than
@@ -318,6 +326,11 @@
     // ------------------------------------------------------------
     function Na__DoorHints__Kind(doorRecord) {
         if (!doorRecord) return 'Door';
+        if (doorRecord.isFixture === true) {                                     // <-- v1.1.0: a cupboard door or drawer
+            if (doorRecord.fixtureKind === 'drawer')  return 'Drawer';
+            if (doorRecord.fixtureKind === 'sliding') return 'Sliding Cupboard Door';
+            return 'Cupboard Door';
+        }
         if (doorRecord.isBifold === true) return 'Bifold Doors';
         const panels = Array.isArray(doorRecord.panels) ? doorRecord.panels : [];
         if (panels.some((panel) => panel.type === Na__DoorAnim__MOD_TYPE_MVE_ONLY)) return 'Sliding Door';
@@ -332,6 +345,11 @@
     function Na__DoorHints__HintText(doorRecord, panel, pointerType) {
         const touch = pointerType === 'touch';
         const open  = Na__DoorHints__IsOpenOrOpening(Na__DoorHints__TargetOf(doorRecord, panel));
+
+        if (doorRecord && doorRecord.isFixture === true) {                      // <-- v1.1.0: a fixture opens on a press only, and stays as left
+            const press = touch ? 'Double-tap' : (Na__DoorHints__IsFreeMode() ? 'Double-click' : 'Click');
+            return open ? `${press} to close` : `${press} to open`;
+        }
 
         if (!Na__DoorHints__IsFreeMode()) {                                      // <-- Orbit: a click with a mouse, a double-tap with a finger
             if (touch) return open ? 'Double-tap to close' : 'Double-tap to open';
@@ -1178,7 +1196,7 @@
                 return;
             }
             case 'toggled': {                                                    // <-- A press acted: say what the next one does, and pulse
-                if (detail.freeMode === true) Na__DoorHints__MarkUsed();
+                if (detail.freeMode === true && detail.fixture !== true) Na__DoorHints__MarkUsed();   // <-- v1.1.0: the prompt is about doors that open by themselves
                 if (!detail.hit || !Na__DoorHints__CanShow()) return;
                 const touch = detail.pointerType === 'touch';
                 Na__DoorHints__Show(detail.hit, detail.clientX, detail.clientY, touch ? 'touch' : 'mouse', {
@@ -1288,6 +1306,8 @@
             ready         : state.ready,
             shown         : shown ? {
                 door        : shown.doorRecord.adrName,
+                key         : shown.doorRecord.registryKey || shown.doorRecord.adrName,
+                fixture     : shown.doorRecord.isFixture === true,               // <-- v1.1.0
                 leaf        : shown.panel && shown.panel.modObjectMesh ? shown.panel.modObjectMesh.name : null,
                 pointerType : shown.pointerType,
                 manual      : Na__DoorAnim__IsManual(shown.doorRecord)

@@ -199,7 +199,7 @@
             "Node__PositionSuMm"    : [0.0, 0.0, 460.0],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [0.0, -60.5, -56.0]
+            "Node__ExplodeOffsetMm" : [0.0, -60.6, -56.0]
         },
         {
             "Node__Uid"             : "PRT-20_1003-01",
@@ -221,7 +221,7 @@
             "Node__Label"           : "CMP-JAMB-RIGHT - Upright44x94",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [1544.5, 0.0, 530.0],
-            "Node__RotationSuDeg"   : [-0.0, 0.0, -0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, -0.0],
             "Node__Scale"           : [-1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [179.4, -40.1, 139.3]
         },
@@ -262,28 +262,28 @@
             "Node__ExplodeOffsetMm" : [0.0, 7.0, -209.1]
         },
         {
-            "Node__Uid"             : "PRT-30_1012-01",
+            "Node__Uid"             : "PRT-30_1013-01",
             "Node__ParentUid"       : "GRP-01-OUTERFRAME",
             "Node__Kind"            : "ProductInstance",
-            "Node__RefValeId"       : "30_1012",
-            "Node__Label"           : "PRD-SIDE-HINGE-TOP - Vale Casement Window Hinge",
+            "Node__RefValeId"       : "30_1013",
+            "Node__Label"           : "PRD-SIDE-HINGE-TOP-FRAME - Casement Vertical Frame Leaf",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [535.5, 3.0, 1382.17],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-167.0, -46.5, 272.0]
+            "Node__ExplodeOffsetMm" : [-167.0, -46.6, 272.0]
         },
         {
-            "Node__Uid"             : "PRT-30_1012-02",
+            "Node__Uid"             : "PRT-30_1013-02",
             "Node__ParentUid"       : "GRP-01-OUTERFRAME",
             "Node__Kind"            : "ProductInstance",
-            "Node__RefValeId"       : "30_1012",
-            "Node__Label"           : "PRD-SIDE-HINGE-BOTTOM - Vale Casement Window Hinge",
+            "Node__RefValeId"       : "30_1013",
+            "Node__Label"           : "PRD-SIDE-HINGE-BOTTOM-FRAME - Casement Vertical Frame Leaf",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [535.5, 3.0, 618.93],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-167.0, -46.5, 4.9]
+            "Node__ExplodeOffsetMm" : [-167.0, -46.6, 4.9]
         },
         {
             "Node__Uid"             : "GRP-02-SIDEHUNGCASEMENTLE",
@@ -306,7 +306,7 @@
             "Node__PositionSuMm"    : [532.5, 0.0, 518.93],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-158.0, -45.1, 138.4]
+            "Node__ExplodeOffsetMm" : [-159.8, -45.2, 138.4]
         },
         {
             "Node__Uid"             : "PRT-20_1004-01",
@@ -316,9 +316,9 @@
             "Node__Label"           : "CMP-SASH-STILE-RIGHT - Panel Stile65x56",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [1497.5, 0.0, 518.93],
-            "Node__RotationSuDeg"   : [-0.0, 0.0, -0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, -0.0],
             "Node__Scale"           : [-1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [159.8, -45.1, 138.4]
+            "Node__ExplodeOffsetMm" : [161.5, -45.2, 138.4]
         },
         {
             "Node__Uid"             : "PRT-20_1005-01",
@@ -327,10 +327,10 @@
             "Node__RefValeId"       : "20_1005",
             "Node__Label"           : "CMP-SASH-RAIL-TOP - Head Rail95x56",
             "Node__Quantity"        : 1,
-            "Node__PositionSuMm"    : [594.5, 0.0, 1490.0],
+            "Node__PositionSuMm"    : [584.5, 0.0, 1500.0],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [0.9, -45.1, 308.4]
+            "Node__ExplodeOffsetMm" : [0.0, -45.2, 310.1]
         },
         {
             "Node__Uid"             : "PRT-20_1016-01",
@@ -339,10 +339,10 @@
             "Node__RefValeId"       : "20_1016",
             "Node__Label"           : "CMP-SASH-RAIL-BOTTOM - Bottom Rail70x56",
             "Node__Quantity"        : 1,
-            "Node__PositionSuMm"    : [594.5, 0.0, 518.93],
+            "Node__PositionSuMm"    : [584.5, 0.0, 518.93],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [0.9, -45.1, -35.7]
+            "Node__ExplodeOffsetMm" : [0.0, -45.2, -37.5]
         },
         {
             "Node__Uid"             : "PRT-20_1017-01",
@@ -351,10 +351,10 @@
             "Node__RefValeId"       : "20_1017",
             "Node__Label"           : "CMP-GLAZEBAR-01 - Vertical Glazebar26x56",
             "Node__Quantity"        : 1,
-            "Node__PositionSuMm"    : [857.5, 0.0, 586.93],
+            "Node__PositionSuMm"    : [867.5, 0.0, 576.93],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-50.6, -45.1, 135.1]
+            "Node__ExplodeOffsetMm" : [-50.6, -45.2, 134.2]
         },
         {
             "Node__Uid"             : "PRT-20_1017-02",
@@ -363,10 +363,22 @@
             "Node__RefValeId"       : "20_1017",
             "Node__Label"           : "CMP-GLAZEBAR-02 - Vertical Glazebar26x56",
             "Node__Quantity"        : 1,
-            "Node__PositionSuMm"    : [1146.5, 0.0, 586.93],
+            "Node__PositionSuMm"    : [1156.5, 0.0, 576.93],
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [50.6, -45.1, 135.1]
+            "Node__ExplodeOffsetMm" : [50.6, -45.2, 134.2]
+        },
+        {
+            "Node__Uid"             : "PRT-20_1018-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1018",
+            "Node__Label"           : "CMP-OVOLO-01 - Exterior Ovolo Frame",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [594.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-100.3, -51.8, 135.1]
         },
         {
             "Node__Uid"             : "PRT-20_1007-01",
@@ -405,6 +417,18 @@
             "Node__ExplodeOffsetMm" : [-100.3, -47.7, 135.1]
         },
         {
+            "Node__Uid"             : "PRT-20_1018-02",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1018",
+            "Node__Label"           : "CMP-OVOLO-02 - Exterior Ovolo Frame",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [883.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.9, -51.8, 135.1]
+        },
+        {
             "Node__Uid"             : "PRT-20_1007-02",
             "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
             "Node__Kind"            : "ComponentInstance",
@@ -441,6 +465,18 @@
             "Node__ExplodeOffsetMm" : [0.9, -47.7, 135.1]
         },
         {
+            "Node__Uid"             : "PRT-20_1018-03",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "20_1018",
+            "Node__Label"           : "CMP-OVOLO-03 - Exterior Ovolo Frame",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [1172.5, 0.0, 586.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [102.0, -51.8, 135.1]
+        },
+        {
             "Node__Uid"             : "PRT-20_1007-03",
             "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
             "Node__Kind"            : "ComponentInstance",
@@ -475,6 +511,30 @@
             "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [102.0, -47.7, 135.1]
+        },
+        {
+            "Node__Uid"             : "PRT-30_1014-01",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_1014",
+            "Node__Label"           : "PRD-SIDE-HINGE-TOP-CASEMENT - Casement Vertical Casement Leaf",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [535.5, 3.0, 1382.17],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-166.9, -46.5, 272.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_1014-02",
+            "Node__ParentUid"       : "GRP-02-SIDEHUNGCASEMENTLE",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_1014",
+            "Node__Label"           : "PRD-SIDE-HINGE-BOTTOM-CASEMENT - Casement Vertical Casement Leaf",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [535.5, 3.0, 618.93],
+            "Node__RotationSuDeg"   : [0.0, -0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-166.9, -46.5, 4.9]
         }
     ],
 
@@ -492,7 +552,7 @@
                 "Joint__PivotPointSuMm"    : [535.5, 3.0, 1140.55],
                 "Joint__AxisSuVector"      : [0.0, 0.0, -1.0],
                 "Joint__MinAngleDeg"       : 0.0,
-                "Joint__MaxAngleDeg"       : 80.0,
+                "Joint__MaxAngleDeg"       : 85.0,
                 "Joint__DefaultAngleDeg"   : 0.0,
                 "Joint__DurationMs"        : 650,
                 "Joint__ClientInteractive" : true
@@ -508,7 +568,7 @@
             "Callout__Body"          : "Double-let into the casement hanging stile only (9.00mm pocket); frame leaf surface-fixed directly onto the unchopped 44x94mm upright.",
             "Callout__AnchorSuMm"    : [535.5, -3.0, 1432.0],
             "Callout__OffsetSuMm"    : [-280.0, -180.0, 90.0],
-            "Callout__TargetNodeUid" : "PRT-30_1012-01",
+            "Callout__TargetNodeUid" : "PRT-30_1013-01",
             "Callout__ClientVisible" : true
         },
         {

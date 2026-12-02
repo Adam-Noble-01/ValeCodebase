@@ -1,0 +1,845 @@
+{
+  "zero_trace_ok": true,
+  "active_path": [],
+  "root_count": 7,
+  "roots": [
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 41159,
+      "name": "",
+      "definition_name": "Colin",
+      "min_mm": [
+        -923.802,
+        -1186.996,
+        -0.085
+      ],
+      "max_mm": [
+        218.375,
+        -44.819,
+        1673.225
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 3912208,
+      "name": "VG03__Showcase__CasementHinges",
+      "definition_name": "Group133",
+      "min_mm": [
+        -5.0,
+        -3006.0,
+        48.0
+      ],
+      "max_mm": [
+        952.0,
+        -2948.0,
+        200.0
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 4158119,
+      "name": "VG03__Showcase__DoorHinges",
+      "definition_name": "Group280",
+      "min_mm": [
+        -50.8,
+        -2606.72,
+        72.75
+      ],
+      "max_mm": [
+        1001.6,
+        -2193.7,
+        227.25
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 5872443,
+      "name": "VG03__Showcase__CasementStays",
+      "definition_name": "Group357#1",
+      "min_mm": [
+        -22.5,
+        -3879.616,
+        95.0
+      ],
+      "max_mm": [
+        773.501,
+        -3545.0,
+        146.309
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5876297,
+      "name": "STAGE__21_1002__TopHungCasementMaquette",
+      "definition_name": "21_1002__WindowCasement__TopHungArrangement",
+      "min_mm": [
+        -5.0,
+        2478.0,
+        -350.0
+      ],
+      "max_mm": [
+        2030.0,
+        3040.0,
+        1655.0
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5876298,
+      "name": "STAGE__21_1001__SideHungCasementMaquette",
+      "definition_name": "21_1001__WindowCasement__SideHungArrangement",
+      "min_mm": [
+        2795.0,
+        2478.0,
+        -350.0
+      ],
+      "max_mm": [
+        4830.0,
+        3040.0,
+        1655.0
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 6191440,
+      "name": "VG03__Showcase__CasementFasteners",
+      "definition_name": "Group403#1",
+      "min_mm": [
+        24.792,
+        -4402.143,
+        97.222
+      ],
+      "max_mm": [
+        697.0,
+        -4345.0,
+        213.0
+      ]
+    }
+  ],
+  "showcase_children": [
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 6191441,
+      "name": "SHOWCASE__30_1003__Fastener__Spoon__LH",
+      "def_name": "30_1003__Fastener__Spoon__LH",
+      "origin_mm": [
+        80.0,
+        -4350.0,
+        185.0
+      ],
+      "min_mm": [
+        24.792,
+        -4387.897,
+        101.878
+      ],
+      "max_mm": [
+        113.0,
+        -4345.0,
+        212.0
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 6191442,
+      "name": "SHOWCASE__30_1016__Fastener__Spoon__RH",
+      "def_name": "30_1016__Fastener__Spoon__RH",
+      "origin_mm": [
+        280.0,
+        -4350.0,
+        185.0
+      ],
+      "min_mm": [
+        247.0,
+        -4387.897,
+        101.878
+      ],
+      "max_mm": [
+        335.208,
+        -4345.0,
+        212.0
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 6191443,
+      "name": "SHOWCASE__30_1017__Keep__Casement__Wedge",
+      "def_name": "30_1017__Keep__Casement__Wedge",
+      "origin_mm": [
+        500.0,
+        -4350.0,
+        185.0
+      ],
+      "min_mm": [
+        492.0,
+        -4372.0,
+        157.0
+      ],
+      "max_mm": [
+        508.0,
+        -4345.0,
+        213.0
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 6191444,
+      "name": "SHOWCASE__30_1018__Fastener__NightVent__LH",
+      "def_name": "30_1018__Fastener__NightVent__LH",
+      "origin_mm": [
+        680.0,
+        -4350.0,
+        185.0
+      ],
+      "min_mm": [
+        646.758,
+        -4402.143,
+        97.222
+      ],
+      "max_mm": [
+        697.0,
+        -4345.0,
+        211.5
+      ]
+    }
+  ],
+  "audits": [
+    {
+      "definition": "30_1003__Fastener__Spoon__LH",
+      "exists": true,
+      "solids": 7,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 20353.644,
+      "total_faces": 1801,
+      "total_edges": 2956,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.1336,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 3602
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 2956
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Casement Fastener (Left-Hand / Right Stile)",
+        "Tier": "product",
+        "ValeId": "30_1003"
+      },
+      "bounds_mm": {
+        "min": [
+          -55.208,
+          -37.897,
+          -83.122
+        ],
+        "max": [
+          33.0,
+          5.0,
+          27.0
+        ],
+        "size": [
+          88.208,
+          42.897,
+          110.122
+        ]
+      },
+      "boolean_check": {
+        "total_pairs": 21,
+        "aabb_candidate_pairs_checked": 6,
+        "clash_count": 0,
+        "clashes": [],
+        "errors": [],
+        "max_clash_mm3": 0.0
+      },
+      "subgroups": [
+        {
+          "path": "SUB__Backplate",
+          "manifold": true,
+          "volume_mm3": 4293.419,
+          "faces": 84,
+          "edges": 206,
+          "min_mm": [
+            -8.773,
+            -6.2,
+            -26.5
+          ],
+          "max_mm": [
+            8.773,
+            0.0,
+            26.5
+          ]
+        },
+        {
+          "path": "SUB__PivotLug",
+          "manifold": true,
+          "volume_mm3": 1125.304,
+          "faces": 8,
+          "edges": 18,
+          "min_mm": [
+            -3.266,
+            -19.35,
+            -6.085
+          ],
+          "max_mm": [
+            3.22,
+            -6.2,
+            7.406
+          ]
+        },
+        {
+          "path": "SUB__HandlePivotHead",
+          "manifold": true,
+          "volume_mm3": 2144.327,
+          "faces": 18,
+          "edges": 40,
+          "min_mm": [
+            -7.112,
+            -19.5,
+            -10.673
+          ],
+          "max_mm": [
+            7.066,
+            -6.35,
+            7.406
+          ]
+        },
+        {
+          "path": "SUB__HandleSpoonGrip",
+          "manifold": true,
+          "volume_mm3": 7258.242,
+          "faces": 1204,
+          "edges": 1819,
+          "min_mm": [
+            -55.208,
+            -37.897,
+            -83.122
+          ],
+          "max_mm": [
+            7.066,
+            -9.367,
+            -10.673
+          ]
+        },
+        {
+          "path": "SUB__LatchTongue",
+          "manifold": true,
+          "volume_mm3": 313.059,
+          "faces": 371,
+          "edges": 621,
+          "min_mm": [
+            7.066,
+            -16.344,
+            -5.27
+          ],
+          "max_mm": [
+            17.195,
+            -12.056,
+            6.042
+          ]
+        },
+        {
+          "path": "SUB__FrameMounted__KeepPlate/SUB__KeepPlate__Base",
+          "manifold": true,
+          "volume_mm3": 2708.533,
+          "faces": 74,
+          "edges": 180,
+          "min_mm": [
+            18.0,
+            -3.5,
+            -27.0
+          ],
+          "max_mm": [
+            33.0,
+            0.0,
+            27.0
+          ]
+        },
+        {
+          "path": "SUB__FrameMounted__KeepPlate/SUB__KeepPlate__Hook",
+          "manifold": true,
+          "volume_mm3": 2510.76,
+          "faces": 42,
+          "edges": 72,
+          "min_mm": [
+            12.8,
+            -20.3,
+            -5.6
+          ],
+          "max_mm": [
+            29.5,
+            -3.5,
+            6.4
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "30_1016__Fastener__Spoon__RH",
+      "exists": true,
+      "solids": 7,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 20353.644,
+      "total_faces": 1801,
+      "total_edges": 2956,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.1336,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 3602
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 2956
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Casement Fastener (Right-Hand / Left Stile)",
+        "Tier": "product",
+        "ValeId": "30_1016"
+      },
+      "bounds_mm": {
+        "min": [
+          -33.0,
+          -37.897,
+          -83.122
+        ],
+        "max": [
+          55.208,
+          5.0,
+          27.0
+        ],
+        "size": [
+          88.208,
+          42.897,
+          110.122
+        ]
+      },
+      "boolean_check": {
+        "total_pairs": 21,
+        "aabb_candidate_pairs_checked": 6,
+        "clash_count": 0,
+        "clashes": [],
+        "errors": [],
+        "max_clash_mm3": 0.0
+      },
+      "subgroups": [
+        {
+          "path": "SUB__Backplate",
+          "manifold": true,
+          "volume_mm3": 4293.419,
+          "faces": 84,
+          "edges": 206,
+          "min_mm": [
+            -8.773,
+            -6.2,
+            -26.5
+          ],
+          "max_mm": [
+            8.773,
+            0.0,
+            26.5
+          ]
+        },
+        {
+          "path": "SUB__PivotLug",
+          "manifold": true,
+          "volume_mm3": 1125.304,
+          "faces": 8,
+          "edges": 18,
+          "min_mm": [
+            -3.22,
+            -19.35,
+            -6.085
+          ],
+          "max_mm": [
+            3.266,
+            -6.2,
+            7.406
+          ]
+        },
+        {
+          "path": "SUB__HandlePivotHead",
+          "manifold": true,
+          "volume_mm3": 2144.327,
+          "faces": 18,
+          "edges": 40,
+          "min_mm": [
+            -7.066,
+            -19.5,
+            -10.673
+          ],
+          "max_mm": [
+            7.112,
+            -6.35,
+            7.406
+          ]
+        },
+        {
+          "path": "SUB__HandleSpoonGrip",
+          "manifold": true,
+          "volume_mm3": 7258.242,
+          "faces": 1204,
+          "edges": 1819,
+          "min_mm": [
+            -7.066,
+            -37.897,
+            -83.122
+          ],
+          "max_mm": [
+            55.208,
+            -9.367,
+            -10.673
+          ]
+        },
+        {
+          "path": "SUB__LatchTongue",
+          "manifold": true,
+          "volume_mm3": 313.059,
+          "faces": 371,
+          "edges": 621,
+          "min_mm": [
+            -17.195,
+            -16.344,
+            -5.27
+          ],
+          "max_mm": [
+            -7.066,
+            -12.056,
+            6.042
+          ]
+        },
+        {
+          "path": "SUB__FrameMounted__KeepPlate/SUB__KeepPlate__Base",
+          "manifold": true,
+          "volume_mm3": 2708.533,
+          "faces": 74,
+          "edges": 180,
+          "min_mm": [
+            -33.0,
+            -3.5,
+            -27.0
+          ],
+          "max_mm": [
+            -18.0,
+            0.0,
+            27.0
+          ]
+        },
+        {
+          "path": "SUB__FrameMounted__KeepPlate/SUB__KeepPlate__Hook",
+          "manifold": true,
+          "volume_mm3": 2510.76,
+          "faces": 42,
+          "edges": 72,
+          "min_mm": [
+            -29.5,
+            -20.3,
+            -5.6
+          ],
+          "max_mm": [
+            -12.8,
+            -3.5,
+            6.4
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "30_1017__Keep__Casement__Wedge",
+      "exists": true,
+      "solids": 2,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 3826.696,
+      "total_faces": 343,
+      "total_edges": 680,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.1314,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 686
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 680
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Jamb-Mounted Casement Wedge Keep Plate",
+        "Tier": "product",
+        "ValeId": "30_1017"
+      },
+      "bounds_mm": {
+        "min": [
+          -8.0,
+          -22.0,
+          -28.0
+        ],
+        "max": [
+          8.0,
+          5.0,
+          28.0
+        ],
+        "size": [
+          16.0,
+          27.0,
+          56.0
+        ]
+      },
+      "boolean_check": {
+        "total_pairs": 1,
+        "aabb_candidate_pairs_checked": 1,
+        "clash_count": 0,
+        "clashes": [],
+        "errors": [],
+        "max_clash_mm3": 0.0
+      },
+      "subgroups": [
+        {
+          "path": "SUB__KeepBackplate",
+          "manifold": true,
+          "volume_mm3": 3008.783,
+          "faces": 74,
+          "edges": 180,
+          "min_mm": [
+            -8.0,
+            -3.5,
+            -28.0
+          ],
+          "max_mm": [
+            8.0,
+            0.0,
+            28.0
+          ]
+        },
+        {
+          "path": "SUB__KeepWedgeSpur",
+          "manifold": true,
+          "volume_mm3": 817.913,
+          "faces": 269,
+          "edges": 500,
+          "min_mm": [
+            -3.241,
+            -22.0,
+            -6.95
+          ],
+          "max_mm": [
+            3.241,
+            -3.5,
+            6.95
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "30_1018__Fastener__NightVent__LH",
+      "exists": true,
+      "solids": 6,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 22427.835,
+      "total_faces": 2616,
+      "total_edges": 4378,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.1314,
+      "face_materials": {
+        "MAT615__Metal__Ironmongery__Chrome": 5232
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 4378
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Locking Double-Night-Vent Casement Fastener (Left-Hand / Right Stile)",
+        "Tier": "product",
+        "ValeId": "30_1018"
+      },
+      "bounds_mm": {
+        "min": [
+          -33.242,
+          -52.143,
+          -87.778
+        ],
+        "max": [
+          17.0,
+          5.0,
+          26.5
+        ],
+        "size": [
+          50.242,
+          57.143,
+          114.278
+        ]
+      },
+      "boolean_check": {
+        "total_pairs": 15,
+        "aabb_candidate_pairs_checked": 5,
+        "clash_count": 0,
+        "clashes": [],
+        "errors": [],
+        "max_clash_mm3": 0.0
+      },
+      "subgroups": [
+        {
+          "path": "SUB__Backplate",
+          "manifold": true,
+          "volume_mm3": 3041.06,
+          "faces": 84,
+          "edges": 206,
+          "min_mm": [
+            -8.773,
+            -4.0,
+            -26.5
+          ],
+          "max_mm": [
+            8.773,
+            0.0,
+            26.5
+          ]
+        },
+        {
+          "path": "SUB__PivotCollar",
+          "manifold": true,
+          "volume_mm3": 19.082,
+          "faces": 26,
+          "edges": 72,
+          "min_mm": [
+            -6.4,
+            -4.15,
+            -6.4
+          ],
+          "max_mm": [
+            6.4,
+            -4.0,
+            6.4
+          ]
+        },
+        {
+          "path": "SUB__LockingBody",
+          "manifold": true,
+          "volume_mm3": 9895.595,
+          "faces": 62,
+          "edges": 161,
+          "min_mm": [
+            -7.5,
+            -32.0,
+            -28.5
+          ],
+          "max_mm": [
+            7.5,
+            -4.2,
+            7.5
+          ]
+        },
+        {
+          "path": "SUB__SlenderCurvedHandle",
+          "manifold": true,
+          "volume_mm3": 5645.402,
+          "faces": 2071,
+          "edges": 3222,
+          "min_mm": [
+            -33.242,
+            -52.143,
+            -87.778
+          ],
+          "max_mm": [
+            4.56,
+            -14.96,
+            -28.5
+          ]
+        },
+        {
+          "path": "SUB__FrameMounted__WedgeKeep/SUB__WedgeKeep__Base",
+          "manifold": true,
+          "volume_mm3": 3008.783,
+          "faces": 74,
+          "edges": 180,
+          "min_mm": [
+            13.5,
+            -22.0,
+            -45.5
+          ],
+          "max_mm": [
+            17.0,
+            -6.0,
+            10.5
+          ]
+        },
+        {
+          "path": "SUB__FrameMounted__WedgeKeep/SUB__WedgeKeep__Spur",
+          "manifold": true,
+          "volume_mm3": 817.912,
+          "faces": 299,
+          "edges": 537,
+          "min_mm": [
+            -5.0,
+            -17.241,
+            -24.45
+          ],
+          "max_mm": [
+            13.5,
+            -10.759,
+            -10.55
+          ]
+        }
+      ]
+    }
+  ]
+}

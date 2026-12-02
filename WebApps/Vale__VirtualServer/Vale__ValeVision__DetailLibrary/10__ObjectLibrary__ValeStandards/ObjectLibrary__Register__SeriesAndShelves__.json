@@ -95,6 +95,18 @@
             "Band__Tier"        : "product",
             "Band__Folder"      : "50_1000__RoofFinialsCrestings",
             "Band__Description" : "Cast and timber finials and ridge crestings"
+        },
+        {
+            "Band__Prefix"      : "52",
+            "Band__Tier"        : "component",
+            "Band__Folder"      : "52_1000__RainwaterComponents",
+            "Band__Description" : "Cast aluminium rainwater hoppers, stand-off brackets, ornate collars, downpipes, offset S-bends and discharge shoes"
+        },
+        {
+            "Band__Prefix"      : "53",
+            "Band__Tier"        : "assembly",
+            "Band__Folder"      : "53_1000__RainwaterAssemblies",
+            "Band__Description" : "Complete coaxial Vale cast rainwater assemblies combining hoppers, downpipes, offset bends, brackets and shoes"
         }
     ]
 }

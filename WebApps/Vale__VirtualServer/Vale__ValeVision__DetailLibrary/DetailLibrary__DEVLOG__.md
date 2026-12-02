@@ -2,6 +2,42 @@
 
 ---
 
+## ValeVision Detail Library v0.7.7 - 02-Dec-2026
+
+### Cast Aluminium Rainwater Catalogue (`52_1001..52_1020`) & Smart Configurable Rainwater Assembly (`53_1001`)
+Adam: "Dont use multiple assemblies, be smarter and use on Build a rainwater pipe and hopper assembly allowing users to set its height, if theres an elbow around a cill, ceill height it has to avoid, brackets spaced along virtical pipe etc."
+
+1. **New Parametric Rainwater Engine (`72__Feature__CustomConfigurator/Na__DetailLibrary__RainwaterBuilder__.js`):**
+   - Added `RainwaterSystemParametric` parallel to `CasementWindowParametric`, wired cleanly through `Na__DetailLibrary__ParametricBuilder__.js` and `Na__DetailLibrary__CustomConfigurator__.js` without touching casement window behaviour.
+   - Pre-hydrates all 20 cast rainwater components (`52_1001..52_1020`) via `Configurator__ExtraAssetRefs` so users can live-configure overall drop height (`1400..4200 mm`), pipe bore (`3"` or `2.5"`), hopper head (`52_1001` Standard Rectangular, `52_1002` Vale Serpentine 220mm, `52_1003` Vale Serpentine Deep 275mm, `52_1004` 45-degree External Corner, or Domed Top Cap), cill/plinth offset elbow (`Straight`, `Single S-Bend Over Plinth / Cill`, `Double S-Bend Over Deep Plinth`, or `Double Swan-Neck Bypass Around Cill Band`), cill elevation (`300..1800 mm`), wall bracket style (1-axis neck-fitted so backplates stay flush to the wall on every hopper depth, plus auto Corner V-Brackets on `52_1004`), maximum vertical bracket spacing (`450..1200 mm`, auto-spaced clear of sockets and elbows), bottom discharge (`52_1015` eared shoe or plain drain gully), and DataLib Vale Paint Card / Farrow & Ball (`MAT301..MAT312`) + M8 fixing bolt finishes (`MAT612..MAT617`).
+   - Updated `Na__DetailLibrary__Main__.js` (`RenderActionsTab`) to gate `Casement Stays` and `Casement Fastener` accordions strictly on `CasementWindowParametric`, displaying clean `Exploded Assembly` controls for rainwater systems.
+2. **Real Object Library Catalogue Expansion (`10__ObjectLibrary__ValeStandards`):**
+   - Registered series bands `52` (`52_1000__RainwaterComponents`) and `53` (`53_1000__RainwaterAssemblies`) in `ObjectLibrary__Register__SeriesAndShelves__.json` and added `RES-MAT-CAST-ALUMINIUM` + `RES-FIN-BRUSHED-STEEL` in `01__Resources/ObjectLibrary__Resources__CoreCatalogue__.json`.
+   - Published 18 visible cast rainwater components (`52_1001..52_1018`), 2 hidden cut-to-length pipe barrel sub-parts (`52_1019`, `52_1020`), and ONE configurable rainwater assembly (`53_1001__RwpAsm__Configurable`) with 19 freshly baked `1200 x 900` studio WebP thumbnails + 4 View Carousel scene thumbnails (`79` indexed items, `vvdl_validate` `0` issues, `vvdl_check` `0` errors).
+3. **SketchUp Exporter Inverted-Solid Normal Fix (`Na__ComponentEditorTools__McpOperations__DetailLibrary__.rb`):**
+   - Discovered that SketchUp's `Group#volume` is always unsigned (`>= 0`) even on wholly inside-out revolved solids, causing dark inside-out PBR shading on revolved cast collars in Three.js.
+   - Added `Na__ComponentEditorTools__SignedVolume` (signed tetrahedron volume) and `pm.normal_at` dot-guard in `WalkMeshEntities` to flip inverted manifold solids cleanly at export time without mutating source `.skp` files (verified `52_1003` outer outlet socket: `3,456` outward normals, `0` inward).
+
+---
+
+## ValeVision Detail Library v0.7.6 - 02-Dec-2026
+
+### Main Catalogue Immutability vs Editable Client Configuration Models & Full MCP Coverage
+Adam: "update the skill inline with new features and add any missing mcp supports / secondly check the configuration items, these should not materially save anything when users use the menu until they commit to a client sharing version ... the configurations are for demonstration and explanation rather than editing the actual source data on the server for the detail. this stops users destroying files and assemblies in the manner that i think i accidentally did. / by contrast on client configuration models you should be able to edit and save their configurations in case you need to go back and update anything on a particular project, the main details library is more of an interactive catalogue".
+
+1. **Catalogue Immutability (Frontend + Server Belt-and-Braces):**
+   - Fixed the root cause in `70__Feature__AuthoringStudio/Na__DetailLibrary__AuthoringStudio__.js`: it previously bound to `sceneCtx.bundle.record` (the parametrically mutated bundle containing synthetic `CFG-*` nodes and `__CFG` 9-slice asset IDs) instead of `sceneCtx.rawBundle.record`. Clicking `Save Standard` or `Save View` while `Configure` was modified previously overwrote the canonical SSOT assembly JSON on disk.
+   - `AuthoringStudio.js` now binds strictly to `sceneCtx.rawBundle.record`, hides completely when a Client Configuration Model (`DMO-*`) is open (`Na__DetailLibrary__Main__.js`), and locks `Save Thumbnail` and `Save View` with a clear `Catalogue Protected` banner + `Reset to Unmodified Standard` button whenever temporary `Configure` or `Explode` preview changes are active.
+   - `POST /api/library/item/<vale_id>` (`DetailLibrary__Api__Library__.py`) now enforces a hard server-side guard: rejects `400` on any `CFG-*` node or missing/__CFG `Node__RefValeId`, rejects `SCN-EXPLODED` preset thumbnails, and on browser authoring saves (`allowGraphWrite: false`) merges only `Identity__Status`, `Callouts`, and non-exploded `Scenes` while keeping canonical `Nodes`, `Kinematics`, `Configurator`, `Geometry3d`, and `SourceFiles` untouched.
+   - `Na__DetailLibrary__ClientLinks__.js` blocks creating a plain standard client link while unsaved `Configure` preview edits are active, offering `Commit & Share Custom Demo` or `Reset & Share Unmodified Standard`.
+2. **First-Class Editing & Saving on Client Configuration Models (`DMO-*`):**
+   - `72__Feature__CustomConfigurator/Na__DetailLibrary__CustomConfigurator__.js` clearly distinguishes **Interactive Catalogue Mode** (`Preview Only: standard <id> is never modified` + `Commit to Client Demo...`) from **Client Configuration Mode** (`DMO-*` loaded: top quick-save bar with `Save Changes` and `Revert`, metadata dirty tracking, `Duplicate as New`, and automatic un-exploded `1200 x 900` `4:3` WebP thumbnail re-bakes while keeping live client share links active).
+3. **Expanded `valedetaillibrary` MCP Server (`39` tools total):**
+   - Added `vvdl_demo_get`, `vvdl_demo_update`, `vvdl_share_manage`, `vvdl_view_carousel`, and `vvdl_panel_control` in `Na__DetailLibraryMcp__Tools__LiveApp__.py` (plus non-clobbering `_ensure_api_session` so share/demo API calls never navigate away from an open 3D Viewer tab).
+   - Fixed `vvdl_server_compare`, `vvdl_server_push`, and `vvdl_server_collect` in `Na__DetailLibraryMcp__Tools__LibraryAndSu__.py` to target the real `VirtualServerManager` mappings (`detaillibrary` and `server-api --scope Api__ValeVision__DetailLibrary`).
+
+---
+
 ## ValeVision Detail Library v0.7.5 - 02-Dec-2026
 
 ### Updated Main Gallery Thumbnails (Regular Slightly-Open Windows, Zero Exploded Views) & MCP Batch Baker

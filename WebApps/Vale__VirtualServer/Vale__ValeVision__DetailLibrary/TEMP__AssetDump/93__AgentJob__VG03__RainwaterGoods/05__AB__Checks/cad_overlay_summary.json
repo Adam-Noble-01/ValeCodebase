@@ -1,0 +1,114 @@
+[
+  {
+    "title": "52_1001 StandardRect Front (XZ)",
+    "cad_w": 326.12,
+    "cad_h": 377.01,
+    "mod_w": 326.1,
+    "mod_h": 377.0
+  },
+  {
+    "title": "52_1001 StandardRect Side (YZ)",
+    "cad_w": 189.0,
+    "cad_h": 388.3,
+    "mod_w": 189.0,
+    "mod_h": 377.0
+  },
+  {
+    "title": "52_1002 ValeSerp Std220 Plan (XY)",
+    "cad_w": 228.93,
+    "cad_h": 220.0,
+    "mod_w": 228.94,
+    "mod_h": 220.0
+  },
+  {
+    "title": "52_1002 ValeSerp Front (XZ)",
+    "cad_w": 230.0,
+    "cad_h": 345.5,
+    "mod_w": 228.94,
+    "mod_h": 345.5
+  },
+  {
+    "title": "52_1003 ValeSerp Deep275 Side (YZ)",
+    "cad_w": 275.0,
+    "cad_h": 345.5,
+    "mod_w": 275.0,
+    "mod_h": 345.5
+  },
+  {
+    "title": "52_1004 Corner45 Plan (XY)",
+    "cad_w": 248.34,
+    "cad_h": 248.34,
+    "mod_w": 248.35,
+    "mod_h": 248.34
+  },
+  {
+    "title": "52_1004 Corner45 Front-45 Elev",
+    "cad_w": 244.5,
+    "cad_h": 330.99,
+    "mod_w": 227.43,
+    "mod_h": 331.0
+  },
+  {
+    "title": "52_1001 StandardRect Plan (YX)",
+    "cad_w": 192.0,
+    "cad_h": 334.0,
+    "mod_w": 189.0,
+    "mod_h": 326.1
+  },
+  {
+    "title": "52_1005 StandOff90 3in Plan (XY)",
+    "cad_w": 96.45,
+    "cad_h": 219.0,
+    "mod_w": 122.0,
+    "mod_h": 187.25
+  },
+  {
+    "title": "52_1006 StandOff146 3in Plan (XY)",
+    "cad_w": 146.0,
+    "cad_h": 219.0,
+    "mod_w": 146.0,
+    "mod_h": 187.25
+  },
+  {
+    "title": "52_1007 CornerV90 3in Plan (XY)",
+    "cad_w": 158.0,
+    "cad_h": 138.5,
+    "mod_w": 158.0,
+    "mod_h": 123.5
+  },
+  {
+    "title": "52_1011 Quatrefoil Front (XZ)",
+    "cad_w": 103.0,
+    "cad_h": 79.0,
+    "mod_w": 103.0,
+    "mod_h": 79.0
+  },
+  {
+    "title": "52_1011 Quatrefoil Plan (XY)",
+    "cad_w": 103.0,
+    "cad_h": 98.0,
+    "mod_w": 103.0,
+    "mod_h": 98.0
+  },
+  {
+    "title": "52_1011 Quatrefoil Side (ZY)",
+    "cad_w": 79.0,
+    "cad_h": 98.0,
+    "mod_w": 79.0,
+    "mod_h": 98.0
+  },
+  {
+    "title": "52_1015 Shoe 3in Side (YZ)",
+    "cad_w": 138.5,
+    "cad_h": 177.0,
+    "mod_w": 138.5,
+    "mod_h": 177.01
+  },
+  {
+    "title": "52_1015 Shoe 3in Front (XZ)",
+    "cad_w": 158.0,
+    "cad_h": 177.0,
+    "mod_w": 140.0,
+    "mod_h": 177.01
+  }
+]

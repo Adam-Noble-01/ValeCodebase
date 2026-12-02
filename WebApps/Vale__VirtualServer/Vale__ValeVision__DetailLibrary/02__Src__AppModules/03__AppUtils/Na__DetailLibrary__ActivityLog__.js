@@ -48,6 +48,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 0.0.2 (the finishing pass)
+// - No code changed: 2D Views proved on a sandbox. With a part that has
+//   DetailAsset__Record__Views2d selected (20_1001 in 21_1001), a real press
+//   on the Element Inspector's 2D Views reports view.open "the 2D views".
+//
 // 02-Dec-2026 - Version 0.0.1 (Detail Library v0.7.3)
 // - Initial build: the Detail Library's key actions in the activity ledger.
 //

@@ -107,33 +107,53 @@ import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js
             body.appendChild(ctxBanner);
         } else if (dCtx && dCtx.unsavedCustom) {
             const warnBanner = document.createElement('div');
-            warnBanner.style.padding        = '10px 12px';
-            warnBanner.style.borderRadius   = '8px';
-            warnBanner.style.background     = '#fef8eb';
-            warnBanner.style.border         = '1px solid #f3d28c';
-            warnBanner.style.fontSize       = '12.5px';
-            warnBanner.style.color          = '#92400e';
-            warnBanner.style.display        = 'flex';
-            warnBanner.style.alignItems     = 'center';
-            warnBanner.style.justifyContent = 'space-between';
-            warnBanner.style.gap            = '10px';
+            warnBanner.style.padding       = '12px 14px';
+            warnBanner.style.borderRadius  = '8px';
+            warnBanner.style.background    = '#fef8eb';
+            warnBanner.style.border        = '1px solid #f3d28c';
+            warnBanner.style.fontSize      = '12.5px';
+            warnBanner.style.lineHeight    = '1.45';
+            warnBanner.style.color         = '#92400e';
+            warnBanner.style.display       = 'flex';
+            warnBanner.style.flexDirection = 'column';
+            warnBanner.style.gap           = '10px';
 
             const msg = document.createElement('span');
-            msg.textContent = 'You have unsaved Custom Configurator changes. Save as a Client Demonstration first so the generated link shows your custom glaze bars and finish.';
+            msg.textContent = 'Catalogue Standard Protected: your Custom Configurator preview changes are temporary and are NOT saved on standard ' + valeId + '. Commit as a Client Demo to share your custom arrangement, or reset to share the unmodified standard.';
             warnBanner.appendChild(msg);
+
+            const actRow = document.createElement('div');
+            actRow.style.display  = 'flex';
+            actRow.style.gap      = '8px';
+            actRow.style.flexWrap = 'wrap';
 
             if (typeof dCtx.onSaveFirst === 'function') {
                 const svBtn = document.createElement('button');
                 svBtn.type        = 'button';
+                svBtn.id          = 'naDlShareCommitCustomBtn';
                 svBtn.className   = 'na-dl-btn na-dl-btn--primary';
-                svBtn.textContent = 'Save & Share Custom';
+                svBtn.textContent = 'Commit & Share Custom Demo';
                 Na__DlIcon__Lead(svBtn, 'CreateLink');
                 svBtn.addEventListener('click', () => {
                     backdrop.remove();
                     dCtx.onSaveFirst();
                 });
-                warnBanner.appendChild(svBtn);
+                actRow.appendChild(svBtn);
             }
+            if (typeof dCtx.onResetStandard === 'function') {
+                const rstBtn = document.createElement('button');
+                rstBtn.type        = 'button';
+                rstBtn.id          = 'naDlShareResetStdBtn';
+                rstBtn.className   = 'na-dl-btn';
+                rstBtn.textContent = 'Reset & Share Unmodified Standard';
+                Na__DlIcon__Lead(rstBtn, 'Reset');
+                rstBtn.addEventListener('click', async () => {
+                    backdrop.remove();
+                    await dCtx.onResetStandard();
+                });
+                actRow.appendChild(rstBtn);
+            }
+            warnBanner.appendChild(actRow);
             body.appendChild(warnBanner);
         }
 
@@ -247,6 +267,7 @@ import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js
             genBtn.id           = 'naDlCreateShareLinkBtn';
             genBtn.className    = 'na-dl-btn na-dl-btn--primary';
             genBtn.style.height = '36px';
+            genBtn.disabled     = Boolean(!demoId && dCtx && dCtx.unsavedCustom);
             genBtn.textContent  = 'Create Client Link';
             Na__DlIcon__Lead(genBtn, 'CreateLink');
 

@@ -199,6 +199,28 @@ def run_regression_checks() -> None:
             r_dl = fclient.get(f'/api/library/20_1099/source-download/{cmp_skp.name}')
             assert r_dl.status_code == 200 and r_dl.get_data() == b'SKP_LONG_PATH_STUB', r_dl.status_code
             r_dl.close()
+
+            # 5. Catalogue Immutability Guard: reject synthetic CFG-* nodes / __CFG asset refs on standard saves,
+            #    and preserve canonical Nodes untouched during browser authoring saves (allowGraphWrite=False)
+            r_bad_cfg = fclient.post('/api/library/item/21_1099', json={
+                'record': {
+                    'DetailAssembly__Record__Identity': {'Identity__ValeId': '21_1099', 'Identity__Status': 'Approved Standard'},
+                    'DetailAssembly__Record__Nodes'   : [{'Node__Uid': 'CFG-SPINE-01', 'Node__RefValeId': '20_1099__CFG', 'Node__Quantity': 1}]
+                }
+            })
+            assert r_bad_cfg.status_code == 400, r_bad_cfg.get_data(as_text=True)
+
+            r_safe_status = fclient.post('/api/library/item/21_1099', json={
+                'allowGraphWrite' : False,
+                'record'          : {
+                    'DetailAssembly__Record__Identity' : {'Identity__ValeId': '21_1099', 'Identity__Status': 'Approved Standard'},
+                    'DetailAssembly__Record__Nodes'    : []
+                }
+            })
+            assert r_safe_status.status_code == 200, r_safe_status.get_data(as_text=True)
+            saved_asm = api_core.read_json_file(asm_json)
+            assert len(saved_asm['DetailAssembly__Record__Nodes']) == 1, saved_asm
+            assert saved_asm['DetailAssembly__Record__Identity']['Identity__Status'] == 'Approved Standard', saved_asm
         finally:
             if prev_vale_root is None:
                 os.environ.pop('VALE_ROOT', None)
@@ -311,8 +333,10 @@ def main() -> int:
 
         r_list = send_and_read(proc, {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list', 'params': {}})
         tools = [t['name'] for t in r_list['result']['tools']]
-        assert len(tools) >= 28, f'Expected >=28 tools, got {len(tools)}: {tools}'
-        for req_tool in ('vvdl_configure', 'vvdl_demo_save', 'vvdl_demo_list', 'vvdl_demo_status',
+        assert len(tools) >= 39, f'Expected >=39 tools, got {len(tools)}: {tools}'
+        for req_tool in ('vvdl_configure', 'vvdl_demo_save', 'vvdl_demo_get', 'vvdl_demo_update',
+                         'vvdl_demo_list', 'vvdl_demo_status', 'vvdl_share_manage',
+                         'vvdl_view_carousel', 'vvdl_panel_control', 'vvdl_thumbnail_bake_batch',
                          'vvdl_annotation_list', 'vvdl_annotation_add', 'vvdl_annotation_edit',
                          'vvdl_annotation_delete', 'vvdl_annotation_live'):
             assert req_tool in tools, f'Missing tool {req_tool}'

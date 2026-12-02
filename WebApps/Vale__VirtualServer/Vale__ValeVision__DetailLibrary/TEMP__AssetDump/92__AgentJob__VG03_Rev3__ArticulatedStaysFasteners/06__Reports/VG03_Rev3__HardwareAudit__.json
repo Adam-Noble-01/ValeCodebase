@@ -1,0 +1,846 @@
+{
+    "ok": true,
+    "sketchup_title": "Vale__DetailLibrary__FirstTestAsset__Recovered__",
+    "sketchup_active_path_len": 0,
+    "total_products_audited": 24,
+    "rows": [
+        {
+            "vale_id": "30_1003",
+            "definition": "30_1003__Fastener__Spoon__LH",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 7,
+            "volume_mm3": 20353.64,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -55.208,
+                -37.897,
+                -83.122
+            ],
+            "bounds_max_mm": [
+                33.0,
+                0.0,
+                27.0
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 151.7,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1004",
+            "definition": "30_1004__Stay__PegSpoon__10in",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 12,
+            "volume_mm3": 32671.28,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -22.5,
+                -21.298,
+                0.0
+            ],
+            "bounds_max_mm": [
+                265.447,
+                0.0,
+                35.468
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 242.8,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1013",
+            "definition": "30_1013__Stay__PegSpoon__12in",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 12,
+            "volume_mm3": 37857.55,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -22.5,
+                -21.298,
+                0.0
+            ],
+            "bounds_max_mm": [
+                316.247,
+                0.0,
+                35.468
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 250.8,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1014",
+            "definition": "30_1014__Stay__Sliding__10in",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 15,
+            "volume_mm3": 40879.77,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -247.502,
+                -29.616,
+                0.0
+            ],
+            "bounds_max_mm": [
+                23.501,
+                0.0,
+                46.309
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 164.7,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1015",
+            "definition": "30_1015__Stay__Sliding__12in",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 15,
+            "volume_mm3": 45150.63,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -298.302,
+                -29.616,
+                0.0
+            ],
+            "bounds_max_mm": [
+                23.501,
+                0.0,
+                46.309
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 164.5,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1016",
+            "definition": "30_1016__Fastener__Spoon__RH",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 7,
+            "volume_mm3": 20353.64,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -33.0,
+                -37.897,
+                -83.122
+            ],
+            "bounds_max_mm": [
+                55.208,
+                0.0,
+                27.0
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 149.4,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1017",
+            "definition": "30_1017__Keep__Casement__Wedge",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 3826.7,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -8.0,
+                -22.0,
+                -28.0
+            ],
+            "bounds_max_mm": [
+                8.0,
+                0.0,
+                28.0
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 41.1,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1018",
+            "definition": "30_1018__Fastener__NightVent__LH",
+            "kind": "Standalone",
+            "is_sub_part": false,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT615__Metal__Ironmongery__Chrome",
+            "solid_count": 6,
+            "volume_mm3": 22427.84,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -33.242,
+                -52.143,
+                -87.778
+            ],
+            "bounds_max_mm": [
+                17.0,
+                0.0,
+                26.5
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 219.3,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1061",
+            "definition": "30_1061__StayPeg__SillPinUnit",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 3952.7,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -26.0,
+                -8.0,
+                0.0
+            ],
+            "bounds_max_mm": [
+                26.0,
+                8.0,
+                25.0
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 37.6,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1062",
+            "definition": "30_1062__StayPeg__ClevisBrkt",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 4,
+            "volume_mm3": 3372.19,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -22.5,
+                -20.0,
+                6.5
+            ],
+            "bounds_max_mm": [
+                22.5,
+                0.0,
+                19.5
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 41.8,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1063",
+            "definition": "30_1063__StayPeg__SwivelKnkl",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 1385.76,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -5.925,
+                -7.45,
+                -2.5
+            ],
+            "bounds_max_mm": [
+                22.5,
+                7.45,
+                5.5
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 33.1,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1064",
+            "definition": "30_1064__StayPeg__Arm10in",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 1,
+            "volume_mm3": 20006.89,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -6.0,
+                -8.298,
+                -10.45
+            ],
+            "bounds_max_mm": [
+                228.0,
+                8.298,
+                20.968
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 147.1,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1065",
+            "definition": "30_1065__StayPeg__Arm12in",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 1,
+            "volume_mm3": 25193.14,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -6.0,
+                -8.298,
+                -10.45
+            ],
+            "bounds_max_mm": [
+                278.8,
+                8.298,
+                20.968
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 156.0,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1066",
+            "definition": "30_1066__StaySlide__RestPin",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 1443.31,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -15.002,
+                -8.0,
+                0.0
+            ],
+            "bounds_max_mm": [
+                15.002,
+                8.0,
+                11.285
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 29.2,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1067",
+            "definition": "30_1067__StaySlide__SaddleBse",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 4974.65,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -29.999,
+                -9.0,
+                0.0
+            ],
+            "bounds_max_mm": [
+                29.999,
+                9.0,
+                7.503
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 26.3,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1068",
+            "definition": "30_1068__StaySlide__SaddleSwv",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 3,
+            "volume_mm3": 5496.51,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -12.15,
+                -9.5,
+                7.503
+            ],
+            "bounds_max_mm": [
+                12.15,
+                9.5,
+                30.936
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 26.0,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1069",
+            "definition": "30_1069__StaySlide__Thumbwhl",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 3446.56,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -13.616,
+                -13.616,
+                30.936
+            ],
+            "bounds_max_mm": [
+                13.616,
+                13.616,
+                46.309
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 79.2,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1070",
+            "definition": "30_1070__StaySlide__ClevisBrk",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 4,
+            "volume_mm3": 4243.86,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -23.501,
+                -23.017,
+                7.832
+            ],
+            "bounds_max_mm": [
+                23.501,
+                0.0,
+                21.834
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 40.7,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1071",
+            "definition": "30_1071__StaySlide__Bar10in",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 21274.88,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -6.493,
+                -6.0,
+                11.335
+            ],
+            "bounds_max_mm": [
+                247.502,
+                6.0,
+                22.071
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 33.3,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1072",
+            "definition": "30_1072__StaySlide__Bar12in",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 25545.74,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -6.493,
+                -6.0,
+                11.335
+            ],
+            "bounds_max_mm": [
+                298.302,
+                6.0,
+                22.071
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 33.0,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1073",
+            "definition": "30_1073__FastenerSpn__BaseRH",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 2,
+            "volume_mm3": 4685.32,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -8.773,
+                -19.35,
+                -26.5
+            ],
+            "bounds_max_mm": [
+                8.773,
+                0.0,
+                26.5
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 29.1,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1074",
+            "definition": "30_1074__FastenerSpn__HndlRH",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT612__Metal__Ironmongery__Brass",
+            "solid_count": 3,
+            "volume_mm3": 10505.46,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -17.195,
+                -37.897,
+                -81.492
+            ],
+            "bounds_max_mm": [
+                55.208,
+                -6.35,
+                9.036
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 131.9,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1075",
+            "definition": "30_1075__FastenerNV__BaseRH",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT615__Metal__Ironmongery__Chrome",
+            "solid_count": 2,
+            "volume_mm3": 3060.14,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -8.773,
+                -4.15,
+                -26.5
+            ],
+            "bounds_max_mm": [
+                8.773,
+                0.0,
+                26.5
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 26.3,
+            "in_master_index": true,
+            "ok": true
+        },
+        {
+            "vale_id": "30_1076",
+            "definition": "30_1076__FastenerNV__HndlRH",
+            "kind": "SubPart",
+            "is_sub_part": true,
+            "sub_shelf": "DoorsWindows",
+            "face_mat": "MAT615__Metal__Ironmongery__Chrome",
+            "solid_count": 2,
+            "volume_mm3": 15498.92,
+            "origin_marker": true,
+            "unpainted_faces": 0,
+            "unpainted_edges": 0,
+            "hard_curved_edges": 0,
+            "bounds_min_mm": [
+                -7.5,
+                -52.143,
+                -87.778
+            ],
+            "bounds_max_mm": [
+                33.242,
+                -4.2,
+                7.5
+            ],
+            "has_json": true,
+            "has_skp": true,
+            "skp_kb": 173.7,
+            "in_master_index": true,
+            "ok": true
+        }
+    ],
+    "multi_angle_clearance": {
+        "ok": true,
+        "night_vent_30_1076_vs_30_1017": [
+            {
+                "angle_deg": -0.0,
+                "intersections": 0,
+                "slot_z_clear_mm": 1.375,
+                "slot_y_clear_mm": 0.635,
+                "clear_of_keep": true
+            },
+            {
+                "angle_deg": -15.0,
+                "intersections": 0,
+                "slot_z_clear_mm": 1.874,
+                "slot_y_clear_mm": 0.707,
+                "clear_of_keep": true
+            },
+            {
+                "angle_deg": -30.0,
+                "intersections": 0,
+                "slot_z_clear_mm": 1.702,
+                "slot_y_clear_mm": 0.792,
+                "clear_of_keep": true
+            },
+            {
+                "angle_deg": -45.0,
+                "intersections": 0,
+                "slot_z_clear_mm": 2.981,
+                "slot_y_clear_mm": 2.507,
+                "clear_of_keep": true
+            },
+            {
+                "angle_deg": -60.0,
+                "intersections": 0,
+                "slot_z_clear_mm": null,
+                "slot_y_clear_mm": null,
+                "clear_of_keep": true
+            },
+            {
+                "angle_deg": -90.0,
+                "intersections": 0,
+                "slot_z_clear_mm": null,
+                "slot_y_clear_mm": null,
+                "clear_of_keep": true
+            }
+        ],
+        "spoon_30_1074_vs_30_1073": [
+            {
+                "angle_deg": -0.0,
+                "intersections": 0,
+                "radial_trunnion_mm": 0.15,
+                "axial_saddle_mm": 0.15,
+                "ok": true
+            },
+            {
+                "angle_deg": -15.0,
+                "intersections": 0,
+                "radial_trunnion_mm": 0.15,
+                "axial_saddle_mm": 0.15,
+                "ok": true
+            },
+            {
+                "angle_deg": -30.0,
+                "intersections": 0,
+                "radial_trunnion_mm": 0.15,
+                "axial_saddle_mm": 0.15,
+                "ok": true
+            },
+            {
+                "angle_deg": -45.0,
+                "intersections": 0,
+                "radial_trunnion_mm": 0.15,
+                "axial_saddle_mm": 0.15,
+                "ok": true
+            },
+            {
+                "angle_deg": -60.0,
+                "intersections": 0,
+                "radial_trunnion_mm": 0.15,
+                "axial_saddle_mm": 0.15,
+                "ok": true
+            },
+            {
+                "angle_deg": -90.0,
+                "intersections": 0,
+                "radial_trunnion_mm": 0.15,
+                "axial_saddle_mm": 0.15,
+                "ok": true
+            }
+        ]
+    },
+    "assemblies_in_pid_117288": {
+        "21_1001__WindowCasement__SideHungArrangement": {
+            "part_instance_count": 29,
+            "unique_definitions": [
+                "20_1001__WindowFrame__Headbeam94x70",
+                "20_1002__WindowFrame__HardwoodCill216x70",
+                "20_1003__WindowFrame__Upright44x94",
+                "20_1004__CasementLeaf__PanelStile65x56",
+                "20_1005__CasementLeaf__HeadRail95x56",
+                "20_1006__CasementLeaf__OvoloGlazingBead10x12",
+                "20_1007__GlazingUnit__20mmDgu4_12_4",
+                "20_1008__WeatherSeal__GlazingSealsPane",
+                "20_1011__WindowFrame__BullnoseStaffBead15x25",
+                "20_1012__WindowFrame__MdfWindowboard194x30",
+                "20_1013__Context__LowWallPackersAndFloorMass",
+                "20_1014__CasementLeaf__PanelStile65x56__SideHungPocketed",
+                "20_1016__CasementLeaf__BottomRail70x56",
+                "20_1017__CasementLeaf__VerticalGlazebar26x56",
+                "20_1018__CasementLeaf__ExteriorOvoloFrame10x15",
+                "30_1051__Hinge__CasementVertical__FrameLeaf",
+                "30_1052__Hinge__CasementVertical__CasementLeaf"
+            ],
+            "rot_helpers": [
+                "SideHungCasementLeaf/ROT001__SideHinge"
+            ]
+        },
+        "21_1002__WindowCasement__TopHungArrangement": {
+            "part_instance_count": 29,
+            "unique_definitions": [
+                "20_1001__WindowFrame__Headbeam94x70",
+                "20_1002__WindowFrame__HardwoodCill216x70",
+                "20_1003__WindowFrame__Upright44x94",
+                "20_1004__CasementLeaf__PanelStile65x56",
+                "20_1006__CasementLeaf__OvoloGlazingBead10x12",
+                "20_1007__GlazingUnit__20mmDgu4_12_4",
+                "20_1008__WeatherSeal__GlazingSealsPane",
+                "20_1011__WindowFrame__BullnoseStaffBead15x25",
+                "20_1012__WindowFrame__MdfWindowboard194x30",
+                "20_1013__Context__LowWallPackersAndFloorMass",
+                "20_1015__CasementLeaf__HeadRail95x56__TopHungPocketed",
+                "20_1016__CasementLeaf__BottomRail70x56",
+                "20_1017__CasementLeaf__VerticalGlazebar26x56",
+                "20_1018__CasementLeaf__ExteriorOvoloFrame10x15",
+                "30_1053__Hinge__CasementHorizontal__FrameLeaf",
+                "30_1054__Hinge__CasementHorizontal__CasementLeaf"
+            ],
+            "rot_helpers": [
+                "TopHungCasementLeaf/ROT001__TopHinge"
+            ]
+        }
+    }
+}

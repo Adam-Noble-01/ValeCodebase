@@ -544,49 +544,52 @@ def Na__Tool__SketchUpBuildFromLibrary(args: dict) -> dict:
 @Na__Tool(
     'vvdl_server_compare',
     'Compare Detail Library With Live Vale Server',
-    'Runs VirtualServerManager SyncEngine compare for web-detaillibrary and api-detaillibrary (read-only).',
+    'Runs VirtualServerManager SyncEngine compare for detaillibrary and server-api/Api__ValeVision__DetailLibrary (read-only).',
     read_only=True
 )
 def Na__Tool__ServerCompare(_args: dict) -> dict:
-    c1, t1 = Na__Core.Na__Engine__Run(['compare', 'web-detaillibrary'])
-    c2, t2 = Na__Core.Na__Engine__Run(['compare', 'api-detaillibrary'])
+    c1, t1 = Na__Core.Na__Engine__Run(['compare', 'detaillibrary'])
+    c2, t2 = Na__Core.Na__Engine__Run(['compare', 'server-api', '--scope', 'Api__ValeVision__DetailLibrary'])
     return Na__Result__Data({'webExit': c1, 'webOutput': t1, 'apiExit': c2, 'apiOutput': t2})
 
 
 @Na__Tool(
     'vvdl_server_push',
     'Push Detail Library to Vale Server',
-    'Runs SyncEngine push for web-detaillibrary and/or api-detaillibrary. Defaults to dry_run: true (plan only); passes --yes only when dry_run is false.',
+    'Runs SyncEngine push for detaillibrary and/or server-api/Api__ValeVision__DetailLibrary. Defaults to dry_run: true (plan only); passes --yes only when dry_run is false.',
     {
-        'mapping' : {'type': 'string', 'enum': ['web-detaillibrary', 'api-detaillibrary', 'both']},
+        'mapping' : {'type': 'string', 'enum': ['detaillibrary', 'server-api', 'web-detaillibrary', 'api-detaillibrary', 'both']},
         'dry_run' : {'type': 'boolean', 'description': 'Defaults to true. Set false only when Adam explicitly asks to push.'}
     }
 )
 def Na__Tool__ServerPush(args: dict) -> dict:
-    dry_run  = args.get('dry_run', True)
-    mapping  = args.get('mapping') or 'both'
-    mappings = ['web-detaillibrary', 'api-detaillibrary'] if mapping == 'both' else [mapping]
-    outputs  = {}
-    for m in mappings:
-        cmd = ['push', m]
+    dry_run = args.get('dry_run', True)
+    raw_map = (args.get('mapping') or 'both').strip().lower()
+    specs: list[tuple[str, list[str]]] = []
+    if raw_map in ('both', 'detaillibrary', 'web-detaillibrary'):
+        specs.append(('detaillibrary', ['push', 'detaillibrary']))
+    if raw_map in ('both', 'server-api', 'api-detaillibrary'):
+        specs.append(('server-api:Api__ValeVision__DetailLibrary', ['push', 'server-api', '--scope', 'Api__ValeVision__DetailLibrary']))
+    outputs = {}
+    for label, cmd in specs:
         if not dry_run:
             cmd.append('--yes')
         code, txt = Na__Core.Na__Engine__Run(cmd, timeout_s=180)
-        outputs[m] = {'exitCode': code, 'dryRun': dry_run, 'output': txt}
+        outputs[label] = {'exitCode': code, 'dryRun': dry_run, 'output': txt}
     return Na__Result__Data(outputs)
 
 
 @Na__Tool(
     'vvdl_server_collect',
     'Collect Detail Library UserData From Vale Server',
-    'Runs SyncEngine collect for web-detaillibrary (UserData__ShareLinks server to PC). Defaults to dry_run: true (plan only); passes --yes only when dry_run is false.',
+    'Runs SyncEngine collect for detaillibrary (50__UserData__DetailLibrary demos and share links server to PC). Defaults to dry_run: true (plan only); passes --yes only when dry_run is false.',
     {
         'dry_run' : {'type': 'boolean'}
     }
 )
 def Na__Tool__ServerCollect(args: dict) -> dict:
     dry_run = args.get('dry_run', True)
-    cmd = ['collect', 'web-detaillibrary']
+    cmd = ['collect', 'detaillibrary']
     if not dry_run:
         cmd.append('--yes')
     code, txt = Na__Core.Na__Engine__Run(cmd, timeout_s=180)

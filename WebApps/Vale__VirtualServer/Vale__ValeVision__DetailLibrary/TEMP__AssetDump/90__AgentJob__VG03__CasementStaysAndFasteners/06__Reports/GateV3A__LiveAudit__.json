@@ -1,0 +1,1475 @@
+{
+  "ruby_version": "3.4.9",
+  "v2b_syntax": [
+    {
+      "file": "vg03_casement_fasteners_gen.rb",
+      "syntax_ok": true,
+      "error": null
+    },
+    {
+      "file": "test_vg03_casement_fasteners_offline.rb",
+      "syntax_ok": true,
+      "error": null
+    }
+  ],
+  "active_path": [],
+  "root_count": 6,
+  "roots": [
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 41159,
+      "name": "",
+      "definition_name": "Colin",
+      "bounds_mm": {
+        "min": [
+          -923.802,
+          -1186.996,
+          -0.085
+        ],
+        "max": [
+          218.375,
+          -44.819,
+          1673.225
+        ]
+      }
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 3912208,
+      "name": "VG03__Showcase__CasementHinges",
+      "definition_name": "Group133",
+      "bounds_mm": {
+        "min": [
+          -5.0,
+          -3006.0,
+          48.0
+        ],
+        "max": [
+          952.0,
+          -2948.0,
+          200.0
+        ]
+      }
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 4158119,
+      "name": "VG03__Showcase__DoorHinges",
+      "definition_name": "Group280",
+      "bounds_mm": {
+        "min": [
+          -50.8,
+          -2606.72,
+          72.75
+        ],
+        "max": [
+          1001.6,
+          -2193.7,
+          227.25
+        ]
+      }
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 5872443,
+      "name": "VG03__Showcase__CasementStays",
+      "definition_name": "Group357#1",
+      "bounds_mm": {
+        "min": [
+          -22.5,
+          -3879.616,
+          95.0
+        ],
+        "max": [
+          773.501,
+          -3545.0,
+          146.309
+        ]
+      }
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5876297,
+      "name": "STAGE__21_1002__TopHungCasementMaquette",
+      "definition_name": "21_1002__WindowCasement__TopHungArrangement",
+      "bounds_mm": {
+        "min": [
+          -5.0,
+          2478.0,
+          -350.0
+        ],
+        "max": [
+          2030.0,
+          3040.0,
+          1655.0
+        ]
+      }
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5876298,
+      "name": "STAGE__21_1001__SideHungCasementMaquette",
+      "definition_name": "21_1001__WindowCasement__SideHungArrangement",
+      "bounds_mm": {
+        "min": [
+          2795.0,
+          2478.0,
+          -350.0
+        ],
+        "max": [
+          4830.0,
+          3040.0,
+          1655.0
+        ]
+      }
+    }
+  ],
+  "defs_30_all": [
+    {
+      "name": "30_1001__Hinge__ValeStandardDoorHinge__4x4",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1002__Hinge__ValeCasementWindowHinge__Horizontal",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1002__Showcase__FoldedOut",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1004__Stay__PegSpoon__10in",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1005__Hinge__ValeUrnDoorHinge__4x6",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1006__Hinge__ValeStandardDoorHinge__4x5",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1007__Hinge__ValeStandardDoorHinge__4x6",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1008__Hinge__ValeStandardDoorHinge__4x8",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1009__Hinge__ValeUrnDoorHinge__4x4",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1010__Hinge__ValeUrnDoorHinge__4x5",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1011__Hinge__ValeUrnDoorHinge__4x8",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1012__Hinge__ValeCasementWindowHinge__Vertical",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1012__Showcase__FoldedOut",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1013__Hinge__CasementVertical__FrameLeaf",
+      "instances": 2,
+      "used": 2
+    },
+    {
+      "name": "30_1013__Stay__PegSpoon__12in",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1014__Hinge__CasementVertical__CasementLeaf",
+      "instances": 2,
+      "used": 2
+    },
+    {
+      "name": "30_1014__Stay__Sliding__10in",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1015__Hinge__CasementHorizontal__FrameLeaf",
+      "instances": 2,
+      "used": 2
+    },
+    {
+      "name": "30_1015__Stay__Sliding__12in",
+      "instances": 1,
+      "used": 1
+    },
+    {
+      "name": "30_1016__Hinge__CasementHorizontal__CasementLeaf",
+      "instances": 2,
+      "used": 2
+    }
+  ],
+  "showcase_children": [
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5872444,
+      "name": "SHOWCASE__30_1004__PegStay__10in",
+      "def_name": "30_1004__Stay__PegSpoon__10in",
+      "origin_mm": [
+        0.0,
+        -3550.0,
+        100.0
+      ],
+      "bounds_mm": {
+        "min": [
+          -22.5,
+          -3571.298,
+          95.0
+        ],
+        "max": [
+          265.447,
+          -3545.0,
+          135.469
+        ]
+      }
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5872445,
+      "name": "SHOWCASE__30_1013__PegStay__12in",
+      "def_name": "30_1013__Stay__PegSpoon__12in",
+      "origin_mm": [
+        450.0,
+        -3550.0,
+        100.0
+      ],
+      "bounds_mm": {
+        "min": [
+          427.5,
+          -3571.298,
+          95.0
+        ],
+        "max": [
+          766.247,
+          -3545.0,
+          135.469
+        ]
+      }
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5872446,
+      "name": "SHOWCASE__30_1014__SlidingStay__10in",
+      "def_name": "30_1014__Stay__Sliding__10in",
+      "origin_mm": [
+        250.0,
+        -3850.0,
+        100.0
+      ],
+      "bounds_mm": {
+        "min": [
+          2.498,
+          -3879.616,
+          95.0
+        ],
+        "max": [
+          273.501,
+          -3845.0,
+          146.309
+        ]
+      }
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5872447,
+      "name": "SHOWCASE__30_1015__SlidingStay__12in",
+      "def_name": "30_1015__Stay__Sliding__12in",
+      "origin_mm": [
+        750.0,
+        -3850.0,
+        100.0
+      ],
+      "bounds_mm": {
+        "min": [
+          451.698,
+          -3879.616,
+          95.0
+        ],
+        "max": [
+          773.501,
+          -3845.0,
+          146.309
+        ]
+      }
+    }
+  ],
+  "audits": [
+    {
+      "definition": "30_1004__Stay__PegSpoon__10in",
+      "exists": true,
+      "solids": 12,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 32768.252,
+      "total_faces": 3127,
+      "total_edges": 5895,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.3536,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 6254
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 5895
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Peg Casement Stay 10\" (254mm)",
+        "Tier": "product",
+        "ValeId": "30_1004"
+      },
+      "bounds_mm": {
+        "min": [
+          -22.5,
+          -21.298,
+          -5.0
+        ],
+        "max": [
+          265.447,
+          5.0,
+          35.469
+        ],
+        "size": [
+          287.947,
+          26.298,
+          40.469
+        ]
+      },
+      "subgroups": [
+        {
+          "name": "SUB__MountPlate__Backplate",
+          "manifold": true,
+          "volume_mm3": 2033.96,
+          "faces": 102,
+          "edges": 250,
+          "min_mm": [
+            -22.5,
+            -4.0,
+            6.5
+          ],
+          "max_mm": [
+            22.5,
+            0.0,
+            19.5
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Bottom",
+          "manifold": true,
+          "volume_mm3": 543.61,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.0,
+            -20.0,
+            6.5
+          ],
+          "max_mm": [
+            7.0,
+            -4.0,
+            9.5
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Top",
+          "manifold": true,
+          "volume_mm3": 543.61,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.0,
+            -20.0,
+            16.5
+          ],
+          "max_mm": [
+            7.0,
+            -4.0,
+            19.5
+          ]
+        },
+        {
+          "name": "SUB__PivotPin__Vertical",
+          "manifold": true,
+          "volume_mm3": 251.007,
+          "faces": 74,
+          "edges": 168,
+          "min_mm": [
+            -2.5,
+            -15.5,
+            6.5
+          ],
+          "max_mm": [
+            2.5,
+            -10.5,
+            19.5
+          ]
+        },
+        {
+          "name": "SUB__SwivelKnuckle__Block",
+          "manifold": true,
+          "volume_mm3": 726.36,
+          "faces": 42,
+          "edges": 120,
+          "min_mm": [
+            -5.925,
+            -19.0,
+            10.5
+          ],
+          "max_mm": [
+            8.0,
+            -7.0,
+            15.5
+          ]
+        },
+        {
+          "name": "SUB__SwivelKnuckle__Tongue",
+          "manifold": true,
+          "volume_mm3": 476.095,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            8.0,
+            -15.5,
+            10.5
+          ],
+          "max_mm": [
+            22.5,
+            -10.5,
+            18.5
+          ]
+        },
+        {
+          "name": "SUB__PivotPin__Horizontal",
+          "manifold": true,
+          "volume_mm3": 184.363,
+          "faces": 74,
+          "edges": 168,
+          "min_mm": [
+            16.5,
+            -20.45,
+            12.5
+          ],
+          "max_mm": [
+            20.5,
+            -5.55,
+            16.5
+          ]
+        },
+        {
+          "name": "SUB__StayArm__CastBrass",
+          "manifold": true,
+          "volume_mm3": 20103.858,
+          "faces": 2196,
+          "edges": 3670,
+          "min_mm": [
+            12.5,
+            -21.298,
+            4.05
+          ],
+          "max_mm": [
+            246.5,
+            -4.702,
+            35.469
+          ]
+        },
+        {
+          "name": "SUB__SillPin__InnerPlate",
+          "manifold": true,
+          "volume_mm3": 2901.27,
+          "faces": 118,
+          "edges": 290,
+          "min_mm": [
+            46.5,
+            -21.0,
+            0.0
+          ],
+          "max_mm": [
+            98.5,
+            -5.0,
+            4.0
+          ]
+        },
+        {
+          "name": "SUB__SillPin__InnerPost",
+          "manifold": true,
+          "volume_mm3": 1051.425,
+          "faces": 146,
+          "edges": 312,
+          "min_mm": [
+            67.046,
+            -18.455,
+            4.0
+          ],
+          "max_mm": [
+            77.954,
+            -7.546,
+            25.0
+          ]
+        },
+        {
+          "name": "SUB__SillPin__OuterPlate",
+          "manifold": true,
+          "volume_mm3": 2901.27,
+          "faces": 118,
+          "edges": 290,
+          "min_mm": [
+            213.447,
+            -21.0,
+            0.0
+          ],
+          "max_mm": [
+            265.447,
+            -5.0,
+            4.0
+          ]
+        },
+        {
+          "name": "SUB__SillPin__OuterPost",
+          "manifold": true,
+          "volume_mm3": 1051.425,
+          "faces": 146,
+          "edges": 312,
+          "min_mm": [
+            233.992,
+            -18.455,
+            4.0
+          ],
+          "max_mm": [
+            244.902,
+            -7.546,
+            25.0
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "30_1013__Stay__PegSpoon__12in",
+      "exists": true,
+      "solids": 12,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 37963.326,
+      "total_faces": 3253,
+      "total_edges": 6116,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.3536,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 6506
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 6116
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Peg Casement Stay 12\" (305mm)",
+        "Tier": "product",
+        "ValeId": "30_1013"
+      },
+      "bounds_mm": {
+        "min": [
+          -22.5,
+          -21.298,
+          -5.0
+        ],
+        "max": [
+          316.247,
+          5.0,
+          35.469
+        ],
+        "size": [
+          338.747,
+          26.298,
+          40.469
+        ]
+      },
+      "subgroups": [
+        {
+          "name": "SUB__MountPlate__Backplate",
+          "manifold": true,
+          "volume_mm3": 2033.96,
+          "faces": 102,
+          "edges": 250,
+          "min_mm": [
+            -22.5,
+            -4.0,
+            6.5
+          ],
+          "max_mm": [
+            22.5,
+            0.0,
+            19.5
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Bottom",
+          "manifold": true,
+          "volume_mm3": 543.61,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.0,
+            -20.0,
+            6.5
+          ],
+          "max_mm": [
+            7.0,
+            -4.0,
+            9.5
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Top",
+          "manifold": true,
+          "volume_mm3": 543.61,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.0,
+            -20.0,
+            16.5
+          ],
+          "max_mm": [
+            7.0,
+            -4.0,
+            19.5
+          ]
+        },
+        {
+          "name": "SUB__PivotPin__Vertical",
+          "manifold": true,
+          "volume_mm3": 251.007,
+          "faces": 74,
+          "edges": 168,
+          "min_mm": [
+            -2.5,
+            -15.5,
+            6.5
+          ],
+          "max_mm": [
+            2.5,
+            -10.5,
+            19.5
+          ]
+        },
+        {
+          "name": "SUB__SwivelKnuckle__Block",
+          "manifold": true,
+          "volume_mm3": 726.36,
+          "faces": 42,
+          "edges": 120,
+          "min_mm": [
+            -5.925,
+            -19.0,
+            10.5
+          ],
+          "max_mm": [
+            8.0,
+            -7.0,
+            15.5
+          ]
+        },
+        {
+          "name": "SUB__SwivelKnuckle__Tongue",
+          "manifold": true,
+          "volume_mm3": 476.095,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            8.0,
+            -15.5,
+            10.5
+          ],
+          "max_mm": [
+            22.5,
+            -10.5,
+            18.5
+          ]
+        },
+        {
+          "name": "SUB__PivotPin__Horizontal",
+          "manifold": true,
+          "volume_mm3": 184.363,
+          "faces": 74,
+          "edges": 168,
+          "min_mm": [
+            16.5,
+            -20.45,
+            12.5
+          ],
+          "max_mm": [
+            20.5,
+            -5.55,
+            16.5
+          ]
+        },
+        {
+          "name": "SUB__StayArm__CastBrass",
+          "manifold": true,
+          "volume_mm3": 25298.932,
+          "faces": 2322,
+          "edges": 3891,
+          "min_mm": [
+            12.5,
+            -21.298,
+            4.05
+          ],
+          "max_mm": [
+            297.3,
+            -4.702,
+            35.469
+          ]
+        },
+        {
+          "name": "SUB__SillPin__InnerPlate",
+          "manifold": true,
+          "volume_mm3": 2901.27,
+          "faces": 118,
+          "edges": 290,
+          "min_mm": [
+            46.5,
+            -21.0,
+            0.0
+          ],
+          "max_mm": [
+            98.5,
+            -5.0,
+            4.0
+          ]
+        },
+        {
+          "name": "SUB__SillPin__InnerPost",
+          "manifold": true,
+          "volume_mm3": 1051.425,
+          "faces": 146,
+          "edges": 312,
+          "min_mm": [
+            67.046,
+            -18.455,
+            4.0
+          ],
+          "max_mm": [
+            77.954,
+            -7.546,
+            25.0
+          ]
+        },
+        {
+          "name": "SUB__SillPin__OuterPlate",
+          "manifold": true,
+          "volume_mm3": 2901.27,
+          "faces": 118,
+          "edges": 290,
+          "min_mm": [
+            264.247,
+            -21.0,
+            0.0
+          ],
+          "max_mm": [
+            316.247,
+            -5.0,
+            4.0
+          ]
+        },
+        {
+          "name": "SUB__SillPin__OuterPost",
+          "manifold": true,
+          "volume_mm3": 1051.425,
+          "faces": 146,
+          "edges": 312,
+          "min_mm": [
+            284.792,
+            -18.455,
+            4.0
+          ],
+          "max_mm": [
+            295.702,
+            -7.546,
+            25.0
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "30_1014__Stay__Sliding__10in",
+      "exists": true,
+      "solids": 15,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 40879.77,
+      "total_faces": 1972,
+      "total_edges": 4337,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.1289,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 3944
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 4337
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Screw-Down Sliding Casement Stay 10\" (254mm)",
+        "Tier": "product",
+        "ValeId": "30_1014"
+      },
+      "bounds_mm": {
+        "min": [
+          -247.502,
+          -29.616,
+          -5.0
+        ],
+        "max": [
+          23.501,
+          5.0,
+          46.309
+        ],
+        "size": [
+          271.003,
+          34.616,
+          51.309
+        ]
+      },
+      "subgroups": [
+        {
+          "name": "SUB__MountPlate__Backplate",
+          "manifold": true,
+          "volume_mm3": 2450.334,
+          "faces": 98,
+          "edges": 240,
+          "min_mm": [
+            -23.501,
+            -4.0,
+            7.832
+          ],
+          "max_mm": [
+            23.501,
+            0.0,
+            21.834
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Bottom",
+          "manifold": true,
+          "volume_mm3": 761.536,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.017,
+            -23.017,
+            7.832
+          ],
+          "max_mm": [
+            7.017,
+            -4.0,
+            11.232
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Top",
+          "manifold": true,
+          "volume_mm3": 761.536,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.017,
+            -23.017,
+            18.434
+          ],
+          "max_mm": [
+            7.017,
+            -4.0,
+            21.834
+          ]
+        },
+        {
+          "name": "SUB__PivotPin__Vertical",
+          "manifold": true,
+          "volume_mm3": 270.457,
+          "faces": 74,
+          "edges": 168,
+          "min_mm": [
+            -2.5,
+            -18.5,
+            7.832
+          ],
+          "max_mm": [
+            2.5,
+            -13.5,
+            21.834
+          ]
+        },
+        {
+          "name": "SUB__StayBar__Sliding",
+          "manifold": true,
+          "volume_mm3": 21168.063,
+          "faces": 33,
+          "edges": 93,
+          "min_mm": [
+            -247.502,
+            -22.0,
+            11.335
+          ],
+          "max_mm": [
+            6.493,
+            -10.0,
+            18.341
+          ]
+        },
+        {
+          "name": "SUB__EndStop__Dome",
+          "manifold": true,
+          "volume_mm3": 106.819,
+          "faces": 241,
+          "edges": 480,
+          "min_mm": [
+            -244.688,
+            -19.731,
+            18.341
+          ],
+          "max_mm": [
+            -237.227,
+            -12.27,
+            22.071
+          ]
+        },
+        {
+          "name": "SUB__RestPin__Baseplate",
+          "manifold": true,
+          "volume_mm3": 1282.468,
+          "faces": 106,
+          "edges": 260,
+          "min_mm": [
+            -226.504,
+            -24.0,
+            0.0
+          ],
+          "max_mm": [
+            -196.5,
+            -8.0,
+            2.995
+          ]
+        },
+        {
+          "name": "SUB__RestPin__Post",
+          "manifold": true,
+          "volume_mm3": 160.837,
+          "faces": 50,
+          "edges": 120,
+          "min_mm": [
+            -214.005,
+            -18.503,
+            2.995
+          ],
+          "max_mm": [
+            -208.999,
+            -13.497,
+            11.285
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Baseplate",
+          "manifold": true,
+          "volume_mm3": 3489.038,
+          "faces": 114,
+          "edges": 280,
+          "min_mm": [
+            -106.058,
+            -25.0,
+            0.0
+          ],
+          "max_mm": [
+            -46.06,
+            -7.0,
+            3.493
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Pedestal",
+          "manifold": true,
+          "volume_mm3": 1485.616,
+          "faces": 16,
+          "edges": 42,
+          "min_mm": [
+            -90.069,
+            -24.5,
+            3.493
+          ],
+          "max_mm": [
+            -62.049,
+            -7.5,
+            7.503
+          ]
+        },
+        {
+          "name": "SUB__Saddle__SwivelCollar",
+          "manifold": true,
+          "volume_mm3": 314.812,
+          "faces": 30,
+          "edges": 84,
+          "min_mm": [
+            -83.361,
+            -23.303,
+            7.503
+          ],
+          "max_mm": [
+            -68.757,
+            -8.698,
+            9.398
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Housing",
+          "manifold": true,
+          "volume_mm3": 4673.318,
+          "faces": 22,
+          "edges": 60,
+          "min_mm": [
+            -88.209,
+            -25.5,
+            9.398
+          ],
+          "max_mm": [
+            -63.909,
+            -6.5,
+            24.406
+          ]
+        },
+        {
+          "name": "SUB__Saddle__GlandBoss",
+          "manifold": true,
+          "volume_mm3": 508.376,
+          "faces": 30,
+          "edges": 84,
+          "min_mm": [
+            -81.563,
+            -21.504,
+            24.406
+          ],
+          "max_mm": [
+            -70.556,
+            -10.497,
+            30.936
+          ]
+        },
+        {
+          "name": "SUB__Saddle__ScrewStem",
+          "manifold": true,
+          "volume_mm3": 119.189,
+          "faces": 794,
+          "edges": 1608,
+          "min_mm": [
+            -78.456,
+            -18.397,
+            30.936
+          ],
+          "max_mm": [
+            -73.662,
+            -13.603,
+            38.711
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Thumbwheel",
+          "manifold": true,
+          "volume_mm3": 3327.369,
+          "faces": 290,
+          "edges": 608,
+          "min_mm": [
+            -89.675,
+            -29.616,
+            38.711
+          ],
+          "max_mm": [
+            -62.443,
+            -2.384,
+            46.309
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "30_1015__Stay__Sliding__12in",
+      "exists": true,
+      "solids": 15,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "total_volume_mm3": 45150.628,
+      "total_faces": 1972,
+      "total_edges": 4337,
+      "unpainted_front": 0,
+      "unpainted_back": 0,
+      "unpainted_edges": 0,
+      "coplanar_splits": 0,
+      "hard_curved_le_22_5": 0,
+      "min_edge_mm": 0.1289,
+      "face_materials": {
+        "MAT612__Metal__Ironmongery__Brass": 3944
+      },
+      "edge_materials": {
+        "MTE102__LineColour__SoftBlack__L20": 4337
+      },
+      "origin_ok": true,
+      "origin_info": {
+        "hidden": true,
+        "center_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "edge_count": 3
+      },
+      "rot_helpers": [],
+      "loose_entities": 0,
+      "attrs": {
+        "Name": "Vale Screw-Down Sliding Casement Stay 12\" (305mm)",
+        "Tier": "product",
+        "ValeId": "30_1015"
+      },
+      "bounds_mm": {
+        "min": [
+          -298.302,
+          -29.616,
+          -5.0
+        ],
+        "max": [
+          23.501,
+          5.0,
+          46.309
+        ],
+        "size": [
+          321.803,
+          34.616,
+          51.309
+        ]
+      },
+      "subgroups": [
+        {
+          "name": "SUB__MountPlate__Backplate",
+          "manifold": true,
+          "volume_mm3": 2450.334,
+          "faces": 98,
+          "edges": 240,
+          "min_mm": [
+            -23.501,
+            -4.0,
+            7.832
+          ],
+          "max_mm": [
+            23.501,
+            0.0,
+            21.834
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Bottom",
+          "manifold": true,
+          "volume_mm3": 761.536,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.017,
+            -23.017,
+            7.832
+          ],
+          "max_mm": [
+            7.017,
+            -4.0,
+            11.232
+          ]
+        },
+        {
+          "name": "SUB__MountEar__Top",
+          "manifold": true,
+          "volume_mm3": 761.536,
+          "faces": 37,
+          "edges": 105,
+          "min_mm": [
+            -7.017,
+            -23.017,
+            18.434
+          ],
+          "max_mm": [
+            7.017,
+            -4.0,
+            21.834
+          ]
+        },
+        {
+          "name": "SUB__PivotPin__Vertical",
+          "manifold": true,
+          "volume_mm3": 270.457,
+          "faces": 74,
+          "edges": 168,
+          "min_mm": [
+            -2.5,
+            -18.5,
+            7.832
+          ],
+          "max_mm": [
+            2.5,
+            -13.5,
+            21.834
+          ]
+        },
+        {
+          "name": "SUB__StayBar__Sliding",
+          "manifold": true,
+          "volume_mm3": 25438.921,
+          "faces": 33,
+          "edges": 93,
+          "min_mm": [
+            -298.302,
+            -22.0,
+            11.335
+          ],
+          "max_mm": [
+            6.493,
+            -10.0,
+            18.341
+          ]
+        },
+        {
+          "name": "SUB__EndStop__Dome",
+          "manifold": true,
+          "volume_mm3": 106.819,
+          "faces": 241,
+          "edges": 480,
+          "min_mm": [
+            -295.487,
+            -19.731,
+            18.341
+          ],
+          "max_mm": [
+            -288.027,
+            -12.27,
+            22.071
+          ]
+        },
+        {
+          "name": "SUB__RestPin__Baseplate",
+          "manifold": true,
+          "volume_mm3": 1282.468,
+          "faces": 106,
+          "edges": 260,
+          "min_mm": [
+            -277.304,
+            -24.0,
+            0.0
+          ],
+          "max_mm": [
+            -247.3,
+            -8.0,
+            2.995
+          ]
+        },
+        {
+          "name": "SUB__RestPin__Post",
+          "manifold": true,
+          "volume_mm3": 160.837,
+          "faces": 50,
+          "edges": 120,
+          "min_mm": [
+            -264.805,
+            -18.503,
+            2.995
+          ],
+          "max_mm": [
+            -259.799,
+            -13.497,
+            11.285
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Baseplate",
+          "manifold": true,
+          "volume_mm3": 3489.038,
+          "faces": 114,
+          "edges": 280,
+          "min_mm": [
+            -106.058,
+            -25.0,
+            0.0
+          ],
+          "max_mm": [
+            -46.06,
+            -7.0,
+            3.493
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Pedestal",
+          "manifold": true,
+          "volume_mm3": 1485.616,
+          "faces": 16,
+          "edges": 42,
+          "min_mm": [
+            -90.069,
+            -24.5,
+            3.493
+          ],
+          "max_mm": [
+            -62.049,
+            -7.5,
+            7.503
+          ]
+        },
+        {
+          "name": "SUB__Saddle__SwivelCollar",
+          "manifold": true,
+          "volume_mm3": 314.812,
+          "faces": 30,
+          "edges": 84,
+          "min_mm": [
+            -83.361,
+            -23.303,
+            7.503
+          ],
+          "max_mm": [
+            -68.757,
+            -8.698,
+            9.398
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Housing",
+          "manifold": true,
+          "volume_mm3": 4673.318,
+          "faces": 22,
+          "edges": 60,
+          "min_mm": [
+            -88.209,
+            -25.5,
+            9.398
+          ],
+          "max_mm": [
+            -63.909,
+            -6.5,
+            24.406
+          ]
+        },
+        {
+          "name": "SUB__Saddle__GlandBoss",
+          "manifold": true,
+          "volume_mm3": 508.376,
+          "faces": 30,
+          "edges": 84,
+          "min_mm": [
+            -81.563,
+            -21.504,
+            24.406
+          ],
+          "max_mm": [
+            -70.556,
+            -10.497,
+            30.936
+          ]
+        },
+        {
+          "name": "SUB__Saddle__ScrewStem",
+          "manifold": true,
+          "volume_mm3": 119.189,
+          "faces": 794,
+          "edges": 1608,
+          "min_mm": [
+            -78.456,
+            -18.397,
+            30.936
+          ],
+          "max_mm": [
+            -73.662,
+            -13.603,
+            38.711
+          ]
+        },
+        {
+          "name": "SUB__Saddle__Thumbwheel",
+          "manifold": true,
+          "volume_mm3": 3327.369,
+          "faces": 290,
+          "edges": 608,
+          "min_mm": [
+            -89.675,
+            -29.616,
+            38.711
+          ],
+          "max_mm": [
+            -62.443,
+            -2.384,
+            46.309
+          ]
+        }
+      ]
+    }
+  ]
+}

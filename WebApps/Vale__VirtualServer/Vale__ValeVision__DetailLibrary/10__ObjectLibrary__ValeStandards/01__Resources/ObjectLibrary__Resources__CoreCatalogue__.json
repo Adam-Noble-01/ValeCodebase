@@ -88,6 +88,24 @@
             "Resource__MatCode"   : "MAT180__Seal__EpdmGasket__Black",
             "Resource__SwatchHex" : "#222426",
             "Resource__Data"      : { "CompressionRangeMm": "2.0 to 4.5", "ShoreHardness": "60A" }
+        },
+        {
+            "Resource__Id"        : "RES-MAT-CAST-ALUMINIUM",
+            "Resource__Group"     : "Materials",
+            "Resource__Name"      : "Sand-Cast Architectural Aluminium Alloy (LM6)",
+            "Resource__Summary"   : "Marine-grade heritage cast aluminium alloy used for Vale rainwater hoppers, ornate pipe collars, brackets, offset bends and shoes.",
+            "Resource__MatCode"   : "MAT310__Paint__ValeCard__ValeWhite",
+            "Resource__SwatchHex" : "#f4f2ec",
+            "Resource__Data"      : { "Alloy": "BS 1490 LM6", "Finish": "Polyester powder coat in Vale White", "WallThicknessMm": 6.0 }
+        },
+        {
+            "Resource__Id"        : "RES-FIN-BRUSHED-STEEL",
+            "Resource__Group"     : "Finishes",
+            "Resource__Name"      : "A4 Marine Brushed Stainless Steel",
+            "Resource__Summary"   : "Corrosion-resistant brushed stainless steel used for M8 rainwater bracket coach bolts and clamp pins.",
+            "Resource__MatCode"   : "MAT616__Metal__Ironmongery__BrushedSteel",
+            "Resource__SwatchHex" : "#c6cace",
+            "Resource__Data"      : { "Grade": "A4 / 316 Stainless", "Thread": "M8" }
         }
     ]
 }

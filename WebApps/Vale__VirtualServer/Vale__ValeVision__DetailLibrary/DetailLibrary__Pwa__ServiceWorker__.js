@@ -34,6 +34,11 @@
        navigator.serviceWorker.controller.postMessage({ type: 'NA__DL_SW__Info' }, [port])
 
    DEVELOPMENT LOG:
+   02-Dec-2026 - Detail Library v0.7.6
+   - NA__DL_SW__VERSION stepped to v0.7.6 (Main Catalogue immutability guards vs
+     editable Client Configuration Models, quick-save/revert bar on DMO-* records,
+     and expanded MCP bridge hooks).
+
    02-Dec-2026 - Detail Library v0.7.5
    - NA__DL_SW__VERSION stepped to v0.7.5 (updated 4:3 Gallery thumbnails across
      all 58 items, regular slightly-open casement poses with zero exploded views,
@@ -86,7 +91,7 @@
 // REGION | Names (the version steps with every Detail Library release)
 // -----------------------------------------------------------------------------
 
-var NA__DL_SW__VERSION   = 'v0.7.5';
+var NA__DL_SW__VERSION   = 'v0.7.6';
 var NA__DL_SW__PREFIX    = 'valedetaillibrary-';                               // <-- Only caches with this prefix are ever deleted here
 var NA__DL_SW__SHELL     = NA__DL_SW__PREFIX + 'shell-' + NA__DL_SW__VERSION;
 var NA__DL_SW__VENDOR    = NA__DL_SW__PREFIX + 'vendor-v1';                    // <-- Kept across releases: vendor paths carry their version

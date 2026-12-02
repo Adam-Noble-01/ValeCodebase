@@ -1,0 +1,622 @@
+{
+    "Meta": {
+        "FileName": "VG03__CasementHardware__MasterSetOut__v1.1__.json",
+        "Version": "1.1",
+        "Date": "01-Dec-2026",
+        "Author": "MANAGER__ValeDetailLibrary__CasementStaysAndFasteners",
+        "Status": "FROZEN_FOR_3D",
+        "JobCode": "VG03",
+        "TargetSkp": {
+            "Path": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\Vale__DetailLibrary__FirstTestAsset__.skp",
+            "SketchUpPid": 57064,
+            "BridgePort": 8385,
+            "NeverSave": true,
+            "OffLimitsPid": 20288
+        },
+        "AuthoritativeInputs": {
+            "CadDxf": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\CAD__CasementStaysAndFasterners.dxf",
+            "DxfExtractJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__CasementStaysAndFasteners\\02__Research\\DxfExtract__CasementStaysAndFasteners__.json",
+            "ValeSpecAuditJson": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__CasementStaysAndFasteners\\02__Research\\ValeSpec__IronmongeryAudit__.json",
+            "ResearchReportMd": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__CasementStaysAndFasteners\\02__Research\\VG03__CasementHardware__Research__.md",
+            "IdeaSpaceBoard": "BRD_d66ebdf0",
+            "IdeaSpaceRefRegion": "RGN_2c764b61",
+            "PrevVg03MasterSetOut": "D:\\10_CoreLib__ValeCodebase\\WebApps\\Vale__VirtualServer\\Vale__ValeVision__DetailLibrary\\TEMP__AssetDump\\90__AgentJob__VG03__HingesAndWindow\\03__Specs\\VG03__MasterSetOut__v3.0__.json"
+        },
+        "EngineeringRules": {
+            "PrimaryGridMm": 1.0,
+            "MinCurveSegmentMm": 0.2,
+            "CurvedSmoothingMaxDeg": 22.5,
+            "SmallSolidBuildScale": 10.0,
+            "MaxSlugLength": 24,
+            "RequiredOriginMarker": "00__OriginPoint",
+            "IncludeRotHelpersInStandaloneProducts": false,
+            "CollisionToleranceMm3": 0.0,
+            "MinMechanicalClearanceMm": 0.05
+        },
+        "RevisionNotes": "v1.1 resolves all 4 Gate V1 FAILs (V1-F1..V1-F4) and 3 advisory WARNs (V1-W1..V1-W3): (1) V1-F1 SlidingStay CenterlineOffsetY=-16.0, ClevisTotalProjection=23.0 so thumbwheel clears Y=0 timber by +2.384 mm; (2) V1-F2 NightVentFastener full-width through-slots X=-7.5..+7.5, FrontProjectionY=-32.0, Slot1 Y=-14.0, Slot2 Y=-24.0, SlotCenterZ=-17.5, MountCenterZ=-17.5, MountPlaneX=17.0 (plate inner X=13.5, spur -X 18.5 mm to X=-5.0 clearing Slot 1 by >=0.40 mm Y & >=0.50 mm Z), handle DropBelowBody=59.5 -> BottomTipZ=-88.0 exact; (3) V1-F3 PegStay TerminalEyeOuterDia=14.106 (tip=228.000 exact), SpoonArchCrestZBot=31.488, SpoonConcaveScoopDepth=1.950 (net crest wall 2.074 mm >= 2.0 mm); (4) V1-F4 PegStay 12in keeps Hole 1 & InnerPin at exact 10in DXF X (72.5 mm local, 5 bar holes [54,87,120,153,186] + tip eye 271.747) so rest lug at 54.5 rests 8.0 mm inside inner plate; (5) V1-W1 PegStay bracket EndRadius=8.541 & bar/pin concentric at Y=-13.0; (6) V1-W2 SlidingStay flush vertical saddle stack summing 46.309 exact; (7) V1-W3 TraditionalSpoonFastener keep plate explicit non-overlapping pocket clearing latch tongue by >=0.30 mm on X/Y/Z."
+    },
+    "CoordinateFrame": {
+        "Units": "mm",
+        "Axes": "+X Right, +Y Back (into timber mounting plane), +Z Up",
+        "ProjectionDirection": "-Y (Front, toward viewer in SketchUp Front View and Detail Library Hero Camera)",
+        "MountingPlaneY": 0.0,
+        "WindowMountingNote": "When mounted onto interior (+Y) window timber faces in 21_1001/21_1002, rotate instance 180 deg about Z (rigid SO(3) rotation, det=+1, preserves true handedness)."
+    },
+    "Materials": {
+        "TraditionalSuiteFaceMat": "MAT612__Metal__Ironmongery__Brass",
+        "ShowroomNightVentFaceMat": "MAT615__Metal__Ironmongery__Chrome",
+        "DefaultEdgeMat": "MTE102__LineColour__SoftBlack__L20",
+        "DataLibVersion": "1.15.0"
+    },
+    "Products": [
+        {
+            "ValeId": "30_1004",
+            "Slug": "Stay__PegSpoon__10in",
+            "DefinitionName": "30_1004__Stay__PegSpoon__10in",
+            "DisplayName": "Vale Traditional Spoon-End Peg Casement Stay 10\" (254mm)",
+            "Owner": "WORKER__CasementStays__3dModeller",
+            "Family": "PegStay",
+            "NominalInches": 10,
+            "StretchDeltaMm": 0.0,
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Cluster_C1_C2",
+            "Handing": "Non-Handed / Reversible",
+            "OriginDatum": "X=0 at vertical pivot pin axis (DXF X=520.1685), Y=0 at flat mounting backplate rear face (DXF C2 X=459.8722), Z=0 at sill pin plate underside (DXF Y=220.0000)",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementStays",
+                "InstanceName": "SHOWCASE__30_1004__PegStay__10in",
+                "PositionMm": [
+                    0.0,
+                    -3550.0,
+                    100.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1013",
+            "Slug": "Stay__PegSpoon__12in",
+            "DefinitionName": "30_1013__Stay__PegSpoon__12in",
+            "DisplayName": "Vale Traditional Spoon-End Peg Casement Stay 12\" (305mm)",
+            "Owner": "WORKER__CasementStays__3dModeller",
+            "Family": "PegStay",
+            "NominalInches": 12,
+            "StretchDeltaMm": 50.8,
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Cluster_C1_C2_Stretched_12in",
+            "Handing": "Non-Handed / Reversible",
+            "OriginDatum": "Same as 30_1004; Hole 1 & Inner Pin stay at exact 10in DXF X=72.5 mm (rest lug at X=54.5 rests 8.0 mm inside inner plate); +50.8 mm stretch adds 5th bar hole [54,87,120,153,186] at exact 33.0 mm pitch + 17.8 mm lead into spoon arch.",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementStays",
+                "InstanceName": "SHOWCASE__30_1013__PegStay__12in",
+                "PositionMm": [
+                    450.0,
+                    -3550.0,
+                    100.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1014",
+            "Slug": "Stay__Sliding__10in",
+            "DefinitionName": "30_1014__Stay__Sliding__10in",
+            "DisplayName": "Vale Screw-Down Sliding Casement Stay 10\" (254mm)",
+            "Owner": "WORKER__CasementStays__3dModeller",
+            "Family": "SlidingStay",
+            "NominalInches": 10,
+            "StretchDeltaMm": 0.0,
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Cluster_B",
+            "Handing": "Non-Handed / Reversible (native CAD right-hinged pose)",
+            "OriginDatum": "X=0 at right hinge bracket vertical pivot axis (DXF X=751.8797), Y=0 at flat mounting backplate rear face, Z=0 at sill baseplate underside (DXF Y=366.4981); bar extends -X to -247.502 mm",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementStays",
+                "InstanceName": "SHOWCASE__30_1014__SlidingStay__10in",
+                "PositionMm": [
+                    250.0,
+                    -3850.0,
+                    100.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1015",
+            "Slug": "Stay__Sliding__12in",
+            "DefinitionName": "30_1015__Stay__Sliding__12in",
+            "DisplayName": "Vale Screw-Down Sliding Casement Stay 12\" (305mm)",
+            "Owner": "WORKER__CasementStays__3dModeller",
+            "Family": "SlidingStay",
+            "NominalInches": 12,
+            "StretchDeltaMm": 50.8,
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Cluster_B_Stretched_12in",
+            "Handing": "Non-Handed / Reversible (native CAD right-hinged pose)",
+            "OriginDatum": "Same as 30_1014; left bar run 141 stretched +50.8 mm (-X to -298.302 mm), rest pin kept 36.0 mm from free tip",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementStays",
+                "InstanceName": "SHOWCASE__30_1015__SlidingStay__12in",
+                "PositionMm": [
+                    750.0,
+                    -3850.0,
+                    100.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1003",
+            "Slug": "Fastener__Spoon__LH",
+            "DefinitionName": "30_1003__Fastener__Spoon__LH",
+            "DisplayName": "Vale Traditional Spoon-End Casement Fastener (Left-Hand / Right Stile)",
+            "Owner": "WORKER__CasementFasteners__3dModeller",
+            "Family": "TraditionalSpoonFastener",
+            "Hand": "LH_RightStile",
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Cluster_A_Mirrored_LH",
+            "Handing": "Left-Hand / Right Stile (for 21_1001 Left-hung casement): tongue points +X Right into Right jamb keep, spoon handle sweeps -X Left toward glass",
+            "OriginDatum": "X=0 at backplate vertical centreline, Y=0 at flat backplate rear face (projects -Y), Z=0 at backplate vertical mid-height (DXF Y=543.5335)",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementFasteners",
+                "InstanceName": "SHOWCASE__30_1003__Fastener__Spoon__LH",
+                "PositionMm": [
+                    80.0,
+                    -4350.0,
+                    185.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1016",
+            "Slug": "Fastener__Spoon__RH",
+            "DefinitionName": "30_1016__Fastener__Spoon__RH",
+            "DisplayName": "Vale Traditional Spoon-End Casement Fastener (Right-Hand / Left Stile)",
+            "Owner": "WORKER__CasementFasteners__3dModeller",
+            "Family": "TraditionalSpoonFastener",
+            "Hand": "RH_LeftStile",
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Cluster_A_Native_RH",
+            "Handing": "Right-Hand / Left Stile (exact native DXF Cluster A orientation): tongue points -X Left into Left jamb keep, spoon handle sweeps +X Right toward glass",
+            "OriginDatum": "X=0 at backplate vertical centreline (DXF X=560.1252), Y=0 at flat backplate rear face (projects -Y), Z=0 at backplate vertical mid-height (DXF Y=543.5335)",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementFasteners",
+                "InstanceName": "SHOWCASE__30_1016__Fastener__Spoon__RH",
+                "PositionMm": [
+                    280.0,
+                    -4350.0,
+                    185.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1017",
+            "Slug": "Keep__Casement__Wedge",
+            "DefinitionName": "30_1017__Keep__Casement__Wedge",
+            "DisplayName": "Vale Jamb-Mounted Casement Wedge Keep Plate",
+            "Owner": "WORKER__CasementFasteners__3dModeller",
+            "Family": "WedgeKeepPlate",
+            "Hand": "Non-Handed / Symmetrical",
+            "FaceMaterial": "MAT612__Metal__Ironmongery__Brass",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Photo8_P8_04_Keep",
+            "Handing": "Symmetrical / Non-Handed",
+            "OriginDatum": "X=0 at keep plate vertical centreline, Y=0 at flat mounting rear face (projects -Y), Z=0 at keep plate vertical mid-height",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementFasteners",
+                "InstanceName": "SHOWCASE__30_1017__Keep__Casement__Wedge",
+                "PositionMm": [
+                    500.0,
+                    -4350.0,
+                    185.0
+                ]
+            }
+        },
+        {
+            "ValeId": "30_1018",
+            "Slug": "Fastener__NightVent__LH",
+            "DefinitionName": "30_1018__Fastener__NightVent__LH",
+            "DisplayName": "Vale Locking Double-Night-Vent Casement Fastener (Left-Hand / Right Stile)",
+            "Owner": "WORKER__CasementFasteners__3dModeller",
+            "Family": "NightVentFastener",
+            "Hand": "LH_RightStile",
+            "FaceMaterial": "MAT615__Metal__Ironmongery__Chrome",
+            "EdgeMaterial": "MTE102__LineColour__SoftBlack__L20",
+            "SourceCadCluster": "Photos_4_and_8_Showroom_Croft1797L",
+            "Handing": "Left-Hand / Right Stile (exact showroom Photos 4 & 8 orientation): double-slotted locking body engages perpendicular Right jamb Wedge Keep, slender curved rod handle sweeps -X Left",
+            "OriginDatum": "X=0 at backplate vertical centreline, Y=0 at flat backplate rear face (projects -Y), Z=0 at backplate vertical mid-height (same datum as 30_1003)",
+            "ShowcasePlacement": {
+                "Group": "VG03__Showcase__CasementFasteners",
+                "InstanceName": "SHOWCASE__30_1018__Fastener__NightVent__LH",
+                "PositionMm": [
+                    680.0,
+                    -4350.0,
+                    185.0
+                ]
+            }
+        }
+    ],
+    "GeometrySpecs": {
+        "PegStay_C1_C2": {
+            "DxfAnchor": {
+                "OriginDxfX": 520.1685,
+                "OriginDxfY_SillBase": 220.0,
+                "EndViewBackplateDxfX": 459.8722,
+                "EndViewBarCenterDxfX": 472.8722
+            },
+            "CenterlineOffsetY_Mm": -13.0,
+            "MountBracket": {
+                "LengthMm": 45.0,
+                "HeightMm": 13.0,
+                "ThicknessMm": 4.0,
+                "BottomZMm": 6.5,
+                "EndRadiusMm": 8.541,
+                "FrontEdgeFilletMm": 1.0,
+                "ScrewHoleCount": 2,
+                "ScrewPitchMm": 32.0,
+                "ScrewBoreDiaMm": 4.0,
+                "ScrewCskDiaMm": 8.0,
+                "ClevisEarWidthMm": 14.0,
+                "ClevisEarThicknessMm": 3.0,
+                "ClevisEarProjectionFromPlateMm": 16.0,
+                "ClevisTotalProjectionFromSashMm": 20.0,
+                "ClevisClearGapMm": 7.0,
+                "ClevisEarBottomZMm": 6.5,
+                "ClevisEarTopZMm": 19.5,
+                "VerticalPivotPinDiaMm": 5.0,
+                "VerticalPivotPinClearanceMm": 0.1,
+                "ConcentricityNote": "All peg holes, straight bar centreline, and sill pins strictly concentric at Y = -13.0 mm (overrides raw DXF C2 0.5 mm drafting offset so radial clearance remains >= +0.214 mm)."
+            },
+            "SwivelKnuckle": {
+                "BlockDepthMm": 12.0,
+                "BlockHeightMm": 5.0,
+                "BlockCenterZMm": 13.0,
+                "CornerRadiusMm": 1.0,
+                "CentralTongueThicknessMm": 5.0,
+                "HorizontalLiftPinXLocalMm": 18.5,
+                "HorizontalLiftPinZLocalMm": 14.5,
+                "HorizontalLiftPinDiaMm": 4.0,
+                "HorizontalLiftPinClearanceMm": 0.1
+            },
+            "StayArm": {
+                "ForkedEndWidthMm": 15.0,
+                "ForkCheekThicknessMm": 4.85,
+                "ForkClearGapMm": 5.3,
+                "ForkEyeRadiusMm": 6.0,
+                "BarStraightBottomZMm": 8.5,
+                "BarStraightTopZMm": 17.0,
+                "BarStraightHeightMm": 8.5,
+                "BarWidthMm": 15.0,
+                "BarTopCrownRadiusMm": 10.625,
+                "BarCrownDipAt9mmHoleMm": 1.0,
+                "HourglassWaistCenterXFromLiftPinMm": 36.0,
+                "HourglassWaistLengthMm": 12.51,
+                "HourglassWaistMinWidthMm": 9.0,
+                "RestLugBottomZMm": 4.05,
+                "RestLugWidthMm": 6.0,
+                "RestLugFlatLengthMm": 2.65,
+                "PegHoleDiaMm": 9.0,
+                "PegHolePitchMm": 33.0,
+                "PegHoles10in_XFromLiftPinMm": [
+                    54.0,
+                    87.0,
+                    120.0,
+                    153.0
+                ],
+                "PegHoles12in_XFromLiftPinMm": [
+                    54.0,
+                    87.0,
+                    120.0,
+                    153.0,
+                    186.0
+                ],
+                "SpoonArchCrestZTopMm": 35.512,
+                "SpoonArchCrestZBotMm": 31.488,
+                "SpoonArchCrestWallMm": 4.024,
+                "SpoonFlaredWidthMm": 16.596,
+                "SpoonConcaveScoopDepthMm": 1.95,
+                "SpoonRimFilletMm": 1.0,
+                "TerminalEyeOuterDiaMm": 14.106,
+                "TerminalEyeInnerDiaMm": 9.0,
+                "TerminalEyeThicknessMm": 6.0,
+                "TerminalEyeBottomZMm": 12.5,
+                "TerminalEyeTopZMm": 18.5,
+                "TerminalEyeCenterX10inFromLiftPinMm": 220.947,
+                "TerminalEyeCenterX12inFromLiftPinMm": 271.747,
+                "ExtremeTipX10inFromLiftPinMm": 228.0,
+                "ExtremeTipX12inFromLiftPinMm": 278.8,
+                "SpoonNetCentrelineWallMm": 2.074
+            },
+            "SillPins": {
+                "Count": 2,
+                "PlateLengthMm": 52.0,
+                "PlateWidthMm": 16.0,
+                "PlateThicknessMm": 4.0,
+                "PlateTopFilletMm": 1.0,
+                "PlateScrewPitchMm": 36.0,
+                "PlateScrewBoreDiaMm": 3.8,
+                "PlateScrewCskDiaMm": 7.4,
+                "PinHeightAbovePlateMm": 21.0,
+                "PinTotalHeightMm": 25.0,
+                "PinTopDiaMm": 7.0,
+                "PinBaseDiaMm": 8.909,
+                "PinBaseFilletMm": 1.0,
+                "InnerPinXLocal10inMm": 72.5,
+                "OuterPinXLocal10inMm": 239.447,
+                "InnerPinXLocal12inMm": 72.5,
+                "OuterPinXLocal12inMm": 290.247
+            }
+        },
+        "SlidingStay_B": {
+            "DxfAnchor": {
+                "OriginDxfX_RightPivot": 751.8797,
+                "OriginDxfY_SillBase": 366.4981
+            },
+            "CenterlineOffsetY_Mm": -16.0,
+            "MountBracket": {
+                "LengthMm": 47.002,
+                "HeightMm": 14.002,
+                "ThicknessMm": 4.0,
+                "BottomZMm": 7.832,
+                "ScrewPitchMm": 34.416,
+                "ScrewBoreDiaMm": 4.0,
+                "ScrewCskDiaMm": 8.0,
+                "ClevisEarWidthMm": 14.034,
+                "ClevisEarThicknessMm": 3.4,
+                "ClevisClearGapMm": 7.2,
+                "ClevisTotalProjectionFromSashMm": 23.0,
+                "VerticalPivotPinDiaMm": 5.0,
+                "VerticalPivotPinClearanceMm": 0.1,
+                "ClevisProjectionFromPlateMm": 19.0,
+                "TimberClearanceNote": "With Y_cl=-16.0 and Thumbwheel R=13.616, thumbwheel spans Y=-29.616..-2.384 (+2.384 mm clear of Y=0 timber); 18 mm saddle baseplate spans Y=-25.0..-7.0 (cleanly inside Vale 25 mm staff bead Y=-2.0..-27.0)."
+            },
+            "SlidingBar": {
+                "Length10inMm": 253.995,
+                "Length12inMm": 304.795,
+                "HeightMm": 7.006,
+                "WidthMm": 12.0,
+                "BottomZMm": 11.335,
+                "TopZMm": 18.341,
+                "RightEndXLocalMm": 6.493,
+                "LeftTipXLocal10inMm": -247.502,
+                "LeftTipXLocal12inMm": -298.302,
+                "EndStopDomeDiaMm": 7.461,
+                "EndStopDomeHeightMm": 3.73,
+                "EndStopCenterInsetFromLeftTipMm": 6.545
+            },
+            "RestPin": {
+                "CenterInsetFromLeftTipMm": 36.0,
+                "PlateLengthMm": 30.004,
+                "PlateWidthMm": 16.0,
+                "PlateThicknessMm": 2.995,
+                "PlateScrewPitchMm": 20.0,
+                "PlateScrewBoreDiaMm": 3.5,
+                "PlateScrewCskDiaMm": 7.0,
+                "PinDiaMm": 5.006,
+                "PinTopZMm": 11.285,
+                "Note": "0.05 mm vertical clearance below sliding bar underside (Z=11.335) for 0.0 mm3 collision."
+            },
+            "CentralSaddle": {
+                "CenterXLocalMm": -76.059,
+                "BaseplateLengthMm": 59.998,
+                "BaseplateWidthMm": 18.0,
+                "BaseplateFlangeThicknessMm": 3.493,
+                "BaseplateBossTopZMm": 7.503,
+                "BaseplateNeckDiaMm": 20.0,
+                "BaseplateFilletRadiusMm": 4.035,
+                "BaseplateScrewPitchMm": 46.0,
+                "BaseplateScrewBoreDiaMm": 4.0,
+                "BaseplateScrewCskDiaMm": 8.0,
+                "SwivelCollarDiaMm": 14.605,
+                "SwivelCollarHeightMm": 1.895,
+                "HousingLengthMm": 24.3,
+                "HousingDepthMm": 19.0,
+                "HousingBottomZMm": 9.398,
+                "HousingTopZMm": 24.406,
+                "HousingTunnelHeightMm": 7.406,
+                "HousingTunnelWidthMm": 12.4,
+                "HousingTunnelClearancePerSideMm": 0.2,
+                "GlandBossBaseDiaMm": 11.007,
+                "GlandBossTopDiaMm": 8.954,
+                "GlandBossHeightMm": 6.53,
+                "ThreadedStemDiaMm": 4.794,
+                "ThreadedStemExposedHeightMm": 7.775,
+                "ThumbwheelDiaMm": 27.232,
+                "ThumbwheelHeightMm": 5.811,
+                "ThumbwheelChamferMm": 1.0,
+                "ThumbwheelDomeCapDiaMm": 8.035,
+                "ThumbwheelDomeCapHeightMm": 1.787,
+                "OverallTopZMm": 46.309,
+                "SwivelCollarBottomZMm": 7.503,
+                "SwivelCollarTopZMm": 9.398,
+                "GlandBossBottomZMm": 24.406,
+                "GlandBossTopZMm": 30.936,
+                "ThreadedStemBottomZMm": 30.936,
+                "ThreadedStemTopZMm": 38.711,
+                "ThumbwheelBottomZMm": 38.711,
+                "ThumbwheelTopZMm": 44.522,
+                "ThumbwheelDomeCapBaseZMm": 44.522
+            }
+        },
+        "TraditionalSpoonFastener_A": {
+            "DxfAnchor": {
+                "OriginDxfX": 560.1252,
+                "OriginDxfY": 543.5335
+            },
+            "Backplate": {
+                "WidthMm": 17.545,
+                "HeightMm": 53.0,
+                "UpperFlangeHeightMm": 15.827,
+                "CentralZoneHeightMm": 21.346,
+                "LowerFlangeHeightMm": 15.827,
+                "BaseThicknessMm": 3.8,
+                "RaisedSaddleThicknessMm": 6.2,
+                "FrontEdgeChamferMm": 0.5,
+                "ScrewHoleCount": 2,
+                "ScrewBoreDiaMm": 3.6,
+                "ScrewCskDiaMm": 7.001,
+                "ScrewPitchMm": 38.754,
+                "TopScrewZLocalMm": 19.377,
+                "BottomScrewZLocalMm": -19.377
+            },
+            "PivotHousingAndLug": {
+                "OuterWidthMm": 14.178,
+                "OuterHeightMm": 18.079,
+                "BottomZLocalMm": -10.673,
+                "TopZLocalMm": 7.406,
+                "InnerLugWidthMm": 6.486,
+                "InnerLugHeightMm": 13.491,
+                "ProjectionFrontY_Mm": -19.5,
+                "RunningClearanceMm": 0.15
+            },
+            "SpoonHandle": {
+                "SourceSplineHandle": "119",
+                "OverallHeightFromBackplateTopMm": 109.644,
+                "SidewaysSweepXMm": 55.208,
+                "NeckWidthMm": 8.36,
+                "BulbMaxWidthMm": 15.65,
+                "PeakRoomProjectionY_Mm": -38.0,
+                "SectionThicknessNeckMm": 8.5,
+                "SectionThicknessBellyMm": 9.0,
+                "CrossSectionShape": "Uniform-normal-angle smooth ellipse / rounded D-section, 20 radial segments, 29 stations to smooth apex dome"
+            },
+            "LatchTongue": {
+                "SourceSplineHandles": [
+                    "11A",
+                    "11B"
+                ],
+                "ProjectionFromPivotBoxMm": 10.13,
+                "ProtrusionPastBackplateEdgeMm": 8.423,
+                "WaistHeightMm": 8.08,
+                "TipHeightMm": 11.312,
+                "ThicknessYMm": 4.5,
+                "CenterYLocalMm": -14.2
+            },
+            "MatingTraditionalKeepPlate": {
+                "SubGroupName": "SUB__FrameMounted__KeepPlate",
+                "PlateWidthMm": 15.0,
+                "PlateHeightMm": 54.0,
+                "PlateThicknessMm": 3.5,
+                "ScrewPitchMm": 40.0,
+                "ScrewBoreDiaMm": 3.5,
+                "ScrewCskDiaMm": 7.0,
+                "HookProjectionYMm": 19.0,
+                "KeepClearanceFromTongueMm": 0.3,
+                "PlateCenterXOffsetFromOriginMm": 25.5,
+                "Note": "On RH (tongue -X to X=-17.195), keep plate spans X=-33.0..-18.0 (Y=0..-3.5); on LH (tongue +X to X=+17.195), keep plate spans X=+18.0..+33.0. Hook bridge arches forward to Y=-16.80..-20.30 across Z=-5.60..+6.40 with outer cheek at |X|=18.0, clearing latch tongue (|X|<=17.195, Y=-16.45..-11.95, Z=-5.27..+6.04) by >=0.30 mm on all axes (0.000 mm3 collision).",
+                "PlateSpanAbsXMm": [
+                    18.0,
+                    33.0
+                ],
+                "HookBridgeFrontInnerYMm": -16.8,
+                "HookBridgeFrontOuterYMm": -20.3,
+                "HookPocketClearAbsXMinMm": 17.5,
+                "HookPocketClearZSpanMm": [
+                    -5.6,
+                    6.4
+                ]
+            }
+        },
+        "WedgeKeepPlate_Photo8": {
+            "PlateWidthMm": 16.0,
+            "PlateHeightMm": 56.0,
+            "PlateThicknessMm": 3.5,
+            "FrontEdgeChamferMm": 0.5,
+            "ScrewHoleCount": 2,
+            "ScrewPitchMm": 40.0,
+            "ScrewBoreDiaMm": 3.5,
+            "ScrewCskDiaMm": 7.0,
+            "WedgeSpurProjectionMm": 18.5,
+            "WedgeSpurRootHeightMm": 13.0,
+            "WedgeSpurTipHeightMm": 8.0,
+            "WedgeSpurThicknessMm": 6.0,
+            "WedgeSpurTipRadiusMm": 2.5,
+            "WedgeSpurProjectionDatum": "Measured 18.5 mm from inner mounting-plate face (so total depth from timber mounting plane = 3.5 + 18.5 = 22.0 mm)."
+        },
+        "NightVentFastener_Photo4_Photo8": {
+            "Backplate": "Identical 17.545 x 53.000 x 4.0 mm 3-zone stepped plate (same datum as 30_1003, 2x \u00d83.6/\u00d87.0 CSK at 38.754 mm pitch)",
+            "LockingBody": {
+                "WidthMm": 15.0,
+                "SpanXLocalMm": [
+                    -7.5,
+                    7.5
+                ],
+                "HeightMm": 36.0,
+                "TopZLocalMm": 7.5,
+                "BottomZLocalMm": -28.5,
+                "FrontProjectionY_Mm": -32.0,
+                "BackClearanceY_Mm": -4.2,
+                "AllenLockBoreDiaMm": 5.5,
+                "AllenLockCountersinkDiaMm": 8.0,
+                "AllenLockZLocalMm": -4.0,
+                "NightVentSlotCount": 2,
+                "SlotType": "Full-width through-slots passing cleanly through X = -7.5..+7.5 (matching Showroom Photos 4 & 8)",
+                "SlotHeightMm": 14.0,
+                "SlotCenterZLocalMm": -17.5,
+                "SlotSpanZLocalMm": [
+                    -24.5,
+                    -10.5
+                ],
+                "SlotWidthYMm": 6.8,
+                "Slot1CenterYLocalMm": -14.0,
+                "Slot1SpanYLocalMm": [
+                    -17.4,
+                    -10.6
+                ],
+                "SlotDividerWallYMm": 3.2,
+                "Slot2CenterYLocalMm": -24.0,
+                "Slot2SpanYLocalMm": [
+                    -27.4,
+                    -20.6
+                ],
+                "FrontOuterWallYMm": 4.6,
+                "RearWallBehindSlot1YMm": 6.4,
+                "Note": "Full-width through-slots sit cleanly below AllenLockZ=-4.0 (Allen CSK bottom Z=-8.0 vs Slot top Z=-10.5 -> +2.5 mm solid brass/chrome web)."
+            },
+            "SlenderCurvedHandle": {
+                "AttachZLocalMm": -28.5,
+                "DropBelowBodyMm": 59.5,
+                "BottomTipZLocalMm": -88.0,
+                "LateralSweepXMm": -28.0,
+                "PeakRoomProjectionY_Mm": -52.0,
+                "RodSectionWidthMm": 9.5,
+                "RodSectionDepthMm": 10.5,
+                "TipStyle": "Smooth rounded hemispherical / gentle teardrop tip matching Photos 4 & 8; -28.5 - 59.5 = -88.0 exact."
+            },
+            "PairedPerpendicularWedgeKeep": {
+                "SubGroupName": "SUB__FrameMounted__WedgeKeep",
+                "MountPlaneOuterXLocalMm": 17.0,
+                "MountPlateInnerXLocalMm": 13.5,
+                "MountCenterYLocalMm": -14.0,
+                "PlateSpanYLocalMm": [
+                    -22.0,
+                    -6.0
+                ],
+                "MountCenterZLocalMm": -17.5,
+                "PlateSpanZLocalMm": [
+                    -45.5,
+                    10.5
+                ],
+                "SpurDirection": "-X passing cleanly through Slot 1 (X=-7.5..+7.5) from inner plate face X=13.5 by 18.5 mm to tip X=-5.0 (emerging within/slightly proud of inner slot wall like Photo 4)",
+                "SpurSpanXLocalMm": [
+                    -5.0,
+                    13.5
+                ],
+                "SpurSpanYLocalMm": [
+                    -17.0,
+                    -11.0
+                ],
+                "SpurSpanZLocalMm": [
+                    -24.0,
+                    -11.0
+                ],
+                "ClearanceInSlot1YMm": 0.4,
+                "ClearanceInSlot1ZMm": 0.5,
+                "PlateClearanceFromBackplateYMm": 2.0,
+                "Note": "Spur (6.0 Y x 13.0->8.0 Z) sits cleanly inside Slot 1 (6.8 Y x 14.0 Z) with >=0.40 mm Y and >=0.50 mm Z clearance (0.000 mm3 collision); 16 mm keep plate sits Y=-22.0..-6.0 (+2.0 mm clear of backplate Y=0..-4.0)."
+            }
+        }
+    }
+}

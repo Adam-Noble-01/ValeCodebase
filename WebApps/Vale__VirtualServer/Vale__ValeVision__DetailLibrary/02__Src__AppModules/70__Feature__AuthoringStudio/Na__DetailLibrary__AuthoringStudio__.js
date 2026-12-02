@@ -28,6 +28,9 @@
 //   which annotations it wrote, so its unsaved state clears. Adam,
 //   02-Dec-2026: "make a more interactive annotation adding and editing
 //   system".
+// 02-Dec-2026 - Detail Library, the finishing pass
+// - Removed the import of Na__DlTools3d__State and RebuildCalloutDom,
+//   unused since Place Callout arms the annotation editor.
 //
 // =============================================================================
 
@@ -39,7 +42,6 @@ import {
     Na__DlEngine__CaptureSceneThumbnailWebp
 } from '../10__System__EngineHost/Na__DetailLibrary__EngineHost__.js';
 import { Na__DlKinematics__GetSnapshot } from '../25__System__DetailKinematics/Na__DetailLibrary__Kinematics__.js';
-import { Na__DlTools3d__State, Na__DlTools3d__RebuildCalloutDom } from '../41__System__CrossSectionCut/Na__DetailLibrary__SectionMeasureCallouts__.js';
 import { Na__DlIcon__Put, Na__DlIcon__Lead, Na__DlIcon__Make } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
 import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature__InteractiveAnnotations/Na__DetailLibrary__AnnotationEditor__.js';
@@ -51,7 +53,14 @@ import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature_
 
     // FUNCTION | Capture Current 3D View as 4:3 WebP Card Thumbnail & Persist via API
     // ------------------------------------------------------------
-    async function Na__DlAuthor__SaveCurrentThumbnail(valeId, onThumbnailSaved, widthPx) {
+    async function Na__DlAuthor__SaveCurrentThumbnail(valeId, onThumbnailSaved, widthPx, options) {
+        const opts = options || {};
+        const snap = Na__DlKinematics__GetSnapshot();
+        if (!opts.bypassExplodeGuard && snap && snap.explodeEnabled && snap.explodeFactor > 0.005) {
+            Na__DlApi__ShowToast('Set Explode Assembly to 0% before saving a catalogue card thumbnail.', true);
+            return null;
+        }
+
         const outW    = Number.isFinite(widthPx) ? widthPx : 1200;
         const dataUrl = Na__DlEngine__CaptureCardThumbnailWebp(outW);
         if (!dataUrl) {
@@ -81,14 +90,67 @@ import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature_
 
     // FUNCTION | Render Authoring Controls Into Accordion Body (or Legacy Section)
     // ------------------------------------------------------------
+    // CRITICAL (Adam, 02-Dec-2026): Always bind to sceneCtx.rawBundle.record (the
+    // canonical SSOT record), NEVER sceneCtx.bundle.record (which holds ephemeral
+    // Custom Configurator derivations). Lock Save Thumbnail & Save View whenever
+    // temporary Configurator or Explode preview changes are active.
+    // ------------------------------------------------------------
     function Na__DlAuthor__RenderPanelBody(hostEl, sceneCtx, callbacks) {
-        if (!hostEl || !sceneCtx || !sceneCtx.bundle) return;
+        if (!hostEl || !sceneCtx || !(sceneCtx.rawBundle || sceneCtx.bundle)) return;
         hostEl.innerHTML = '';
 
-        const bundle  = sceneCtx.bundle;
-        const valeId  = bundle.detailId;
-        const record  = bundle.record;
-        const cbs     = callbacks || {};
+        const rawBundle = sceneCtx.rawBundle || sceneCtx.bundle;
+        const valeId    = rawBundle.detailId;
+        const record    = rawBundle.record;
+        const cbs       = callbacks || {};
+        const guard     = (typeof cbs.getGuardState === 'function' ? cbs.getGuardState() : null) || {};
+
+        if (guard.activeDemoId) {
+            const note = document.createElement('div');
+            note.style.padding      = '10px 12px';
+            note.style.borderRadius = '8px';
+            note.style.background   = '#eef5fc';
+            note.style.border       = '1px solid #c5daf0';
+            note.style.fontSize     = '12.5px';
+            note.style.lineHeight   = '1.45';
+            note.style.color        = '#172b3a';
+            note.textContent        = 'Viewing Client Demo ' + guard.activeDemoId + '. Edit and save project parameters in the Configure tab; catalogue standard ' + valeId + ' stays untouched.';
+            hostEl.appendChild(note);
+            return;
+        }
+
+        const isPreviewModified = Boolean(guard.isConfiguredPreview || guard.isExploded);
+        if (isPreviewModified) {
+            const warn = document.createElement('div');
+            warn.style.padding       = '10px 12px';
+            warn.style.marginBottom  = '10px';
+            warn.style.borderRadius  = '8px';
+            warn.style.background    = '#fef8eb';
+            warn.style.border        = '1px solid #f3d28c';
+            warn.style.fontSize      = '12px';
+            warn.style.lineHeight    = '1.45';
+            warn.style.color         = '#92400e';
+            warn.style.display       = 'flex';
+            warn.style.flexDirection = 'column';
+            warn.style.gap           = '8px';
+
+            const msg = document.createElement('span');
+            msg.textContent = guard.isConfiguredPreview
+                ? 'Catalogue Protected: Custom Configurator preview changes are active. Reset to the standard before baking catalogue thumbnails or views, or commit this setup as a Client Demo.'
+                : 'Catalogue Protected: Exploded view is active. Reset Explode to 0% before baking catalogue thumbnails or views.';
+            warn.appendChild(msg);
+
+            if (typeof guard.onResetStandard === 'function') {
+                const rstB = document.createElement('button');
+                rstB.type        = 'button';
+                rstB.className   = 'na-dl-btn';
+                rstB.textContent = 'Reset to Unmodified Standard';
+                Na__DlIcon__Lead(rstB, 'Reset');
+                rstB.addEventListener('click', () => guard.onResetStandard());
+                warn.appendChild(rstB);
+            }
+            hostEl.appendChild(warn);
+        }
 
         const identKey = record.DetailAssembly__Record__Identity
             ? 'DetailAssembly__Record__Identity'
@@ -131,8 +193,21 @@ import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature_
         const thumbBtn = document.createElement('button');
         thumbBtn.type      = 'button';
         thumbBtn.className = 'na-dl-btn';
-        iconBtn(thumbBtn, 'SaveThumbnail', 'Save Thumbnail', 'Capture the current 3D view as the 4:3 Gallery card WebP image.');
+        thumbBtn.disabled  = isPreviewModified;
+        iconBtn(
+            thumbBtn,
+            'SaveThumbnail',
+            'Save Thumbnail',
+            isPreviewModified
+                ? 'Disabled while Configurator or Explode preview changes are active. Reset to the standard first.'
+                : 'Capture the current unmodified 3D view as the 4:3 Gallery card WebP image.'
+        );
         thumbBtn.addEventListener('click', async () => {
+            const latestGuard = (typeof cbs.getGuardState === 'function' ? cbs.getGuardState() : null) || {};
+            if (latestGuard.activeDemoId || latestGuard.isConfiguredPreview || latestGuard.isExploded) {
+                Na__DlApi__ShowToast('Reset Configurator and Explode to the standard before saving a catalogue thumbnail.', true);
+                return;
+            }
             try {
                 await Na__DlAuthor__SaveCurrentThumbnail(valeId, cbs.onIndexChanged);
             } catch (err) {
@@ -143,8 +218,21 @@ import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature_
         const addSceneBtn = document.createElement('button');
         addSceneBtn.type      = 'button';
         addSceneBtn.className = 'na-dl-btn';
-        iconBtn(addSceneBtn, 'SaveView', 'Save View', 'Save the camera, casement pose and explode factor as a new view preset.');
+        addSceneBtn.disabled  = isPreviewModified;
+        iconBtn(
+            addSceneBtn,
+            'SaveView',
+            'Save View',
+            isPreviewModified
+                ? 'Disabled while Configurator or Explode preview changes are active. Reset to the standard first.'
+                : 'Save the current unmodified camera and casement pose as a view preset on this standard.'
+        );
         addSceneBtn.addEventListener('click', async () => {
+            const latestGuard = (typeof cbs.getGuardState === 'function' ? cbs.getGuardState() : null) || {};
+            if (latestGuard.activeDemoId || latestGuard.isConfiguredPreview || latestGuard.isExploded) {
+                Na__DlApi__ShowToast('Reset Configurator and Explode to 0% before saving a standard view preset.', true);
+                return;
+            }
             if (!record.DetailAssembly__Record__Scenes) {
                 Na__DlApi__ShowToast('Camera scenes apply to Assembly Detail Maquettes.', true);
                 return;
@@ -165,9 +253,12 @@ import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature_
                 Scene__TargetMm   : Na__DlCoords__MetresToThreeMm(Na__DlEngine__State.controls.target),
                 Scene__FovDeg     : Math.round(Na__DlEngine__State.camera.fov * 10) / 10,
                 Scene__JointPoses : poses,
-                Scene__Explode    : snap.explodeFactor
+                Scene__Explode    : 0.0
             };
             record.DetailAssembly__Record__Scenes.push(newSceneRec);
+            if (sceneCtx.assemblyDoc && Array.isArray(sceneCtx.assemblyDoc.DetailAssembly__Record__Scenes) && sceneCtx.assemblyDoc !== record) {
+                sceneCtx.assemblyDoc.DetailAssembly__Record__Scenes.push(Object.assign({}, newSceneRec));
+            }
 
             await Na__DlAuthor__PersistRecord(valeId, record, statusSel.value, null);
             if (sceneThumb) {
@@ -225,18 +316,22 @@ import { Na__DlAnno__ArmAdd, Na__DlAnno__NoteRecordSaved } from '../42__Feature_
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Persist Edited Record Through API
+    // HELPER FUNCTION | Persist Curated Authoring Metadata (Never Derived Configurator Nodes)
     // ------------------------------------------------------------
-    async function Na__DlAuthor__PersistRecord(valeId, record, newStatus, callbacks) {
+    async function Na__DlAuthor__PersistRecord(valeId, rawRecord, newStatus, callbacks) {
+        const cleanDoc = JSON.parse(JSON.stringify(rawRecord));
         for (const k of ['DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity']) {
-            if (record[k]) record[k].Identity__Status = newStatus;
+            if (cleanDoc[k]) cleanDoc[k].Identity__Status = newStatus;
         }
-        const postedCallouts = record.DetailAssembly__Record__Callouts;           // <-- The annotations this save writes
+        const postedCallouts = cleanDoc.DetailAssembly__Record__Callouts;
         try {
             await Na__DlApi__RequestJson('library/item/' + encodeURIComponent(valeId), {
                 method : 'POST',
-                body   : { record : record }
+                body   : { record : cleanDoc, allowGraphWrite : false }
             });
+            for (const k of ['DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity']) {
+                if (rawRecord[k]) rawRecord[k].Identity__Status = newStatus;
+            }
             if (Array.isArray(postedCallouts)) Na__DlAnno__NoteRecordSaved(valeId, postedCallouts);
             Na__DlApi__ShowToast('Saved ' + valeId + ' (' + newStatus + ').');
             if (callbacks && typeof callbacks.onRecordSaved === 'function') {

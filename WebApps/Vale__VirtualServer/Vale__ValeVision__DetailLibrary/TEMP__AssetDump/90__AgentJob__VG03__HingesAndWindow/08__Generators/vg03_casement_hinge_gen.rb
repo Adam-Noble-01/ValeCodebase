@@ -8,8 +8,12 @@
 # CREATED    : 01-Dec-2026
 # PURPOSE    : Data-driven SketchUp 2027 3D generator for Adam's physically
 #              surveyed Vale Casement Window Hinge (RGN_1375a5e4):
-#                - 30_1002__Hinge__ValeCasementWindowHinge__Horizontal (Top-Hung, 21_1002)
-#                - 30_1012__Hinge__ValeCasementWindowHinge__Vertical   (Side-Hung, 21_1001)
+#                - 30_1002__Hinge__ValeCasementWindowHinge__Horizontal (Top-Hung complete, 21_1002)
+#                - 30_1012__Hinge__ValeCasementWindowHinge__Vertical   (Side-Hung complete, 21_1001)
+#                - 30_1051__Hinge__CasementVertical__FrameLeaf         (Side-Hung Frame Leaf + K1,3,5 + W1..4)
+#                - 30_1052__Hinge__CasementVertical__CasementLeaf      (Side-Hung Casement Leaf + K2,4)
+#                - 30_1053__Hinge__CasementHorizontal__FrameLeaf       (Top-Hung Frame Leaf + K1,3,5 + W1..4)
+#                - 30_1054__Hinge__CasementHorizontal__CasementLeaf    (Top-Hung Casement Leaf + K2,4)
 #              Exact surveyed geometry from VG03__MasterSetOut__v3.0__.json and
 #              CasementWindowHinge__SurveyCalibration__.json:
 #                - 104.0 x 100.0 x 4.0 mm leaves, dia 12.0 mm flush-back barrel
@@ -42,11 +46,79 @@ module Na__Vg03Generators
       }
     }.freeze
 
+    LEAF_SUBPRODUCT_IDS = {
+      vertical_frame: {
+        vale_id:     '30_1051',
+        slug:        'Hinge__CasementVertical__FrameLeaf',
+        title:       'Vale Surveyed Casement Window Hinge 104x100mm - Frame Leaf (Side-Hung Vertical)',
+        orientation: :vertical,
+        leaf_part:   :frame
+      },
+      vertical_casement: {
+        vale_id:     '30_1052',
+        slug:        'Hinge__CasementVertical__CasementLeaf',
+        title:       'Vale Surveyed Casement Window Hinge 104x100mm - Casement Leaf (Side-Hung Vertical)',
+        orientation: :vertical,
+        leaf_part:   :casement
+      },
+      horizontal_frame: {
+        vale_id:     '30_1053',
+        slug:        'Hinge__CasementHorizontal__FrameLeaf',
+        title:       'Vale Surveyed Casement Window Hinge 104x100mm - Frame Leaf (Top-Hung Horizontal)',
+        orientation: :horizontal,
+        leaf_part:   :frame
+      },
+      horizontal_casement: {
+        vale_id:     '30_1054',
+        slug:        'Hinge__CasementHorizontal__CasementLeaf',
+        title:       'Vale Surveyed Casement Window Hinge 104x100mm - Casement Leaf (Top-Hung Horizontal)',
+        orientation: :horizontal,
+        leaf_part:   :casement
+      }
+    }.freeze
+
     module_function
 
     # -------------------------------------------------------------------------
     # REGION | Spec & Finish Lookups
     # -------------------------------------------------------------------------
+
+    def leaf_subproduct_meta(orientation, leaf_part)
+      key = :"#{orientation}_#{leaf_part}"
+      meta = LEAF_SUBPRODUCT_IDS[key]
+      raise "Unsupported articulated hinge leaf '#{key}'. Expected vertical_frame, vertical_casement, horizontal_frame, or horizontal_casement." unless meta
+      meta
+    end
+
+    def compute_definition_vertex_bounds_mm(defn)
+      all_xs = []; all_ys = []; all_zs = []
+      leaf_xs = []; leaf_ys = []; leaf_zs = []
+
+      defn.entities.grep(Sketchup::Group).each do |grp|
+        next if grp.name == C::ORIGIN_NAME || grp.name.to_s.start_with?('ROT')
+        xf = grp.transformation
+        is_leaf = grp.name.to_s.include?('Leaf')
+        grp.entities.grep(Sketchup::Edge).each do |ed|
+          [ed.start.position, ed.end.position].each do |pt_local|
+            pt_w = pt_local.transform(xf)
+            x_mm = C.to_mm(pt_w.x)
+            y_mm = C.to_mm(pt_w.y)
+            z_mm = C.to_mm(pt_w.z)
+            all_xs << x_mm; all_ys << y_mm; all_zs << z_mm
+            if is_leaf
+              leaf_xs << x_mm; leaf_ys << y_mm; leaf_zs << z_mm
+            end
+          end
+        end
+      end
+
+      {
+        'overall_min_mm' => all_xs.empty? ? [0.0, 0.0, 0.0] : [all_xs.min.round(3), all_ys.min.round(3), all_zs.min.round(3)],
+        'overall_max_mm' => all_xs.empty? ? [0.0, 0.0, 0.0] : [all_xs.max.round(3), all_ys.max.round(3), all_zs.max.round(3)],
+        'leaf_min_mm'    => leaf_xs.empty? ? [0.0, 0.0, 0.0] : [leaf_xs.min.round(3), leaf_ys.min.round(3), leaf_zs.min.round(3)],
+        'leaf_max_mm'    => leaf_xs.empty? ? [0.0, 0.0, 0.0] : [leaf_xs.max.round(3), leaf_ys.max.round(3), leaf_zs.max.round(3)]
+      }
+    end
 
     def resolve_finish_mat_name(master, finish_key)
       key = finish_key.to_s.strip
@@ -211,16 +283,24 @@ module Na__Vg03Generators
 
     # Internal non-atomic definition builder safe to call inside an enclosing
     # assembly C.run_atomic transaction (avoids nested model.start_operation).
+    # Supports leaf_part: :both (complete 30_1002 / 30_1012 catalogue hinge),
+    # :frame (30_1051 / 30_1053 stationary Frame Leaf + K1,3,5 + W1..4), or
+    # :casement (30_1052 / 30_1054 rotating Casement Leaf + K2,4).
     # Returns [ComponentDefinition, metadata_hash].
-    def build_casement_hinge_in_op(model, master, survey, orientation: :vertical, pose: :closed, open_angle_deg: nil, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, radial_segs: 24, def_name_override: nil)
+    def build_casement_hinge_in_op(model, master, survey, orientation: :vertical, leaf_part: :both, pose: :closed, open_angle_deg: nil, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, radial_segs: 24, def_name_override: nil)
       hinge_spec = master['SurveyedCasementWindowHinge']
       dims       = hinge_spec['OverallDimensionsMm']
       kw_spec    = hinge_spec['KnucklesAndWashers']
       hole_spec  = hinge_spec['ScrewHoleSpec']
 
       orient_sym = orientation.to_sym
-      cat_meta   = CATALOGUE_IDS[orient_sym]
-      raise "Unsupported orientation '#{orientation}'. Use :horizontal or :vertical." unless cat_meta
+      part_sym   = leaf_part.to_sym
+      raise "Unsupported orientation '#{orientation}'. Use :horizontal or :vertical." unless CATALOGUE_IDS.key?(orient_sym)
+      raise "Unsupported leaf_part '#{leaf_part}'. Use :both, :frame, or :casement." unless %i[both frame casement].include?(part_sym)
+
+      cat_meta = part_sym == :both ? CATALOGUE_IDS[orient_sym] : leaf_subproduct_meta(orient_sym, part_sym)
+      include_frame    = (part_sym == :both || part_sym == :frame)
+      include_casement = (part_sym == :both || part_sym == :casement)
 
       pose_angle = if !open_angle_deg.nil?
                      open_angle_deg.to_f
@@ -282,7 +362,7 @@ module Na__Vg03Generators
       washer_mat = C.ensure_material(model, washer_mat_str)
       edge_mat   = C.ensure_default_edge_mat(model)
 
-      # Build both leaves & knuckles natively in vertical :folded_out (180 deg) frame,
+      # Build leaves & knuckles natively in vertical :folded_out (180 deg) frame,
       # then fold Right (Frame) leaf by +fold_rad and Left (Casement) leaf by -fold_rad
       # around Z pin axis:
       #   At pose_angle = 0 deg (:closed):
@@ -294,49 +374,55 @@ module Na__Vg03Generators
       xf_left  = Geom::Transformation.rotation(Geom::Point3d.new(0, 0, 0), Geom::Vector3d.new(0, 0, 1), -fold_rad)
 
       # 1. Right (3-knuckle Frame) Leaf + K1, K3, K5 flush-back knuckles
-      g_right = build_flush_back_csk_leaf_solid(
-        ents, 'SUB__FrameLeaf__Right3Knuckle',
-        u_in_front, u_in_back_r, half_w, barrel_h, leaf_t, y_front,
-        +1.0, right_holes, hole_spec, body_mat, edge_mat
-      )
-      g_right.transform!(xf_right) if fold_rad.abs > 1.0e-6
+      if include_frame
+        g_right = build_flush_back_csk_leaf_solid(
+          ents, 'SUB__FrameLeaf__Right3Knuckle',
+          u_in_front, u_in_back_r, half_w, barrel_h, leaf_t, y_front,
+          +1.0, right_holes, hole_spec, body_mat, edge_mat
+        )
+        g_right.transform!(xf_right) if fold_rad.abs > 1.0e-6
 
-      right_k_loop = build_flush_back_knuckle_with_tang_loop_xy(barrel_r, leaf_t, u_in_front, u_in_back_r, +1.0, radial_segs)
-      knuckle_bands.select { |b| r_knuckles.include?(b[:num]) }.each do |band|
-        gk = C.add_extruded_solid(ents, "SUB__Knuckle__K#{band[:num]}__Frame", right_k_loop, band[:z0], band[:z1], body_mat, edge_mat, scale_up: 10.0) do |x_mm, y_mm, z_mm|
-          [x_mm, y_mm, z_mm]
+        right_k_loop = build_flush_back_knuckle_with_tang_loop_xy(barrel_r, leaf_t, u_in_front, u_in_back_r, +1.0, radial_segs)
+        knuckle_bands.select { |b| r_knuckles.include?(b[:num]) }.each do |band|
+          gk = C.add_extruded_solid(ents, "SUB__Knuckle__K#{band[:num]}__Frame", right_k_loop, band[:z0], band[:z1], body_mat, edge_mat, scale_up: 10.0) do |x_mm, y_mm, z_mm|
+            [x_mm, y_mm, z_mm]
+          end
+          gk.transform!(xf_right) if fold_rad.abs > 1.0e-6
         end
-        gk.transform!(xf_right) if fold_rad.abs > 1.0e-6
       end
 
       # 2. Left (2-knuckle Casement) Leaf with 65-deg bevelled root + K2, K4 knuckles
-      g_left = build_flush_back_csk_leaf_solid(
-        ents, 'SUB__CasementLeaf__Left2Knuckle',
-        u_in_front, u_in_back_l, half_w, barrel_h, leaf_t, y_front,
-        -1.0, left_holes, hole_spec, body_mat, edge_mat
-      )
-      g_left.transform!(xf_left) if fold_rad.abs > 1.0e-6
+      if include_casement
+        g_left = build_flush_back_csk_leaf_solid(
+          ents, 'SUB__CasementLeaf__Left2Knuckle',
+          u_in_front, u_in_back_l, half_w, barrel_h, leaf_t, y_front,
+          -1.0, left_holes, hole_spec, body_mat, edge_mat
+        )
+        g_left.transform!(xf_left) if fold_rad.abs > 1.0e-6
 
-      left_k_loop = build_flush_back_knuckle_with_tang_loop_xy(barrel_r, leaf_t, u_in_front, u_in_back_l, -1.0, radial_segs)
-      knuckle_bands.select { |b| l_knuckles.include?(b[:num]) }.each do |band|
-        gk = C.add_extruded_solid(ents, "SUB__Knuckle__K#{band[:num]}__Casement", left_k_loop, band[:z0], band[:z1], body_mat, edge_mat, scale_up: 10.0) do |x_mm, y_mm, z_mm|
-          [x_mm, y_mm, z_mm]
-        end
-        gk.transform!(xf_left) if fold_rad.abs > 1.0e-6
-      end
-
-      # 3. 4x 2.0 mm thrust washers (flush dia 12.0 mm cylinders at Z = 20, 40, 60, 80 mm)
-      washer_loop = (0...radial_segs).map do |k|
-        ang = (2.0 * Math::PI * k) / radial_segs
-        [barrel_r * Math.cos(ang), barrel_r * Math.sin(ang)]
-      end
-      washer_zs.each_with_index do |wz, idx|
-        C.add_extruded_solid(ents, "SUB__ThrustWasher__W#{idx + 1}", washer_loop, wz - washer_t * 0.5, wz + washer_t * 0.5, washer_mat, edge_mat, scale_up: 10.0) do |x_mm, y_mm, z_mm|
-          [x_mm, y_mm, z_mm]
+        left_k_loop = build_flush_back_knuckle_with_tang_loop_xy(barrel_r, leaf_t, u_in_front, u_in_back_l, -1.0, radial_segs)
+        knuckle_bands.select { |b| l_knuckles.include?(b[:num]) }.each do |band|
+          gk = C.add_extruded_solid(ents, "SUB__Knuckle__K#{band[:num]}__Casement", left_k_loop, band[:z0], band[:z1], body_mat, edge_mat, scale_up: 10.0) do |x_mm, y_mm, z_mm|
+            [x_mm, y_mm, z_mm]
+          end
+          gk.transform!(xf_left) if fold_rad.abs > 1.0e-6
         end
       end
 
-      # 4. If Horizontal Top-Hung (30_1002), apply proper +90 deg rotation about +Y:
+      # 3. 4x 2.0 mm thrust washers (carried on stationary Frame Leaf & complete hinge)
+      if include_frame
+        washer_loop = (0...radial_segs).map do |k|
+          ang = (2.0 * Math::PI * k) / radial_segs
+          [barrel_r * Math.cos(ang), barrel_r * Math.sin(ang)]
+        end
+        washer_zs.each_with_index do |wz, idx|
+          C.add_extruded_solid(ents, "SUB__ThrustWasher__W#{idx + 1}", washer_loop, wz - washer_t * 0.5, wz + washer_t * 0.5, washer_mat, edge_mat, scale_up: 10.0) do |x_mm, y_mm, z_mm|
+            [x_mm, y_mm, z_mm]
+          end
+        end
+      end
+
+      # 4. If Horizontal Top-Hung (30_1002, 30_1053, 30_1054), apply proper +90 deg rotation about +Y:
       #    (x, y, z) -> (z, y, -x), det = +1:
       #      Barrel runs X = 0..100 mm; Frame leaf flat back sits at Top Z = +6.0 mm;
       #      Casement leaf flat back sits at Bottom Z = -6.0 mm; leaves extend +Y (Back +D).
@@ -345,7 +431,7 @@ module Na__Vg03Generators
         ents.grep(Sketchup::Group).each { |g| g.transform!(xf_horiz) }
       end
 
-      # 5. Local 00__OriginPoint on pin axis base (Z = 0 vertical / X = 0 horizontal)
+      # 5. Local 00__OriginPoint on exact pin axis [0.0, 0.0, 0.0]
       C.add_origin_marker(ents)
       C.stamp_detail_attributes(defn, vale_id: cat_meta[:vale_id], tier: 'product', name: "#{cat_meta[:title]} (#{finish})")
 
@@ -353,7 +439,9 @@ module Na__Vg03Generators
         'ok'               => true,
         'definition_name'  => defn.name,
         'vale_id'          => cat_meta[:vale_id],
+        'slug'             => cat_meta[:slug],
         'orientation'      => orient_sym.to_s,
+        'leaf_part'        => part_sym.to_s,
         'pose'             => pose.to_s,
         'open_angle_deg'   => pose_angle,
         'opened_width_mm'  => dims['OpenedWidthMm'].to_f,
@@ -363,24 +451,59 @@ module Na__Vg03Generators
         'swage_mm'         => swage_mm,
         'bevel_deg'        => bevel_deg,
         'finish_mat'       => body_mat_name,
+        'bounds_mm'        => compute_definition_vertex_bounds_mm(defn),
         'audit'            => C.audit_definition(defn)
       }
       [defn, report]
     end
 
+    # Non-atomic builder for a single articulated hinge leaf sub-product (30_1051..30_1054),
+    # safe to invoke inside an enclosing assembly C.run_atomic block.
+    def build_casement_hinge_leaf_in_op(model, master, survey, orientation:, leaf_part:, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, radial_segs: 24, def_name_override: nil)
+      build_casement_hinge_in_op(
+        model, master, survey,
+        orientation: orientation,
+        leaf_part: leaf_part,
+        pose: :closed,
+        finish: finish,
+        washer_mat_name: washer_mat_name,
+        z_grid: z_grid,
+        radial_segs: radial_segs,
+        def_name_override: def_name_override
+      )
+    end
+
+    # Builds all 4 articulated leaf sub-products (30_1051, 30_1052, 30_1053, 30_1054)
+    # non-atomically inside an active SketchUp operation.
+    def build_all_articulated_leaves_in_op(model, master, survey, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, radial_segs: 24)
+      LEAF_SUBPRODUCT_IDS.each_value.map do |meta|
+        build_casement_hinge_leaf_in_op(
+          model, master, survey,
+          orientation: meta[:orientation],
+          leaf_part: meta[:leaf_part],
+          finish: finish,
+          washer_mat_name: washer_mat_name,
+          z_grid: z_grid,
+          radial_segs: radial_segs
+        )
+      end
+    end
+
     # Builds Adam's surveyed 104.0 x 100.0 x 4.0 mm, dia 12.0 mm flush-back
     # casement window hinge ComponentDefinition atomically (zero-root-write).
-    def build_casement_hinge_definition(model, orientation: :vertical, pose: :closed, open_angle_deg: nil, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, spec_path: nil, survey_path: nil, radial_segs: 24, def_name_override: nil, dry: false)
+    def build_casement_hinge_definition(model, orientation: :vertical, leaf_part: :both, pose: :closed, open_angle_deg: nil, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, spec_path: nil, survey_path: nil, radial_segs: 24, def_name_override: nil, dry: false)
       master, survey = C.load_master_and_casement_survey(spec_path, survey_path)
       orient_sym = orientation.to_sym
-      cat_meta   = CATALOGUE_IDS[orient_sym]
-      raise "Unsupported orientation '#{orientation}'. Use :horizontal or :vertical." unless cat_meta
+      part_sym   = leaf_part.to_sym
+      raise "Unsupported orientation '#{orientation}'. Use :horizontal or :vertical." unless CATALOGUE_IDS.key?(orient_sym)
+      cat_meta = part_sym == :both ? CATALOGUE_IDS[orient_sym] : leaf_subproduct_meta(orient_sym, part_sym)
 
       op_label = def_name_override ? def_name_override.to_s : "#{cat_meta[:vale_id]}__#{cat_meta[:slug]}"
       C.run_atomic(model, "Build #{op_label}", dry: dry) do
         _defn, report = build_casement_hinge_in_op(
           model, master, survey,
           orientation: orient_sym,
+          leaf_part: part_sym,
           pose: pose,
           open_angle_deg: open_angle_deg,
           finish: finish,
@@ -390,6 +513,60 @@ module Na__Vg03Generators
           def_name_override: def_name_override
         )
         report
+      end
+    end
+
+    # Atomic wrapper for a single articulated hinge leaf sub-product (30_1051..30_1054).
+    def build_casement_hinge_leaf_definition(model, orientation:, leaf_part:, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, spec_path: nil, survey_path: nil, radial_segs: 24, def_name_override: nil, dry: false)
+      build_casement_hinge_definition(
+        model,
+        orientation: orientation,
+        leaf_part: leaf_part,
+        pose: :closed,
+        finish: finish,
+        washer_mat_name: washer_mat_name,
+        z_grid: z_grid,
+        spec_path: spec_path,
+        survey_path: survey_path,
+        radial_segs: radial_segs,
+        def_name_override: def_name_override,
+        dry: dry
+      )
+    end
+
+    # Batch-builds all 4 articulated leaf sub-products (30_1051..30_1054) inside
+    # one single atomic SketchUp operation while preserving 30_1002 and 30_1012
+    # (building 30_1002 / 30_1012 if not already present in model.definitions).
+    def build_all_articulated_leaves(model, finish: 'Bronze', washer_mat_name: nil, z_grid: :grid_1mm, spec_path: nil, survey_path: nil, radial_segs: 24, ensure_complete_catalogue: true, dry: false)
+      master, survey = C.load_master_and_casement_survey(spec_path, survey_path)
+      C.run_atomic(model, 'Build VG03 Articulated Casement Hinge Leaves (30_1051..30_1054)', dry: dry) do
+        preserved = {}
+        if ensure_complete_catalogue
+          CATALOGUE_IDS.each do |orient_sym, cmeta|
+            dname = "#{cmeta[:vale_id]}__#{cmeta[:slug]}"
+            existing = model.definitions[dname]
+            if existing && existing.entities.length > 0
+              preserved[cmeta[:vale_id]] = { 'definition_name' => dname, 'status' => 'kept_intact' }
+            else
+              _d, rep = build_casement_hinge_in_op(model, master, survey, orientation: orient_sym, leaf_part: :both, pose: :closed, finish: finish, washer_mat_name: washer_mat_name, z_grid: z_grid, radial_segs: radial_segs)
+              preserved[cmeta[:vale_id]] = { 'definition_name' => rep['definition_name'], 'status' => 'built_missing' }
+            end
+          end
+        end
+
+        leaf_reports = build_all_articulated_leaves_in_op(
+          model, master, survey,
+          finish: finish,
+          washer_mat_name: washer_mat_name,
+          z_grid: z_grid,
+          radial_segs: radial_segs
+        ).map { |_d, rep| rep }
+
+        {
+          'ok'                => leaf_reports.all? { |r| r['ok'] && r.dig('audit', 'ok') },
+          'catalogue_hinges'  => preserved,
+          'articulated_leaves'=> leaf_reports
+        }
       end
     end
 
@@ -407,6 +584,135 @@ module Na__Vg03Generators
           dry: dry
         )
       end
+    end
+
+    # Proves using temporary in-memory groups inside an aborted SketchUp operation
+    # (0 root leaks, 0 orphan definitions) that rotating 30_1052 around [0,0,0]
+    # axis [0,0,-1] against stationary 30_1051 (at 0, 35, 65, 85 deg) and rotating
+    # 30_1054 around [0,0,0] axis [-1,0,0] against stationary 30_1053 (at 0, 25, 45 deg)
+    # produces 0.0 mm3 solid Boolean intersection across all leaf/knuckle/washer pairs.
+    def verify_articulated_clearance(model, vertical_angles_deg: [0.0, 35.0, 65.0, 85.0], horizontal_angles_deg: [0.0, 25.0, 45.0])
+      cases = [
+        {
+          label:      'vertical_side_hung',
+          frame_def:  '30_1051__Hinge__CasementVertical__FrameLeaf',
+          leaf_def:   '30_1052__Hinge__CasementVertical__CasementLeaf',
+          axis_vec:   Geom::Vector3d.new(0.0, 0.0, -1.0),
+          angles_deg: vertical_angles_deg
+        },
+        {
+          label:      'horizontal_top_hung',
+          frame_def:  '30_1053__Hinge__CasementHorizontal__FrameLeaf',
+          leaf_def:   '30_1054__Hinge__CasementHorizontal__CasementLeaf',
+          axis_vec:   Geom::Vector3d.new(-1.0, 0.0, 0.0),
+          angles_deg: horizontal_angles_deg
+        }
+      ]
+
+      root_before = model.entities.length
+      defs_before = model.definitions.length
+      results = []
+      op_open = false
+
+      begin
+        model.start_operation('VG03 Articulated Hinge Clearance Proof (Aborted)', true)
+        op_open = true
+        scratch = model.entities.add_group
+        scratch.name = '__TMP__VG03_ClearanceProof'
+        pivot_pt = Geom::Point3d.new(0.0, 0.0, 0.0)
+
+        cases.each do |tc|
+          d_frame = model.definitions[tc[:frame_def]]
+          d_leaf  = model.definitions[tc[:leaf_def]]
+          raise "Missing definition #{tc[:frame_def]}" unless d_frame
+          raise "Missing definition #{tc[:leaf_def]}" unless d_leaf
+
+          tc[:angles_deg].each do |ang_deg|
+            angle_grp = scratch.entities.add_group
+            angle_grp.name = "__TMP__#{tc[:label]}_#{ang_deg}"
+
+            inst_f = angle_grp.entities.add_instance(d_frame, Geom::Transformation.new)
+            xf_rot = Geom::Transformation.rotation(pivot_pt, tc[:axis_vec], ang_deg.to_f * C::DEG_TO_RAD)
+            inst_l = angle_grp.entities.add_instance(d_leaf, xf_rot)
+
+            ents_f = inst_f.explode || []
+            ents_l = inst_l.explode || []
+
+            solids_f = ents_f.grep(Sketchup::Group).reject { |g| g.name == C::ORIGIN_NAME || g.entities.grep(Sketchup::Face).empty? }
+            solids_l = ents_l.grep(Sketchup::Group).reject { |g| g.name == C::ORIGIN_NAME || g.entities.grep(Sketchup::Face).empty? }
+
+            solids_f.each { |g| raise "#{tc[:frame_def]}/#{g.name} not manifold" unless g.manifold? }
+            solids_l.each { |g| raise "#{tc[:leaf_def]}/#{g.name} not manifold" unless g.manifold? }
+
+            pair_count = 0
+            max_vol_mm3 = 0.0
+            total_vol_mm3 = 0.0
+            collisions = []
+
+            solids_f.each do |gf|
+              solids_l.each do |gl|
+                pair_count += 1
+                cf = gf.copy
+                cl = gl.copy
+                res = cf.intersect(cl)
+                vol_mm3 = 0.0
+                if res && res.valid?
+                  if res.manifold? && res.volume > 0.0
+                    vol_mm3 = res.volume * (C::IN_TO_MM**3)
+                  elsif res.entities.grep(Sketchup::Face).any?
+                    bb = res.bounds
+                    bx = bb.width * C::IN_TO_MM
+                    by = bb.height * C::IN_TO_MM
+                    bz = bb.depth * C::IN_TO_MM
+                    vol_mm3 = bx * by * bz if bx > 0.05 && by > 0.05 && bz > 0.05
+                  end
+                  res.erase! if res.valid?
+                end
+                cf.erase! if cf && cf.valid?
+                cl.erase! if cl && cl.valid?
+
+                if vol_mm3 > 1.0e-6
+                  collisions << { 'frame_solid' => gf.name, 'casement_solid' => gl.name, 'volume_mm3' => vol_mm3.round(6) }
+                end
+                max_vol_mm3 = [max_vol_mm3, vol_mm3].max
+                total_vol_mm3 += vol_mm3
+              end
+            end
+
+            angle_grp.erase! if angle_grp.valid?
+
+            results << {
+              'case'                   => tc[:label],
+              'frame_def'              => tc[:frame_def],
+              'casement_def'           => tc[:leaf_def],
+              'axis_su_vec'            => [tc[:axis_vec].x, tc[:axis_vec].y, tc[:axis_vec].z],
+              'angle_deg'              => ang_deg.to_f,
+              'frame_solids'           => solids_f.length,
+              'casement_solids'        => solids_l.length,
+              'pairs_tested'           => pair_count,
+              'max_pair_volume_mm3'    => max_vol_mm3.round(6),
+              'total_intersection_mm3' => total_vol_mm3.round(6),
+              'collisions'             => collisions,
+              'ok'                     => collisions.empty? && total_vol_mm3 <= 1.0e-6
+            }
+          end
+        end
+      ensure
+        model.abort_operation if op_open
+      end
+
+      root_after = model.entities.length
+      defs_after = model.definitions.length
+      {
+        'ok'               => results.all? { |r| r['ok'] } && root_after == root_before,
+        'root_ents_before' => root_before,
+        'root_ents_after'  => root_after,
+        'root_leaks'       => root_after - root_before,
+        'defs_before'      => defs_before,
+        'defs_after'       => defs_after,
+        'aborted_cleanly'  => true,
+        'matrix'           => results
+      }
     end
   end
 end

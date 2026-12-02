@@ -2,7 +2,7 @@
     "DetailLibrary__AppConfig__Meta": {
         "Meta__FileName"    : "Na__DetailLibrary__AppConfig__.json",
         "Meta__Description" : "Master runtime configuration for ValeVision Detail Library (Maquette Studio Stage, shared ValeVision 3D MaxEngine post-processing, kinematics, cross-section caps, and UI defaults).",
-        "Meta__Version"     : "0.7.5",
+        "Meta__Version"     : "0.7.6",
         "Meta__Created"     : "02-Dec-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture"
     },

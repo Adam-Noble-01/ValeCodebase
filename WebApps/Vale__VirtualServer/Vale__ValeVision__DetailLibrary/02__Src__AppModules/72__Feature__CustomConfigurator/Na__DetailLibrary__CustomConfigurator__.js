@@ -21,6 +21,12 @@
 //   bubbles and floating tooltip cards.
 // - Every slider is paired with a synchronised typable numeric input box.
 //
+// DEVELOPMENT LOG:
+// 02-Dec-2026 - Detail Library, the finishing pass
+// - The Save Client Demonstration buttons get back their lead icons, lost in
+//   v0.6.0: Save Changes and Commit as Demo (SaveStandard), Duplicate as New
+//   (Duplicate). Words, ids and handlers unchanged.
+//
 // =============================================================================
 
 import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na__DetailLibrary__ApiClient__.js';
@@ -28,6 +34,7 @@ import { Na__DlIcon__Put, Na__DlIcon__Lead } from '../03__AppUtils/Na__DetailLib
 import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 import {
     Na__DlUi__InfoBubble,
+    Na__DlUi__SetOpenSection,
     Na__DlUi__CreateAccordionSection,
     Na__DlUi__CreateSliderRow
 } from '../05__UiComponents/Na__DetailLibrary__UiPrimitives__.js';
@@ -36,6 +43,7 @@ import {
     Na__DlParametric__HasConfigurator,
     Na__DlParametric__DefaultParams,
     Na__DlParametric__NormaliseParams,
+    Na__DlParametric__IsBaselineParams,
     Na__DlParametric__SummarizeParams
 } from './Na__DetailLibrary__ParametricBuilder__.js';
 
@@ -93,6 +101,9 @@ import {
         'MAT310__Paint__ValeCard__ValeWhite'       : 'Vale White',
         'MAT311__Paint__ValeCard__Lichen'          : 'Lichen',
         'MAT312__Paint__ValeCard__Anthracite'      : 'Anthracite',
+        'MAT301__Paint__Farrow&Ball__Ammonite'     : 'Ammonite',
+        'MAT303__Paint__Farrow&Ball__Mizzle'       : 'Mizzle',
+        'MAT304__Paint__Farrow&Ball__Down Pipe'    : 'Down Pipe',
         'MAT301__Paint__FarrowAndBall__Ammonite'   : 'Ammonite',
         'MAT303__Paint__FarrowAndBall__Mizzle'     : 'Mizzle',
         'MAT304__Paint__FarrowAndBall__DownPipe'   : 'Down Pipe',
@@ -106,20 +117,38 @@ import {
         'MAT617__Metal__Ironmongery__SatinChrome'  : 'Satin Chrome'
     });
 
+    const Na__DlConfigurator__PAINT_SWATCHES = Object.freeze([
+        { id : 'MAT310__Paint__ValeCard__ValeWhite',    label : 'Vale White', colour : 'rgb(241, 240, 234)' },
+        { id : 'MAT311__Paint__ValeCard__Lichen',       label : 'Lichen',     colour : 'rgb(168, 173, 152)' },
+        { id : 'MAT312__Paint__ValeCard__Anthracite',   label : 'Anthracite', colour : 'rgb(54, 57, 61)' },
+        { id : 'MAT301__Paint__Farrow&Ball__Ammonite',  label : 'Ammonite',   colour : 'rgb(222, 219, 210)' },
+        { id : 'MAT303__Paint__Farrow&Ball__Mizzle',    label : 'Mizzle',     colour : 'rgb(165, 174, 165)' },
+        { id : 'MAT304__Paint__Farrow&Ball__Down Pipe', label : 'Down Pipe',  colour : 'rgb(88, 93, 94)' }
+    ]);
+
     const Na__DlConfigurator__PARAM_TIPS = Object.freeze({
         GlazeBarPattern   : 'Selects Equal Georgian grid divisions, Regency marginal border bars, or a 70% upper transom split.',
         VerticalBars      : 'Number of vertical 26mm Standard Vale Ovolo Accoya astragal glaze bars across the casement sightline.',
         HorizontalBars    : 'Number of horizontal 26mm Standard Vale Ovolo Accoya astragal glaze bars dividing the casement height.',
         MarginalOffsetMm  : 'Sightline border width in millimetres from outer glass edge to Regency marginal bar centre.',
         OverallWidthMm    : 'Structural bay width between outer frame jambs (650 to 1350 mm). Type any exact millimetre value.',
-        OverallHeightMm   : 'Structural bay height from weathered cill to headbeam (650 to 1450 mm). Type any exact millimetre value.',
+        OverallHeightMm   : 'Total vertical elevation in millimetres (ground datum to top of hopper or bay height). Type any exact figure.',
         FrameFinishMat    : 'Vale Paint Card or natural hardwood stain applied across frame, sash, glazing beads, and staff bead.',
         HardwareFinishMat : 'DataLib MAT612..MAT617 metallic PBR finish applied to surveyed double-let casement hinges.',
         StaysFinishMat    : 'Finish applied to interior casement stays, wedge keep, and fastener. Choose Match Hinge Finish or an independent interior metal.',
         ShowStays         : 'Fit or omit interior casement stay hardware on the sash bottom rail and staff bead.',
         StayStyle         : 'Switch between 10" or 12" Traditional Spoon-End Peg Stays and Screw-Down Sliding Stays.',
         ShowFasteners     : 'Fit or omit the closing-stile casement fastener handle and jamb wedge keep.',
-        FastenerStyle     : 'Switch between the Traditional Spoon Fastener and the Locking Double-Night-Vent Fastener.'
+        FastenerStyle     : 'Switch between the Traditional Spoon Fastener and the Locking Double-Night-Vent Fastener.',
+        PipeSize          : 'Select standard 3" (76.2mm OD) cast aluminium downpipe system or slimline 2.5" (67.0mm OD) rainwater pipe.',
+        HopperStyle       : 'Switch between Vale Serpentine (275mm Deep or 220mm Standard), Standard Rectangular, 45-degree External Corner hopper, or Domed Top Cap.',
+        OffsetStyle       : 'Choose a straight vertical drop, a Single or Double S-Bend clearing a projecting lower plinth/cill, or a Double Swan-Neck bypassing a mid-wall stone cill band.',
+        CillHeightMm      : 'Top elevation of the projecting stone cill or dwarf-wall plinth that the S-bend elbow must clear (300 to 1800 mm).',
+        BracketStyle      : 'Select 90mm or 146mm Stand-Off cast wall brackets (neck auto-fits to the wall plane) or flush eared collars. Corner hoppers automatically use 90-degree Corner V-Brackets.',
+        BracketSpacingMm  : 'Maximum vertical spacing between cast wall brackets along the upper and lower pipe runs (450 to 1200 mm). Brackets auto-space clear of sockets and elbows.',
+        BottomTermination : 'Fit a traditional 3" eared cast discharge shoe at ground level or run the plain downpipe straight into a recessed drain gully.',
+        PaintFinishMat    : 'Vale Paint Card powder-coat PBR finish applied across cast hoppers, downpipes, elbows, brackets, and shoe.',
+        BoltFinishMat     : 'DataLib MAT612..MAT617 metallic PBR finish applied to M8 coach bolts and collar clamping fasteners.'
     });
 
     const Na__DlConfigurator__State = {
@@ -130,15 +159,16 @@ import {
         currentParams   : {},
         isDirty         : false,
         isSaving        : false,
-        formDraft       : {
+        formDraft        : {
             projectCode : '',
             clientName  : '',
             title       : '',
             notes       : ''
         },
-        onParamsChange  : null,
-        onDemoSaved     : null,
-        onClose         : null
+        onParamsChange   : null,
+        onDemoSaved      : null,
+        onClose          : null,
+        captureThumbnail : null
     };
 
 // endregion -------------------------------------------------------------------
@@ -148,12 +178,50 @@ import {
 // REGION | Initialisation & Binding
 // -----------------------------------------------------------------------------
 
+    function Na__DlConfigurator__RecomputeDirty() {
+        const st = Na__DlConfigurator__State;
+        if (!Na__DlParametric__HasConfigurator(st.baseAssemblyDoc)) {
+            st.isDirty = false;
+            return false;
+        }
+        if (!st.activeDemo) {
+            st.isDirty = !Na__DlParametric__IsBaselineParams(st.baseAssemblyDoc, st.currentParams);
+            return st.isDirty;
+        }
+        const savedNorm = Na__DlParametric__NormaliseParams(st.baseAssemblyDoc, st.activeDemo.parameters || {});
+        const paramDiff = Object.keys(savedNorm).some((k) => String(st.currentParams[k]) !== String(savedNorm[k]));
+        const metaDiff  = (st.formDraft.projectCode.trim() !== String(st.activeDemo.projectCode || '').trim())
+            || (st.formDraft.clientName.trim() !== String(st.activeDemo.clientName || '').trim())
+            || (st.formDraft.title.trim() !== String(st.activeDemo.title || '').trim())
+            || (st.formDraft.notes.trim() !== String(st.activeDemo.notes || '').trim());
+        st.isDirty = Boolean(paramDiff || metaDiff);
+        return st.isDirty;
+    }
+
+    function Na__DlConfigurator__SyncDirtyIndicatorsInPlace() {
+        const st      = Na__DlConfigurator__State;
+        const isDirty = Na__DlConfigurator__RecomputeDirty();
+        const host    = st.hostEl;
+        if (!host) return;
+        const saveBadgeEl = host.querySelector('.na-dl-acc-section[data-acc-id="cfg_save_demo"] .na-dl-acc__badge');
+        if (saveBadgeEl) {
+            saveBadgeEl.textContent = st.activeDemo
+                ? (isDirty ? 'Unsaved' : 'Saved')
+                : (isDirty ? 'Preview' : 'Catalogue');
+        }
+        const quickUpd = host.querySelector('#naDlCfgQuickUpdateBtn');
+        if (quickUpd) quickUpd.disabled = st.isSaving || !isDirty;
+        const quickRev = host.querySelector('#naDlCfgRevertDemoBtn');
+        if (quickRev) quickRev.hidden = !isDirty;
+    }
+
     function Na__DlConfigurator__Initialize(hostEl, callbacks) {
         const cb = callbacks || {};
-        Na__DlConfigurator__State.hostEl         = hostEl;
-        Na__DlConfigurator__State.onParamsChange = cb.onParamsChange || null;
-        Na__DlConfigurator__State.onDemoSaved    = cb.onDemoSaved || null;
-        Na__DlConfigurator__State.onClose         = cb.onClose || null;
+        Na__DlConfigurator__State.hostEl           = hostEl;
+        Na__DlConfigurator__State.onParamsChange   = cb.onParamsChange || null;
+        Na__DlConfigurator__State.onDemoSaved      = cb.onDemoSaved || null;
+        Na__DlConfigurator__State.onClose          = cb.onClose || null;
+        Na__DlConfigurator__State.captureThumbnail = cb.captureThumbnail || null;
     }
 
     function Na__DlConfigurator__BindDetail(valeId, rawAssemblyDoc, customDemo, overrideParams) {
@@ -171,6 +239,8 @@ import {
             return;
         }
 
+        // CRITICAL (Adam, 02-Dec-2026): Main catalogue details ALWAYS boot cleanly from SSOT defaults
+        // (zero browser-persisted parameter permanence); saved Client Demos boot from their own record.
         const seedParams = overrideParams || (customDemo && customDemo.parameters) || Na__DlParametric__DefaultParams(rawAssemblyDoc);
         Na__DlConfigurator__State.currentParams = Na__DlParametric__NormaliseParams(rawAssemblyDoc, seedParams);
 
@@ -181,28 +251,34 @@ import {
             notes       : (customDemo && customDemo.notes) || ''
         };
 
+        Na__DlConfigurator__RecomputeDirty();
         Na__DlConfigurator__Render();
     }
 
     function Na__DlConfigurator__GetSnapshot() {
         const st = Na__DlConfigurator__State;
+        Na__DlConfigurator__RecomputeDirty();
         return {
             supported        : Na__DlParametric__HasConfigurator(st.baseAssemblyDoc),
             isOpen           : Boolean(st.hostEl && !st.hostEl.hidden),
             isDirty          : st.isDirty,
+            isCatalogueMode  : !st.activeDemo,
+            isBaselineSsot   : Na__DlParametric__HasConfigurator(st.baseAssemblyDoc)
+                ? Na__DlParametric__IsBaselineParams(st.baseAssemblyDoc, st.currentParams)
+                : true,
             activeDemo       : st.activeDemo ? Object.assign({}, st.activeDemo) : null,
             parameters       : Object.assign({}, st.currentParams),
             parameterSummary : Na__DlParametric__SummarizeParams(st.currentParams)
         };
     }
 
-    async function Na__DlConfigurator__ApplyPatch(patchObj, markDirty) {
+    async function Na__DlConfigurator__ApplyPatch(patchObj, _markDirty) {
         const st = Na__DlConfigurator__State;
         if (!Na__DlParametric__HasConfigurator(st.baseAssemblyDoc)) return null;
 
         const merged     = Object.assign({}, st.currentParams, patchObj || {});
         st.currentParams = Na__DlParametric__NormaliseParams(st.baseAssemblyDoc, merged);
-        if (markDirty !== false) st.isDirty = true;
+        Na__DlConfigurator__RecomputeDirty();
 
         Na__DlConfigurator__Render();
 
@@ -216,7 +292,7 @@ import {
 
 
 // -----------------------------------------------------------------------------
-// REGION | Save Demonstration Workflow
+// REGION | Save Demonstration Workflow (Isolated in 50__UserData__DetailLibrary)
 // -----------------------------------------------------------------------------
 
     async function Na__DlConfigurator__SaveDemo(saveAsNew, openShareModalAfter) {
@@ -227,13 +303,16 @@ import {
         Na__DlConfigurator__Render();
 
         try {
-            const thumbDataUrl = Na__DlEngine__CaptureCardThumbnailWebp(960);
+            const thumbDataUrl = typeof st.captureThumbnail === 'function'
+                ? await st.captureThumbnail(1200)
+                : Na__DlEngine__CaptureCardThumbnailWebp(1200);
             const summaryTxt   = Na__DlParametric__SummarizeParams(st.currentParams);
             const autoTitle    = st.formDraft.title.trim()
                 || ((st.formDraft.clientName.trim() || st.formDraft.projectCode.trim() || 'Custom') + ' - ' + summaryTxt.split(' · ')[0]);
 
+            const isUpdatingExisting = Boolean(!saveAsNew && st.activeDemo && st.activeDemo.demoId);
             const payload = {
-                demoId       : (!saveAsNew && st.activeDemo && st.activeDemo.demoId) ? st.activeDemo.demoId : '',
+                demoId       : isUpdatingExisting ? st.activeDemo.demoId : '',
                 baseValeId   : st.baseValeId,
                 projectCode  : st.formDraft.projectCode.trim(),
                 clientName   : st.formDraft.clientName.trim(),
@@ -248,11 +327,16 @@ import {
                 body   : payload
             });
 
-            st.activeDemo      = res.demo;
-            st.isDirty         = false;
-            st.formDraft.title = res.demo.title || autoTitle;
+            st.activeDemo = res.demo;
+            st.formDraft  = {
+                projectCode : res.demo.projectCode || '',
+                clientName  : res.demo.clientName || '',
+                title       : res.demo.title || autoTitle,
+                notes       : res.demo.notes || ''
+            };
+            st.isDirty = false;
 
-            Na__DlApi__ShowToast('Saved demonstration ' + res.demo.demoId + '.');
+            Na__DlApi__ShowToast((isUpdatingExisting ? 'Updated Client Demo ' : 'Committed Client Demo ') + res.demo.demoId + '.');
 
             if (typeof st.onDemoSaved === 'function') {
                 await st.onDemoSaved(res.demo, Boolean(openShareModalAfter));
@@ -265,6 +349,20 @@ import {
             st.isSaving = false;
             Na__DlConfigurator__Render();
         }
+    }
+
+    async function Na__DlConfigurator__SaveFromBridge(opts) {
+        const st  = Na__DlConfigurator__State;
+        const cfg = opts || {};
+        if (cfg.parameters && typeof cfg.parameters === 'object') {
+            await Na__DlConfigurator__ApplyPatch(cfg.parameters, true);
+        }
+        if (cfg.projectCode !== undefined) st.formDraft.projectCode = String(cfg.projectCode || '');
+        if (cfg.clientName !== undefined)  st.formDraft.clientName  = String(cfg.clientName || '');
+        if (cfg.title !== undefined)       st.formDraft.title       = String(cfg.title || '');
+        if (cfg.notes !== undefined)       st.formDraft.notes       = String(cfg.notes || '');
+        const saveAsNew = cfg.saveAsNew !== undefined ? Boolean(cfg.saveAsNew) : !Boolean(st.activeDemo && st.activeDemo.demoId);
+        return Na__DlConfigurator__SaveDemo(saveAsNew, Boolean(cfg.openShareAfter));
     }
 
 // endregion -------------------------------------------------------------------
@@ -369,14 +467,19 @@ import {
         const params  = st.currentParams;
         const byKey   = new Map(pDefs.map((d) => [d.Param__Key, d]));
 
-        // 1. Compact Active Arrangement Bar + Reset SSOT Icon Button
+        Na__DlConfigurator__RecomputeDirty();
+        const canUpdateExisting = Boolean(st.activeDemo && st.activeDemo.demoId && st.activeDemo.canEdit !== false);
+
+        // 1. Mode-Aware Top Bar: Ephemeral Catalogue Preview vs Editable Client Configuration Model
         const topBar = document.createElement('div');
         topBar.className = 'na-dl-compact-bar';
 
         const sumChip = document.createElement('div');
         sumChip.className   = 'na-dl-compact-bar__summary';
-        sumChip.textContent = (st.activeDemo ? (st.activeDemo.demoId + ' · ') : '') + Na__DlParametric__SummarizeParams(params);
-        sumChip.title       = sumChip.textContent;
+        sumChip.textContent = (st.activeDemo ? (st.activeDemo.demoId + ' · ') : 'Catalogue · ') + Na__DlParametric__SummarizeParams(params);
+        sumChip.title       = st.activeDemo
+            ? ('Editing Client Demo ' + st.activeDemo.demoId + ': save updates directly to this project arrangement.')
+            : ('Interactive Catalogue Preview: changes stay in memory only and never modify ' + (st.baseValeId || 'the standard') + ' until committed to a Client Demo.');
 
         const resetBtn = document.createElement('button');
         resetBtn.type      = 'button';
@@ -390,12 +493,303 @@ import {
         });
         resetBtn.addEventListener('click', () => {
             const defs = Na__DlParametric__DefaultParams(st.baseAssemblyDoc);
-            Na__DlConfigurator__ApplyPatch(defs, Boolean(st.activeDemo));
+            Na__DlConfigurator__ApplyPatch(defs, false);
         });
 
         topBar.append(sumChip, resetBtn);
         host.appendChild(topBar);
 
+        // 1B. Contextual Mode Banner: Catalogue Ephemeral Preview Guard vs Client Demo Quick-Save Bar
+        const modeBanner = document.createElement('div');
+        modeBanner.style.padding       = '9px 12px';
+        modeBanner.style.margin        = '0 12px 6px 12px';
+        modeBanner.style.borderRadius  = '8px';
+        modeBanner.style.fontSize      = '12px';
+        modeBanner.style.lineHeight    = '1.42';
+        modeBanner.style.display       = 'flex';
+        modeBanner.style.flexDirection = 'column';
+        modeBanner.style.gap           = '7px';
+
+        if (st.activeDemo && st.activeDemo.demoId) {
+            modeBanner.style.background = st.isDirty ? '#fef8eb' : '#eef5fc';
+            modeBanner.style.border     = st.isDirty ? '1px solid #f3d28c' : '1px solid #c5daf0';
+            modeBanner.style.color      = st.isDirty ? '#92400e' : '#172b3a';
+
+            const mTxt = document.createElement('span');
+            mTxt.textContent = st.isDirty
+                ? ('Client Demo ' + st.activeDemo.demoId + ' has unsaved edits. Save to update this project configuration and its client links.')
+                : ('Client Demo ' + st.activeDemo.demoId + (st.activeDemo.clientName ? (' · ' + st.activeDemo.clientName) : '') + ' · Saved');
+            modeBanner.appendChild(mTxt);
+
+            if (canUpdateExisting) {
+                const qRow = document.createElement('div');
+                qRow.style.display = 'flex';
+                qRow.style.gap     = '6px';
+
+                const qUpd = document.createElement('button');
+                qUpd.type        = 'button';
+                qUpd.id          = 'naDlCfgQuickUpdateBtn';
+                qUpd.className   = 'na-dl-btn na-dl-btn--primary';
+                qUpd.style.flex  = '1';
+                qUpd.disabled    = st.isSaving || !st.isDirty;
+                qUpd.textContent = st.isSaving ? 'Saving...' : 'Save Changes';
+                Na__DlIcon__Lead(qUpd, 'SaveStandard');
+                qUpd.addEventListener('click', () => Na__DlConfigurator__SaveDemo(false, false));
+                qRow.appendChild(qUpd);
+
+                const qRev = document.createElement('button');
+                qRev.type        = 'button';
+                qRev.id          = 'naDlCfgRevertDemoBtn';
+                qRev.className   = 'na-dl-btn';
+                qRev.hidden      = !st.isDirty;
+                qRev.textContent = 'Revert';
+                qRev.addEventListener('click', () => {
+                    st.formDraft = {
+                        projectCode : st.activeDemo.projectCode || '',
+                        clientName  : st.activeDemo.clientName || '',
+                        title       : st.activeDemo.title || '',
+                        notes       : st.activeDemo.notes || ''
+                    };
+                    Na__DlConfigurator__ApplyPatch(st.activeDemo.parameters || {}, false);
+                });
+                qRow.appendChild(qRev);
+                modeBanner.appendChild(qRow);
+            }
+        } else {
+            modeBanner.style.background = st.isDirty ? '#fef8eb' : '#f8fafc';
+            modeBanner.style.border     = st.isDirty ? '1px solid #f3d28c' : '1px solid #e2e8f0';
+            modeBanner.style.color      = st.isDirty ? '#92400e' : '#475569';
+
+            const mTxt = document.createElement('span');
+            mTxt.textContent = st.isDirty
+                ? ('Preview Only: standard ' + (st.baseValeId || '') + ' is never modified. Commit to a Client Demo to save or share this arrangement.')
+                : ('Interactive Catalogue: adjust any setting freely for live demonstration. Nothing saves until committed to a Client Demo.');
+            modeBanner.appendChild(mTxt);
+
+            if (st.isDirty) {
+                const cBtn = document.createElement('button');
+                cBtn.type        = 'button';
+                cBtn.id          = 'naDlCfgQuickCommitBtn';
+                cBtn.className   = 'na-dl-btn na-dl-btn--primary';
+                cBtn.textContent = 'Commit to Client Demo...';
+                Na__DlIcon__Lead(cBtn, 'ClientDemos');
+                cBtn.addEventListener('click', () => {
+                    Na__DlUi__SetOpenSection('right_configure', 'cfg_save_demo', host);
+                    const cliInp = host.querySelector('#naDlCfgClientName');
+                    if (cliInp) cliInp.focus();
+                });
+                modeBanner.appendChild(cBtn);
+            }
+        }
+        host.appendChild(modeBanner);
+
+        const isRainwater = cfg.Configurator__EngineType === 'RainwaterSystemParametric';
+
+        if (isRainwater) {
+            // Section 1: Rainwater System Presets
+            if (presets.length > 0) {
+                let matchedLabel = 'Custom';
+                presets.forEach((pr) => {
+                    const prP = pr.Preset__Params || {};
+                    if (Object.keys(prP).every((k) => String(params[k]) === String(prP[k]))) {
+                        matchedLabel = (pr.Preset__Label || pr.Preset__Id).split(' (')[0];
+                    }
+                });
+
+                const preAcc = Na__DlUi__CreateAccordionSection({
+                    groupKey  : 'right_configure',
+                    sectionId : 'cfg_rwp_presets',
+                    icon      : 'ShelfRoofLanterns',
+                    title     : 'Rainwater Presets',
+                    badgeText : matchedLabel,
+                    infoText  : [
+                        'One-click standard Vale cast rainwater configurations: straight drop, cill/plinth S-bends, cill band bypass, 45-degree corner, and 2.5" slimline.'
+                    ],
+                    scopeEl   : host
+                });
+
+                const preGrid = document.createElement('div');
+                preGrid.className = 'na-dl-cfg-presets';
+
+                presets.forEach((pr) => {
+                    const prParams = pr.Preset__Params || {};
+                    const isMatch  = Object.keys(prParams).every((k) => String(params[k]) === String(prParams[k]));
+
+                    const b = document.createElement('button');
+                    b.type             = 'button';
+                    b.className        = 'na-dl-cfg-preset-btn' + (isMatch ? ' is-active' : '');
+                    b.dataset.presetId = pr.Preset__Id;
+                    b.textContent      = pr.Preset__Label || pr.Preset__Id;
+                    b.addEventListener('click', () => {
+                        Na__DlConfigurator__ApplyPatch(prParams, true);
+                    });
+                    preGrid.appendChild(b);
+                });
+
+                preAcc.bodyEl.appendChild(preGrid);
+                host.appendChild(preAcc.sectionEl);
+            }
+
+            // Section 2: Height & Cill Offset Elbow
+            const offBadge = params.OffsetStyle === 'straight'
+                ? ((params.OverallHeightMm || 2400) + 'mm · Straight')
+                : ((params.OverallHeightMm || 2400) + 'mm · Cill ' + (params.CillHeightMm || 750) + 'mm');
+
+            const geomAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rwp_height_cill',
+                icon      : 'Proportions',
+                title     : 'Height & Cill Offset',
+                badgeText : offBadge,
+                infoText  : [
+                    'Set overall drop height from ground datum to hopper rim, choose whether an S-bend elbow clears a projecting masonry cill or plinth, and set the cill elevation.'
+                ],
+                scopeEl   : host
+            });
+
+            ['OverallHeightMm', 'OffsetStyle', 'CillHeightMm'].forEach((k) => {
+                const d = byKey.get(k);
+                if (!d) return;
+                if (k === 'CillHeightMm' && params.OffsetStyle === 'straight') return;
+                geomAcc.bodyEl.appendChild(
+                    d.Param__Kind === 'integer'
+                        ? Na__DlConfigurator__BuildIntegerControl(d, params[k])
+                        : Na__DlConfigurator__BuildSelectControl(d, params[k])
+                );
+            });
+            host.appendChild(geomAcc.sectionEl);
+
+            // Section 3: Hopper Head & Pipe Bore
+            const hopShort = ({
+                '52_1001' : 'Rect',
+                '52_1002' : 'Serp 220',
+                '52_1003' : 'Serp Deep',
+                '52_1004' : 'Corner 45°',
+                'none'    : 'Domed Cap'
+            })[params.HopperStyle] || 'Hopper';
+            const boreShort = params.PipeSize === '2p5in' ? '2.5"' : '3"';
+
+            const hopAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rwp_hopper_bore',
+                icon      : 'TierComponents',
+                title     : 'Hopper & Pipe Bore',
+                badgeText : boreShort + ' · ' + hopShort,
+                infoText  : [
+                    'Switch between Vale Serpentine, Standard Rectangular, and 45-degree External Corner cast hoppers or a Domed Top Cap, in 3" (76.2mm) or 2.5" (67mm) bore.'
+                ],
+                scopeEl   : host
+            });
+
+            ['PipeSize', 'HopperStyle'].forEach((k) => {
+                const d = byKey.get(k);
+                if (d) hopAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(d, params[k]));
+            });
+            host.appendChild(hopAcc.sectionEl);
+
+            // Section 4: Wall Brackets & Discharge Shoe
+            const brkBadge = (params.HopperStyle === '52_1004' ? 'Corner V' : (params.BracketSpacingMm || 750) + 'mm')
+                + ' · ' + (params.BottomTermination === 'shoe' ? 'Shoe' : 'Drain');
+
+            const brkAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rwp_brackets',
+                icon      : 'Parts',
+                title     : 'Brackets & Discharge',
+                badgeText : brkBadge,
+                infoText  : [
+                    'Configure wall bracket style and maximum vertical spacing along the downpipe runs, plus ground-level discharge shoe or direct drain gully termination.'
+                ],
+                scopeEl   : host
+            });
+
+            ['BracketStyle', 'BracketSpacingMm', 'BottomTermination'].forEach((k) => {
+                const d = byKey.get(k);
+                if (!d) return;
+                if (k === 'BracketStyle' && params.HopperStyle === '52_1004') {
+                    const noteEl = document.createElement('div');
+                    noteEl.style.fontSize     = '12px';
+                    noteEl.style.color        = '#475569';
+                    noteEl.style.padding      = '6px 9px';
+                    noteEl.style.background   = '#f8fafc';
+                    noteEl.style.border       = '1px solid #e2e8f0';
+                    noteEl.style.borderRadius = '6px';
+                    noteEl.textContent        = 'Bracket Style: 90° External Corner V-Bracket (52_1007) auto-selected for Corner Hopper.';
+                    brkAcc.bodyEl.appendChild(noteEl);
+                    return;
+                }
+                brkAcc.bodyEl.appendChild(
+                    d.Param__Kind === 'integer'
+                        ? Na__DlConfigurator__BuildIntegerControl(d, params[k])
+                        : Na__DlConfigurator__BuildSelectControl(d, params[k])
+                );
+            });
+            host.appendChild(brkAcc.sectionEl);
+
+            // Section 5: Cast Paint & Fixing Finishes
+            const pShort = Na__DlConfigurator__SHORT_FINISH[params.PaintFinishMat] || 'Vale White';
+            const bShort = Na__DlConfigurator__SHORT_FINISH[params.BoltFinishMat] || 'Brushed Steel';
+
+            const rwpFinAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rwp_finishes',
+                icon      : 'Approved',
+                title     : 'Paint & Finishes',
+                badgeText : pShort,
+                infoText  : [
+                    'Apply Vale Paint Card or Farrow & Ball powder-coat colours across the cast aluminium rainwater system and choose M8 fixing bolt finishes.'
+                ],
+                scopeEl   : host
+            });
+
+            const paintWrap = document.createElement('div');
+            paintWrap.className = 'na-dl-cfg-field';
+
+            const paintHead = document.createElement('div');
+            paintHead.className = 'na-dl-field-head';
+            const paintLblWrap  = document.createElement('div');
+            paintLblWrap.className = 'na-dl-slider-field__label-wrap';
+            const paintLbl = document.createElement('span');
+            paintLbl.className   = 'na-dl-slider-field__label';
+            paintLbl.textContent = 'Cast Paint Swatch';
+            paintLblWrap.appendChild(paintLbl);
+            paintHead.appendChild(paintLblWrap);
+
+            const paintGrid = document.createElement('div');
+            paintGrid.className = 'na-dl-swatch-grid';
+
+            Na__DlConfigurator__PAINT_SWATCHES.forEach((sw) => {
+                const sb = document.createElement('button');
+                sb.type                 = 'button';
+                sb.className            = 'na-dl-swatch-btn' + (params.PaintFinishMat === sw.id ? ' is-active' : '');
+                sb.dataset.paintSwatchId = sw.id;
+
+                const chip = document.createElement('span');
+                chip.className        = 'na-dl-swatch-chip';
+                chip.style.background = sw.colour;
+
+                const txt = document.createElement('span');
+                txt.className   = 'na-dl-swatch-label';
+                txt.textContent = sw.label;
+
+                sb.append(chip, txt);
+                sb.addEventListener('click', () => {
+                    Na__DlConfigurator__ApplyPatch({ PaintFinishMat : sw.id }, true);
+                });
+                paintGrid.appendChild(sb);
+            });
+
+            paintWrap.append(paintHead, paintGrid);
+            rwpFinAcc.bodyEl.appendChild(paintWrap);
+
+            if (byKey.has('PaintFinishMat')) {
+                rwpFinAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(byKey.get('PaintFinishMat'), params.PaintFinishMat));
+            }
+            if (byKey.has('BoltFinishMat')) {
+                rwpFinAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(byKey.get('BoltFinishMat'), params.BoltFinishMat));
+            }
+            host.appendChild(rwpFinAcc.sectionEl);
+        } else {
         // Section 1: Glaze Bar Presets
         if (presets.length > 0) {
             let matchedLabel = 'Custom';
@@ -600,17 +994,22 @@ import {
             });
             host.appendChild(propAcc.sectionEl);
         }
+        }
 
-        // Section 6: Save Client Demonstration
-        const saveBadge = st.activeDemo ? st.activeDemo.demoId : (st.isDirty ? 'Unsaved' : 'New');
+        // Section 6: Commit to Client Demo (Catalogue Mode) vs Edit & Save Client Demo (Demo Mode)
+        const saveBadge = st.activeDemo
+            ? (st.isDirty ? 'Unsaved' : 'Saved')
+            : (st.isDirty ? 'Preview' : 'Catalogue');
         const saveAcc   = Na__DlUi__CreateAccordionSection({
             groupKey  : 'right_configure',
             sectionId : 'cfg_save_demo',
             icon      : 'ClientDemos',
-            title     : 'Save Client Demonstration',
+            title     : st.activeDemo ? 'Edit & Save Client Demo' : 'Commit to Client Demo',
             badgeText : saveBadge,
             infoText  : [
-                'Saves this custom arrangement with a baked 4:3 WebP studio thumbnail to Client Demos and binds revocable client share links directly to the saved configuration.'
+                st.activeDemo
+                    ? 'Update this saved project configuration in place (keeping existing client share links live) or duplicate it as a new demonstration.'
+                    : 'Commits your live preview into a dedicated project Client Demonstration (DMO-*) with an un-exploded 4:3 WebP thumbnail, leaving the base catalogue standard untouched.'
             ],
             scopeEl   : host
         });
@@ -631,7 +1030,10 @@ import {
             inp.className   = 'na-dl-input';
             inp.placeholder = placeholder;
             inp.value       = val;
-            inp.addEventListener('input', (ev) => onInput(ev.target.value));
+            inp.addEventListener('input', (ev) => {
+                onInput(ev.target.value);
+                Na__DlConfigurator__SyncDirtyIndicatorsInPlace();
+            });
             lbl.append(sp, inp);
             return lbl;
         };
@@ -641,22 +1043,23 @@ import {
             mkTextInput('Client / Practice', 'naDlCfgClientName', 'e.g. Mr & Mrs Garnett', st.formDraft.clientName, (v) => { st.formDraft.clientName = v; })
         );
 
-        const ttlField = mkTextInput('Title', 'naDlCfgTitle', 'e.g. Front Orangery 6-Pane Casement', st.formDraft.title, (v) => { st.formDraft.title = v; });
+        const ttlPlaceholder = isRainwater ? 'e.g. Orangery Front 3" Serpentine Downpipe' : 'e.g. Front Orangery 6-Pane Casement';
+        const ttlField = mkTextInput('Title', 'naDlCfgTitle', ttlPlaceholder, st.formDraft.title, (v) => { st.formDraft.title = v; });
         const ntsField = mkTextInput('Internal Note', 'naDlCfgNotes', 'Optional note for Vale team', st.formDraft.notes, (v) => { st.formDraft.notes = v; });
 
         const btnRow = document.createElement('div');
         btnRow.style.display = 'flex';
         btnRow.style.gap     = '6px';
 
-        const canUpdateExisting = Boolean(st.activeDemo && st.activeDemo.demoId && st.activeDemo.canEdit !== false);
         if (canUpdateExisting) {
             const updBtn = document.createElement('button');
             updBtn.type        = 'button';
             updBtn.id          = 'naDlCfgUpdateDemoBtn';
-            updBtn.className   = 'na-dl-btn';
+            updBtn.className   = 'na-dl-btn na-dl-btn--primary';
             updBtn.style.flex  = '1';
             updBtn.disabled    = st.isSaving;
-            updBtn.textContent = st.isSaving ? 'Saving...' : 'Update Demo';
+            updBtn.textContent = st.isSaving ? 'Saving...' : 'Save Changes';
+            Na__DlIcon__Lead(updBtn, 'SaveStandard');
             updBtn.addEventListener('click', () => Na__DlConfigurator__SaveDemo(false, false));
             btnRow.appendChild(updBtn);
         }
@@ -667,19 +1070,20 @@ import {
         saveNewBtn.className   = 'na-dl-btn';
         saveNewBtn.style.flex  = '1';
         saveNewBtn.disabled    = st.isSaving;
-        saveNewBtn.textContent = canUpdateExisting ? 'Save as New' : (st.isSaving ? 'Saving...' : 'Save Demo');
+        saveNewBtn.textContent = canUpdateExisting ? 'Duplicate as New' : (st.isSaving ? 'Saving...' : 'Commit as Demo');
+        Na__DlIcon__Lead(saveNewBtn, canUpdateExisting ? 'Duplicate' : 'SaveStandard');
         saveNewBtn.addEventListener('click', () => Na__DlConfigurator__SaveDemo(true, false));
         btnRow.appendChild(saveNewBtn);
 
         const saveShareBtn = document.createElement('button');
         saveShareBtn.type        = 'button';
         saveShareBtn.id          = 'naDlCfgSaveAndShareBtn';
-        saveShareBtn.className   = 'na-dl-btn na-dl-btn--primary';
+        saveShareBtn.className   = canUpdateExisting ? 'na-dl-btn' : 'na-dl-btn na-dl-btn--primary';
         saveShareBtn.style.width = '100%';
         saveShareBtn.disabled    = st.isSaving;
         saveShareBtn.textContent = st.isSaving
             ? 'Capturing 3D & Saving...'
-            : (canUpdateExisting ? 'Update & Share Link' : 'Save & Share Client Link');
+            : (canUpdateExisting ? 'Save & Open Share Links' : 'Commit & Share Client Link');
         Na__DlIcon__Lead(saveShareBtn, 'Share');
         saveShareBtn.addEventListener('click', () => Na__DlConfigurator__SaveDemo(!canUpdateExisting, true));
 
@@ -702,6 +1106,7 @@ import {
         Na__DlConfigurator__BindDetail,
         Na__DlConfigurator__GetSnapshot,
         Na__DlConfigurator__ApplyPatch,
+        Na__DlConfigurator__SaveFromBridge,
         Na__DlConfigurator__Render
     };
 

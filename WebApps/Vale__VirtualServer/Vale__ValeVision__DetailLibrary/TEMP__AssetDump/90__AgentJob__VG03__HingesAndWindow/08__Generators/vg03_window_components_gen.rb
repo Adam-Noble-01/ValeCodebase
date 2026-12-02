@@ -4,21 +4,28 @@
 #
 # FILE       : vg03_window_components_gen.rb
 # MODULE     : Na__Vg03Generators::WindowSystem
-# AUTHOR     : WORKER__ValeDetailAssets__3dModeller
+# AUTHOR     : WORKER__ModularWindowPanel__3dModeller
 # CREATED    : 01-Dec-2026
 # PURPOSE    : Data-driven SketchUp 2027 3D generator for ALL shared Vale
-#              window components (20_1001..20_1008, 20_1011..20_1017, keeping
-#              20_1009/20_1010 free for Detail Library v0.2.0 astragal bars,
-#              and dedicated pocketed single-solid variants 20_1014 Side-Hung
-#              Hanging Stile & 20_1015 Top-Hung Head Rail) and BOTH casement
-#              window assemblies:
-#                - 21_1001__WindowCasement__SideHungArrangement (Left hinged, ROT001__SideHinge [0,0,-1])
-#                - 21_1002__WindowCasement__TopHungArrangement  (Top hinged,  ROT001__TopHinge  [-1,0,0])
-#              Codifies Adam's Double-Let-Into-Casement-Only Rule:
-#                - Outer 94x70 headbeam (20_1001) & 44x94 uprights (20_1003) are NEVER chopped.
-#                - Hinge pockets cut ONLY into the casement hanging stile (20_1014, 9.00 mm)
-#                  or casement head rail (20_1015, 9.17 mm), paired directly with Adam's
-#                  surveyed 104x100x4 mm flush-back casement window hinges (30_1002 & 30_1012).
+#              window components (20_1001..20_1008, 20_1010..20_1018, keeping
+#              20_1009 free for legacy vertical astragal compatibility, with
+#              modular 1-pane 45-deg mitred Exterior Ovolo Frame 20_1018,
+#              modular 6 mm vertical/horizontal glazebar spines 20_1017/20_1010,
+#              clean V-notch-free rails/stiles with hidden flush butt-joint
+#              seams on painted sash faces, and dedicated pocketed single-solid
+#              variants 20_1014 Side-Hung Hanging Stile & 20_1015 Top-Hung Head
+#              Rail) and BOTH casement window assemblies:
+#                1. 21_1001__WindowCasement__SideHungArrangement (Left hinged, ROT001__SideHinge [0,0,-1])
+#                2. 21_1002__WindowCasement__TopHungArrangement  (Top hinged,  ROT001__TopHinge  [-1,0,0])
+#              Codifies Adam's Double-Let-Into-Casement-Only Rule & Articulated
+#              2-Leaf Casement Hinges (30_1051..30_1054):
+#                1. Outer 94x70 headbeam (20_1001) & 44x94 uprights (20_1003) are NEVER chopped.
+#                2. Hinge pockets cut ONLY into the casement hanging stile (20_1014, 9.00 mm)
+#                   or casement head rail (20_1015, 9.17 mm).
+#                3. Frame Hinge Leaves (30_1051 / 30_1053) mount inside OuterFrame while
+#                   Casement Hinge Leaves (30_1052 / 30_1054) mount inside the opening
+#                   casement leaf at the identical hinge pin datum so leaves articulate
+#                   coaxially when the sash swings open.
 #              Zero hardcoded dimensions: reads VG03__MasterSetOut__v3.0__.json,
 #              CasementWindowHinge__SurveyCalibration__.json, and
 #              DxfExtract__CadFilesDump__.json directly.
@@ -112,6 +119,24 @@ module Na__Vg03Generators
       x_ru_in      = x_lu_in + clear_w               # 1500.5
       x_ru_out     = x_ru_in + upright_w             # 1544.5
 
+      # Modular casement breakdown (separating 10.0 mm ovolo moulding from structural spine/frame):
+      # InternalOvoloBeadDRange / ExternalGlazingSealDRange seat inside a 10.0 mm glazing rebate
+      ovolo_w      = (ud['ExternalGlazingSealDRange'][1].to_f - ud['ExternalGlazingSealDRange'][0].to_f) * 5.0 # 10.0 mm
+      stile_body_w = stile_w - ovolo_w               # 52.0 mm
+      gb_spine_w   = gb_w - 2.0 * ovolo_w            # 6.0 mm
+      x_reb_l      = x_cas_l + stile_body_w          # 584.5 mm
+      x_reb_r      = x_cas_r_out - stile_body_w      # 1445.5 mm
+      rail_mod_w   = x_reb_r - x_reb_l               # 861.0 mm
+      x_gb1_spine  = x_gb1_l + ovolo_w               # 867.5 mm
+      x_gb2_spine  = x_gb2_l + ovolo_w               # 1156.5 mm
+
+      bot_rail_z0  = vs['CasementBottomRailZRangeMm'][0].to_f # 518.93 mm
+      bot_rail_z1  = vs['CasementBottomRailZRangeMm'][1].to_f # 586.93 mm
+      head_rail_z0 = vs['CasementHeadRailZRangeMm'][0].to_f   # 1490.00 mm
+      head_rail_z1 = vs['CasementHeadRailZRangeMm'][1].to_f   # 1582.17 mm
+      bot_rebate_z = bot_rail_z1 - ovolo_w                    # 576.93 mm
+      head_rebate_z = head_rail_z0 + ovolo_w                  # 1500.00 mm
+
       {
         maquette_w: maquette_w,
         upright_w: upright_w,
@@ -119,16 +144,24 @@ module Na__Vg03Generators
         clear_w: clear_w,
         stile_clr: stile_clr,
         stile_w: stile_w,
+        ovolo_w: ovolo_w,
+        stile_body_w: stile_body_w,
+        gb_spine_w: gb_spine_w,
         pane_w: pane_w,
         gb_w: gb_w,
-        rail_span_w: x_cas_r_in - x_p1_l, # 841.0 mm exact between stile inner faces
+        rail_span_w: x_cas_r_in - x_p1_l, # 841.0 mm clear sightline aperture width
+        rail_mod_w: rail_mod_w,           # 861.0 mm modular rail width between 52 mm stiles
         x_lu_out: x_lu_out,
         x_lu_in: x_lu_in,
         x_cas_l: x_cas_l,
+        x_reb_l: x_reb_l,
+        x_reb_r: x_reb_r,
         x_p1_l: x_p1_l,
         x_gb1_l: x_gb1_l,
+        x_gb1_spine: x_gb1_spine,
         x_p2_l: x_p2_l,
         x_gb2_l: x_gb2_l,
+        x_gb2_spine: x_gb2_spine,
         x_p3_l: x_p3_l,
         x_cas_r_in: x_cas_r_in,
         x_cas_r_out: x_cas_r_out,
@@ -138,13 +171,18 @@ module Na__Vg03Generators
         cill_top_z: vs['CillRearBodyTopZMm'].to_f,
         head_us_z: vs['HeadbeamUndersideZMm'].to_f,
         head_top_z: vs['HeadbeamTopZMm'].to_f,
-        bot_rail_z0: vs['CasementBottomRailZRangeMm'][0].to_f,
-        bot_rail_z1: vs['CasementBottomRailZRangeMm'][1].to_f,
+        bot_rail_z0: bot_rail_z0,
+        bot_rail_z1: bot_rail_z1,
+        bot_rebate_z: bot_rebate_z,
+        bot_rail_body_h: bot_rebate_z - bot_rail_z0, # 58.00 mm
         glass_z0: vs['GlassSightlineZRangeMm'][0].to_f,
         glass_z1: vs['GlassSightlineZRangeMm'][1].to_f,
         glass_h: vs['GlassSightlineHeightActualMm'].to_f,
-        head_rail_z0: vs['CasementHeadRailZRangeMm'][0].to_f,
-        head_rail_z1: vs['CasementHeadRailZRangeMm'][1].to_f,
+        head_rail_z0: head_rail_z0,
+        head_rail_z1: head_rail_z1,
+        head_rebate_z: head_rebate_z,
+        head_rail_body_h: head_rail_z1 - head_rebate_z, # 82.17 mm
+        gb_spine_h: head_rebate_z - bot_rebate_z,       # 923.07 mm
         cas_h: vs['CasementActualTimberHeightMm'].to_f,
         d_frame_front: ud['OuterFrameFrontFaceD'].to_f,
         d_frame_back: ud['OuterFrameBackFaceD'].to_f,
@@ -240,10 +278,89 @@ module Na__Vg03Generators
       defn
     end
 
-    # Helper: extrude a 2D (X, Z) polygon along Y (Depth D) for clean 45-deg mitre boolean cutters
-    def add_xz_cutter(parent_ents, name, poly_xz_mm, d0_mm, d1_mm, mat, edge)
-      C.add_extruded_solid(parent_ents, name, poly_xz_mm, d0_mm, d1_mm, mat, edge) do |x_mm, z_mm, d_mm|
-        [x_mm, d_mm, z_mm]
+    # -------------------------------------------------------------------------
+    # REGION | Flush Painted Sash Butt-Joint Edge Helpers
+    # -------------------------------------------------------------------------
+
+    def each_solid_entities(root_ents)
+      yield root_ents
+      root_ents.grep(Sketchup::Group).each do |grp|
+        next if grp.name == C::ORIGIN_NAME || grp.name.to_s.start_with?('ROT')
+        yield grp.entities
+      end
+    end
+
+    # Hide all edges whose two vertices both lie on any X == xp butt plane (within tol_mm).
+    def hide_edges_on_x_planes!(root_ents, x_planes_mm, tol_mm: 0.05)
+      each_solid_entities(root_ents) do |ents|
+        ents.grep(Sketchup::Edge).each do |ed|
+          next unless ed.valid?
+          x1 = C.to_mm(ed.start.position.x)
+          x2 = C.to_mm(ed.end.position.x)
+          if x_planes_mm.any? { |xp| (x1 - xp).abs <= tol_mm && (x2 - xp).abs <= tol_mm }
+            ed.hidden = true
+          end
+        end
+      end
+    end
+
+    # Hide all edges whose two vertices both lie on any Z == zp butt plane (within tol_mm).
+    def hide_edges_on_z_planes!(root_ents, z_planes_mm, tol_mm: 0.05)
+      each_solid_entities(root_ents) do |ents|
+        ents.grep(Sketchup::Edge).each do |ed|
+          next unless ed.valid?
+          z1 = C.to_mm(ed.start.position.z)
+          z2 = C.to_mm(ed.end.position.z)
+          if z_planes_mm.any? { |zp| (z1 - zp).abs <= tol_mm && (z2 - zp).abs <= tol_mm }
+            ed.hidden = true
+          end
+        end
+      end
+    end
+
+    # Split vertical stile inner-face edges (X == x_plane_mm on Front D = d_front_mm and Back D = d_back_mm)
+    # at Z_local = z_bot_reb_mm (58.0) and z_top_reb_mm (981.07), then hide ONLY the end rail-mating
+    # segments on X == x_plane_mm (z_mid < 58.0 - tol or z_mid > 981.07 + tol), keeping the middle
+    # 58.0..981.07 quirk/rebate edges visible and crisp!
+    def split_and_hide_stile_mating_edges!(root_ents, x_plane_mm, d_front_mm, d_back_mm, z_bot_reb_mm, z_top_reb_mm, edge_mat, tol_mm: 0.05)
+      z_splits = [z_bot_reb_mm, z_top_reb_mm].sort
+      [d_front_mm, d_back_mm].each do |d_val|
+        z_splits.each do |z_sp|
+          each_solid_entities(root_ents) do |ents|
+            target_edge = ents.grep(Sketchup::Edge).find do |ed|
+              next false unless ed.valid? && ed.respond_to?(:split)
+              p1 = ed.start.position
+              p2 = ed.end.position
+              x_ok = (C.to_mm(p1.x) - x_plane_mm).abs <= tol_mm && (C.to_mm(p2.x) - x_plane_mm).abs <= tol_mm
+              d_ok = (C.to_mm(p1.y) - d_val).abs <= tol_mm && (C.to_mm(p2.y) - d_val).abs <= tol_mm
+              next false unless x_ok && d_ok
+              z_lo, z_hi = [C.to_mm(p1.z), C.to_mm(p2.z)].minmax
+              z_sp > z_lo + 0.1 && z_sp < z_hi - 0.1
+            end
+            next unless target_edge
+            z_s = C.to_mm(target_edge.start.position.z)
+            z_e = C.to_mm(target_edge.end.position.z)
+            ratio = (z_sp - z_s) / (z_e - z_s)
+            new_ed = target_edge.split(ratio)
+            [target_edge, new_ed].each do |seg|
+              next unless seg && seg.valid?
+              seg.soft = false
+              seg.smooth = false
+              seg.material = edge_mat if edge_mat
+            end
+          end
+        end
+      end
+
+      each_solid_entities(root_ents) do |ents|
+        ents.grep(Sketchup::Edge).each do |ed|
+          next unless ed.valid?
+          p1 = ed.start.position
+          p2 = ed.end.position
+          next unless (C.to_mm(p1.x) - x_plane_mm).abs <= tol_mm && (C.to_mm(p2.x) - x_plane_mm).abs <= tol_mm
+          z_mid = 0.5 * (C.to_mm(p1.z) + C.to_mm(p2.z))
+          ed.hidden = (z_mid < z_bot_reb_mm - tol_mm || z_mid > z_top_reb_mm + tol_mm)
+        end
       end
     end
 
@@ -279,34 +396,32 @@ module Na__Vg03Generators
     end
 
     # 20_1004 (unpocketed) / 20_1014 (Side-Hung double-let pocketed):
-    # 65 x 56 mm Casement Panel Stile (62 x 56 mm actual timber).
+    # Clean 52.0 x 56.0 mm modular Casement Panel Stile body (X_local = 0.0..52.0, D = 9.0..65.0,
+    # Z_local = 0.0..1063.24, with exact DXF B2_br weathered bottom foot Z_local = 0.0..58.0).
+    # Exterior 10x15 ovolo moulding is separated into modular 1-pane component 20_1018.
     # Supports double_let_pockets: [{ z_start_local:, z_end_local:, pocket_depth_x:, d_start:, d_end: }]
     # for 21_1001 Side-Hung Left Hanging Stile (Adam's Double-Let-Into-Casement-Only Rule).
     def build_20_1004_panel_stile(model, master, dxf, double_let_pockets: [], suffix: '', vale_id: nil)
       lay = compute_layout(master)
       c1_stile = dxf_lwpolyline(dxf, 'Region_C1_WindowPlanView_PanelSection_Ref03Middle', 'Entities', 41)
-      raw_xd   = extract_dxf_loop(c1_stile)
-      # Shift C1 stile X from [3.0..65.0] -> local [0.0..62.0]
-      glaze_xd = C.ensure_ccw_2d(raw_xd.map { |x_mm, d_mm| [x_mm - lay[:stile_clr], d_mm] })
-      # Full-depth solid tenon shoulder profile at head rail junction (X = 0..62, D = 9..65)
-      solid_xd = [[0.0, lay[:d_cas_front]], [lay[:stile_w], lay[:d_cas_front]], [lay[:stile_w], lay[:d_cas_back]], [0.0, lay[:d_cas_back]]]
+      stile_v  = Array(c1_stile['vertices_xyb_mm'])
+      # DXF C1_stile[0] = [55.0, 9.0] (quirk wall), C1_stile[1] = [3.0, 9.0] (outer stile face) -> 52.0 mm modular body width
+      body_w   = (stile_v[0][0].to_f - stile_v[1][0].to_f).round(4)
+      rect_xd  = [[0.0, lay[:d_cas_front]], [body_w, lay[:d_cas_front]], [body_w, lay[:d_cas_back]], [0.0, lay[:d_cas_back]]]
 
-      # Glazing rebate floors sit 10.0 mm past sightlines (576.93 mm bottom, 1500.00 mm top)
-      # so DGU (8.5 mm), mitred ovolo beads (10.0 mm), and seals (10.0 mm) clear stile shoulders by 0.0 mm3!
-      rebate_pad   = 10.0
-      z_bot_rebate = (lay[:bot_rail_z1] - lay[:bot_rail_z0]) - rebate_pad   # 58.00 mm (Z = 576.93)
-      z_top_rebate = (lay[:head_rail_z0] - lay[:bot_rail_z0]) + rebate_pad  # 981.07 mm (Z = 1500.00)
-      z_total      = lay[:cas_h]                                            # 1063.24 mm
+      z_bot_rebate = lay[:bot_rail_body_h]                                # 58.00 mm (Z_world = 576.93)
+      z_top_rebate = lay[:head_rebate_z] - lay[:bot_rail_z0]              # 981.07 mm (Z_world = 1500.00)
+      z_total      = lay[:cas_h]                                          # 1063.24 mm (Z_world = 1582.17)
 
-      # Extract exact DXF Bottom Rail underside weather-slope + R2.5 throat groove + cill step (D = 9..65, Z = 518.93..576.93)
-      # so the stile bottom foot matches 20_1016 Bottom Rail flush and clears 20_1002 Cill by 0.0 mm3 across full 0..85 deg swing!
-      b2_br    = dxf_lwpolyline(dxf, 'Region_B2_WindowCillAndLowWallSection_Ref02Bottom', 'WindowCillComponents', 4)
-      br_verts = Array(b2_br['vertices_xyb_mm'])
+      # Extract exact DXF Bottom Rail underside weather-slope + R2.5 throat groove + cill step (D = 9..65)
+      b2_br     = dxf_lwpolyline(dxf, 'Region_B2_WindowCillAndLowWallSection_Ref02Bottom', 'WindowCillComponents', 4)
+      br_verts  = Array(b2_br['vertices_xyb_mm'])
       z_bot_abs = lay[:bot_rail_z0] # 518.93 mm
-      foot_xyb = br_verts[9..16].map { |v| [v[0].to_f, v[1].to_f - z_bot_abs, (v[2] || 0.0).to_f] }
-      foot_xyb << [lay[:d_cas_back],  z_bot_rebate, 0.0]
-      foot_xyb << [lay[:d_cas_front], z_bot_rebate, 0.0]
-      foot_dz = C.ensure_ccw_2d(C.tessellate_dxf_bulge_loop(foot_xyb, closed: true, max_angle_deg: 15.0, min_chord_mm: 0.2))
+
+      full_xyb = br_verts[9..16].map { |v| [v[0].to_f, v[1].to_f - z_bot_abs, (v[2] || 0.0).to_f] }
+      full_xyb << [lay[:d_cas_back],  z_total, 0.0]
+      full_xyb << [lay[:d_cas_front], z_total, 0.0]
+      full_dz = C.ensure_ccw_2d(C.tessellate_dxf_bulge_loop(full_xyb, closed: true, max_angle_deg: 15.0, min_chord_mm: 0.2))
 
       vid      = vale_id || (double_let_pockets.empty? ? '20_1004' : '20_1014')
       def_name = suffix.to_s.empty? ? "#{vid}__CasementLeaf__PanelStile65x56" : "#{vid}__CasementLeaf__PanelStile65x56__#{suffix}"
@@ -314,39 +429,16 @@ module Na__Vg03Generators
       mat  = C.ensure_material(model, master.dig('WindowFrameworkShared', 'ContextualMassMaterials', 'JoineryPaintedMat'))
       edge = C.ensure_default_edge_mat(model)
 
-      # 1. Bottom weather-contoured foot (Z_local = 0..58.0 mm, extruded across X = 0..62 mm)
-      g_foot = C.add_extruded_solid(defn.entities, 'SUB__Stile__BottomWeatherFoot', foot_dz, 0.0, lay[:stile_w], mat, edge) do |d_mm, z_mm, x_mm|
+      g_stile = C.add_extruded_solid(defn.entities, 'SUB__Stile__UnifiedSolid', full_dz, 0.0, body_w, mat, edge) do |d_mm, z_mm, x_mm|
         [x_mm, d_mm, z_mm]
       end
 
-      if g_foot.respond_to?(:union) && g_foot.respond_to?(:subtract)
-        # SketchUp Pro unified single-solid path: union foot + rebated shaft + top shoulder
-        # (with 0.5 mm internal overlap inside solid timber for clean manifold union),
-        # then boolean-subtract double-let hinge pockets so ZERO saw-cut seams cross front faces or ovolo!
-        g_shaft = C.add_extruded_solid(defn.entities, 'SUB__Stile__GlazeShaft', glaze_xd, z_bot_rebate - 0.5, z_top_rebate + 0.5, mat, edge) do |x_mm, d_mm, z_mm|
-          [x_mm, d_mm, z_mm]
-        end
-        g_top = C.add_extruded_solid(defn.entities, 'SUB__Stile__TopShoulder', solid_xd, z_top_rebate, z_total, mat, edge) do |x_mm, d_mm, z_mm|
-          [x_mm, d_mm, z_mm]
-        end
-
-        unified = g_foot.union(g_shaft)
-        raise "#{def_name}: boolean union of bottom foot and shaft failed." unless unified && unified.valid?
-        unified = unified.union(g_top)
-        raise "#{def_name}: boolean union of shaft and top shoulder failed." unless unified && unified.valid?
-
-        # Trim 10 mm exterior ovolo nose (X = 52..62, D = 9..27) to exact 45-deg mitres at Bottom & Top corners
-        # so the mating Head Rail / Bottom Rail 10 mm ovolo tongues form true 45-deg mitred casement corners!
-        ov_x0 = lay[:stile_w] - 10.0 # 52.0 mm
-        ov_x1 = lay[:stile_w] + 2.0  # 64.0 mm (2 mm overshoot past 62.0)
-        bot_mitre = add_xz_cutter(defn.entities, '__TMP__StileBotOvoloMitre', [[ov_x0, z_bot_rebate], [ov_x1, z_bot_rebate], [ov_x1, z_bot_rebate + 12.0]], 7.0, 29.0, mat, edge)
-        unified = bot_mitre.subtract(unified)
-        raise "#{def_name}: bottom exterior ovolo mitre subtract failed." unless unified && unified.valid?
-
-        top_mitre = add_xz_cutter(defn.entities, '__TMP__StileTopOvoloMitre', [[ov_x0, z_top_rebate], [ov_x1, z_top_rebate - 12.0], [ov_x1, z_top_rebate]], 7.0, 29.0, mat, edge)
-        unified = top_mitre.subtract(unified)
-        raise "#{def_name}: top exterior ovolo mitre subtract failed." unless unified && unified.valid?
-
+      if double_let_pockets.empty?
+        # Unpocketed stile (20_1004): single analytical extruded solid with split/hidden mating edges
+        split_and_hide_stile_mating_edges!(defn.entities, body_w, lay[:d_cas_front], lay[:d_cas_back], z_bot_rebate, z_top_rebate, edge)
+        C.verify_solid_group!(g_stile, g_stile.name)
+      elsif g_stile.respond_to?(:subtract)
+        unified = g_stile
         double_let_pockets.each_with_index do |pk, idx|
           cutter = C.add_box_solid(
             defn.entities,
@@ -361,12 +453,23 @@ module Na__Vg03Generators
           raise "#{def_name}: boolean subtract of stile pocket #{idx + 1} failed." unless unified && unified.valid?
         end
 
-        unified.name = double_let_pockets.empty? ? 'SUB__Stile__UnifiedSolid' : 'SUB__Stile__UnifiedPocketedSolid'
+        unified.name = 'SUB__Stile__UnifiedPocketedSolid'
         unified.entities.grep(Sketchup::Face).each { |f| C.paint_face(f, mat) }
         C.cleanup_and_smooth_edges!(unified.entities, edge)
         C.verify_solid_group!(unified, unified.name)
+        split_and_hide_stile_mating_edges!(defn.entities, body_w, lay[:d_cas_front], lay[:d_cas_back], z_bot_rebate, z_top_rebate, edge)
+        C.verify_solid_group!(unified, unified.name)
       else
         # Offline Ruby mock fallback (no SketchUp Pro solid booleans)
+        defn.entities.clear!
+        foot_xyb = br_verts[9..16].map { |v| [v[0].to_f, v[1].to_f - z_bot_abs, (v[2] || 0.0).to_f] }
+        foot_xyb << [lay[:d_cas_back],  z_bot_rebate, 0.0]
+        foot_xyb << [lay[:d_cas_front], z_bot_rebate, 0.0]
+        foot_dz = C.ensure_ccw_2d(C.tessellate_dxf_bulge_loop(foot_xyb, closed: true, max_angle_deg: 15.0, min_chord_mm: 0.2))
+        C.add_extruded_solid(defn.entities, 'SUB__Stile__BottomWeatherFoot', foot_dz, 0.0, body_w, mat, edge) do |d_mm, z_mm, x_mm|
+          [x_mm, d_mm, z_mm]
+        end
+
         cuts = [z_bot_rebate, z_top_rebate, z_total]
         double_let_pockets.each do |pk|
           cuts << pk[:z_start_local].to_f
@@ -380,9 +483,8 @@ module Na__Vg03Generators
           z1 = cuts[i + 1]
           next if (z1 - z0) < 0.05
           z_mid = 0.5 * (z0 + z1)
-          base_loop = z_mid > z_top_rebate ? solid_xd : glaze_xd
           active_pk = double_let_pockets.find { |pk| z_mid >= pk[:z_start_local].to_f && z_mid <= pk[:z_end_local].to_f }
-          loop_use = active_pk ? notch_stile_loop_for_pocket(base_loop, active_pk[:pocket_depth_x].to_f, active_pk[:d_start].to_f, active_pk[:d_end].to_f) : base_loop
+          loop_use = active_pk ? notch_stile_loop_for_pocket(rect_xd, active_pk[:pocket_depth_x].to_f, active_pk[:d_start].to_f, active_pk[:d_end].to_f) : rect_xd
 
           band_idx += 1
           tag = active_pk ? "PocketBand#{band_idx}" : "ShaftBand#{band_idx}"
@@ -390,6 +492,7 @@ module Na__Vg03Generators
             [x_mm, d_mm, z_mm]
           end
         end
+        split_and_hide_stile_mating_edges!(defn.entities, body_w, lay[:d_cas_front], lay[:d_cas_back], z_bot_rebate, z_top_rebate, edge)
       end
 
       C.add_origin_marker(defn.entities)
@@ -428,18 +531,22 @@ module Na__Vg03Generators
     end
 
     # 20_1005 (unpocketed) / 20_1015 (Top-Hung double-let pocketed):
-    # 95 x 56 mm Casement Head Rail (92.17 x 56 mm actual timber).
-    # Supports double_let_pockets: [{ x_start_local:, x_end_local:, pocket_depth_z:, d_start:, d_end: }]
-    # for 21_1002 Top-Hung Casement (Adam's Double-Let-Into-Casement-Only Rule).
+    # Clean 82.17 x 56.0 mm modular Casement Head Rail upper body (DXF B1_hr above z = -85.0
+    # shifted to Z_local = 0.0..82.17, D = 9.0..65.0, extruded across X_local = 0.0..861.0
+    # between Left Stile X_world = 584.5 and Right Stile X_world = 1445.5 at Z_world = 1500.00,
+    # ZERO glazebar V-notches, hidden butt-joint edges at X_local == 0.0 and 861.0).
     def build_20_1005_head_rail(model, master, dxf, double_let_pockets: [], suffix: '', vale_id: nil)
       lay = compute_layout(master)
-      b1_hr = dxf_lwpolyline(dxf, 'Region_B1_WindowHeadSection_Ref02Top', 'WindowHeadComponents', 1)
+      b1_hr  = dxf_lwpolyline(dxf, 'Region_B1_WindowHeadSection_Ref02Top', 'WindowHeadComponents', 1)
       raw_dz = extract_dxf_loop(b1_hr)
-      # B1 Head Rail Z runs [-95.0..-2.83]; shift by +95.0 -> local [0.0..92.17 mm]
-      z_shift = -b1_hr['exact_bbox_mm'][1].to_f
-      base_dz = C.ensure_ccw_2d(raw_dz.map { |d_mm, z_mm| [d_mm, z_mm + z_shift] })
-      z_top   = lay[:head_rail_z1] - lay[:head_rail_z0] # 92.17 mm
-      span_x  = lay[:rail_span_w]                       # 841.0 mm
+      # Extract structural upper body corners on D = 9.0 and D = 65.0 (above z = -85.0 rebate ceiling)
+      body_pts = raw_dz.select do |d_mm, _z_mm|
+        (d_mm - lay[:d_cas_front]).abs < 0.05 || (d_mm - lay[:d_cas_back]).abs < 0.05
+      end
+      z_reb_dxf = body_pts.map { |_d_mm, z_mm| z_mm }.min # -85.0 mm
+      base_dz   = C.ensure_ccw_2d(C.dedupe_loop_2d(body_pts.map { |d_mm, z_mm| [d_mm, z_mm - z_reb_dxf] }, 0.01))
+      z_top     = lay[:head_rail_body_h]                  # 82.17 mm
+      span_x    = lay[:rail_mod_w]                        # 861.0 mm
 
       vid      = vale_id || (double_let_pockets.empty? ? '20_1005' : '20_1015')
       def_name = suffix.to_s.empty? ? "#{vid}__CasementLeaf__HeadRail95x56" : "#{vid}__CasementLeaf__HeadRail95x56__#{suffix}"
@@ -447,42 +554,14 @@ module Na__Vg03Generators
       mat  = C.ensure_material(model, master.dig('WindowFrameworkShared', 'ContextualMassMaterials', 'JoineryPaintedMat'))
       edge = C.ensure_default_edge_mat(model)
 
-      g_rail = C.add_extruded_solid(defn.entities, 'SUB__HeadRail__Base', base_dz, -10.0, span_x + 10.0, mat, edge) do |d_mm, z_mm, x_mm|
+      g_rail = C.add_extruded_solid(defn.entities, 'SUB__HeadRail__UnifiedSolid', base_dz, 0.0, span_x, mat, edge) do |d_mm, z_mm, x_mm|
         [x_mm, d_mm, z_mm]
       end
 
-      if g_rail.respond_to?(:subtract)
-        # SketchUp Pro unified single-solid path:
-        # 1. Trim +/-10 mm extended ends to leave ONLY the exact 45-deg mitred 10 mm exterior ovolo tongues
-        #    (keeping crisp vertical stile-to-rail mortise shoulders at x = 0 & span_x behind the ovolo).
-        # 2. Cut 2x 45-deg V-mitre exterior ovolo T-junctions at the vertical glazebar stations.
-        # 3. For 20_1015, subtract the 2x double-let hinge pockets (zero saw-cut front seams!).
+      if double_let_pockets.empty?
+        hide_edges_on_x_planes!(defn.entities, [0.0, span_x])
+      elsif g_rail.respond_to?(:subtract)
         unified = g_rail
-        gb1_x = lay[:pane_w]                     # 263.0 mm
-        gb2_x = 2.0 * lay[:pane_w] + lay[:gb_w]  # 552.0 mm
-
-        # Left & Right above-ovolo shoulder step trims (keep x in [0, span_x] for z >= 10.0)
-        c_l_step = C.add_box_solid(defn.entities, '__TMP__HrStepL', -12.0, 0.0, 7.0, 67.0, 10.0, z_top + 2.0, mat, edge)
-        unified = c_l_step.subtract(unified)
-        c_r_step = C.add_box_solid(defn.entities, '__TMP__HrStepR', span_x, span_x + 12.0, 7.0, 67.0, 10.0, z_top + 2.0, mat, edge)
-        unified = c_r_step.subtract(unified)
-
-        # Left & Right 45-deg exterior ovolo corner mitres (D = 7..29)
-        c_l_mitre = add_xz_cutter(defn.entities, '__TMP__HrMitreL', [[-12.0, 10.0], [-10.0, 10.0], [2.0, -2.0], [-12.0, -2.0]], 7.0, 29.0, mat, edge)
-        unified = c_l_mitre.subtract(unified)
-        c_r_mitre = add_xz_cutter(defn.entities, '__TMP__HrMitreR', [[span_x - 2.0, -2.0], [span_x + 10.0, 10.0], [span_x + 12.0, 10.0], [span_x + 12.0, -2.0]], 7.0, 29.0, mat, edge)
-        unified = c_r_mitre.subtract(unified)
-
-        # 2x Glazebar 45-deg V-mitre T-junction cutouts on exterior ovolo (D = 7..29, 6 mm central spine seat)
-        [gb1_x, gb2_x].each_with_index do |xg, idx|
-          c_gb = add_xz_cutter(
-            defn.entities, "__TMP__HrGbV#{idx + 1}",
-            [[xg - 2.0, -2.0], [xg + 10.0, 10.0], [xg + 16.0, 10.0], [xg + 28.0, -2.0]],
-            7.0, 29.0, mat, edge
-          )
-          unified = c_gb.subtract(unified)
-        end
-
         double_let_pockets.each_with_index do |pk, idx|
           cutter = C.add_box_solid(
             defn.entities,
@@ -496,10 +575,11 @@ module Na__Vg03Generators
           raise "#{def_name}: boolean subtract of head rail pocket #{idx + 1} failed." unless unified && unified.valid?
         end
 
-        unified.name = double_let_pockets.empty? ? 'SUB__HeadRail__UnifiedSolid' : 'SUB__HeadRail__UnifiedPocketedSolid'
+        unified.name = 'SUB__HeadRail__UnifiedPocketedSolid'
         unified.entities.grep(Sketchup::Face).each { |f| C.paint_face(f, mat) }
         C.cleanup_and_smooth_edges!(unified.entities, edge)
         C.verify_solid_group!(unified, unified.name)
+        hide_edges_on_x_planes!(defn.entities, [0.0, span_x])
       else
         # Offline Ruby mock fallback
         defn.entities.clear!
@@ -525,6 +605,7 @@ module Na__Vg03Generators
             [x_mm, d_mm, z_mm]
           end
         end
+        hide_edges_on_x_planes!(defn.entities, [0.0, span_x])
       end
 
       C.add_origin_marker(defn.entities)
@@ -532,112 +613,126 @@ module Na__Vg03Generators
       defn
     end
 
-    # 20_1016: 70 x 56 mm Casement Bottom Rail (68.0 x 56 mm actual timber, 5-deg slope + R2.5 groove)
-    # Re-indexed from 20_1009 to avoid Detail Library v0.2.0 astragal bar code collision.
-    # Includes exact 45-deg outer exterior ovolo corner tongues + 2x 45-deg V-mitre glazebar T-junctions.
+    # 20_1016: Clean 58.0 x 56.0 mm modular weathered Casement Bottom Rail body
+    # (DXF B2_br below 576.93 shifted to Z_local = 0.0..58.0, D = 9.0..65.0, extruded across
+    # X_local = 0.0..861.0 placed at X_world = 584.5, Z_world = 518.93, ZERO glazebar V-notches,
+    # hidden butt-joint edges at X_local == 0.0 and 861.0).
     def build_20_1016_bottom_rail(model, master, dxf)
       lay = compute_layout(master)
-      b2_br  = dxf_lwpolyline(dxf, 'Region_B2_WindowCillAndLowWallSection_Ref02Bottom', 'WindowCillComponents', 4)
-      raw_dz = extract_dxf_loop(b2_br)
-      z0_ref = lay[:bot_rail_z0]
-      loop_dz = C.ensure_ccw_2d(raw_dz.map { |d_mm, z_mm| [d_mm, z_mm - z0_ref] })
-      span_x  = lay[:rail_span_w] # 841.0 mm
-      z_reb   = 58.0              # bottom glazing rebate floor (576.93 - 518.93)
-      z_sight = 68.0              # bottom glass sightline (586.93 - 518.93)
+      b2_br    = dxf_lwpolyline(dxf, 'Region_B2_WindowCillAndLowWallSection_Ref02Bottom', 'WindowCillComponents', 4)
+      br_verts = Array(b2_br['vertices_xyb_mm'])
+      z0_ref   = lay[:bot_rail_z0]     # 518.93 mm
+      z_reb    = lay[:bot_rail_body_h] # 58.00 mm (576.93 - 518.93)
+      span_x   = lay[:rail_mod_w]      # 861.0 mm
+
+      body_xyb = br_verts[9..16].map { |v| [v[0].to_f, v[1].to_f - z0_ref, (v[2] || 0.0).to_f] }
+      body_xyb << [lay[:d_cas_back],  z_reb, 0.0]
+      body_xyb << [lay[:d_cas_front], z_reb, 0.0]
+      loop_dz = C.ensure_ccw_2d(C.tessellate_dxf_bulge_loop(body_xyb, closed: true, max_angle_deg: 15.0, min_chord_mm: 0.2))
 
       def_name = '20_1016__CasementLeaf__BottomRail70x56'
       defn = C.ensure_definition(model, def_name)
       mat  = C.ensure_material(model, master.dig('WindowFrameworkShared', 'ContextualMassMaterials', 'JoineryPaintedMat'))
       edge = C.ensure_default_edge_mat(model)
 
-      g_rail = C.add_extruded_solid(defn.entities, 'SUB__BottomRail__Accoya70x56', loop_dz, -10.0, span_x + 10.0, mat, edge) do |d_mm, z_mm, x_mm|
+      C.add_extruded_solid(defn.entities, 'SUB__BottomRail__Accoya70x56', loop_dz, 0.0, span_x, mat, edge) do |d_mm, z_mm, x_mm|
         [x_mm, d_mm, z_mm]
       end
-      if g_rail.respond_to?(:subtract)
-        unified = g_rail
-        gb1_x = lay[:pane_w]                     # 263.0 mm
-        gb2_x = 2.0 * lay[:pane_w] + lay[:gb_w]  # 552.0 mm
-
-        # Left & Right below-ovolo shoulder step trims (keep x in [0, span_x] for z <= 58.0)
-        c_l_step = C.add_box_solid(defn.entities, '__TMP__BrStepL', -12.0, 0.0, 7.0, 67.0, -2.0, z_reb, mat, edge)
-        unified = c_l_step.subtract(unified)
-        c_r_step = C.add_box_solid(defn.entities, '__TMP__BrStepR', span_x, span_x + 12.0, 7.0, 67.0, -2.0, z_reb, mat, edge)
-        unified = c_r_step.subtract(unified)
-
-        # Left & Right 45-deg exterior ovolo corner mitres (D = 7..29)
-        c_l_mitre = add_xz_cutter(defn.entities, '__TMP__BrMitreL', [[-12.0, z_reb], [-10.0, z_reb], [2.0, z_sight + 2.0], [-12.0, z_sight + 2.0]], 7.0, 29.0, mat, edge)
-        unified = c_l_mitre.subtract(unified)
-        c_r_mitre = add_xz_cutter(defn.entities, '__TMP__BrMitreR', [[span_x - 2.0, z_sight + 2.0], [span_x + 10.0, z_reb], [span_x + 12.0, z_reb], [span_x + 12.0, z_sight + 2.0]], 7.0, 29.0, mat, edge)
-        unified = c_r_mitre.subtract(unified)
-
-        # 2x Glazebar 45-deg V-mitre T-junction cutouts on exterior ovolo (D = 7..29)
-        [gb1_x, gb2_x].each_with_index do |xg, idx|
-          c_gb = add_xz_cutter(
-            defn.entities, "__TMP__BrGbV#{idx + 1}",
-            [[xg - 2.0, z_sight + 2.0], [xg + 10.0, z_reb], [xg + 16.0, z_reb], [xg + 28.0, z_sight + 2.0]],
-            7.0, 29.0, mat, edge
-          )
-          unified = c_gb.subtract(unified)
-        end
-
-        unified.name = 'SUB__BottomRail__Accoya70x56'
-        unified.entities.grep(Sketchup::Face).each { |f| C.paint_face(f, mat) }
-        C.cleanup_and_smooth_edges!(unified.entities, edge)
-        C.verify_solid_group!(unified, unified.name)
-      else
-        defn.entities.clear!
-        C.add_extruded_solid(defn.entities, 'SUB__BottomRail__Accoya70x56', loop_dz, 0.0, span_x, mat, edge) do |d_mm, z_mm, x_mm|
-          [x_mm, d_mm, z_mm]
-        end
-      end
+      hide_edges_on_x_planes!(defn.entities, [0.0, span_x])
 
       C.add_origin_marker(defn.entities)
       C.stamp_detail_attributes(defn, vale_id: '20_1016', tier: 'component', name: 'Casement Bottom Rail 70x56 (5-deg Weathered)')
       defn
     end
 
-    # 20_1017: 26 x 56 mm Vertical Glazebar (twin ovolo, x2 per 3-pane casement)
-    # Re-indexed from 20_1010 to avoid Detail Library v0.2.0 astragal bar code collision.
-    # Extended 10.0 mm at both ends (Z = -10.0 .. glass_h + 10.0) so the central 6 mm spine
-    # closes the interior glazing-bead junction flush (zero dark notch!) while both 10 mm
-    # exterior ovolo cheeks terminate in exact 45-deg V-mitres seating into 20_1016 & 20_1005/20_1015.
+    # 20_1017: Clean 6.0 x 56.0 mm modular Vertical Glazebar Spine
+    # (X_local = 0.0..6.0, D = 9.0..65.0, Z_local = 0.0..923.07, placed at X_world = 867.5 and 1156.5,
+    # Z_world = 576.93, with hidden butt-joint edges on Z_local == 0.0 and Z_local == 923.07).
     def build_20_1017_glazebar(model, master, dxf)
-      lay = compute_layout(master)
+      lay    = compute_layout(master)
       c1_gb  = dxf_lwpolyline(dxf, 'Region_C1_WindowPlanView_PanelSection_Ref03Middle', 'Entities', 32)
       raw_xd = extract_dxf_loop(c1_gb)
-      x0_dxf = c1_gb['exact_bbox_mm'][0].to_f
-      loop_xd = C.ensure_ccw_2d(raw_xd.map { |x_mm, d_mm| [x_mm - x0_dxf, d_mm] })
-      ph = lay[:glass_h] # 903.07 mm
+      back_xs = raw_xd.select { |_x_mm, d_mm| (d_mm - lay[:d_cas_back]).abs < 0.05 }.map { |x_mm, _d_mm| x_mm }
+      spine_w = (back_xs.max - back_xs.min).round(4) # 6.0 mm exact from DXF C1_gb
+      spine_h = lay[:gb_spine_h]                     # 923.07 mm (1500.00 - 576.93)
 
       def_name = '20_1017__CasementLeaf__VerticalGlazebar26x56'
       defn = C.ensure_definition(model, def_name)
       mat  = C.ensure_material(model, master.dig('WindowFrameworkShared', 'ContextualMassMaterials', 'JoineryPaintedMat'))
       edge = C.ensure_default_edge_mat(model)
 
-      g_bar = C.add_extruded_solid(defn.entities, 'SUB__Glazebar__Ovolo26x56', loop_xd, -10.0, ph + 10.0, mat, edge) do |x_mm, d_mm, z_mm|
-        [x_mm, d_mm, z_mm]
+      C.add_box_solid(defn.entities, 'SUB__Glazebar__VerticalSpine6x56', 0.0, spine_w, lay[:d_cas_front], lay[:d_cas_back], 0.0, spine_h, mat, edge)
+      hide_edges_on_z_planes!(defn.entities, [0.0, spine_h])
+
+      C.add_origin_marker(defn.entities)
+      C.stamp_detail_attributes(defn, vale_id: '20_1017', tier: 'component', name: 'Vertical Glazebar Spine 26x56 (6mm Modular Spine)')
+      defn
+    end
+
+    # 20_1010: Clean 6.0 x 56.0 mm modular Horizontal Glazebar Spine
+    # (X_local = 0.0..263.0, D = 9.0..65.0, Z_local = 0.0..6.0, MAT310 Vale White,
+    # with hidden butt-joint edges on X_local == 0.0 and X_local == 263.0 for full two-way parity).
+    def build_20_1010_horizontal_glazebar(model, master, dxf)
+      lay     = compute_layout(master)
+      c1_gb   = dxf_lwpolyline(dxf, 'Region_C1_WindowPlanView_PanelSection_Ref03Middle', 'Entities', 32)
+      raw_xd  = extract_dxf_loop(c1_gb)
+      back_xs = raw_xd.select { |_x_mm, d_mm| (d_mm - lay[:d_cas_back]).abs < 0.05 }.map { |x_mm, _d_mm| x_mm }
+      spine_h = (back_xs.max - back_xs.min).round(4) # 6.0 mm exact from DXF C1_gb
+      span_x  = lay[:pane_w]                         # 263.0 mm
+
+      def_name = '20_1010__CasementLeaf__OvoloGlazeBar__Horizontal'
+      defn = C.ensure_definition(model, def_name)
+      mat  = C.ensure_material(model, master.dig('WindowFrameworkShared', 'ContextualMassMaterials', 'JoineryPaintedMat'))
+      edge = C.ensure_default_edge_mat(model)
+
+      C.add_box_solid(defn.entities, 'SUB__Glazebar__HorizontalSpine263x6', 0.0, span_x, lay[:d_cas_front], lay[:d_cas_back], 0.0, spine_h, mat, edge)
+      hide_edges_on_x_planes!(defn.entities, [0.0, span_x])
+
+      C.add_origin_marker(defn.entities)
+      C.stamp_detail_attributes(defn, vale_id: '20_1010', tier: 'component', name: 'Horizontal Ovolo Glazebar Spine 26x56 (6mm Modular Spine)')
+      defn
+    end
+
+    # 20_1018: Modular 1-pane 4-sided analytically 45-deg mitred 10.0 x 15.0 mm Exterior Ovolo Moulding
+    # Extracted directly from DXF C1_stile (X in [55..65], D in [12..27]) -> s = x - 55.0 in [0..10]
+    # (s = 0 at rebate wall, s = 10 at glass sightline), built with C.add_mitred_frame_leg around
+    # pw = 263.0, ph = 903.07 (x0 = -10.0, x1 = pw + 10.0, z0 = -10.0, z1 = ph + 10.0),
+    # 00__OriginPoint at [0, 0, 0] = Bottom-Left glass sightline of the pane (placed x3 matching 20_1006).
+    def build_20_1018_exterior_ovolo_pane(model, master, dxf)
+      lay      = compute_layout(master)
+      c1_stile = dxf_lwpolyline(dxf, 'Region_C1_WindowPlanView_PanelSection_Ref03Middle', 'Entities', 41)
+      stile_v  = Array(c1_stile['vertices_xyb_mm'])
+      x_reb    = stile_v[4][0].to_f # 55.0 mm rebate wall X in DXF C1_stile
+      ov_xyb   = stile_v[4..9]
+      raw_xd   = C.tessellate_dxf_bulge_loop(ov_xyb, closed: true, max_angle_deg: 15.0, min_chord_mm: 0.2)
+      prof_sd  = C.ensure_ccw_2d(raw_xd.map { |x_mm, d_mm| [x_mm - x_reb, d_mm] })
+
+      ov_w = lay[:ovolo_w] # 10.0 mm
+      pw   = lay[:pane_w]  # 263.0 mm
+      ph   = lay[:glass_h] # 903.07 mm
+      x0 = -ov_w; x1 = pw + ov_w
+      z0 = -ov_w; z1 = ph + ov_w
+
+      def_name = '20_1018__CasementLeaf__ExteriorOvoloFrame10x15'
+      defn = C.ensure_definition(model, def_name)
+      mat  = C.ensure_material(model, master.dig('WindowFrameworkShared', 'ContextualMassMaterials', 'JoineryPaintedMat'))
+      edge = C.ensure_default_edge_mat(model)
+
+      C.add_mitred_frame_leg(defn.entities, 'SUB__ExteriorOvolo__Bottom', prof_sd, mat, edge) do |s, d|
+        [[x0 + s, d, z0 + s], [x1 - s, d, z0 + s]]
       end
-      if g_bar.respond_to?(:subtract)
-        unified = g_bar
-        # 4x 45-deg exterior ovolo V-mitre cuts (D = 7..29 only -> leaves 6 mm spine X = 10..16, D = 9..65 intact!)
-        [
-          ['__TMP__GbBotL', [[-2.0, 2.0], [-2.0, -12.0], [10.0, -12.0], [10.0, -10.0]]],
-          ['__TMP__GbBotR', [[16.0, -10.0], [16.0, -12.0], [28.0, -12.0], [28.0, 2.0]]],
-          ['__TMP__GbTopL', [[-2.0, ph - 2.0], [10.0, ph + 10.0], [10.0, ph + 12.0], [-2.0, ph + 12.0]]],
-          ['__TMP__GbTopR', [[16.0, ph + 10.0], [28.0, ph - 2.0], [28.0, ph + 12.0], [16.0, ph + 12.0]]]
-        ].each do |cname, poly|
-          cutter = add_xz_cutter(defn.entities, cname, poly, 7.0, 29.0, mat, edge)
-          unified = cutter.subtract(unified)
-          raise "#{def_name}: boolean subtract #{cname} failed." unless unified && unified.valid?
-        end
-        unified.name = 'SUB__Glazebar__Ovolo26x56'
-        unified.entities.grep(Sketchup::Face).each { |f| C.paint_face(f, mat) }
-        C.cleanup_and_smooth_edges!(unified.entities, edge)
-        C.verify_solid_group!(unified, unified.name)
+      C.add_mitred_frame_leg(defn.entities, 'SUB__ExteriorOvolo__Top', prof_sd, mat, edge) do |s, d|
+        [[x0 + s, d, z1 - s], [x1 - s, d, z1 - s]]
+      end
+      C.add_mitred_frame_leg(defn.entities, 'SUB__ExteriorOvolo__Left', prof_sd, mat, edge) do |s, d|
+        [[x0 + s, d, z0 + s], [x0 + s, d, z1 - s]]
+      end
+      C.add_mitred_frame_leg(defn.entities, 'SUB__ExteriorOvolo__Right', prof_sd, mat, edge) do |s, d|
+        [[x1 - s, d, z0 + s], [x1 - s, d, z1 - s]]
       end
 
       C.add_origin_marker(defn.entities)
-      C.stamp_detail_attributes(defn, vale_id: '20_1017', tier: 'component', name: 'Vertical Ovolo Glazebar 26x56 (Mitred T-Ends)')
+      C.stamp_detail_attributes(defn, vale_id: '20_1018', tier: 'component', name: 'Exterior Ovolo Moulding Frame 10x15 (45-deg Mitred Set)')
       defn
     end
 
@@ -871,8 +966,8 @@ module Na__Vg03Generators
       x_h_right = lay[:x_ru_in] - inset_bay                  # 1350.5
       [x_h_left, x_h_right].map do |xc|
         {
-          x_start_local: (xc - h_len * 0.5) - lay[:x_p1_l],
-          x_end_local:   (xc + h_len * 0.5) - lay[:x_p1_l],
+          x_start_local: (xc - h_len * 0.5) - lay[:x_reb_l],
+          x_end_local:   (xc + h_len * 0.5) - lay[:x_reb_l],
           pocket_depth_z: pk_depth,
           d_start: lay[:d_cas_front],
           d_end: d_end
@@ -910,6 +1005,8 @@ module Na__Vg03Generators
         head_plain:   build_20_1005_head_rail(model, master, dxf, double_let_pockets: [], suffix: ''),
         bot_rail:     build_20_1016_bottom_rail(model, master, dxf),
         glazebar:     build_20_1017_glazebar(model, master, dxf),
+        horiz_bar:    build_20_1010_horizontal_glazebar(model, master, dxf),
+        ext_ovolo:    build_20_1018_exterior_ovolo_pane(model, master, dxf),
         glaze_bead:   build_20_1006_glazing_bead_pane(model, master, dxf),
         dgu_pane:     build_20_1007_dgu_pane(model, master, dxf),
         seals_pane:   build_20_1008_glazing_seals_pane(model, master, dxf),
@@ -919,15 +1016,15 @@ module Na__Vg03Generators
       }
     end
 
-    # Builds ALL 15 window component definitions (20_1001..20_1015) atomically
-    # without creating or touching any 30_xxxx ironmongery hinge definitions.
+    # Builds ALL 17 modular window component definitions (20_1001..20_1008, 20_1010..20_1018)
+    # atomically without creating or touching any 30_xxxx ironmongery hinge definitions.
     def build_all_window_components(model, spec_path: nil, dxf_path: nil, dry: false)
       master, dxf = C.load_master_and_dxf(spec_path, dxf_path)
       lay = compute_layout(master)
       th_pockets = compute_top_hung_pockets(master, lay)
       sh_pockets = compute_side_hung_pockets(master, lay)
 
-      C.run_atomic(model, 'Build VG03 Window Components 20_1001..20_1015', dry: dry) do
+      C.run_atomic(model, 'Build VG03 Modular Window Components 20_1001..20_1018', dry: dry) do
         comps = build_shared_components(model, master, dxf)
         comps[:stile_pocketed] = build_20_1004_panel_stile(model, master, dxf, double_let_pockets: sh_pockets, suffix: 'SideHungPocketed', vale_id: '20_1014')
         comps[:head_pocketed]  = build_20_1005_head_rail(model, master, dxf, double_let_pockets: th_pockets, suffix: 'TopHungPocketed', vale_id: '20_1015')
@@ -952,8 +1049,10 @@ module Na__Vg03Generators
           glaze_bead:   '20_1006__CasementLeaf__OvoloGlazingBead10x12',
           dgu_pane:     '20_1007__GlazingUnit__20mmDgu4_12_4',
           seals_pane:   '20_1008__WeatherSeal__GlazingSealsPane',
+          horiz_bar:    '20_1010__CasementLeaf__OvoloGlazeBar__Horizontal',
           bot_rail:     '20_1016__CasementLeaf__BottomRail70x56',
           glazebar:     '20_1017__CasementLeaf__VerticalGlazebar26x56',
+          ext_ovolo:    '20_1018__CasementLeaf__ExteriorOvoloFrame10x15',
           staff_bead:   '20_1011__WindowFrame__BullnoseStaffBead15x25',
           windowboard:  '20_1012__WindowFrame__MdfWindowboard194x30',
           context_wall: '20_1013__Context__LowWallPackersAndFloorMass'
@@ -968,18 +1067,20 @@ module Na__Vg03Generators
       build_shared_components(model, master, dxf)
     end
 
-    def resolve_window_hinge_definition(model, master, survey, orientation:, hinge_def:, reuse_existing_hinges:, hinge_finish:)
-      return [hinge_def, true] if hinge_def
+    def resolve_window_hinge_leaf_definition(model, master, survey, orientation:, leaf_part:, override_def: nil, reuse_existing_hinges: true, hinge_finish: 'Bronze')
+      return [override_def, true] if override_def
+      meta = Na__Vg03Generators::CasementHinge.leaf_subproduct_meta(orientation.to_sym, leaf_part.to_sym)
+      expected_name = "#{meta[:vale_id]}__#{meta[:slug]}"
       if reuse_existing_hinges
-        cat = Na__Vg03Generators::CasementHinge::CATALOGUE_IDS[orientation.to_sym]
-        expected_name = "#{cat[:vale_id]}__#{cat[:slug]}"
         existing = model.definitions[expected_name]
-        existing ||= model.definitions.find { |d| d.name.start_with?("#{cat[:vale_id]}__") && !d.name.include?('folded_out') && d.entities.length > 0 } if model.definitions.respond_to?(:find)
+        existing ||= model.definitions.find { |d| d.name.start_with?("#{meta[:vale_id]}__Hinge__") && d.entities.length > 0 } if model.definitions.respond_to?(:find)
         return [existing, true] if existing && existing.entities.length > 0
       end
-      hd, _rep = Na__Vg03Generators::CasementHinge.build_casement_hinge_in_op(
+      hd, _rep = Na__Vg03Generators::CasementHinge.build_casement_hinge_leaf_in_op(
         model, master, survey,
-        orientation: orientation, pose: :closed, finish: hinge_finish
+        orientation: orientation.to_sym,
+        leaf_part: leaf_part.to_sym,
+        finish: hinge_finish
       )
       [hd, false]
     end
@@ -1008,18 +1109,20 @@ module Na__Vg03Generators
       outer
     end
 
-    # Populate shared 3-pane casement interior (stiles, rails, 2x glazebars, 3x DGU, 3x beads, 3x seals)
+    # Populate shared modular 3-pane casement interior (52 mm stiles, 861 mm V-notch-free rails,
+    # 2x 6 mm glazebar spines, 3x mitred exterior ovolo frames 20_1018, 3x DGU, 3x beads, 3x seals)
     # inside an AnimatedSubAssembly group kept strictly at identity [0, 0, 0] so ROT### exports exact mm!
     def populate_casement_members(cas_ents, comps, lay, left_stile_def:, head_rail_def:)
       place_inst(cas_ents, left_stile_def,        'CMP-SASH-STILE-LEFT__PanelStile65x56',  lay[:x_cas_l],     0.0, lay[:bot_rail_z0])
       place_inst(cas_ents, comps[:stile_plain],   'CMP-SASH-STILE-RIGHT__PanelStile65x56', lay[:x_cas_r_out], 0.0, lay[:bot_rail_z0], scale_x: -1.0)
-      place_inst(cas_ents, head_rail_def,         'CMP-SASH-RAIL-TOP__HeadRail95x56',      lay[:x_p1_l],      0.0, lay[:head_rail_z0])
-      place_inst(cas_ents, comps[:bot_rail],      'CMP-SASH-RAIL-BOTTOM__BottomRail70x56', lay[:x_p1_l],      0.0, lay[:bot_rail_z0])
-      place_inst(cas_ents, comps[:glazebar],      'CMP-GLAZEBAR-01__VerticalGlazebar26x56',lay[:x_gb1_l],     0.0, lay[:glass_z0])
-      place_inst(cas_ents, comps[:glazebar],      'CMP-GLAZEBAR-02__VerticalGlazebar26x56',lay[:x_gb2_l],     0.0, lay[:glass_z0])
+      place_inst(cas_ents, head_rail_def,         'CMP-SASH-RAIL-TOP__HeadRail95x56',      lay[:x_reb_l],     0.0, lay[:head_rebate_z])
+      place_inst(cas_ents, comps[:bot_rail],      'CMP-SASH-RAIL-BOTTOM__BottomRail70x56', lay[:x_reb_l],     0.0, lay[:bot_rail_z0])
+      place_inst(cas_ents, comps[:glazebar],      'CMP-GLAZEBAR-01__VerticalGlazebar26x56',lay[:x_gb1_spine], 0.0, lay[:bot_rebate_z])
+      place_inst(cas_ents, comps[:glazebar],      'CMP-GLAZEBAR-02__VerticalGlazebar26x56',lay[:x_gb2_spine], 0.0, lay[:bot_rebate_z])
 
       [lay[:x_p1_l], lay[:x_p2_l], lay[:x_p3_l]].each_with_index do |px, idx|
         n = format('%02d', idx + 1)
+        place_inst(cas_ents, comps[:ext_ovolo],  "CMP-OVOLO-#{n}__ExteriorOvoloFrame", px, 0.0, lay[:glass_z0])
         place_inst(cas_ents, comps[:dgu_pane],   "CMP-DGU-#{n}__20mmDgu4_12_4",        px, 0.0, lay[:glass_z0])
         place_inst(cas_ents, comps[:glaze_bead], "CMP-BEAD-#{n}__OvoloGlazingBead",    px, 0.0, lay[:glass_z0])
         place_inst(cas_ents, comps[:seals_pane], "CMP-SEAL-#{n}__GlazingSealsPane",    px, 0.0, lay[:glass_z0])
@@ -1027,10 +1130,11 @@ module Na__Vg03Generators
     end
 
     # 21_1002: Top-Hung Casement Window Arrangement (zero-root-write, AnimatedSubAssembly at [0,0,0])
-    # Uses Adam's surveyed 30_1002 Horizontal Casement Window Hinge (104x100x4 mm, dia 12.0 mm flush-back).
-    # Reuses existing 30_1002 definition built by worker-hinges-3d when reuse_existing_hinges: true (default).
+    # Uses articulated 2-leaf horizontal casement window hinges:
+    #   1. 2x 30_1053 (FrameLeaf + K1,3,5 + W1..4) in OuterFrame at [x_hinge, 3.0, 1579.0]
+    #   2. 2x 30_1054 (CasementLeaf + K2,4) in TopHungCasementLeaf at the exact same [x_hinge, 3.0, 1579.0]
     # ROT001__TopHinge drawn Right-to-Left -> Joint__AxisSuVector = [-1.0, 0.0, 0.0] (outward -Y swing).
-    def build_top_hung_assembly(model, spec_path: nil, dxf_path: nil, survey_path: nil, hinge_def: nil, hinge_finish: 'Bronze', reuse_existing_hinges: true, reuse_existing_components: false, dry: false)
+    def build_top_hung_assembly(model, spec_path: nil, dxf_path: nil, survey_path: nil, frame_hinge_def: nil, casement_hinge_def: nil, hinge_finish: 'Bronze', reuse_existing_hinges: true, reuse_existing_components: false, dry: false)
       master, dxf = C.load_master_and_dxf(spec_path, dxf_path)
       _m2, survey = C.load_master_and_casement_survey(spec_path, survey_path)
       lay  = compute_layout(master)
@@ -1051,10 +1155,20 @@ module Na__Vg03Generators
         comps = resolve_shared_components(model, master, dxf, reuse_existing: reuse_existing_components)
         existing_hr = reuse_existing_components ? model.definitions['20_1015__CasementLeaf__HeadRail95x56__TopHungPocketed'] : nil
         head_pocketed = (existing_hr && existing_hr.entities.length > 0) ? existing_hr : build_20_1005_head_rail(model, master, dxf, double_let_pockets: pockets, suffix: 'TopHungPocketed', vale_id: '20_1015')
-        h_def, reused_hinge = resolve_window_hinge_definition(
+
+        h_frame_def, reused_frame = resolve_window_hinge_leaf_definition(
           model, master, survey,
           orientation: :horizontal,
-          hinge_def: hinge_def,
+          leaf_part: :frame,
+          override_def: frame_hinge_def,
+          reuse_existing_hinges: reuse_existing_hinges,
+          hinge_finish: hinge_finish
+        )
+        h_cas_def, reused_cas = resolve_window_hinge_leaf_definition(
+          model, master, survey,
+          orientation: :horizontal,
+          leaf_part: :casement,
+          override_def: casement_hinge_def,
           reuse_existing_hinges: reuse_existing_hinges,
           hinge_finish: hinge_finish
         )
@@ -1063,19 +1177,22 @@ module Na__Vg03Generators
         asm_def = C.ensure_definition(model, def_name)
         outer   = populate_outer_frame_group(asm_def.entities, comps, lay)
 
-        # Place 2x surveyed 30_1002 horizontal hinges in OuterFrame (X = 0..100 local, origin at Left barrel end)
         # Pin axis sits at D = +3.0 mm, Z = 1579.0 mm (Frame leaf Z = 1581..1585, Casement leaf Z = 1573..1577)
         piv_d = kin['PivotPointDepthDMm'].to_f # +3.0
         piv_z = kin['PivotPointZMm'].to_f      # 1579.0
-        place_inst(outer.entities, h_def, 'PRD-TOP-HINGE-LEFT__ValeCasementWindowHinge',  x_h_left  - h_len * 0.5, piv_d, piv_z)
-        place_inst(outer.entities, h_def, 'PRD-TOP-HINGE-RIGHT__ValeCasementWindowHinge', x_h_right - h_len * 0.5, piv_d, piv_z)
+        x_hl  = x_h_left  - h_len * 0.5        # 629.5
+        x_hr  = x_h_right - h_len * 0.5        # 1300.5
+        place_inst(outer.entities, h_frame_def, 'PRD-TOP-HINGE-LEFT-FRAME__CasementHorizontalFrameLeaf',  x_hl, piv_d, piv_z)
+        place_inst(outer.entities, h_frame_def, 'PRD-TOP-HINGE-RIGHT-FRAME__CasementHorizontalFrameLeaf', x_hr, piv_d, piv_z)
 
         # AnimatedSubAssembly strictly at identity [0, 0, 0] so ExtractRotJoint emits exact assembly mm!
         cas_grp = asm_def.entities.add_group
         cas_grp.name = 'TopHungCasementLeaf'
         populate_casement_members(cas_grp.entities, comps, lay, left_stile_def: comps[:stile_plain], head_rail_def: head_pocketed)
+        place_inst(cas_grp.entities, h_cas_def, 'PRD-TOP-HINGE-LEFT-CASEMENT__CasementHorizontalCasementLeaf',  x_hl, piv_d, piv_z)
+        place_inst(cas_grp.entities, h_cas_def, 'PRD-TOP-HINGE-RIGHT-CASEMENT__CasementHorizontalCasementLeaf', x_hr, piv_d, piv_z)
 
-        # ROT001__TopHinge drawn Right-to-Left ([-1, 0, 0]) -> positive angle swings bottom rail outward (-Y)!
+        # ROT001__TopHinge drawn Right-to-Left ([-1, 0, 0]) from [1105.0, 3.0, 1579.0] -> positive angle swings bottom rail outward (-Y)!
         mid_x = 0.5 * (lay[:x_lu_in] + lay[:x_ru_in])
         C.add_rot_axis_group(cas_grp.entities, kin['RotJointId'], [mid_x + 90.0, piv_d, piv_z], [mid_x - 90.0, piv_d, piv_z], edge)
 
@@ -1083,26 +1200,29 @@ module Na__Vg03Generators
         C.stamp_detail_attributes(asm_def, vale_id: '21_1002', tier: 'assembly', name: sec['AssemblyName'])
 
         {
-          'ok'                    => true,
-          'definition_name'       => asm_def.name,
-          'vale_id'               => '21_1002',
-          'hinge_vale_id'         => hsp['RefValeId'],
-          'hinge_definition_name' => h_def.name,
-          'reused_existing_hinge' => reused_hinge,
-          'pocket_depth_mm'       => pk_depth,
-          'rot_joint'             => kin['RotJointId'],
-          'pivot_su_mm'           => [mid_x, piv_d, piv_z],
-          'axis_su_vec'           => kin['JointAxisSuVector'],
-          'audit'                 => C.audit_definition(asm_def)
+          'ok'                         => true,
+          'definition_name'            => asm_def.name,
+          'vale_id'                    => '21_1002',
+          'frame_hinge_vale_id'        => '30_1053',
+          'casement_hinge_vale_id'     => '30_1054',
+          'frame_hinge_definition'     => h_frame_def.name,
+          'casement_hinge_definition'  => h_cas_def.name,
+          'reused_existing_hinges'     => (reused_frame && reused_cas),
+          'pocket_depth_mm'            => pk_depth,
+          'rot_joint'                  => kin['RotJointId'],
+          'pivot_su_mm'                => [mid_x + 90.0, piv_d, piv_z],
+          'axis_su_vec'                => kin['JointAxisSuVector'],
+          'audit'                      => C.audit_definition(asm_def)
         }
       end
     end
 
     # 21_1001: Side-Hung Casement Window Arrangement (zero-root-write, AnimatedSubAssembly at [0,0,0])
-    # Uses Adam's surveyed 30_1012 Vertical Casement Window Hinge (104x100x4 mm, dia 12.0 mm flush-back).
-    # Reuses existing 30_1012 definition built by worker-hinges-3d when reuse_existing_hinges: true (default).
+    # Uses articulated 2-leaf vertical casement window hinges:
+    #   1. 2x 30_1051 (FrameLeaf + K1,3,5 + W1..4) in OuterFrame at [535.5, 3.0, z_hinge]
+    #   2. 2x 30_1052 (CasementLeaf + K2,4) in SideHungCasementLeaf at the exact same [535.5, 3.0, z_hinge]
     # ROT001__SideHinge drawn Top-to-Bottom -> Joint__AxisSuVector = [0.0, 0.0, -1.0] (outward -Y swing).
-    def build_side_hung_assembly(model, spec_path: nil, dxf_path: nil, survey_path: nil, hinge_def: nil, hinge_finish: 'Bronze', reuse_existing_hinges: true, reuse_existing_components: false, dry: false)
+    def build_side_hung_assembly(model, spec_path: nil, dxf_path: nil, survey_path: nil, frame_hinge_def: nil, casement_hinge_def: nil, hinge_finish: 'Bronze', reuse_existing_hinges: true, reuse_existing_components: false, dry: false)
       master, dxf = C.load_master_and_dxf(spec_path, dxf_path)
       _m2, survey = C.load_master_and_casement_survey(spec_path, survey_path)
       lay  = compute_layout(master)
@@ -1122,10 +1242,20 @@ module Na__Vg03Generators
         comps = resolve_shared_components(model, master, dxf, reuse_existing: reuse_existing_components)
         existing_st = reuse_existing_components ? model.definitions['20_1014__CasementLeaf__PanelStile65x56__SideHungPocketed'] : nil
         stile_pocketed = (existing_st && existing_st.entities.length > 0) ? existing_st : build_20_1004_panel_stile(model, master, dxf, double_let_pockets: pockets, suffix: 'SideHungPocketed', vale_id: '20_1014')
-        h_def, reused_hinge = resolve_window_hinge_definition(
+
+        h_frame_def, reused_frame = resolve_window_hinge_leaf_definition(
           model, master, survey,
           orientation: :vertical,
-          hinge_def: hinge_def,
+          leaf_part: :frame,
+          override_def: frame_hinge_def,
+          reuse_existing_hinges: reuse_existing_hinges,
+          hinge_finish: hinge_finish
+        )
+        h_cas_def, reused_cas = resolve_window_hinge_leaf_definition(
+          model, master, survey,
+          orientation: :vertical,
+          leaf_part: :casement,
+          override_def: casement_hinge_def,
           reuse_existing_hinges: reuse_existing_hinges,
           hinge_finish: hinge_finish
         )
@@ -1134,17 +1264,20 @@ module Na__Vg03Generators
         asm_def = C.ensure_definition(model, def_name)
         outer   = populate_outer_frame_group(asm_def.entities, comps, lay)
 
-        # Place 2x surveyed 30_1012 vertical hinges in OuterFrame (Z = 0..100 local, origin at Bottom barrel end)
         # Pin axis sits at X = 535.5 mm (X_bay + 6.0), D = +3.0 mm (Frame leaf X_bay = 0..4, Casement leaf X_bay = 8..12)
         piv_x = kin['PivotPointXMaquetteMm'].to_f # 535.5
         piv_d = kin['PivotPointDepthDMm'].to_f    # +3.0
-        place_inst(outer.entities, h_def, 'PRD-SIDE-HINGE-TOP__ValeCasementWindowHinge',    piv_x, piv_d, z_top_h - h_len * 0.5)
-        place_inst(outer.entities, h_def, 'PRD-SIDE-HINGE-BOTTOM__ValeCasementWindowHinge', piv_x, piv_d, z_bot_h - h_len * 0.5)
+        z_ht  = z_top_h - h_len * 0.5             # 1382.17
+        z_hb  = z_bot_h - h_len * 0.5             # 618.93
+        place_inst(outer.entities, h_frame_def, 'PRD-SIDE-HINGE-TOP-FRAME__CasementVerticalFrameLeaf',    piv_x, piv_d, z_ht)
+        place_inst(outer.entities, h_frame_def, 'PRD-SIDE-HINGE-BOTTOM-FRAME__CasementVerticalFrameLeaf', piv_x, piv_d, z_hb)
 
         # AnimatedSubAssembly strictly at identity [0, 0, 0]
         cas_grp = asm_def.entities.add_group
         cas_grp.name = 'SideHungCasementLeaf'
         populate_casement_members(cas_grp.entities, comps, lay, left_stile_def: stile_pocketed, head_rail_def: comps[:head_plain])
+        place_inst(cas_grp.entities, h_cas_def, 'PRD-SIDE-HINGE-TOP-CASEMENT__CasementVerticalCasementLeaf',    piv_x, piv_d, z_ht)
+        place_inst(cas_grp.entities, h_cas_def, 'PRD-SIDE-HINGE-BOTTOM-CASEMENT__CasementVerticalCasementLeaf', piv_x, piv_d, z_hb)
 
         # ROT001__SideHinge drawn Top-to-Bottom ([0, 0, -1]) -> positive angle swings Right stile outward (-Y)!
         mid_z = 0.5 * (z_bot_h + z_top_h)
@@ -1154,18 +1287,119 @@ module Na__Vg03Generators
         C.stamp_detail_attributes(asm_def, vale_id: '21_1001', tier: 'assembly', name: sec['AssemblyName'])
 
         {
-          'ok'                    => true,
-          'definition_name'       => asm_def.name,
-          'vale_id'               => '21_1001',
-          'hinge_vale_id'         => hsp['RefValeId'],
-          'hinge_definition_name' => h_def.name,
-          'reused_existing_hinge' => reused_hinge,
-          'pocket_depth_mm'       => pk_depth,
-          'rot_joint'             => kin['RotJointId'],
-          'pivot_su_mm'           => [piv_x, piv_d, mid_z],
-          'axis_su_vec'           => kin['JointAxisSuVector'],
-          'audit'                 => C.audit_definition(asm_def)
+          'ok'                         => true,
+          'definition_name'            => asm_def.name,
+          'vale_id'                    => '21_1001',
+          'frame_hinge_vale_id'        => '30_1051',
+          'casement_hinge_vale_id'     => '30_1052',
+          'frame_hinge_definition'     => h_frame_def.name,
+          'casement_hinge_definition'  => h_cas_def.name,
+          'reused_existing_hinges'     => (reused_frame && reused_cas),
+          'pocket_depth_mm'            => pk_depth,
+          'rot_joint'                  => kin['RotJointId'],
+          'pivot_su_mm'                => [piv_x, piv_d, mid_z + 90.0],
+          'axis_su_vec'                => kin['JointAxisSuVector'],
+          'audit'                      => C.audit_definition(asm_def)
         }
+      end
+    end
+
+    # Zero-trace solid Boolean overlap proof across ALL child solids inside an assembly
+    # (runs inside an aborted SketchUp operation so zero root entities or temp definitions remain).
+    def verify_assembly_solid_overlaps(model, asm_def_name)
+      asm_def = model.definitions[asm_def_name]
+      raise "Assembly definition not found: #{asm_def_name}" unless asm_def
+
+      op_open = false
+      begin
+        model.start_operation("VG03 Solid Overlap Audit #{asm_def_name}", true)
+        op_open = true
+
+        scratch = model.entities.add_group
+        scratch.name = '__TMP__VG03_AssemblyOverlapAudit'
+        inst = scratch.entities.add_instance(asm_def, Geom::Transformation.new)
+
+        # Recursively flatten all nested ComponentInstances & SubAssemblyGroups into manifold leaf solid groups
+        solids = []
+        collect_solids = lambda do |ents, prefix|
+          ents.to_a.each do |ent|
+            next unless ent && ent.valid?
+            if ent.is_a?(Sketchup::ComponentInstance)
+              lbl = ent.name.to_s.empty? ? ent.definition.name : ent.name
+              next if lbl == C::ORIGIN_NAME || lbl.start_with?('ROT')
+              exploded = ent.explode || []
+              collect_solids.call(exploded, "#{prefix}/#{lbl}")
+            elsif ent.is_a?(Sketchup::Group)
+              lbl = ent.name.to_s
+              if lbl == C::ORIGIN_NAME || lbl.start_with?('ROT')
+                ent.erase!
+                next
+              end
+              has_faces = ent.entities.any? { |c| c.is_a?(Sketchup::Face) }
+              if has_faces
+                solids << { group: ent, label: "#{prefix}/#{lbl}" }
+              else
+                exploded = ent.explode || []
+                collect_solids.call(exploded, "#{prefix}/#{lbl}")
+              end
+            end
+          end
+        end
+
+        top_ents = inst.explode || []
+        collect_solids.call(top_ents, asm_def_name)
+
+        non_manifold = solids.reject { |s| s[:group].valid? && s[:group].manifold? }.map { |s| s[:label] }
+        bboxes = solids.map do |s|
+          bb = s[:group].bounds
+          [
+            C.to_mm(bb.min.x), C.to_mm(bb.max.x),
+            C.to_mm(bb.min.y), C.to_mm(bb.max.y),
+            C.to_mm(bb.min.z), C.to_mm(bb.max.z)
+          ]
+        end
+
+        bbox_pairs = 0
+        overlaps   = []
+        max_vol    = 0.0
+        total_vol  = 0.0
+
+        (0...solids.length).each do |i|
+          b1 = bboxes[i]
+          ((i + 1)...solids.length).each do |j|
+            b2 = bboxes[j]
+            # Strict interior bounding-box overlap > 0.02 mm (ignores 0.0 mm flush touching faces)
+            next unless b1[0] < b2[1] - 0.02 && b2[0] < b1[1] - 0.02 &&
+                        b1[2] < b2[3] - 0.02 && b2[2] < b1[3] - 0.02 &&
+                        b1[4] < b2[5] - 0.02 && b2[4] < b1[5] - 0.02
+            bbox_pairs += 1
+            c1 = solids[i][:group].copy
+            c2 = solids[j][:group].copy
+            inter = c1.intersect(c2)
+            vol_mm3 = (inter && inter.valid? && inter.respond_to?(:volume)) ? (inter.volume * (C::IN_TO_MM**3)) : 0.0
+            inter.erase! if inter && inter.valid?
+            next unless vol_mm3 > 1.0e-3
+            max_vol = [max_vol, vol_mm3].max
+            total_vol += vol_mm3
+            overlaps << {
+              'pair'       => [solids[i][:label], solids[j][:label]],
+              'volume_mm3' => vol_mm3.round(4)
+            }
+          end
+        end
+
+        {
+          'ok'                  => non_manifold.empty? && overlaps.empty?,
+          'assembly'            => asm_def_name,
+          'solid_count'         => solids.length,
+          'non_manifold_solids' => non_manifold,
+          'bbox_tested_pairs'   => bbox_pairs,
+          'max_overlap_mm3'     => max_vol.round(4),
+          'total_overlap_mm3'   => total_vol.round(4),
+          'overlaps'            => overlaps
+        }
+      ensure
+        model.abort_operation if op_open
       end
     end
   end

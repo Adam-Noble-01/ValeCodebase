@@ -27,6 +27,15 @@
 // =============================================================================
 
 
+import {
+    Na__DlRainwater__IsRainwaterAssembly,
+    Na__DlRainwater__IsRainwaterParams,
+    Na__DlRainwater__NormaliseParams,
+    Na__DlRainwater__SummarizeParams,
+    Na__DlRainwater__ApplyToBundle
+} from './Na__DetailLibrary__RainwaterBuilder__.js';
+
+
 // -----------------------------------------------------------------------------
 // REGION | Material & Label Lookups
 // -----------------------------------------------------------------------------
@@ -169,6 +178,9 @@
     // FUNCTION | Clamp and Normalise User Parameters Against Schema Bounds
     // ------------------------------------------------------------
     function Na__DlParametric__NormaliseParams(assemblyDoc, rawParams) {
+        if (Na__DlRainwater__IsRainwaterAssembly(assemblyDoc)) {
+            return Na__DlRainwater__NormaliseParams(assemblyDoc, rawParams);
+        }
         const defaults = Na__DlParametric__DefaultParams(assemblyDoc);
         const merged   = Object.assign({}, defaults, rawParams || {});
         const cfg      = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
@@ -211,6 +223,9 @@
     // FUNCTION | Build Concise Human Summary of a Custom Parameter Set
     // ------------------------------------------------------------
     function Na__DlParametric__SummarizeParams(rawParams) {
+        if (Na__DlRainwater__IsRainwaterParams(rawParams)) {
+            return Na__DlRainwater__SummarizeParams(rawParams);
+        }
         const p      = rawParams || {};
         const vBars  = Number.isFinite(Number(p.VerticalBars)) ? Math.max(0, Number(p.VerticalBars)) : 2;
         const hBars  = Math.max(0, Number(p.HorizontalBars) || 0);
@@ -525,6 +540,9 @@
     function Na__DlParametric__ApplyToBundle(bundle, rawParams) {
         if (!bundle || bundle.tier !== 'assembly' || !Na__DlParametric__HasConfigurator(bundle.record)) {
             return bundle;
+        }
+        if (Na__DlRainwater__IsRainwaterAssembly(bundle.record)) {
+            return Na__DlRainwater__ApplyToBundle(bundle, rawParams);
         }
 
         const params      = Na__DlParametric__NormaliseParams(bundle.record, rawParams);

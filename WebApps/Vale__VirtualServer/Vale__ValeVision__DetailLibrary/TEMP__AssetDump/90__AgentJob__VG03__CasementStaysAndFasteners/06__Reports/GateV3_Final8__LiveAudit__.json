@@ -1,0 +1,410 @@
+{
+  "pid": 117288,
+  "model_title": "Vale__DetailLibrary__FirstTestAsset__Recovered__",
+  "active_path": [],
+  "root_count": 7,
+  "roots": [
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 41159,
+      "name": "",
+      "definition_name": "Colin",
+      "min_mm": [
+        -923.802,
+        -1186.996,
+        -0.085
+      ],
+      "max_mm": [
+        218.375,
+        -44.819,
+        1673.225
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 3912208,
+      "name": "VG03__Showcase__CasementHinges",
+      "definition_name": "Group133",
+      "min_mm": [
+        -5.0,
+        -3006.0,
+        48.0
+      ],
+      "max_mm": [
+        952.0,
+        -2948.0,
+        200.0
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 4158119,
+      "name": "VG03__Showcase__DoorHinges",
+      "definition_name": "Group280",
+      "min_mm": [
+        -50.8,
+        -2606.72,
+        72.75
+      ],
+      "max_mm": [
+        1001.6,
+        -2193.7,
+        227.25
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 5872443,
+      "name": "VG03__Showcase__CasementStays",
+      "definition_name": "Group357#1",
+      "min_mm": [
+        -22.5,
+        -3879.616,
+        95.0
+      ],
+      "max_mm": [
+        773.501,
+        -3545.0,
+        146.309
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5876297,
+      "name": "STAGE__21_1002__TopHungCasementMaquette",
+      "definition_name": "21_1002__WindowCasement__TopHungArrangement",
+      "min_mm": [
+        -5.0,
+        2478.0,
+        -350.0
+      ],
+      "max_mm": [
+        2030.0,
+        3040.0,
+        1655.0
+      ]
+    },
+    {
+      "typename": "ComponentInstance",
+      "persistent_id": 5876298,
+      "name": "STAGE__21_1001__SideHungCasementMaquette",
+      "definition_name": "21_1001__WindowCasement__SideHungArrangement",
+      "min_mm": [
+        2795.0,
+        2478.0,
+        -350.0
+      ],
+      "max_mm": [
+        4830.0,
+        3040.0,
+        1655.0
+      ]
+    },
+    {
+      "typename": "Group",
+      "persistent_id": 6191440,
+      "name": "VG03__Showcase__CasementFasteners",
+      "definition_name": "Group403#1",
+      "min_mm": [
+        24.792,
+        -4402.143,
+        97.222
+      ],
+      "max_mm": [
+        697.0,
+        -4345.0,
+        213.0
+      ]
+    }
+  ],
+  "sc_ids": {
+    "stays_grp_pid": 5872443,
+    "fasts_grp_pid": 6191440,
+    "stays_children": [
+      {
+        "pid": 6506867,
+        "name": "SHOWCASE__30_1004__PegStay__10in",
+        "def": "30_1004__Stay__PegSpoon__10in"
+      },
+      {
+        "pid": 6506868,
+        "name": "SHOWCASE__30_1013__PegStay__12in",
+        "def": "30_1013__Stay__PegSpoon__12in"
+      },
+      {
+        "pid": 6506869,
+        "name": "SHOWCASE__30_1014__SlidingStay__10in",
+        "def": "30_1014__Stay__Sliding__10in"
+      },
+      {
+        "pid": 6506870,
+        "name": "SHOWCASE__30_1015__SlidingStay__12in",
+        "def": "30_1015__Stay__Sliding__12in"
+      }
+    ],
+    "fasts_children": [
+      {
+        "pid": 6191441,
+        "name": "SHOWCASE__30_1003__Fastener__Spoon__LH",
+        "def": "30_1003__Fastener__Spoon__LH"
+      },
+      {
+        "pid": 6191442,
+        "name": "SHOWCASE__30_1016__Fastener__Spoon__RH",
+        "def": "30_1016__Fastener__Spoon__RH"
+      },
+      {
+        "pid": 6191443,
+        "name": "SHOWCASE__30_1017__Keep__Casement__Wedge",
+        "def": "30_1017__Keep__Casement__Wedge"
+      },
+      {
+        "pid": 6191444,
+        "name": "SHOWCASE__30_1018__Fastener__NightVent__LH",
+        "def": "30_1018__Fastener__NightVent__LH"
+      }
+    ]
+  },
+  "audits_all_8": [
+    {
+      "definition": "30_1004__Stay__PegSpoon__10in",
+      "exists": true,
+      "solids": 12,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 32671.278,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Peg Casement Stay 10\" (254mm)",
+        "Tier": "product",
+        "ValeId": "30_1004"
+      }
+    },
+    {
+      "definition": "30_1013__Stay__PegSpoon__12in",
+      "exists": true,
+      "solids": 12,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 37857.552,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Peg Casement Stay 12\" (305mm)",
+        "Tier": "product",
+        "ValeId": "30_1013"
+      }
+    },
+    {
+      "definition": "30_1014__Stay__Sliding__10in",
+      "exists": true,
+      "solids": 15,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 40879.77,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Screw-Down Sliding Casement Stay 10\" (254mm)",
+        "Tier": "product",
+        "ValeId": "30_1014"
+      }
+    },
+    {
+      "definition": "30_1015__Stay__Sliding__12in",
+      "exists": true,
+      "solids": 15,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 45150.628,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Screw-Down Sliding Casement Stay 12\" (305mm)",
+        "Tier": "product",
+        "ValeId": "30_1015"
+      }
+    },
+    {
+      "definition": "30_1003__Fastener__Spoon__LH",
+      "exists": true,
+      "solids": 7,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 20353.644,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Casement Fastener (Left-Hand / Right Stile)",
+        "Tier": "product",
+        "ValeId": "30_1003"
+      }
+    },
+    {
+      "definition": "30_1016__Fastener__Spoon__RH",
+      "exists": true,
+      "solids": 7,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 20353.644,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Traditional Spoon-End Casement Fastener (Right-Hand / Left Stile)",
+        "Tier": "product",
+        "ValeId": "30_1016"
+      }
+    },
+    {
+      "definition": "30_1017__Keep__Casement__Wedge",
+      "exists": true,
+      "solids": 2,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 3826.696,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT612__Metal__Ironmongery__Brass"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Jamb-Mounted Casement Wedge Keep Plate",
+        "Tier": "product",
+        "ValeId": "30_1017"
+      }
+    },
+    {
+      "definition": "30_1018__Fastener__NightVent__LH",
+      "exists": true,
+      "solids": 6,
+      "non_manifold": [],
+      "non_positive_vol": [],
+      "vol_mm3": 22427.835,
+      "unpF": 0,
+      "unpB": 0,
+      "unpE": 0,
+      "copl": 0,
+      "hard225": 0,
+      "face_mats": [
+        "MAT615__Metal__Ironmongery__Chrome"
+      ],
+      "edge_mats": [
+        "MTE102__LineColour__SoftBlack__L20"
+      ],
+      "origin_ok": true,
+      "rot_cnt": 0,
+      "loose_cnt": 0,
+      "attrs": {
+        "Name": "Vale Locking Double-Night-Vent Casement Fastener (Left-Hand / Right Stile)",
+        "Tier": "product",
+        "ValeId": "30_1018"
+      }
+    }
+  ],
+  "peg_tri_audit": {
+    "30_1004__Stay__PegSpoon__10in": {
+      "arm_self_intersections": [],
+      "arm_vs_siblings_hits": {
+        "SUB__SwivelKnuckle__Tongue": [],
+        "SUB__PivotPin__Horizontal": [],
+        "SUB__SillPin__InnerPlate": [],
+        "SUB__SillPin__InnerPost": [],
+        "SUB__SillPin__OuterPlate": [],
+        "SUB__SillPin__OuterPost": []
+      }
+    },
+    "30_1013__Stay__PegSpoon__12in": {
+      "arm_self_intersections": [],
+      "arm_vs_siblings_hits": {
+        "SUB__SwivelKnuckle__Tongue": [],
+        "SUB__PivotPin__Horizontal": [],
+        "SUB__SillPin__InnerPlate": [],
+        "SUB__SillPin__InnerPost": [],
+        "SUB__SillPin__OuterPlate": [],
+        "SUB__SillPin__OuterPost": []
+      }
+    }
+  }
+}

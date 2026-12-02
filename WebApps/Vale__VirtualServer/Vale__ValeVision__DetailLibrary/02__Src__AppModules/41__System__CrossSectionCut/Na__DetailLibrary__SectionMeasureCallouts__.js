@@ -23,11 +23,16 @@
 //   the old read-only pins draw as before. Section Cut and Measure unchanged.
 //   Adam, 02-Dec-2026: "make a more interactive annotation adding and
 //   editing system".
+// 02-Dec-2026 - Detail Library, the finishing pass
+// - Removed what the annotation editor replaced: ShowCalloutDetail and its
+//   card (the old pins without a renderer now draw read-only, with no click),
+//   and the pickPointCallback path Place Callout used. Initialize still takes
+//   the card argument Main.js passes, and ignores it. Measure unchanged.
 //
 // =============================================================================
 
 import * as THREE from 'three';
-import { Na__DlCoords__SuMmToThreeMetres, Na__DlCoords__ThreeMetresToSuMm } from '../04__MathUtils/Na__DetailLibrary__Coords__.js';
+import { Na__DlCoords__SuMmToThreeMetres } from '../04__MathUtils/Na__DetailLibrary__Coords__.js';
 import {
     Na__DlEngine__State,
     Na__DlEngine__SetGridSuppressed,
@@ -46,7 +51,6 @@ import {
         sceneCtx          : null,
         svgOverlay        : null,
         calloutsHost      : null,
-        calloutCardEl     : null,
         // Cross Section
         sectionEnabled    : false,
         sectionAxis       : 'X',                                                // <-- 'X' (vertical section), 'Y' (plan cut), 'Z' (depth cut)
@@ -60,7 +64,6 @@ import {
         // Callouts
         calloutsVisible   : true,
         activeCalloutId   : null,
-        pickPointCallback : null,                                               // <-- Used by Authoring Studio to place new callout pin
         calloutRenderer   : null                                                // <-- { rebuild(sceneCtx) } from 42__Feature__InteractiveAnnotations
     };
 
@@ -352,14 +355,12 @@ import {
         const st = Na__DlTools3d__State;
         if (st.calloutRenderer && typeof st.calloutRenderer.rebuild === 'function') {
             if (st.calloutsHost) st.calloutsHost.innerHTML = '';                // <-- No old pins under the new bubbles
-            if (st.calloutCardEl) st.calloutCardEl.hidden = true;
             st.calloutRenderer.rebuild(st.sceneCtx);
             Na__DlEngine__RequestRender();
             return;
         }
         if (!st.calloutsHost) return;
         st.calloutsHost.innerHTML = '';
-        if (st.calloutCardEl) st.calloutCardEl.hidden = true;
 
         const asmDoc = st.sceneCtx ? st.sceneCtx.assemblyDoc : null;
         const list   = (asmDoc && asmDoc.DetailAssembly__Record__Callouts) || [];
@@ -391,9 +392,6 @@ import {
             lbl.textContent = c.Callout__Title || 'Detail Note';
 
             pin.append(num, lbl);
-            pin.addEventListener('click', () => {
-                Na__DlTools3d__ShowCalloutDetail(c);
-            });
             st.calloutsHost.appendChild(pin);
         });
 
@@ -402,52 +400,11 @@ import {
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Show Floating Callout Description Card
-    // ------------------------------------------------------------
-    function Na__DlTools3d__ShowCalloutDetail(calloutRec) {
-        let card = Na__DlTools3d__State.calloutCardEl;
-        if (!card) return;
-        card.innerHTML = '';
-
-        const top = document.createElement('div');
-        top.style.display = 'flex';
-        top.style.justifyContent = 'space-between';
-        top.style.alignItems = 'center';
-        top.style.marginBottom = '4px';
-
-        const title = document.createElement('strong');
-        title.style.fontSize = '13.5px';
-        title.textContent    = calloutRec.Callout__Number + '. ' + (calloutRec.Callout__Title || '');
-
-        const close = document.createElement('button');
-        close.type        = 'button';
-        close.className   = 'na-dl-btn';
-        close.style.height = '24px';
-        close.style.padding = '0 8px';
-        close.textContent = 'x';
-        close.addEventListener('click', () => { card.hidden = true; });
-
-        top.append(title, close);
-
-        const body = document.createElement('p');
-        body.style.margin     = '0';
-        body.style.fontSize   = '12.5px';
-        body.style.lineHeight = '1.45';
-        body.style.color      = '#334155';
-        body.textContent      = calloutRec.Callout__Body || '';
-
-        card.append(top, body);
-        card.hidden = false;
-    }
-    // ------------------------------------------------------------
-
-
     // FUNCTION | Initialize Overlay Layers & Measure Click Handler
     // ------------------------------------------------------------
-    function Na__DlTools3d__Initialize(canvasEl, svgOverlayEl, calloutsHostEl, calloutCardEl, onMeasureStateChanged) {
+    function Na__DlTools3d__Initialize(canvasEl, svgOverlayEl, calloutsHostEl, _unusedCalloutCardEl, onMeasureStateChanged) {
         Na__DlTools3d__State.svgOverlay    = svgOverlayEl;
         Na__DlTools3d__State.calloutsHost  = calloutsHostEl;
-        Na__DlTools3d__State.calloutCardEl = calloutCardEl;
 
         Na__DlEngine__State.afterDrawHooks.add(() => {
             Na__DlTools3d__RedrawOverlays();
@@ -455,7 +412,7 @@ import {
 
         canvasEl.addEventListener('click', (ev) => {
             const st = Na__DlTools3d__State;
-            if (!st.measureActive && !st.pickPointCallback) return;
+            if (!st.measureActive) return;
             if (!st.sceneCtx || !st.sceneCtx.meshNodes.length) return;
 
             const rect = canvasEl.getBoundingClientRect();
@@ -484,13 +441,6 @@ import {
                         }
                     }
                 });
-            }
-
-            if (st.pickPointCallback) {
-                const cb = st.pickPointCallback;
-                st.pickPointCallback = null;
-                cb(Na__DlCoords__ThreeMetresToSuMm(pickedPt), hit.object.userData.na_detailNode || null);
-                return;
             }
 
             if (!st.measurePendingPt) {

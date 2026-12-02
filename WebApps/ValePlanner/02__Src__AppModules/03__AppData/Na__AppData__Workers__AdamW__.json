@@ -3774,6 +3774,14 @@
           "endTime": "15:30",
           "title": "Whitecard |  Pratt",
           "color": "na-shift-color-lime"
+        },
+        {
+          "id": "new-1796214912312",
+          "date": "2026-12-03",
+          "startTime": "12:30",
+          "endTime": "15:00",
+          "title": "Whitedcard |  Trusted",
+          "color": "na-shift-color-emerald"
         }
       ]
     }

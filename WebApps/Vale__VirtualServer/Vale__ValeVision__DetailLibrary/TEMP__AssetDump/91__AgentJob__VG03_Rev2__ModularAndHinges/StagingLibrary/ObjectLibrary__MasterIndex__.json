@@ -1,10 +1,9 @@
 {
     "ObjectLibrary__MasterIndex__Meta": {
         "Meta__FileName"    : "ObjectLibrary__MasterIndex__.json",
-        "Meta__Description" : "Generated master lookup index for ValeVision Detail Library.",
-        "Meta__Version"     : "0.2.0",
-        "Meta__GeneratedOn" : "01-Dec-2026",
-        "Meta__Updated"     : "01-Dec-2026"
+        "Meta__Description" : "Generated master lookup index for ValeVision Detail Library. Rebuild with DetailLibrary__BuildUtil__ObjectLibrary__.py index.",
+        "Meta__Version"     : "0.0.1",
+        "Meta__GeneratedOn" : "01-Dec-2026"
     },
 
     "ObjectLibrary__MasterIndex__Shelves": [
@@ -135,9 +134,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1001", "94x70mm accoya outer frame headbeam"]
+            "Item__Keywords"     : ["20_1001", "94x70mm accoya outer frame headbeam", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1002",
@@ -155,9 +155,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1002", "216x70mm weathered hardwood window cill"]
+            "Item__Keywords"     : ["20_1002", "216x70mm weathered hardwood window cill", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1003",
@@ -175,15 +176,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1003", "44x94mm outer frame upright"]
+            "Item__Keywords"     : ["20_1003", "44x94mm outer frame upright", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1004",
             "Item__Tier"         : "component",
-            "Item__Name"         : "65x56mm Mitred Casement Panel Stile",
-            "Item__Subtitle"     : "Casement Leaf - Panel Stile65x56 exported from SketchUp 2027.",
+            "Item__Name"         : "65x56mm Modular Casement Panel Stile (52x56mm Structural Body)",
+            "Item__Subtitle"     : "Clean 52.0 x 56.0 mm Accoya casement panel stile body with DXF B2 weathered bottom foot and flush hidden rail-mating seams (paired with 20_1018 exterior ovolo frame).",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -191,19 +193,20 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1004__CasementLeaf__PanelStile65x56/20_1004__CasementLeaf__PanelStile65x56__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1004__CasementLeaf__PanelStile65x56/Content__Thumbnails/20_1004__Thumbnail__.webp",
-            "Item__SizeMm"       : [62.0, 56.0, 1063.24],
+            "Item__SizeMm"       : [52.0, 56.0, 1063.24],
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1004", "65x56mm mitred casement panel stile"]
+            "Item__Keywords"     : ["20_1004", "65x56mm modular casement panel stile (52x56mm structural body)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1005",
             "Item__Tier"         : "component",
-            "Item__Name"         : "95x56mm Mitred Casement Head Rail",
-            "Item__Subtitle"     : "Casement Leaf - Head Rail95x56 exported from SketchUp 2027.",
+            "Item__Name"         : "95x56mm Modular Casement Head Rail (82.17x56mm V-Notch-Free Body)",
+            "Item__Subtitle"     : "Clean 82.17 x 56.0 mm Accoya casement upper head rail spanning 861.0 mm between 52 mm stiles with zero glazebar V-notches and hidden butt-joint seams.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -211,13 +214,14 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1005__CasementLeaf__HeadRail95x56/20_1005__CasementLeaf__HeadRail95x56__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1005__CasementLeaf__HeadRail95x56/Content__Thumbnails/20_1005__Thumbnail__.webp",
-            "Item__SizeMm"       : [861.0, 56.0, 92.17],
+            "Item__SizeMm"       : [861.0, 56.0, 82.17],
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1005", "95x56mm mitred casement head rail"]
+            "Item__Keywords"     : ["20_1005", "95x56mm modular casement head rail (82.17x56mm v-notch-free body)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1006",
@@ -235,9 +239,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1006", "10x12mm mitred ovolo glazing bead"]
+            "Item__Keywords"     : ["20_1006", "10x12mm mitred ovolo glazing bead", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1007",
@@ -255,9 +260,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1007", "20mm (4-12-4) low-e argon double glazed unit"]
+            "Item__Keywords"     : ["20_1007", "20mm (4-12-4) low-e argon double glazed unit", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1008",
@@ -275,9 +281,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1008", "perimeter epdm glazing seal & tape"]
+            "Item__Keywords"     : ["20_1008", "perimeter epdm glazing seal & tape", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1009",
@@ -295,15 +302,16 @@
             "Item__ResourceIds"  : ["RES-MAT-ACCOYA", "RES-PRF-OVOLO-REBATE", "RES-FIN-VALE-WHITE", "RES-SPC-EPDM-SEAL"],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : false,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1009", "vertical ovolo astragal glaze bar & duplex spacer"]
+            "Item__Keywords"     : ["20_1009", "vertical ovolo astragal glaze bar & duplex spacer", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1010",
             "Item__Tier"         : "component",
-            "Item__Name"         : "Horizontal Ovolo Astragal Transom Bar & Duplex Spacer",
-            "Item__Subtitle"     : "22mm Accoya double-sided ovolo/putty astragal horizontal glaze bar with 18mm internal warm-edge duplex DGU spacer.",
+            "Item__Name"         : "Horizontal Ovolo Glazebar Spine 26x56 (6mm Modular Spine)",
+            "Item__Subtitle"     : "Clean 6.0 x 56.0 mm Accoya modular horizontal glazebar spine (263.0 mm single-light span) in Vale White with hidden end butt-joint seams for two-way SketchUp parity.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -311,13 +319,14 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1010__CasementLeaf__OvoloGlazeBar__Horizontal/20_1010__CasementLeaf__OvoloGlazeBar__Horizontal__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1010__CasementLeaf__OvoloGlazeBar__Horizontal/Content__Thumbnails/20_1010__Thumbnail__.webp",
-            "Item__SizeMm"       : [1000, 56, 22],
-            "Item__ResourceIds"  : ["RES-MAT-ACCOYA", "RES-PRF-OVOLO-REBATE", "RES-FIN-VALE-WHITE", "RES-SPC-EPDM-SEAL"],
+            "Item__SizeMm"       : [263.0, 56.0, 6.0],
+            "Item__ResourceIds"  : ["RES-MAT-ACCOYA", "RES-PRF-OVOLO-REBATE", "RES-FIN-VALE-WHITE"],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
-            "Item__HasSkpSource" : false,
+            "Item__IsSubPart"    : false,
+            "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1010", "horizontal ovolo astragal transom bar & duplex spacer"]
+            "Item__Keywords"     : ["20_1010", "horizontal ovolo glazebar spine 26x56 (6mm modular spine)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1011",
@@ -335,9 +344,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1011", "15x25mm mitred bullnose staff bead"]
+            "Item__Keywords"     : ["20_1011", "15x25mm mitred bullnose staff bead", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1012",
@@ -355,9 +365,10 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1012", "194x30mm internal mdf windowboard"]
+            "Item__Keywords"     : ["20_1012", "194x30mm internal mdf windowboard", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1013",
@@ -375,15 +386,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1013", "dwarf masonry wall, packers & floor context"]
+            "Item__Keywords"     : ["20_1013", "dwarf masonry wall, packers & floor context", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1014",
             "Item__Tier"         : "component",
-            "Item__Name"         : "65x56mm Side-Hung Double-Let Hanging Stile",
-            "Item__Subtitle"     : "Casement Leaf - Panel Stile65x56 - Side Hung Pocketed exported from SketchUp 2027.",
+            "Item__Name"         : "65x56mm Side-Hung Casement Hanging Stile (52x56mm Body, 9.00mm Double-Let)",
+            "Item__Subtitle"     : "Clean 52.0 x 56.0 mm Accoya side-hung hanging stile with 2x 9.00 mm double-let hinge pockets, DXF B2 weathered bottom foot, and flush hidden rail-mating seams.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -391,19 +403,20 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1014__CasementLeaf__PanelStile65x56__SideHungPocketed/20_1014__CasementLeaf__PanelStile65x56__SideHungPocketed__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1014__CasementLeaf__PanelStile65x56__SideHungPocketed/Content__Thumbnails/20_1014__Thumbnail__.webp",
-            "Item__SizeMm"       : [62.0, 56.0, 1063.24],
+            "Item__SizeMm"       : [52.0, 56.0, 1063.24],
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1014", "65x56mm side-hung double-let hanging stile"]
+            "Item__Keywords"     : ["20_1014", "65x56mm side-hung casement hanging stile (52x56mm body, 9.00mm double-let)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1015",
             "Item__Tier"         : "component",
-            "Item__Name"         : "95x56mm Top-Hung Double-Let Head Rail",
-            "Item__Subtitle"     : "Casement Leaf - Head Rail95x56 - Top Hung Pocketed exported from SketchUp 2027.",
+            "Item__Name"         : "95x56mm Top-Hung Casement Head Rail (82.17x56mm Body, 9.17mm Double-Let)",
+            "Item__Subtitle"     : "Clean 82.17 x 56.0 mm Accoya top-hung fanlight head rail spanning 861.0 mm with 2x 9.17 mm double-let top hinge pockets, zero glazebar V-notches, and hidden butt seams.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -411,19 +424,20 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1015__CasementLeaf__HeadRail95x56__TopHungPocketed/20_1015__CasementLeaf__HeadRail95x56__TopHungPocketed__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1015__CasementLeaf__HeadRail95x56__TopHungPocketed/Content__Thumbnails/20_1015__Thumbnail__.webp",
-            "Item__SizeMm"       : [861.0, 56.0, 92.17],
+            "Item__SizeMm"       : [861.0, 56.0, 82.17],
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1015", "95x56mm top-hung double-let head rail"]
+            "Item__Keywords"     : ["20_1015", "95x56mm top-hung casement head rail (82.17x56mm body, 9.17mm double-let)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1016",
             "Item__Tier"         : "component",
-            "Item__Name"         : "70x56mm Mitred Casement Bottom Rail",
-            "Item__Subtitle"     : "Casement Leaf - Bottom Rail70x56 exported from SketchUp 2027.",
+            "Item__Name"         : "70x56mm Modular Weathered Casement Bottom Rail (58x56mm Body)",
+            "Item__Subtitle"     : "Clean 58.0 x 56.0 mm Accoya 5-degree weathered casement bottom rail with R2.5 anti-capillary groove, zero glazebar V-notches, and hidden end butt-joint seams.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -431,19 +445,20 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1016__CasementLeaf__BottomRail70x56/20_1016__CasementLeaf__BottomRail70x56__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1016__CasementLeaf__BottomRail70x56/Content__Thumbnails/20_1016__Thumbnail__.webp",
-            "Item__SizeMm"       : [861.0, 56.0, 68.0],
+            "Item__SizeMm"       : [861.0, 56.0, 58.0],
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1016", "70x56mm mitred casement bottom rail"]
+            "Item__Keywords"     : ["20_1016", "70x56mm modular weathered casement bottom rail (58x56mm body)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "20_1017",
             "Item__Tier"         : "component",
-            "Item__Name"         : "26x56mm Mitred Vertical Ovolo Glazebar",
-            "Item__Subtitle"     : "Casement Leaf - Vertical Glazebar26x56 exported from SketchUp 2027.",
+            "Item__Name"         : "26x56mm Modular Vertical Glazebar Spine (6x56mm Spine)",
+            "Item__Subtitle"     : "Clean 6.0 x 56.0 mm Accoya modular vertical glazebar spine (923.07 mm rebate-to-rebate height) with hidden top and bottom rail-mating seams.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Doors and Windows",
             "Item__Range"        : "Casement Window Details",
@@ -451,19 +466,41 @@
             "Item__ApprovedOn"   : "01-Dec-2026",
             "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1017__CasementLeaf__VerticalGlazebar26x56/20_1017__CasementLeaf__VerticalGlazebar26x56__ComponentData__.json",
             "Item__ThumbnailUrl" : "02__Components/20_1000__WindowComponents/20_1017__CasementLeaf__VerticalGlazebar26x56/Content__Thumbnails/20_1017__Thumbnail__.webp",
-            "Item__SizeMm"       : [26.0, 56.0, 923.07],
+            "Item__SizeMm"       : [6.0, 56.0, 923.07],
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["20_1017", "26x56mm mitred vertical ovolo glazebar"]
+            "Item__Keywords"     : ["20_1017", "26x56mm modular vertical glazebar spine (6x56mm spine)", "doors and windows"]
+        },
+        {
+            "Item__ValeId"       : "20_1018",
+            "Item__Tier"         : "component",
+            "Item__Name"         : "10x15mm Mitred Exterior Ovolo Moulding Frame (1-Pane Set)",
+            "Item__Subtitle"     : "Modular 1-pane 4-sided analytically 45-degree mitred 10.0 x 15.0 mm Accoya exterior ovolo moulding frame seated behind a 3.0 mm quirk step around a 263.0 x 903.07 mm pane.",
+            "Item__Shelf"        : "Openings",
+            "Item__Collection"   : "Doors and Windows",
+            "Item__Range"        : "Casement Window Details",
+            "Item__Status"       : "Approved Standard",
+            "Item__ApprovedOn"   : "01-Dec-2026",
+            "Item__DataPath"     : "02__Components/20_1000__WindowComponents/20_1018__CasementLeaf__ExteriorOvoloFrame10x15/20_1018__CasementLeaf__ExteriorOvoloFrame10x15__ComponentData__.json",
+            "Item__ThumbnailUrl" : null,
+            "Item__SizeMm"       : [283.0, 15.0, 923.07],
+            "Item__ResourceIds"  : [],
+            "Item__PartCount"    : 1,
+            "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
+            "Item__HasSkpSource" : true,
+            "Item__HasCadSource" : false,
+            "Item__Keywords"     : ["20_1018", "10x15mm mitred exterior ovolo moulding frame (1-pane set)", "doors and windows"]
         },
         {
             "Item__ValeId"       : "30_1001",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Standard Door Butt Hinge 4\" x 4\" (VG_IRN0101)",
-            "Item__Subtitle"     : "Simonswerk 4\"x4\" (100x101.6mm) solid brass 5-knuckle architectural door hinge with bronze thrust washers and staggered 8-hole CSK pattern.",
+            "Item__Subtitle"     : "Hinge - Vale Standard Door Hinge - 4x4 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -475,15 +512,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1001", "vale standard door butt hinge 4\" x 4\" (vg_irn0101)"]
+            "Item__Keywords"     : ["30_1001", "vale standard door butt hinge 4\" x 4\" (vg_irn0101)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1002",
             "Item__Tier"         : "product",
             "Item__Name"         : "Surveyed Vale Casement Window Hinge 104x100mm (Top-Hung Horizontal)",
-            "Item__Subtitle"     : "Physically surveyed 104x100x4mm flush-back 5-knuckle bronze casement window hinge (double-let into casement head rail only).",
+            "Item__Subtitle"     : "Hinge - Vale Casement Window Hinge - Horizontal exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Casement Window Hinges",
@@ -495,15 +533,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1002", "surveyed vale casement window hinge 104x100mm (top-hung horizontal)"]
+            "Item__Keywords"     : ["30_1002", "surveyed vale casement window hinge 104x100mm (top-hung horizontal)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1005",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Decorative Urn Door Hinge 4\" x 6\" Hero (VG_IRN0102)",
-            "Item__Subtitle"     : "Flagship Simonswerk 4\"x6\" (152.4mm throw, 154.5mm tip-to-tip) solid brass decorative urn-finial projecting door hinge.",
+            "Item__Subtitle"     : "Hinge - Vale Urn Door Hinge - 4x6 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -515,15 +554,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1005", "vale decorative urn door hinge 4\" x 6\" hero (vg_irn0102)"]
+            "Item__Keywords"     : ["30_1005", "vale decorative urn door hinge 4\" x 6\" hero (vg_irn0102)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1006",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Standard Door Butt Hinge 4\" x 5\" (VG_IRN0101)",
-            "Item__Subtitle"     : "Simonswerk 4\"x5\" (100x127.0mm) solid brass 5-knuckle projecting door hinge with bronze thrust washers and fixed 28mm mortise band.",
+            "Item__Subtitle"     : "Hinge - Vale Standard Door Hinge - 4x5 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -535,15 +575,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1006", "vale standard door butt hinge 4\" x 5\" (vg_irn0101)"]
+            "Item__Keywords"     : ["30_1006", "vale standard door butt hinge 4\" x 5\" (vg_irn0101)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1007",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Standard Door Butt Hinge 4\" x 6\" (VG_IRN0101)",
-            "Item__Subtitle"     : "Simonswerk 4\"x6\" (100x152.4mm) solid brass 5-knuckle projecting door hinge with bronze thrust washers and 44.4mm clear throat.",
+            "Item__Subtitle"     : "Hinge - Vale Standard Door Hinge - 4x6 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -555,15 +596,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1007", "vale standard door butt hinge 4\" x 6\" (vg_irn0101)"]
+            "Item__Keywords"     : ["30_1007", "vale standard door butt hinge 4\" x 6\" (vg_irn0101)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1008",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Standard Door Butt Hinge 4\" x 8\" (VG_IRN0101)",
-            "Item__Subtitle"     : "Simonswerk 4\"x8\" (100x203.2mm) deep-throw solid brass 5-knuckle projecting door hinge with 69.8mm clear throat.",
+            "Item__Subtitle"     : "Hinge - Vale Standard Door Hinge - 4x8 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -575,15 +617,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1008", "vale standard door butt hinge 4\" x 8\" (vg_irn0101)"]
+            "Item__Keywords"     : ["30_1008", "vale standard door butt hinge 4\" x 8\" (vg_irn0101)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1009",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Decorative Urn Door Hinge 4\" x 4\" (VG_IRN0102)",
-            "Item__Subtitle"     : "Simonswerk 4\"x4\" (154.5mm tip-to-tip) solid brass decorative urn-finial door hinge with bronze thrust washers.",
+            "Item__Subtitle"     : "Hinge - Vale Urn Door Hinge - 4x4 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -595,15 +638,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1009", "vale decorative urn door hinge 4\" x 4\" (vg_irn0102)"]
+            "Item__Keywords"     : ["30_1009", "vale decorative urn door hinge 4\" x 4\" (vg_irn0102)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1010",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Decorative Urn Door Hinge 4\" x 5\" (VG_IRN0102)",
-            "Item__Subtitle"     : "Simonswerk 4\"x5\" (154.5mm tip-to-tip) solid brass decorative urn-finial projecting door hinge with bronze thrust washers.",
+            "Item__Subtitle"     : "Hinge - Vale Urn Door Hinge - 4x5 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -615,15 +659,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1010", "vale decorative urn door hinge 4\" x 5\" (vg_irn0102)"]
+            "Item__Keywords"     : ["30_1010", "vale decorative urn door hinge 4\" x 5\" (vg_irn0102)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1011",
             "Item__Tier"         : "product",
             "Item__Name"         : "Vale Decorative Urn Door Hinge 4\" x 8\" (VG_IRN0102)",
-            "Item__Subtitle"     : "Simonswerk 4\"x8\" (203.2mm throw, 154.5mm tip-to-tip) deep-throw solid brass decorative urn-finial projecting door hinge.",
+            "Item__Subtitle"     : "Hinge - Vale Urn Door Hinge - 4x8 exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Architectural Door Hinges",
@@ -635,15 +680,16 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1011", "vale decorative urn door hinge 4\" x 8\" (vg_irn0102)"]
+            "Item__Keywords"     : ["30_1011", "vale decorative urn door hinge 4\" x 8\" (vg_irn0102)", "ironmongery"]
         },
         {
             "Item__ValeId"       : "30_1012",
             "Item__Tier"         : "product",
             "Item__Name"         : "Surveyed Vale Casement Window Hinge 104x100mm (Side-Hung Vertical)",
-            "Item__Subtitle"     : "Physically surveyed 104x100x4mm flush-back 5-knuckle bronze casement window hinge (double-let into casement hanging stile only).",
+            "Item__Subtitle"     : "Hinge - Vale Casement Window Hinge - Vertical exported from SketchUp 2027.",
             "Item__Shelf"        : "Openings",
             "Item__Collection"   : "Ironmongery",
             "Item__Range"        : "Casement Window Hinges",
@@ -655,9 +701,102 @@
             "Item__ResourceIds"  : [],
             "Item__PartCount"    : 1,
             "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
             "Item__HasSkpSource" : true,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["30_1012", "surveyed vale casement window hinge 104x100mm (side-hung vertical)"]
+            "Item__Keywords"     : ["30_1012", "surveyed vale casement window hinge 104x100mm (side-hung vertical)", "ironmongery"]
+        },
+        {
+            "Item__ValeId"       : "30_1013",
+            "Item__Tier"         : "product",
+            "Item__Name"         : "Surveyed Vale Casement Window Hinge 104x100mm - Frame Leaf (Side-Hung Vertical)",
+            "Item__Subtitle"     : "Stationary outer-frame 3-knuckle bronze leaf (K1, K3, K5 + 4x thrust washers, flat back X = -6.0 mm) for side-hung casement window arrangement 21_1001.",
+            "Item__Shelf"        : "Openings",
+            "Item__Collection"   : "Ironmongery",
+            "Item__Range"        : "Casement Window Hinges",
+            "Item__Status"       : "Approved Standard",
+            "Item__ApprovedOn"   : "01-Dec-2026",
+            "Item__DataPath"     : "03__Products/30_1000__IronmongeryHardware/30_1013__Hinge__CasementVertical__FrameLeaf/30_1013__Hinge__CasementVertical__FrameLeaf__ProductData__.json",
+            "Item__ThumbnailUrl" : null,
+            "Item__SizeMm"       : [12.0, 58.0, 100.0],
+            "Item__ResourceIds"  : [],
+            "Item__PartCount"    : 1,
+            "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
+            "Item__HasSkpSource" : true,
+            "Item__HasCadSource" : false,
+            "Item__Keywords"     : ["30_1013", "surveyed vale casement window hinge 104x100mm - frame leaf (side-hung vertical)", "ironmongery"]
+        },
+        {
+            "Item__ValeId"       : "30_1014",
+            "Item__Tier"         : "product",
+            "Item__Name"         : "Surveyed Vale Casement Window Hinge 104x100mm - Casement Leaf (Side-Hung Vertical)",
+            "Item__Subtitle"     : "Articulated casement 2-knuckle bronze leaf (K2, K4 with 65-deg bevel root, flat back X = +6.0 mm) for side-hung casement window arrangement 21_1001.",
+            "Item__Shelf"        : "Openings",
+            "Item__Collection"   : "Ironmongery",
+            "Item__Range"        : "Casement Window Hinges",
+            "Item__Status"       : "Approved Standard",
+            "Item__ApprovedOn"   : "01-Dec-2026",
+            "Item__DataPath"     : "03__Products/30_1000__IronmongeryHardware/30_1014__Hinge__CasementVertical__CasementLeaf/30_1014__Hinge__CasementVertical__CasementLeaf__ProductData__.json",
+            "Item__ThumbnailUrl" : null,
+            "Item__SizeMm"       : [11.99, 58.0, 100.0],
+            "Item__ResourceIds"  : [],
+            "Item__PartCount"    : 1,
+            "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
+            "Item__HasSkpSource" : true,
+            "Item__HasCadSource" : false,
+            "Item__Keywords"     : [
+                "30_1014",
+                "surveyed vale casement window hinge 104x100mm - casement leaf (side-hung vertical)",
+                "ironmongery"
+            ]
+        },
+        {
+            "Item__ValeId"       : "30_1015",
+            "Item__Tier"         : "product",
+            "Item__Name"         : "Surveyed Vale Casement Window Hinge 104x100mm - Frame Leaf (Top-Hung Horizontal)",
+            "Item__Subtitle"     : "Stationary outer-frame 3-knuckle bronze leaf (K1, K3, K5 + 4x thrust washers, flat back Top Z = +6.0 mm) for top-hung casement window arrangement 21_1002.",
+            "Item__Shelf"        : "Openings",
+            "Item__Collection"   : "Ironmongery",
+            "Item__Range"        : "Casement Window Hinges",
+            "Item__Status"       : "Approved Standard",
+            "Item__ApprovedOn"   : "01-Dec-2026",
+            "Item__DataPath"     : "03__Products/30_1000__IronmongeryHardware/30_1015__Hinge__CasementHorizontal__FrameLeaf/30_1015__Hinge__CasementHorizontal__FrameLeaf__ProductData__.json",
+            "Item__ThumbnailUrl" : null,
+            "Item__SizeMm"       : [100.0, 58.0, 12.0],
+            "Item__ResourceIds"  : [],
+            "Item__PartCount"    : 1,
+            "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
+            "Item__HasSkpSource" : true,
+            "Item__HasCadSource" : false,
+            "Item__Keywords"     : ["30_1015", "surveyed vale casement window hinge 104x100mm - frame leaf (top-hung horizontal)", "ironmongery"]
+        },
+        {
+            "Item__ValeId"       : "30_1016",
+            "Item__Tier"         : "product",
+            "Item__Name"         : "Surveyed Vale Casement Window Hinge 104x100mm - Casement Leaf (Top-Hung Horizontal)",
+            "Item__Subtitle"     : "Articulated casement 2-knuckle bronze leaf (K2, K4 with 65-deg bevel root, flat back Bottom Z = -6.0 mm) for top-hung casement window arrangement 21_1002.",
+            "Item__Shelf"        : "Openings",
+            "Item__Collection"   : "Ironmongery",
+            "Item__Range"        : "Casement Window Hinges",
+            "Item__Status"       : "Approved Standard",
+            "Item__ApprovedOn"   : "01-Dec-2026",
+            "Item__DataPath"     : "03__Products/30_1000__IronmongeryHardware/30_1016__Hinge__CasementHorizontal__CasementLeaf/30_1016__Hinge__CasementHorizontal__CasementLeaf__ProductData__.json",
+            "Item__ThumbnailUrl" : null,
+            "Item__SizeMm"       : [100.0, 58.0, 11.99],
+            "Item__ResourceIds"  : [],
+            "Item__PartCount"    : 1,
+            "Item__JointCount"   : 0,
+            "Item__IsSubPart"    : false,
+            "Item__HasSkpSource" : true,
+            "Item__HasCadSource" : false,
+            "Item__Keywords"     : [
+                "30_1016",
+                "surveyed vale casement window hinge 104x100mm - casement leaf (top-hung horizontal)",
+                "ironmongery"
+            ]
         },
         {
             "Item__ValeId"          : "21_1001",
@@ -672,7 +811,7 @@
             "Item__ApprovedOn"      : "01-Dec-2026",
             "Item__DataPath"        : "04__Assemblies/21_1000__WindowArrangements/21_1001__WindowCasement__SideHungArrangement/21_1001__WindowCasement__SideHungArrangement__AssemblyData__.json",
             "Item__ThumbnailUrl"    : "04__Assemblies/21_1000__WindowArrangements/21_1001__WindowCasement__SideHungArrangement/Content__Thumbnails/21_1001__Thumbnail__.webp",
-            "Item__PartCount"       : 24,
+            "Item__PartCount"       : 29,
             "Item__UniqueRefs"      : [
                 "20_1001",
                 "20_1002",
@@ -689,7 +828,9 @@
                 "20_1014",
                 "20_1016",
                 "20_1017",
-                "30_1012"
+                "20_1018",
+                "30_1013",
+                "30_1014"
             ],
             "Item__JointCount"      : 1,
             "Item__HasExplode"      : true,
@@ -711,7 +852,7 @@
             "Item__ApprovedOn"      : "01-Dec-2026",
             "Item__DataPath"        : "04__Assemblies/21_1000__WindowArrangements/21_1002__WindowCasement__TopHungArrangement/21_1002__WindowCasement__TopHungArrangement__AssemblyData__.json",
             "Item__ThumbnailUrl"    : "04__Assemblies/21_1000__WindowArrangements/21_1002__WindowCasement__TopHungArrangement/Content__Thumbnails/21_1002__Thumbnail__.webp",
-            "Item__PartCount"       : 24,
+            "Item__PartCount"       : 29,
             "Item__UniqueRefs"      : [
                 "20_1001",
                 "20_1002",
@@ -727,7 +868,9 @@
                 "20_1015",
                 "20_1016",
                 "20_1017",
-                "30_1002"
+                "20_1018",
+                "30_1015",
+                "30_1016"
             ],
             "Item__JointCount"      : 1,
             "Item__HasExplode"      : true,
@@ -753,7 +896,7 @@
             "Item__JointCount"   : 0,
             "Item__HasSkpSource" : false,
             "Item__HasCadSource" : false,
-            "Item__Keywords"     : ["family", "window", "casement"]
+            "Item__Keywords"     : ["family", "window"]
         }
     ]
 }

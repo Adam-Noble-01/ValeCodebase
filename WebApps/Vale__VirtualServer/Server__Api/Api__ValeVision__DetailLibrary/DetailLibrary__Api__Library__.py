@@ -451,7 +451,9 @@ def save_library_item(vale_id: str):
 
     lib_root = dl_core.object_library_dir()
     idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
-    item = next((x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    all_items = idx.get('ObjectLibrary__MasterIndex__Items') or []
+    items_by_id = {x.get('Item__ValeId'): x for x in all_items if x.get('Item__ValeId')}
+    item = items_by_id.get(vale_id)
     if not item:
         return jsonify({'ok': False, 'error': f'Item {vale_id} not found'}), 404
 
@@ -460,21 +462,64 @@ def save_library_item(vale_id: str):
     if not isinstance(new_record, dict):
         return jsonify({'ok': False, 'error': 'missing record object'}), 400
 
-    user = Na__Auth__CurrentUser() or {}
-    # Stamp approval metadata when status becomes Approved Standard
-    for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
-        if isinstance(new_record.get(ident_key), dict):
-            ident = new_record[ident_key]
-            if ident.get('Identity__Status') == 'Approved Standard' and not ident.get('Identity__ApprovedOn'):
-                ident['Identity__ApprovedBy'] = user.get('code', 'USR00000001')
-                ident['Identity__ApprovedOn'] = dl_core.today_uk()
-
     data_file = lib_root / item['Item__DataPath']
     if not dl_core.is_inside(data_file, lib_root):
         return jsonify({'ok': False, 'error': 'unsafe path'}), 400
 
-    new_record.pop('_HydratedAssemblies', None)
-    dl_core.write_json_atomic(data_file, new_record, house_style=True)
+    # CATALOGUE IMMUTABILITY GUARD (Adam, 02-Dec-2026):
+    # Never allow derived Custom Configurator nodes (CFG-*) or transient stretched asset IDs (__CFG)
+    # to overwrite canonical Object Library standards on disk.
+    incoming_nodes = new_record.get('DetailAssembly__Record__Nodes')
+    if isinstance(incoming_nodes, list):
+        for n in incoming_nodes:
+            if not isinstance(n, dict):
+                continue
+            uid = str(n.get('Node__Uid') or '')
+            ref = str(n.get('Node__RefValeId') or '')
+            if uid.startswith('CFG-') or '__CFG' in ref or (ref and ref not in items_by_id):
+                return jsonify({
+                    'ok'    : False,
+                    'error' : 'Cannot save derived Custom Configurator geometry over a catalogue standard. Commit as a Client Demonstration instead.'
+                }), 400
+
+    allow_graph_write = bool(payload.get('allowGraphWrite'))
+    existing_doc = dl_core.read_json_file(data_file) or {}
+
+    if existing_doc and not allow_graph_write:
+        # Browser authoring saves update ONLY governance status, callouts, and non-exploded scenes;
+        # canonical Nodes, Kinematics, Configurator, Geometry3d, and SourceFiles stay untouched.
+        merged_doc = json.loads(json.dumps(existing_doc))
+        for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+            if isinstance(merged_doc.get(ident_key), dict) and isinstance(new_record.get(ident_key), dict):
+                new_status = new_record[ident_key].get('Identity__Status')
+                if new_status in ('Draft', 'Under Review', 'Approved Standard', 'Superseded'):
+                    merged_doc[ident_key]['Identity__Status'] = new_status
+        if 'DetailAssembly__Record__Callouts' in new_record and isinstance(new_record['DetailAssembly__Record__Callouts'], list):
+            merged_doc['DetailAssembly__Record__Callouts'] = [
+                c for c in new_record['DetailAssembly__Record__Callouts']
+                if isinstance(c, dict) and not str(c.get('Callout__TargetNodeUid') or '').startswith('CFG-')
+            ]
+        if 'DetailAssembly__Record__Scenes' in new_record and isinstance(new_record['DetailAssembly__Record__Scenes'], list):
+            merged_doc['DetailAssembly__Record__Scenes'] = [
+                sc for sc in new_record['DetailAssembly__Record__Scenes']
+                if isinstance(sc, dict)
+                and sc.get('Scene__Id') != 'SCN-EXPLODED'
+                and float(sc.get('Scene__Explode') or 0.0) <= 0.005
+            ]
+        doc_to_write = merged_doc
+    else:
+        doc_to_write = json.loads(json.dumps(new_record))
+
+    user = Na__Auth__CurrentUser() or {}
+    for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+        if isinstance(doc_to_write.get(ident_key), dict):
+            ident = doc_to_write[ident_key]
+            if ident.get('Identity__Status') == 'Approved Standard' and not ident.get('Identity__ApprovedOn'):
+                ident['Identity__ApprovedBy'] = user.get('code', 'USR00000001')
+                ident['Identity__ApprovedOn'] = dl_core.today_uk()
+
+    doc_to_write.pop('_HydratedAssemblies', None)
+    dl_core.write_json_atomic(data_file, doc_to_write, house_style=True)
     updated_idx = _rebuild_master_index_inline()
 
     try:
@@ -546,6 +591,8 @@ def save_scene_thumbnail(vale_id: str, scene_id: str):
     """Saves a 16:10 WebP View Carousel thumbnail for one saved scene on an Assembly."""
     if not dl_core.VALE_ID_PATTERN.match(vale_id) or not dl_core.SAFE_FILE_PATTERN.match(scene_id):
         return jsonify({'ok': False, 'error': 'invalid Vale__Id or Scene__Id'}), 400
+    if scene_id.upper() == 'SCN-EXPLODED':
+        return jsonify({'ok': False, 'error': 'Exploded preset scene thumbnails are not permitted on catalogue standards.'}), 400
 
     lib_root = dl_core.object_library_dir()
     idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}

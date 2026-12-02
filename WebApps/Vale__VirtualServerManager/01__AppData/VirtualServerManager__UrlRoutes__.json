@@ -142,11 +142,21 @@
             "Code": 302,
             "Example": "64135",
             "Note": "Example QR short link: a project straight into ValeVision 3D (enable once the app reads ?project=)"
+        },
+        {
+            "Id": "dl",
+            "Enabled": true,
+            "Type": "link",
+            "Path": "dl/{detail}",
+            "Target": "/detail-library/?detail={detail}",
+            "Code": 302,
+            "Example": "21_1001",
+            "Note": "Detail Library short link: one approved detail straight into its 3D view (staff sign in first; 02-Dec-2026)"
         }
     ],
     "Applied": {
-        "Hash": "d215fb2e1483",
-        "Utc": "2026-12-02T11:28:57Z",
+        "Hash": "53604bb49292",
+        "Utc": "2026-12-02T13:51:57Z",
         "Codes": {
             "/": "200",
             "/valevision/": "200",

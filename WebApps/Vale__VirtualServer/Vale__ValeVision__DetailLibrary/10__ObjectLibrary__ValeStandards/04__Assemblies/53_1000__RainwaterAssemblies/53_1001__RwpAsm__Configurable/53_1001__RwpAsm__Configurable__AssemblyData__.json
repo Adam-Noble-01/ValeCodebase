@@ -1,0 +1,421 @@
+{
+    "DetailAssembly__Record__Meta": {
+        "Meta__FileName"      : "53_1001__RwpAsm__Configurable__AssemblyData__.json",
+        "Meta__SchemaVersion" : 1,
+        "Meta__Version"       : "0.0.1",
+        "Meta__Created"       : "02-Dec-2026",
+        "Meta__Author"        : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailAssembly__Record__Identity": {
+        "Identity__ValeId"       : "53_1001",
+        "Identity__Tier"         : "assembly",
+        "Identity__Name"         : "Configurable Cast Rainwater Pipe & Hopper System",
+        "Identity__Subtitle"     : "Parametric cast aluminium rainwater system (1400-4200mm height) with interchangeable Vale hoppers, cill/plinth offset elbows, auto-spaced wall brackets, discharge shoe and Vale Paint Card finishes.",
+        "Identity__Shelf"        : "Roof",
+        "Identity__Collection"   : "Rainwater Goods",
+        "Identity__Range"        : "Cast Aluminium Rainwater Systems",
+        "Identity__Departments"  : ["Concept", "Technical", "Production", "Sales"],
+        "Identity__Status"       : "Approved Standard",
+        "Identity__ApprovedBy"   : "USR00000001",
+        "Identity__ApprovedOn"   : "02-Dec-2026",
+        "Identity__Keywords"     : [
+            "53_1001",
+            "rainwater",
+            "pipe",
+            "hopper",
+            "configurable",
+            "cill",
+            "elbow",
+            "s-bend",
+            "bracket",
+            "shoe",
+            "vale",
+            "serpentine",
+            "corner",
+            "3in",
+            "2.5in"
+        ],
+        "Identity__ThumbnailUrl" : "Content__Thumbnails/53_1001__Thumbnail__.webp"
+    },
+
+    "DetailAssembly__Record__Configurator": {
+        "Configurator__Enabled"        : true,
+        "Configurator__EngineType"     : "RainwaterSystemParametric",
+        "Configurator__ExtraAssetRefs" : [
+            "52_1001",
+            "52_1002",
+            "52_1003",
+            "52_1004",
+            "52_1005",
+            "52_1006",
+            "52_1007",
+            "52_1008",
+            "52_1009",
+            "52_1010",
+            "52_1011",
+            "52_1012",
+            "52_1013",
+            "52_1014",
+            "52_1015",
+            "52_1016",
+            "52_1017",
+            "52_1018",
+            "52_1019",
+            "52_1020"
+        ],
+        "Configurator__Presets"        : [
+            {
+                "Preset__Id"    : "single_cill_3in",
+                "Preset__Label" : "3\" Serpentine + Cill S-Bend",
+                "Preset__Params": {
+                    "OverallHeightMm"   : 2400,
+                    "PipeSize"          : "3in",
+                    "HopperStyle"       : "52_1003",
+                    "OffsetStyle"       : "single_sbend",
+                    "CillHeightMm"      : 750,
+                    "BracketStyle"      : "standoff_90",
+                    "BracketSpacingMm"  : 750,
+                    "BottomTermination" : "shoe"
+                }
+            },
+            {
+                "Preset__Id"    : "straight_3in",
+                "Preset__Label" : "3\" Straight Orangery Drop",
+                "Preset__Params": {
+                    "OverallHeightMm"   : 2400,
+                    "PipeSize"          : "3in",
+                    "HopperStyle"       : "52_1003",
+                    "OffsetStyle"       : "straight",
+                    "BracketStyle"      : "standoff_90",
+                    "BracketSpacingMm"  : 750,
+                    "BottomTermination" : "shoe"
+                }
+            },
+            {
+                "Preset__Id"    : "double_plinth_3in",
+                "Preset__Label" : "3\" Deep Plinth Double S-Bend",
+                "Preset__Params": {
+                    "OverallHeightMm"   : 2600,
+                    "PipeSize"          : "3in",
+                    "HopperStyle"       : "52_1003",
+                    "OffsetStyle"       : "double_sbend",
+                    "CillHeightMm"      : 850,
+                    "BracketStyle"      : "standoff_146",
+                    "BracketSpacingMm"  : 750,
+                    "BottomTermination" : "shoe"
+                }
+            },
+            {
+                "Preset__Id"    : "cill_bypass_3in",
+                "Preset__Label" : "3\" Cill Band Swan-Neck Bypass",
+                "Preset__Params": {
+                    "OverallHeightMm"   : 2600,
+                    "PipeSize"          : "3in",
+                    "HopperStyle"       : "52_1002",
+                    "OffsetStyle"       : "cill_bypass",
+                    "CillHeightMm"      : 950,
+                    "BracketStyle"      : "standoff_90",
+                    "BracketSpacingMm"  : 750,
+                    "BottomTermination" : "shoe"
+                }
+            },
+            {
+                "Preset__Id"    : "corner_45_3in",
+                "Preset__Label" : "3\" 45-Deg External Corner",
+                "Preset__Params": {
+                    "OverallHeightMm"   : 2400,
+                    "PipeSize"          : "3in",
+                    "HopperStyle"       : "52_1004",
+                    "OffsetStyle"       : "straight",
+                    "BracketStyle"      : "corner_v",
+                    "BracketSpacingMm"  : 750,
+                    "BottomTermination" : "shoe"
+                }
+            },
+            {
+                "Preset__Id"    : "slim_2p5_domed",
+                "Preset__Label" : "2.5\" Slimline Domed + S-Bend",
+                "Preset__Params": {
+                    "OverallHeightMm"   : 2200,
+                    "PipeSize"          : "2p5in",
+                    "HopperStyle"       : "none",
+                    "OffsetStyle"       : "single_sbend",
+                    "CillHeightMm"      : 650,
+                    "BracketStyle"      : "standoff_90",
+                    "BracketSpacingMm"  : 700,
+                    "BottomTermination" : "open_drain"
+                }
+            }
+        ],
+        "Configurator__Parameters"     : [
+            {
+                "Param__Key"     : "OverallHeightMm",
+                "Param__Label"   : "Overall Height (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 1400,
+                "Param__Max"     : 4200,
+                "Param__Step"    : 25,
+                "Param__Default" : 2400
+            },
+            {
+                "Param__Key"     : "PipeSize",
+                "Param__Label"   : "Downpipe Bore",
+                "Param__Kind"    : "select",
+                "Param__Default" : "3in",
+                "Param__Options" : [
+                    { "Value": "3in", "Label": "3\" (76.2mm OD) Standard Cast System" },
+                    { "Value": "2p5in", "Label": "2.5\" (67.0mm OD) Slimline Cast System" }
+                ]
+            },
+            {
+                "Param__Key"     : "HopperStyle",
+                "Param__Label"   : "Hopper Head Style",
+                "Param__Kind"    : "select",
+                "Param__Default" : "52_1003",
+                "Param__Options" : [
+                    { "Value": "52_1003", "Label": "Vale Serpentine Deep 275mm (52_1003)" },
+                    { "Value": "52_1002", "Label": "Vale Serpentine Standard 220mm (52_1002)" },
+                    { "Value": "52_1001", "Label": "Standard Rectangular 189mm (52_1001)" },
+                    { "Value": "52_1004", "Label": "Vale 45-Deg External Corner (52_1004)" },
+                    { "Value": "none", "Label": "Domed Top Cap / Socketed Pipe (No Hopper)" }
+                ]
+            },
+            {
+                "Param__Key"     : "OffsetStyle",
+                "Param__Label"   : "Cill / Plinth Elbow",
+                "Param__Kind"    : "select",
+                "Param__Default" : "single_sbend",
+                "Param__Options" : [
+                    { "Value": "straight", "Label": "Straight Vertical Drop (No Elbow)" },
+                    { "Value": "single_sbend", "Label": "Single S-Bend Over Plinth / Cill (80 / 62mm)" },
+                    { "Value": "double_sbend", "Label": "Double S-Bend Over Deep Plinth (130 / 105mm)" },
+                    { "Value": "cill_bypass", "Label": "Double Swan-Neck Bypass Around Cill Band" }
+                ]
+            },
+            {
+                "Param__Key"     : "CillHeightMm",
+                "Param__Label"   : "Cill Height to Clear (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 300,
+                "Param__Max"     : 1800,
+                "Param__Step"    : 25,
+                "Param__Default" : 750
+            },
+            {
+                "Param__Key"     : "BracketStyle",
+                "Param__Label"   : "Wall Bracket Pattern",
+                "Param__Kind"    : "select",
+                "Param__Default" : "standoff_90",
+                "Param__Options" : [
+                    { "Value": "standoff_90", "Label": "Stand-Off Wall Bracket 90mm (52_1005/09)" },
+                    { "Value": "standoff_146", "Label": "Stand-Off Masonry Bracket 146mm (52_1006/10)" },
+                    { "Value": "eared_flush", "Label": "Flush Eared Astragal Collar (52_1008)" },
+                    { "Value": "corner_v", "Label": "90-Deg External Corner V-Bracket (52_1007)" }
+                ]
+            },
+            {
+                "Param__Key"     : "BracketSpacingMm",
+                "Param__Label"   : "Max Bracket Spacing (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 450,
+                "Param__Max"     : 1200,
+                "Param__Step"    : 50,
+                "Param__Default" : 750
+            },
+            {
+                "Param__Key"     : "BottomTermination",
+                "Param__Label"   : "Bottom Discharge",
+                "Param__Kind"    : "select",
+                "Param__Default" : "shoe",
+                "Param__Options" : [
+                    { "Value": "shoe", "Label": "Eared Cast Discharge Shoe (52_1015)" },
+                    { "Value": "open_drain", "Label": "Plain Downpipe to Ground Gully" }
+                ]
+            },
+            {
+                "Param__Key"     : "PaintFinishMat",
+                "Param__Label"   : "Cast Paint Finish",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT310__Paint__ValeCard__ValeWhite",
+                "Param__Options" : [
+                    { "Value": "MAT310__Paint__ValeCard__ValeWhite", "Label": "Vale White (MAT310)" },
+                    { "Value": "MAT311__Paint__ValeCard__Lichen", "Label": "Vale Lichen (MAT311)" },
+                    { "Value": "MAT312__Paint__ValeCard__Anthracite", "Label": "Vale Anthracite (MAT312)" },
+                    { "Value": "MAT301__Paint__Farrow&Ball__Ammonite", "Label": "F&B Ammonite (MAT301)" },
+                    { "Value": "MAT303__Paint__Farrow&Ball__Mizzle", "Label": "F&B Mizzle (MAT303)" },
+                    { "Value": "MAT304__Paint__Farrow&Ball__Down Pipe", "Label": "F&B Down Pipe (MAT304)" }
+                ]
+            },
+            {
+                "Param__Key"     : "BoltFinishMat",
+                "Param__Label"   : "M8 Fixing Bolt Finish",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT616__Metal__Ironmongery__BrushedSteel",
+                "Param__Options" : [
+                    { "Value": "MAT616__Metal__Ironmongery__BrushedSteel", "Label": "Brushed Steel (MAT616)" },
+                    { "Value": "MAT613__Metal__Ironmongery__Bronze", "Label": "Aged Bronze (MAT613)" },
+                    { "Value": "MAT612__Metal__Ironmongery__Brass", "Label": "Unlacquered Brass (MAT612)" },
+                    { "Value": "MAT614__Metal__Ironmongery__SatinNickel", "Label": "Satin Nickel (MAT614)" },
+                    { "Value": "MAT615__Metal__Ironmongery__Chrome", "Label": "Polished Chrome (MAT615)" },
+                    { "Value": "MAT617__Metal__Ironmongery__SatinChrome", "Label": "Satin Chrome (MAT617)" }
+                ]
+            }
+        ]
+    },
+
+    "DetailAssembly__Record__Nodes": [
+        {
+            "Node__Uid"             : "RWP-SHOE-01",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1015",
+            "Node__Label"           : "3\" Eared Cast Rainwater Discharge Shoe",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -149.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -85.0, -120.0]
+        },
+        {
+            "Node__Uid"             : "RWP-PIPE-LOWER",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1019",
+            "Node__Label"           : "3\" Lower Cast Downpipe Barrel (523mm)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -224.0, 177.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 0.523],
+            "Node__ExplodeOffsetMm" : [0.0, -65.0, -55.0]
+        },
+        {
+            "Node__Uid"             : "RWP-ELBOW-CILL",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1013",
+            "Node__Label"           : "3\" Single Offset S-Bend (80mm Throw)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -95.75, 700.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -140.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "RWP-PIPE-UPPER",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1019",
+            "Node__Label"           : "3\" Upper Cast Downpipe Barrel (1120mm)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -144.0, 934.06],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.1204],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 55.0]
+        },
+        {
+            "Node__Uid"             : "RWP-BRK-LOW-01",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1005",
+            "Node__Label"           : "3\" Stand-Off Wall Bracket (90mm) #1",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -85.0, 405.75],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 145.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "RWP-BRK-UPP-02",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1005",
+            "Node__Label"           : "3\" Stand-Off Wall Bracket (90mm) #2",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -5.0, 1019.06],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 145.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "RWP-BRK-UPP-03",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1005",
+            "Node__Label"           : "3\" Stand-Off Wall Bracket (90mm) #3",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -5.0, 1904.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 145.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "RWP-HOPPER-01",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "52_1003",
+            "Node__Label"           : "3\" Vale Serpentine Cast Hopper Head (275mm Deep)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 2054.5],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 165.0]
+        }
+    ],
+
+    "DetailAssembly__Record__Kinematics": {
+        "Kinematics__HoverPromptsEnabled" : true,
+        "Kinematics__ExplodeEnabled"      : true,
+        "Kinematics__ExplodeLabel"        : "Explode Rainwater Pipework & Brackets",
+        "Kinematics__Joints"              : []
+    },
+
+    "DetailAssembly__Record__Callouts": [],
+
+    "DetailAssembly__Record__Scenes": [
+        {
+            "Scene__Id"           : "SCN-EXT-34",
+            "Scene__Label"        : "Exterior 3/4 View",
+            "Scene__PositionMm"   : [2832, 1248, 4896],
+            "Scene__TargetMm"     : [0, 1080, 161],
+            "Scene__FovDeg"       : 32.0,
+            "Scene__JointPoses"   : {},
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/53_1000__RainwaterAssemblies/53_1001__RwpAsm__Configurable/Content__Thumbnails/53_1001__Scene__SCN-EXT-34__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-HOPPER-DETAIL",
+            "Scene__Label"        : "Hopper & Plaque",
+            "Scene__PositionMm"   : [420, 2280, 960],
+            "Scene__TargetMm"     : [0, 2220, 144],
+            "Scene__FovDeg"       : 28.0,
+            "Scene__JointPoses"   : {},
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/53_1000__RainwaterAssemblies/53_1001__RwpAsm__Configurable/Content__Thumbnails/53_1001__Scene__SCN-HOPPER-DETAIL__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-CILL-OFFSET",
+            "Scene__Label"        : "Side Cill Offset",
+            "Scene__PositionMm"   : [1650, 817, 604],
+            "Scene__TargetMm"     : [0, 817, 190],
+            "Scene__FovDeg"       : 30.0,
+            "Scene__JointPoses"   : {},
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/53_1000__RainwaterAssemblies/53_1001__RwpAsm__Configurable/Content__Thumbnails/53_1001__Scene__SCN-CILL-OFFSET__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-BRACKET-SHOE",
+            "Scene__Label"        : "Brackets & Shoe",
+            "Scene__PositionMm"   : [680, 320, 1044],
+            "Scene__TargetMm"     : [0, 185, 224],
+            "Scene__FovDeg"       : 28.0,
+            "Scene__JointPoses"   : {},
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/53_1000__RainwaterAssemblies/53_1001__RwpAsm__Configurable/Content__Thumbnails/53_1001__Scene__SCN-BRACKET-SHOE__.webp"
+        }
+    ],
+
+    "DetailAssembly__Record__CadDownloads": null,
+
+    "DetailAssembly__Record__ChangeLog": null
+}

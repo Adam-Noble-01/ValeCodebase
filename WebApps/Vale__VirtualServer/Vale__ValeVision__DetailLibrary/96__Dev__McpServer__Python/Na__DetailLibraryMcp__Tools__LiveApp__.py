@@ -838,11 +838,11 @@ def Na__Tool__SelectNode(args: dict) -> dict:
 
 @Na__Tool(
     'vvdl_configure',
-    'Configure Parametric Glaze Bars, Sizing & Finishes',
-    'Applies Custom Configurator parameters (VerticalBars, HorizontalBars, GlazeBarPattern, GlazeBarWidthMm, OverallWidthMm, OverallHeightMm, FrameFinishMat, HardwareFinishMat) live on the open 3D detail.',
+    'Configure Parametric Glaze Bars, Sizing & Finishes (Ephemeral Preview)',
+    'Applies Custom Configurator parameters (GlazeBarPattern, VerticalBars, HorizontalBars, MarginalOffsetMm, ShowStays, StayStyle, ShowFasteners, FastenerStyle, StaysFinishMat, HardwareFinishMat, FrameFinishMat, OverallWidthMm, OverallHeightMm) in memory on the open 3D detail. Never modifies the catalogue standard on disk; call vvdl_demo_save or vvdl_demo_update to commit a Client Demonstration.',
     {
-        'parameters'  : {'type': 'object', 'description': 'Key-value patch for Configurator__Parameters.'},
-        'open_drawer' : {'type': 'boolean', 'description': 'Show the Custom Configurator drawer in the 3D viewer.'}
+        'parameters'  : {'type': 'object', 'description': 'Key-value patch for Configurator__Parameters (26 mm Vale Ovolo is sole standard).'},
+        'open_drawer' : {'type': 'boolean', 'description': 'Switch the Right full-height panel to the Configure tab.'}
     },
     required=['parameters']
 )
@@ -869,14 +869,15 @@ def Na__Tool__Configure(args: dict) -> dict:
 
 @Na__Tool(
     'vvdl_demo_save',
-    'Save Custom Client Demonstration & Optional Share Link',
-    'Saves the currently open Custom Configurator arrangement as a Client Demonstration with a baked 4:3 WebP thumbnail, and optionally creates a demo-scoped Client Share Link.',
+    'Commit or Update Custom Client Demonstration & Optional Share Link',
+    'Commits the currently open Custom Configurator setup as a project Client Demonstration (DMO-*) with an un-exploded 1200x900 (4:3) WebP thumbnail in 50__UserData__DetailLibrary (leaving the base catalogue standard untouched), and optionally mints a demo-scoped Client Share Link.',
     {
         'project_code'      : {'type': 'string', 'description': 'e.g. 64616'},
         'client_name'       : {'type': 'string', 'description': 'e.g. Mr & Mrs Garnett'},
         'title'             : {'type': 'string', 'description': 'Demonstration title'},
         'notes'             : {'type': 'string'},
         'demo_id'           : {'type': 'string', 'description': 'Pass an existing DMO-* ID to update in place; omit to mint a new ID.'},
+        'save_as_new'       : {'type': 'boolean', 'description': 'Force minting a new DMO-* ID even when an existing demo is open.'},
         'create_share_link' : {'type': 'boolean', 'description': 'Also mint a revocable client share link bound to this demo.'}
     }
 )
@@ -885,66 +886,155 @@ def Na__Tool__DemoSave(args: dict) -> dict:
     if page is None:
         raise Na__ToolError('No 3D detail page is open.', 'Open and configure a detail via vvdl_open and vvdl_configure first.')
 
+    req_demo_id = str(args.get('demo_id') or '').strip()
+    if req_demo_id:
+        cur_st = page.evaluate("() => window.__Na__DetailLibrary__McpBridge ? window.__Na__DetailLibrary__McpBridge.getState() : null") or {}
+        if cur_st.get('activeDemoId') != req_demo_id:
+            # Open the target demo first while preserving the current configurator parameters
+            cur_params = (cur_st.get('configurator') or {}).get('parameters') or {}
+            base_id    = cur_st.get('activeValeId') or '21_1001'
+            Na__Tool__Open({'vale_id': base_id, 'demo_id': req_demo_id, 'level': 'AppAdmin'})
+            page = NA_STATE['page']
+            if cur_params:
+                page.evaluate("(p) => window.__Na__DetailLibrary__McpBridge.configure(p)", cur_params)
+                time.sleep(0.25)
+
     saved = page.evaluate(
         """async (opts) => {
             const b = window.__Na__DetailLibrary__McpBridge;
             if (!b) throw new Error('MCP bridge not mounted');
             const st = b.getState();
             if (!st.activeValeId) throw new Error('Open a 3D detail before saving a demonstration.');
-            const cfg = b.getConfigurator();
 
-            // Capture 4:3 WebP directly via hidden canvas draw from #renderCanvas
-            const srcCanvas = document.getElementById('renderCanvas');
-            const off = document.createElement('canvas');
-            off.width = 960;
-            off.height = 720;
-            const ctx = off.getContext('2d');
-            ctx.fillStyle = '#f4f6f8';
-            ctx.fillRect(0, 0, 960, 720);
-            const sw = srcCanvas.width, sh = srcCanvas.height;
-            const tAsp = 4 / 3, sAsp = sw / Math.max(1, sh);
-            let cw = sw, ch = sh, cx = 0, cy = 0;
-            if (sAsp > tAsp) { cw = Math.round(sh * tAsp); cx = Math.round((sw - cw) / 2); }
-            else { ch = Math.round(sw / tAsp); cy = Math.round((sh - ch) / 2); }
-            ctx.drawImage(srcCanvas, cx, cy, cw, ch, 0, 0, 960, 720);
-            const dataUrl = off.toDataURL('image/webp', 0.90);
+            const saveAsNew = opts.save_as_new !== undefined
+                ? Boolean(opts.save_as_new)
+                : (!opts.demo_id && !st.activeDemoId);
 
-            const res = await fetch('api/demos', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    demoId       : opts.demo_id || '',
-                    baseValeId   : st.activeValeId,
-                    projectCode  : opts.project_code || '',
-                    clientName   : opts.client_name || '',
-                    title        : opts.title || '',
-                    notes        : opts.notes || '',
-                    parameters   : cfg.parameters || {},
-                    imageDataUrl : dataUrl
-                })
+            const demo = await b.saveDemo({
+                saveAsNew      : saveAsNew,
+                openShareAfter : false,
+                projectCode    : opts.project_code,
+                clientName     : opts.client_name,
+                title          : opts.title,
+                notes          : opts.notes
             });
-            const payload = await res.json();
-            if (!res.ok || !payload.ok) throw new Error(payload.error || 'Failed to save demo');
+            if (!demo || !demo.demoId) throw new Error('Failed to save custom demonstration.');
 
             let share = null;
             if (opts.create_share_link) {
-                const sRes = await fetch('api/shares/' + encodeURIComponent(st.activeValeId), {
+                const sRes = await fetch('/detail-library/api/shares/' + encodeURIComponent(st.activeValeId), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        demoId      : payload.demo.demoId,
-                        label       : (opts.client_name || opts.project_code || payload.demo.demoId) + ' - Client Demo',
+                        demoId      : demo.demoId,
+                        label       : (opts.client_name || opts.project_code || demo.demoId) + ' - Client Demo',
                         expiresDays : 30
                     })
                 });
                 const sData = await sRes.json();
                 if (sData.ok) share = sData.share;
             }
-            return { demo: payload.demo, share };
+            return { demo, share };
         }""",
         args
     )
     return Na__Result__Data(saved)
+
+
+@Na__Tool(
+    'vvdl_demo_get',
+    'Get Saved Client Demonstration Record',
+    'Reads the full JSON record, parameters, and thumbnail status for a saved Client Demonstration (DMO-*) from sandbox or real 50__UserData__DetailLibrary.',
+    {
+        'demo_id' : {'type': 'string', 'description': 'Demonstration ID (e.g. DMO-64616-A1B2).'},
+        'target'  : {'type': 'string', 'enum': ['sandbox', 'real'], 'description': 'Default sandbox.'}
+    },
+    required=['demo_id'],
+    read_only=True
+)
+def Na__Tool__DemoGet(args: dict) -> dict:
+    demo_id = str(args['demo_id']).strip()
+    target  = (args.get('target') or 'sandbox').lower()
+    if target == 'real':
+        demos_dir = Na__Core.NA_APP_DIR / '50__UserData__DetailLibrary' / 'UserData__CustomDemos'
+    else:
+        demos_dir = Na__Sandbox__ObjectLibraryDir().parent / '50__UserData__DetailLibrary' / 'UserData__CustomDemos'
+
+    jf = demos_dir / f'{demo_id}__CustomDemo__.json'
+    if not _fs_path(jf).is_file():
+        raise Na__ToolError(f'Demonstration {demo_id} not found on target "{target}".')
+    doc = json.loads(_fs_path(jf).read_text(encoding='utf-8'))
+    tf  = demos_dir / 'Thumbnails' / f'{demo_id}__Thumbnail__.webp'
+    return Na__Result__Data({
+        'target'       : target,
+        'demo_id'      : demo_id,
+        'hasThumbnail' : _fs_path(tf).is_file(),
+        'record'       : doc
+    })
+
+
+@Na__Tool(
+    'vvdl_demo_update',
+    'Edit & Re-Bake an Existing Client Demonstration',
+    'Opens an existing Client Configuration Demonstration (DMO-*), applies updated configurator parameters and/or project metadata, poses a clean un-exploded studio view with the casement open slightly, and saves the updated record + fresh 1200x900 WebP thumbnail (leaving all live client share links bound to that demo active).',
+    {
+        'demo_id'      : {'type': 'string', 'description': 'Existing DMO-* ID to edit and save.'},
+        'parameters'   : {'type': 'object', 'description': 'Optional key-value patch for Configurator__Parameters.'},
+        'project_code' : {'type': 'string'},
+        'client_name'  : {'type': 'string'},
+        'title'        : {'type': 'string'},
+        'notes'        : {'type': 'string'},
+        'save_as_new'  : {'type': 'boolean', 'description': 'If true, duplicates into a new DMO-* record instead of overwriting.'}
+    },
+    required=['demo_id']
+)
+def Na__Tool__DemoUpdate(args: dict) -> dict:
+    Na__Sandbox__RequireRunning()
+    demo_id   = str(args['demo_id']).strip()
+    demos_dir = Na__Sandbox__ObjectLibraryDir().parent / '50__UserData__DetailLibrary' / 'UserData__CustomDemos'
+    jf        = demos_dir / f'{demo_id}__CustomDemo__.json'
+    if not _fs_path(jf).is_file():
+        raise Na__ToolError(f'Demonstration {demo_id} not found in running sandbox.')
+
+    doc     = json.loads(_fs_path(jf).read_text(encoding='utf-8'))
+    base_id = str(doc.get('CustomDemo__Record__BaseValeId') or '21_1001')
+
+    Na__Tool__Open({'vale_id': base_id, 'demo_id': demo_id, 'configure': True, 'level': 'AppAdmin', 'width': 1440, 'height': 1080})
+    page = NA_STATE['page']
+
+    updated = page.evaluate(
+        """async ([opts, baseId]) => {
+            const b = window.__Na__DetailLibrary__McpBridge;
+            if (!b) throw new Error('MCP bridge not mounted');
+            if (opts.parameters && typeof opts.parameters === 'object') {
+                await b.configure(opts.parameters);
+            }
+            b.setExplode(0.0);
+            const st     = b.getState();
+            const joints = (st.kinematics && st.kinematics.joints) || [];
+            if (joints.some((j) => j.id === 'JNT-FASTENER-LATCH')) b.setJointValue('JNT-FASTENER-LATCH', 90.0);
+            if (joints.some((j) => j.id === 'JNT-SIDE-CASEMENT')) b.setJointValue('JNT-SIDE-CASEMENT', 22.0);
+            else if (joints.some((j) => j.id === 'JNT-TOP-CASEMENT')) b.setJointValue('JNT-TOP-CASEMENT', 14.0);
+
+            if (/^21_100[12]$/.test(baseId) && typeof b.frameForCardThumbnail === 'function') {
+                b.frameForCardThumbnail({ dir : [-0.46, 0.24, 0.855], fovDeg : 30.0, padding : 1.22 });
+            }
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise((r) => setTimeout(r, 120));
+
+            const demo = await b.saveDemo({
+                saveAsNew      : Boolean(opts.save_as_new),
+                openShareAfter : false,
+                projectCode    : opts.project_code,
+                clientName     : opts.client_name,
+                title          : opts.title,
+                notes          : opts.notes
+            });
+            return { demo, state : b.getState() };
+        }""",
+        [args, base_id]
+    )
+    return Na__Result__Data(updated)
 
 
 @Na__Tool(
@@ -985,6 +1075,29 @@ def Na__Tool__DemoList(args: dict) -> dict:
     return Na__Result__Data({'target': target, 'count': len(items), 'demos': items})
 
 
+def _ensure_api_session(port: int, status: dict, level: str = 'Management'):
+    """Ensure a signed-in page without clobbering an already-mounted 3D Viewer session."""
+    page = _ensure_page()
+    cur_url = page.url or ''
+    if f'localhost:{port}{NA_ROUTE}' in cur_url or f'127.0.0.1:{port}{NA_ROUTE}' in cur_url:
+        sb  = status['Sandbox']
+        acc = next((a for a in sb['Accounts'] if a['Level'].lower() == level.lower()), None)
+        if acc:
+            page.evaluate(
+                """async ([loginUrl, email, password]) => {
+                    await fetch(loginUrl, {
+                        method  : 'POST',
+                        headers : { 'Content-Type': 'application/json' },
+                        body    : JSON.stringify({ email, password })
+                    });
+                }""",
+                [f'{NA_ROUTE}api/accounts/login', acc['Email'], sb['Password']]
+            )
+            return page
+    _sign_in_fake_user(page, port, status, level)
+    return page
+
+
 @Na__Tool(
     'vvdl_demo_status',
     'Archive, Restore, Duplicate, or Delete a Sandbox Demonstration',
@@ -997,13 +1110,12 @@ def Na__Tool__DemoList(args: dict) -> dict:
 )
 def Na__Tool__DemoStatus(args: dict) -> dict:
     port, status = Na__Sandbox__RequireRunning()
-    page = _ensure_page()
-    _sign_in_fake_user(page, port, status, 'Management')
+    page = _ensure_api_session(port, status, 'Management')
     res = page.evaluate(
         """async ([demoId, action]) => {
             const url = action === 'duplicate'
-                ? ('api/demos/' + encodeURIComponent(demoId) + '/duplicate')
-                : ('api/demos/' + encodeURIComponent(demoId) + '/status');
+                ? ('/detail-library/api/demos/' + encodeURIComponent(demoId) + '/duplicate')
+                : ('/detail-library/api/demos/' + encodeURIComponent(demoId) + '/status');
             const r = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1014,6 +1126,153 @@ def Na__Tool__DemoStatus(args: dict) -> dict:
         [args['demo_id'], args['action']]
     )
     return Na__Result__Data(res)
+
+
+@Na__Tool(
+    'vvdl_share_manage',
+    'List, Create, or Revoke Client Share Links',
+    'Manages revocable token-protected Client Share Links (?detail=<id>&demo=<demoId>&share=<token>) for an Approved Standard or a saved Client Demonstration in the running sandbox.',
+    {
+        'action'       : {'type': 'string', 'enum': ['list', 'create', 'revoke']},
+        'vale_id'      : {'type': 'string', 'description': 'Base detail Vale__Id (e.g. 21_1001).'},
+        'demo_id'      : {'type': 'string', 'description': 'Optional DMO-* ID to scope the link to a saved Client Demonstration.'},
+        'token'        : {'type': 'string', 'description': 'Share token (required when action is revoke).'},
+        'label'        : {'type': 'string', 'description': 'Recipient / reference label when creating a link.'},
+        'expires_days' : {'type': 'integer', 'description': 'Expiry in days (default 30; pass 0 for no expiry).'}
+    },
+    required=['action', 'vale_id']
+)
+def Na__Tool__ShareManage(args: dict) -> dict:
+    port, status = Na__Sandbox__RequireRunning()
+    action  = str(args['action']).strip().lower()
+    vale_id = str(args['vale_id']).strip()
+    demo_id = str(args.get('demo_id') or '').strip()
+
+    if action == 'revoke' and not args.get('token'):
+        raise Na__ToolError('token is required when action is "revoke".')
+
+    page = _ensure_api_session(port, status, 'Management')
+    res = page.evaluate(
+        """async ([act, vid, did, tok, lbl, expDays, portNum]) => {
+            const base = '/detail-library/api/shares/' + encodeURIComponent(vid);
+            if (act === 'list') {
+                const r = await fetch(base + '?demo=' + encodeURIComponent(did || ''));
+                return await r.json();
+            }
+            if (act === 'create') {
+                const r = await fetch(base, {
+                    method  : 'POST',
+                    headers : { 'Content-Type' : 'application/json' },
+                    body    : JSON.stringify({
+                        demoId      : did || '',
+                        label       : lbl || (did ? ('Client Demo ' + did) : 'Client Share Link'),
+                        expiresDays : expDays
+                    })
+                });
+                const d = await r.json();
+                if (d && d.share && d.share.token) {
+                    const demoPart = (d.share.demoId || did) ? ('&demo=' + encodeURIComponent(d.share.demoId || did)) : '';
+                    d.sandboxUrl = 'http://localhost:' + portNum + '/detail-library/?detail=' + encodeURIComponent(vid) + demoPart + '&share=' + encodeURIComponent(d.share.token);
+                }
+                return d;
+            }
+            const r = await fetch(base + '/' + encodeURIComponent(tok) + '/revoke', { method : 'POST' });
+            return await r.json();
+        }""",
+        [
+            action,
+            vale_id,
+            demo_id,
+            str(args.get('token') or ''),
+            str(args.get('label') or ''),
+            int(args['expires_days']) if args.get('expires_days') is not None else 30,
+            port
+        ]
+    )
+    return Na__Result__Data(res)
+
+
+@Na__Tool(
+    'vvdl_view_carousel',
+    'Operate ValeVision 3D View Thumbnail Carousel',
+    'Reads, selects, cycles (next/prev), or bakes 16:10 WebP thumbnails on the bottom-centred Presentation View Thumbnail Carousel (#naDlViewCarousel).',
+    {
+        'action'   : {'type': 'string', 'enum': ['state', 'select', 'next', 'prev', 'bake_scenes']},
+        'scene_id' : {'type': 'string', 'description': 'Scene__Id when action="select" (e.g. SCN-EXT-34, SCN-INT-STAYS, SCN-HINGE-POCKET, SCN-INT-JOINERY).'},
+        'animate'  : {'type': 'boolean', 'description': 'Animate smooth easeInOutCubic camera + casement flight (default false in headless automation).'}
+    },
+    required=['action']
+)
+def Na__Tool__ViewCarousel(args: dict) -> dict:
+    page = NA_STATE.get('page')
+    if page is None:
+        raise Na__ToolError('No detail page is open.', 'Call vvdl_open with a vale_id first.')
+
+    action  = str(args['action']).strip().lower()
+    animate = bool(args.get('animate', False))
+    res = page.evaluate(
+        """async ([act, sceneId, anim]) => {
+            const b = window.__Na__DetailLibrary__McpBridge;
+            if (!b) throw new Error('MCP bridge not mounted');
+            if (act === 'select') {
+                if (!sceneId) throw new Error('scene_id is required for action="select"');
+                b.selectScene(sceneId, anim);
+            } else if (act === 'next') {
+                b.stepScene(1);
+            } else if (act === 'prev') {
+                b.stepScene(-1);
+            } else if (act === 'bake_scenes') {
+                const baked = await b.bakeSceneThumbnails(420);
+                return { baked, carousel : b.getViewCarousel() };
+            }
+            return { carousel : b.getViewCarousel(), state : b.getState() };
+        }""",
+        [action, args.get('scene_id'), animate]
+    )
+    if animate or action in ('next', 'prev'):
+        time.sleep(1.1)
+    else:
+        time.sleep(0.2)
+    return Na__Result__Data(res)
+
+
+@Na__Tool(
+    'vvdl_panel_control',
+    'Control Full-Height Side Panels, Tabs & Nested Accordions',
+    'Switches Right panel tabs (actions | configure), folds/unfolds or resizes the Left (Settings & Tools) and Right full-height panels, and unfolds a single accordion section (auto-folding siblings).',
+    {
+        'right_tab'         : {'type': 'string', 'enum': ['actions', 'configure']},
+        'left_folded'       : {'type': 'boolean'},
+        'right_folded'      : {'type': 'boolean'},
+        'left_width_px'     : {'type': 'integer'},
+        'right_width_px'    : {'type': 'integer'},
+        'accordion_group'   : {'type': 'string', 'enum': ['left', 'right_actions', 'right_configure']},
+        'accordion_section' : {'type': 'string', 'description': 'Section ID to unfold (e.g. left_stage, left_section, left_authoring, act_kinematics, act_stays, cfg_presets, cfg_finishes, cfg_save_demo), or empty string to fold all.'}
+    }
+)
+def Na__Tool__PanelControl(args: dict) -> dict:
+    page = NA_STATE.get('page')
+    if page is None:
+        raise Na__ToolError('No detail page is open.', 'Call vvdl_open with a vale_id first.')
+
+    res = page.evaluate(
+        """(opts) => {
+            const b = window.__Na__DetailLibrary__McpBridge;
+            if (!b) throw new Error('MCP bridge not mounted');
+            if (typeof opts.left_folded === 'boolean') b.setColumnFolded('left', opts.left_folded);
+            if (typeof opts.right_folded === 'boolean') b.setColumnFolded('right', opts.right_folded);
+            if (Number.isFinite(opts.left_width_px)) b.setColumnWidth('left', opts.left_width_px);
+            if (Number.isFinite(opts.right_width_px)) b.setColumnWidth('right', opts.right_width_px);
+            if (opts.right_tab) b.setRightTab(opts.right_tab);
+            if (opts.accordion_group && typeof b.openAccordion === 'function') {
+                b.openAccordion(opts.accordion_group, opts.accordion_section || null);
+            }
+            return b.getState();
+        }""",
+        args
+    )
+    time.sleep(0.2)
+    return Na__Result__Data({'state': res})
 
 
 @Na__Tool(

@@ -1,0 +1,83 @@
+{
+    "Meta": {
+        "Job"         : "VG03__RainwaterGoods",
+        "Created"     : "02-Dec-2026",
+        "SourceDxf"   : "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/CAD Files Dump dxf.dxf",
+        "PanelBboxMm" : [-9056.0, 3572.0, -822.7, 4963.7],
+        "TargetSkp"   : "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/Vale__DetailLibrary__AssetsZoo__1.2.0__.skp",
+        "Units"       : "mm (1:1 verified from DXF dimensions 90, 146, 76, 76.2, 67.0)",
+        "DatumRule"   : "Back mounting wall on Y = 0, projecting forward toward -Y (Front), +X Right, +Z Up, 00__OriginPoint at [0, 0, 0]"
+    },
+
+    "Materials": {
+        "BodyFinish" : { "SketchUpName": "MAT312__Paint__ValeCard__Anthracite",      "Rgb": [56, 62, 66] },
+        "Fasteners"  : { "SketchUpName": "MAT616__Metal__Ironmongery__BrushedSteel", "Rgb": [198, 202, 206] },
+        "EdgeStyle"  : { "SketchUpName": "MTE102__LineColour__SoftBlack__L20",       "Rgb": [30, 30, 30] }
+    },
+
+    "PipeStandards": {
+        "3in": {
+            "PipeOdMm"        : 76.2,
+            "PipeIdMm"        : 72.8,
+            "CollarOdMm"      : 86.5,
+            "CollarBeadOdMm"  : 96.5,
+            "CollarBeadRMm"   : 5.0,
+            "CollarHeightMm"  : 65.5,
+            "BeadLowZMm"      : 14.5,
+            "BeadHighZMm"     : 51.0,
+            "EarCentreXMm"    : 52.5,
+            "EarOdMm"         : 17.0,
+            "BendCenterRMm"   : 80.0,
+            "BendAngleDeg"    : 67.5,
+            "SingleThrowMm"   : 80.0,
+            "DoubleThrowMm"   : 130.2,
+            "BracketPipeClYMm": -139.0
+        },
+        "2p5in": {
+            "PipeOdMm"        : 67.0,
+            "PipeIdMm"        : 63.0,
+            "CollarOdMm"      : 73.0,
+            "CollarBeadOdMm"  : 83.0,
+            "CollarBeadRMm"   : 5.0,
+            "CollarHeightMm"  : 67.0,
+            "BeadLowZMm"      : 14.5,
+            "BeadHighZMm"     : 52.5,
+            "EarCentreXMm"    : 53.0,
+            "EarOdMm"         : 17.0,
+            "BendCenterRMm"   : 62.0,
+            "BendAngleDeg"    : 67.5,
+            "SingleThrowMm"   : 62.0,
+            "DoubleThrowMm"   : 105.2,
+            "BracketPipeClYMm": -125.04
+        }
+    },
+
+    "AssetMatrix": [
+        { "Code": "52_1001", "Definition": "52_1001__Hopper__StandardRectangular__3in",       "Group": "VG03__Showcase__RainwaterHoppers",    "DimsMm": [326.1, 192.0, 377.0] },
+        { "Code": "52_1002", "Definition": "52_1002__Hopper__ValeSerpentine__3in__Std220",   "Group": "VG03__Showcase__RainwaterHoppers",    "DimsMm": [230.0, 220.0, 345.5] },
+        { "Code": "52_1003", "Definition": "52_1003__Hopper__ValeSerpentine__3in__Deep275",  "Group": "VG03__Showcase__RainwaterHoppers",    "DimsMm": [230.0, 275.0, 345.5] },
+        { "Code": "52_1004", "Definition": "52_1004__Hopper__ValeCorner45__3in",             "Group": "VG03__Showcase__RainwaterHoppers",    "DimsMm": [248.3, 248.3, 331.0] },
+
+        { "Code": "52_1005", "Definition": "52_1005__Bracket__StandOff90__3in",              "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [90.0,  187.3, 65.5] },
+        { "Code": "52_1006", "Definition": "52_1006__Bracket__StandOff146__3in",             "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [146.0, 187.3, 65.5] },
+        { "Code": "52_1007", "Definition": "52_1007__Bracket__CornerV90__3in",               "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [158.0, 123.5, 65.5] },
+        { "Code": "52_1008", "Definition": "52_1008__Collar__EaredAstragal__3in",            "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [122.0, 96.5,  65.5] },
+        { "Code": "52_1009", "Definition": "52_1009__Bracket__StandOff90__2p5in",            "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [90.0,  166.5, 67.0] },
+        { "Code": "52_1010", "Definition": "52_1010__Bracket__StandOff146__2p5in",           "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [146.0, 166.5, 67.0] },
+        { "Code": "52_1011", "Definition": "52_1011__Collar__SquareQuatrefoil__76mm",        "Group": "VG03__Showcase__RainwaterBrackets",   "DimsMm": [103.0, 98.0,  79.0] },
+
+        { "Code": "52_1012", "Definition": "52_1012__Downpipe__StraightSocketed__3in",       "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [96.5,  96.5,  1000.0] },
+        { "Code": "52_1013", "Definition": "52_1013__Downpipe__OffsetSingleSBend__3in",      "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [96.5,  176.5, 290.0] },
+        { "Code": "52_1014", "Definition": "52_1014__Downpipe__OffsetDoubleSBend__3in",      "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [96.5,  226.7, 355.0] },
+        { "Code": "52_1015", "Definition": "52_1015__Downpipe__Shoe__3in",                   "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [140.0, 138.5, 177.0] },
+        { "Code": "52_1016", "Definition": "52_1016__Downpipe__StraightSocketed__2p5in",     "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [83.0,  83.0,  1000.0] },
+        { "Code": "52_1017", "Definition": "52_1017__Downpipe__OffsetSingleSBend__2p5in",    "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [83.0,  145.0, 260.0] },
+        { "Code": "52_1018", "Definition": "52_1018__Downpipe__OffsetDoubleSBend__2p5in",    "Group": "VG03__Showcase__RainwaterFittings",   "DimsMm": [83.0,  188.2, 330.0] },
+
+        { "Code": "53_1001", "Definition": "53_1001__RainwaterAssembly__ValeHopper__Straight3in",     "Group": "VG03__Showcase__RainwaterAssemblies" },
+        { "Code": "53_1002", "Definition": "53_1002__RainwaterAssembly__ValeHopper__SingleSBend3in",  "Group": "VG03__Showcase__RainwaterAssemblies" },
+        { "Code": "53_1003", "Definition": "53_1003__RainwaterAssembly__ValeHopper__DoubleSBend3in",  "Group": "VG03__Showcase__RainwaterAssemblies" },
+        { "Code": "53_1004", "Definition": "53_1004__RainwaterAssembly__CornerHopper__Offset3in",     "Group": "VG03__Showcase__RainwaterAssemblies" },
+        { "Code": "53_1005", "Definition": "53_1005__RainwaterAssembly__Downpipe__2p5in__SingleSBend","Group": "VG03__Showcase__RainwaterAssemblies" }
+    ]
+}

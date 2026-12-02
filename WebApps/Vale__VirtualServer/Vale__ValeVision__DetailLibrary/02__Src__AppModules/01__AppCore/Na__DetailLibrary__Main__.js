@@ -99,6 +99,7 @@ import {
     Na__DlEngine__SetWhitecardMode,
     Na__DlEngine__ZoomExtents,
     Na__DlEngine__FrameForCardThumbnail,
+    Na__DlEngine__CaptureCardThumbnailWebp,
     Na__DlEngine__ApplyCameraScene,
     Na__DlEngine__AnimateCameraToScene,
     Na__DlEngine__RenderSceneThumbnailsBatch,
@@ -154,6 +155,7 @@ import {
 import { Na__DlAnno__Initialize } from '../42__Feature__InteractiveAnnotations/Na__DetailLibrary__AnnotationEditor__.js';
 import {
     Na__DlParametric__HasConfigurator,
+    Na__DlParametric__DefaultParams,
     Na__DlParametric__IsBaselineParams,
     Na__DlParametric__SummarizeParams
 } from '../72__Feature__CustomConfigurator/Na__DetailLibrary__ParametricBuilder__.js';
@@ -161,7 +163,8 @@ import {
     Na__DlConfigurator__Initialize,
     Na__DlConfigurator__BindDetail,
     Na__DlConfigurator__GetSnapshot,
-    Na__DlConfigurator__ApplyPatch
+    Na__DlConfigurator__ApplyPatch,
+    Na__DlConfigurator__SaveFromBridge
 } from '../72__Feature__CustomConfigurator/Na__DetailLibrary__CustomConfigurator__.js';
 import { Na__DlShares__OpenModal } from '../93__Feature__ClientLinks/Na__DetailLibrary__ClientLinks__.js';
 import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__ActivityLog__.js';
@@ -184,6 +187,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         focusMode            : 'highlight',
         activeSceneId        : null,
         activeRightTab       : 'actions',                                       // <-- 'actions' | 'configure'
+        lastExplodeGuardOn   : false,
         clientParamOverrides : null
     };
 
@@ -540,8 +544,12 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         const valeId = Na__DlMain__State.activeValeId;
         if (!ctx || !ctx.rawBundle || !valeId) return { ok : false, bakedCount : 0 };
 
+        // Catalogue Immutability Guard: never overwrite standard scene thumbnails while a Client Demo or Configurator preview is active
         const rawRecord = ctx.rawBundle.record || {};
-        const scenes    = rawRecord.DetailAssembly__Record__Scenes || [];
+        if (Na__DlMain__State.activeDemoId || !Na__DlParametric__IsBaselineParams(rawRecord, Na__DlMain__GetActiveParams())) {
+            return { ok : false, bakedCount : 0, error : 'Reset to the unmodified catalogue standard before baking scene thumbnails.' };
+        }
+        const scenes = rawRecord.DetailAssembly__Record__Scenes || [];
         if (!scenes.length) return { ok : true, detailId : valeId, bakedCount : 0, urls : {} };
 
         const prevSnap = Na__DlKinematics__GetSnapshot();
@@ -602,6 +610,14 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         const exNum  = document.getElementById('naDlExplodeNumber');
         if (exRng && document.activeElement !== exRng) exRng.value = expPct;
         if (exNum && document.activeElement !== exNum) exNum.value = expPct;
+
+        const nowExploded = Boolean(snap.explodeEnabled && snap.explodeFactor > 0.005);
+        if (nowExploded !== Na__DlMain__State.lastExplodeGuardOn) {
+            Na__DlMain__State.lastExplodeGuardOn = nowExploded;
+            if (Na__DlMain__State.canAuthor && !Na__DlMain__State.isClientLink && !Na__DlMain__State.activeDemoId) {
+                Na__DlMain__RenderLeftPanel();
+            }
+        }
 
         // Update Opening & Explode header badge live
         const kinBadge = document.querySelector('.na-dl-acc-section[data-acc-id="act_kinematics"] .na-dl-acc__badge');
@@ -682,16 +698,18 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         const ctx = Na__DlMain__State.sceneCtx;
         if (!ctx || !ctx.bundle) return;
 
-        const asmDoc        = ctx.assemblyDoc || null;
-        const rawAsmDoc     = (ctx.rawBundle && ctx.rawBundle.record) || null;
-        const isClient      = Na__DlMain__State.isClientLink;
-        const hasConfig     = Na__DlParametric__HasConfigurator(rawAsmDoc);
-        const snap          = Na__DlKinematics__GetSnapshot();
-        const mechs         = snap.mechanisms || [];
-        const pegMech       = mechs.find((m) => m.type === 'PegStayLinkage');
-        const fastMech      = mechs.find((m) => m.type === 'FastenerLatch');
-        const primaryJoints = snap.joints.filter((j) => !j.isVirtual);
-        const latchJoint    = snap.joints.find((j) => j.id === 'JNT-FASTENER-LATCH');
+        const asmDoc           = ctx.assemblyDoc || null;
+        const rawAsmDoc        = (ctx.rawBundle && ctx.rawBundle.record) || null;
+        const isClient         = Na__DlMain__State.isClientLink;
+        const hasConfig        = Na__DlParametric__HasConfigurator(rawAsmDoc);
+        const cfgEngineType    = (rawAsmDoc && rawAsmDoc.DetailAssembly__Record__Configurator && rawAsmDoc.DetailAssembly__Record__Configurator.Configurator__EngineType) || 'CasementWindowParametric';
+        const isCasementConfig = hasConfig && cfgEngineType === 'CasementWindowParametric';
+        const snap             = Na__DlKinematics__GetSnapshot();
+        const mechs            = snap.mechanisms || [];
+        const pegMech          = mechs.find((m) => m.type === 'PegStayLinkage');
+        const fastMech         = mechs.find((m) => m.type === 'FastenerLatch');
+        const primaryJoints    = snap.joints.filter((j) => !j.isVirtual);
+        const latchJoint       = snap.joints.find((j) => j.id === 'JNT-FASTENER-LATCH');
 
         // Saved Camera Views now live in the bottom-centred ValeVision 3D View Thumbnail Carousel (#naDlViewCarousel).
         // 1. Casement Opening & Exploded View (Precision Sliders + Typable Number Inputs)
@@ -701,16 +719,29 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 ? (Math.round(snap.explodeFactor * 100) + '% exp')
                 : '';
 
+            const kinTitle = primaryJoints.length > 0
+                ? ((!isClient && snap.explodeEnabled) ? 'Opening & Explode' : 'Casement Opening')
+                : 'Exploded Assembly';
+            const kinBadge = primaryJoints.length > 0
+                ? ([degBadge, expBadge].filter(Boolean).join(' · ') || '0°')
+                : (expBadge || 'Assembled');
+            const kinInfo  = primaryJoints.length > 0
+                ? [
+                    'Swing casements open on their true hinge pivot axes or separate assembly layers along curated explode vectors.',
+                    'Drag any slider or type an exact degree / percentage value into its number box.'
+                ]
+                : [
+                    'Separate cast hoppers, downpipe barrels, cill offset elbows, brackets, and discharge shoe cleanly along their assembly axes.',
+                    'Drag the slider or type an exact percentage value into the number box.'
+                ];
+
             const kinAcc = Na__DlUi__CreateAccordionSection({
                 groupKey  : 'right_actions',
                 sectionId : 'act_kinematics',
-                icon      : 'Animated',
-                title     : (!isClient && snap.explodeEnabled) ? 'Opening & Explode' : 'Casement Opening',
-                badgeText : [degBadge, expBadge].filter(Boolean).join(' · ') || '0°',
-                infoText  : [
-                    'Swing casements open on their true hinge pivot axes or separate assembly layers along curated explode vectors.',
-                    'Drag any slider or type an exact degree / percentage value into its number box.'
-                ],
+                icon      : primaryJoints.length > 0 ? 'Animated' : 'ViewExploded',
+                title     : kinTitle,
+                badgeText : kinBadge,
+                infoText  : kinInfo,
                 scopeEl   : host
             });
 
@@ -765,9 +796,9 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         }
 
         // 3. Casement Stays Action Section
-        if (hasConfig || pegMech) {
+        if (isCasementConfig || pegMech) {
             const curParams = Na__DlMain__GetActiveParams();
-            const staysOn   = hasConfig ? (curParams.ShowStays !== 'off') : true;
+            const staysOn   = isCasementConfig ? (curParams.ShowStays !== 'off') : true;
             const stayStyle = String(curParams.StayStyle || 'peg_10in');
 
             let stayBadgeTxt = staysOn ? (stayStyle.startsWith('sliding') ? 'Sliding' : 'Shut') : 'Off';
@@ -875,9 +906,9 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         }
 
         // 4. Casement Fastener & Night-Vent Action Section
-        if (hasConfig || fastMech) {
+        if (isCasementConfig || fastMech) {
             const curParams = Na__DlMain__GetActiveParams();
-            const fastOn    = hasConfig ? (curParams.ShowFasteners !== 'off') : true;
+            const fastOn    = isCasementConfig ? (curParams.ShowFasteners !== 'off') : true;
             const fastStyle = String(curParams.FastenerStyle || 'spoon');
 
             const fastBadge = !fastOn
@@ -1344,24 +1375,50 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             host.appendChild(cadAcc.sectionEl);
         }
 
-        // Section 6: Standards Authoring (Management / AppAdmin)
-        if (Na__DlMain__State.canAuthor) {
-            const rec       = ctx.bundle.record || {};
-            const idBlk     = rec.DetailAssembly__Record__Identity || rec.DetailAsset__Record__Identity || rec.DetailFamily__Record__Identity || {};
-            const statusTxt = idBlk.Identity__Status === 'Approved Standard' ? 'Approved' : (idBlk.Identity__Status || 'Standard');
-            const authAcc   = Na__DlUi__CreateAccordionSection({
+        // Section 6: Standards Authoring (Management / AppAdmin - Catalogue Standards Only, Hidden on Client Demos)
+        if (Na__DlMain__State.canAuthor && !Na__DlMain__State.activeDemoId) {
+            const rawRec      = (ctx.rawBundle && ctx.rawBundle.record) || ctx.bundle.record || {};
+            const idBlk       = rawRec.DetailAssembly__Record__Identity || rawRec.DetailAsset__Record__Identity || rawRec.DetailFamily__Record__Identity || {};
+            const kinSnap     = Na__DlKinematics__GetSnapshot();
+            const isCfgActive = Na__DlParametric__HasConfigurator(rawRec)
+                && !Na__DlParametric__IsBaselineParams(rawRec, Na__DlMain__GetActiveParams());
+            const isExpActive = Boolean(kinSnap && kinSnap.explodeEnabled && kinSnap.explodeFactor > 0.005);
+            const statusTxt   = (isCfgActive || isExpActive)
+                ? 'Protected'
+                : (idBlk.Identity__Status === 'Approved Standard' ? 'Approved' : (idBlk.Identity__Status || 'Standard'));
+
+            const authAcc = Na__DlUi__CreateAccordionSection({
                 groupKey  : 'left',
                 sectionId : 'left_authoring',
                 icon      : 'AdminAuthoring',
                 title     : 'Standards Authoring',
                 badgeText : statusTxt,
                 infoText  : [
-                    'Management and AppAdmin tools for setting SSOT governance status, baking 4:3 Gallery WebP thumbnails, saving 3D view presets, and anchoring numbered callout pins.'
+                    'Management and AppAdmin tools for setting SSOT governance status, baking 4:3 Gallery WebP thumbnails, saving 3D view presets, and anchoring numbered callout pins.',
+                    'Automatically locked whenever Custom Configurator or Explode preview changes are active so catalogue standards are never overwritten by mistake.'
                 ],
                 scopeEl   : host
             });
 
             Na__DlAuthor__RenderPanelBody(authAcc.bodyEl, ctx, {
+                getGuardState : () => {
+                    const rawR = (Na__DlMain__State.sceneCtx && Na__DlMain__State.sceneCtx.rawBundle && Na__DlMain__State.sceneCtx.rawBundle.record) || {};
+                    const kS   = Na__DlKinematics__GetSnapshot();
+                    return {
+                        activeDemoId        : Na__DlMain__State.activeDemoId,
+                        isConfiguredPreview : Na__DlParametric__HasConfigurator(rawR)
+                            && !Na__DlParametric__IsBaselineParams(rawR, Na__DlMain__GetActiveParams()),
+                        isExploded          : Boolean(kS && kS.explodeEnabled && kS.explodeFactor > 0.005),
+                        onResetStandard     : async () => {
+                            Na__DlKinematics__SetExplodeFactor(0.0);
+                            if (Na__DlParametric__HasConfigurator(rawR)) {
+                                await Na__DlConfigurator__ApplyPatch(Na__DlParametric__DefaultParams(rawR), false);
+                            }
+                            Na__DlMain__RenderActionsTab();
+                            Na__DlMain__RenderLeftPanel();
+                        }
+                    };
+                },
                 onIndexChanged : () => Na__DlMain__RefreshLibraryIndex(),
                 onRecordSaved  : async () => {
                     await Na__DlMain__RefreshLibraryIndex();
@@ -1447,15 +1504,32 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 projectCode      : cfgSnap.activeDemo.projectCode,
                 parameterSummary : cfgSnap.parameterSummary
             };
+        } else if (cfgSnap.activeDemo && cfgSnap.activeDemo.demoId && cfgSnap.isDirty) {
+            demoCtx = {
+                demoId           : cfgSnap.activeDemo.demoId,
+                title            : cfgSnap.activeDemo.title,
+                clientName       : cfgSnap.activeDemo.clientName,
+                projectCode      : cfgSnap.activeDemo.projectCode,
+                parameterSummary : cfgSnap.parameterSummary + ' (Unsaved edits)',
+                unsavedCustom    : true,
+                onSaveFirst      : () => Na__DlConfigurator__SaveFromBridge({ saveAsNew : false, openShareAfter : true })
+            };
         } else if (cfgSnap.supported && cfgSnap.isDirty) {
             demoCtx = {
-                unsavedCustom : true,
-                onSaveFirst   : () => {
+                unsavedCustom   : true,
+                onSaveFirst     : () => {
                     Na__DlMain__SetRightTab('configure', false);
                     const cfgHost = document.getElementById('naDlConfiguratorDrawer');
                     Na__DlUi__SetOpenSection('right_configure', 'cfg_save_demo', cfgHost);
                     const cliInp = document.getElementById('naDlCfgClientName');
                     if (cliInp) cliInp.focus();
+                },
+                onResetStandard : async () => {
+                    const rawR = (Na__DlMain__State.sceneCtx && Na__DlMain__State.sceneCtx.rawBundle && Na__DlMain__State.sceneCtx.rawBundle.record) || {};
+                    if (Na__DlParametric__HasConfigurator(rawR)) {
+                        await Na__DlConfigurator__ApplyPatch(Na__DlParametric__DefaultParams(rawR), false);
+                    }
+                    Na__DlMain__OpenViewerShareModal();
                 }
             };
         }
@@ -1704,8 +1778,19 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         });
 
         Na__DlConfigurator__Initialize(document.getElementById('naDlConfiguratorDrawer'), {
-            onParamsChange : (newParams) => Na__DlMain__RebuildParametricScene(newParams),
-            onDemoSaved    : async (savedDemo, openShareAfter) => {
+            onParamsChange   : (newParams) => Na__DlMain__RebuildParametricScene(newParams),
+            captureThumbnail : async (widthPx) => {
+                // Guarantee saved Client Demo thumbnails are never exploded even if Explode slider was moved
+                const snap    = Na__DlKinematics__GetSnapshot();
+                const prevExp = (snap && snap.explodeEnabled) ? snap.explodeFactor : 0.0;
+                if (prevExp > 0.005) Na__DlKinematics__SetExplodeFactor(0.0);
+                try {
+                    return Na__DlEngine__CaptureCardThumbnailWebp(widthPx || 1200);
+                } finally {
+                    if (prevExp > 0.005) Na__DlKinematics__SetExplodeFactor(prevExp);
+                }
+            },
+            onDemoSaved      : async (savedDemo, openShareAfter) => {
                 Na__DlMain__State.activeDemoId = savedDemo.demoId;
                 if (Na__DlMain__State.sceneCtx && Na__DlMain__State.sceneCtx.rawBundle) {
                     Na__DlMain__State.sceneCtx.rawBundle.customDemo = savedDemo;
@@ -1716,6 +1801,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 window.history.replaceState({ detail : savedDemo.baseValeId, demo : savedDemo.demoId }, '', url.toString());
 
                 Na__DlMain__UpdateViewerSubtitle();
+                Na__DlMain__RenderLeftPanel();
                 await Na__DlMain__RefreshLibraryIndex();
 
                 if (openShareAfter) {
@@ -1901,7 +1987,18 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             setColumnFolded     : (side, folded) => Na__DlUi__SetColumnFolded(side, folded),
             setColumnWidth      : (side, px) => Na__DlUi__SetColumnWidth(side, px),
             toggleColumn        : (side) => Na__DlUi__ToggleColumn(side),
+            openAccordion       : (groupKey, sectionId) => {
+                const scopeMap = {
+                    left            : 'naDlLeftScroll',
+                    right_actions   : 'naDlActionsScroll',
+                    right_configure : 'naDlConfiguratorDrawer'
+                };
+                const scopeEl = document.getElementById(scopeMap[groupKey] || '');
+                Na__DlUi__SetOpenSection(groupKey, sectionId || null, scopeEl);
+                return Na__DlUi__GetOpenSection(groupKey);
+            },
             getConfigurator     : () => Na__DlConfigurator__GetSnapshot(),
+            saveDemo            : (opts) => Na__DlConfigurator__SaveFromBridge(opts),
             getViewCarousel     : () => Na__DlCarousel__GetSnapshot(),
             selectScene         : (sceneId, animate) => {
                 const snap   = Na__DlCarousel__GetSnapshot();
@@ -1960,7 +2057,13 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 Na__DlMain__OpenViewerShareModal();
                 return Na__DlMain__State.activeValeId;
             },
-            bakeThumbnail : (id, widthPx) => Na__DlAuthor__SaveCurrentThumbnail(id || Na__DlMain__State.activeValeId, null, widthPx)
+            bakeThumbnail : (id, widthPx) => {
+                const rawR = (Na__DlMain__State.sceneCtx && Na__DlMain__State.sceneCtx.rawBundle && Na__DlMain__State.sceneCtx.rawBundle.record) || {};
+                if (Na__DlMain__State.activeDemoId || (Na__DlParametric__HasConfigurator(rawR) && !Na__DlParametric__IsBaselineParams(rawR, Na__DlMain__GetActiveParams()))) {
+                    throw new Error('Catalogue standard thumbnail protection: reset Configurator to standard defaults (and close any Client Demo) before baking a standard thumbnail.');
+                }
+                return Na__DlAuthor__SaveCurrentThumbnail(id || Na__DlMain__State.activeValeId, null, widthPx);
+            }
         };
 
         if (detailParam) {

@@ -383,6 +383,41 @@
             "FogPlane__Config__PlaneB__NormalZ": 1
         }
     },
-    "_rev": 3,
-    "Navmode__OrbitMaxDistanceMm": 30000
+    "_rev": 4,
+    "Navmode__OrbitMaxDistanceMm": 30000,
+    "Furnishings__SceneData": {
+        "Furnishings__SceneData__SchemaVersion": 1,
+        "Furnishings__SceneData__Enabled": true,
+        "Furnishings__SceneData__ShowByDefault": true,
+        "Furnishings__SceneData__DefaultTransparencyPercent": 0,
+        "Furnishings__SceneData__Assets": {
+            "18_9002": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Wrought Iron Round Table and 4 Chairs, 1100",
+                "Furnishings__Pin__MeshFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    3115,
+                    3115,
+                    1097
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            }
+        },
+        "Furnishings__SceneData__Items": [
+            {
+                "Furnishings__Item__Uid": "F0001",
+                "Furnishings__Item__AssetId": "18_9002",
+                "Furnishings__Item__PositionMm": [
+                    24653,
+                    -300,
+                    -11557
+                ]
+            }
+        ]
+    }
 }

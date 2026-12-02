@@ -17,7 +17,11 @@
 //     https://app.valegardenhouses.com/valevision/?project=<folder>&open=<sheet id>
 //   It carries no token, so it opens nothing by itself: whoever follows it
 //   signs in with their Vale account first, as for every staff link. A client
-//   link is ?share=, and a client link never opens a drawing.
+//   link is ?share=; since v2.99.25 it opens drawings too - their PUBLISHED
+//   copies, read-only, once its project has published one (Adam, 02-Dec-2026,
+//   "Clients too") - so a client link with the same open= key opens that
+//   drawing. Whether a client link's project has a published drawing is the
+//   loader's question (facade.whenOffered), answered before the key is judged.
 // - ALWAYS THE LIVE SITE'S ADDRESS, never window.location: a link made on this
 //   PC's localhost would send a colleague to a machine they cannot reach.
 // - THE KEY IS THE SHEET ID (Sheet_004), never the drawing number. SK001 comes
@@ -62,6 +66,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.25)
+// - A client link's open= is answered too, once the loader knows whether its project has a published
+//   drawing (facade.whenOffered): clients read published drawings (Adam, 02-Dec-2026, "Clients too").
+//
 // 26-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.9)
 // - Initial build: the drawing link, the open= key read at start-up, and the
 //   answer once the drawings and the model are in.
@@ -242,6 +250,9 @@
     // ------------------------------------------------------------
     async function Na__LeShareLink__Answer(facade, key) {
         await Na__LeShareLink__WhenDrawings(facade);
+        if (typeof facade.whenOffered === 'function') {
+            try { await facade.whenOffered(); } catch (error) { /* judged on what isAvailable says */ }   // <-- A client link: its published drawings, known first
+        }
         await Na__LeShareLink__WhenScene();
         await Na__LeShareLink__NextTask();                                       // <-- The loading sequence's post-load steps run first, as before any press
         Na__LeShareLink__TakeOffAddress();
@@ -273,11 +284,12 @@
     // FUNCTION | Answer the Key This Page Was Opened With (once per load)
     // ------------------------------------------------------------
     // facade: the loader's own functions, so this file imports nothing -
-    //   isClientLink()      true on a client link: nothing is opened there
+    //   isClientLink()      true on a client link (its published drawings only)
     //   isDrawingsLoaded()  the project's drawings block has been adopted
     //   drawingsEvent       the window event a load or save of that block raises
     //   isLayoutModeOn()    the project's drawings are switched on
-    //   isAvailable()       the editor is offered (Layout Mode on, a sheet, not a client link)
+    //   isAvailable()       the editor is offered (Layout Mode on, a sheet; on a client link, a published drawing)
+    //   whenOffered()       settles when isAvailable can be answered (a client link asks the server once)
     //   isActive()          a drawing or document tab is open
     //   getSheets()         the sheets in tab order
     //   codeOf(sheet)       the sheet's short code (SK001)
@@ -289,8 +301,7 @@
         if (Na__LeShareLink__Armed || !facade || typeof facade.enter !== 'function') return false;
         const key = Na__LeShareLink__ReadOpenKey();
         if (!key) return false;
-        if (Na__LeShareLink__Ask(facade.isClientLink) === true) return false;  // <-- A client link never opens a drawing; its address is left as it came
-        Na__LeShareLink__Armed = true;
+        Na__LeShareLink__Armed = true;                                           // <-- A client link too (v2.99.25): it opens the drawing's published copy
         void Na__LeShareLink__Answer(facade, key);
         return true;
     }

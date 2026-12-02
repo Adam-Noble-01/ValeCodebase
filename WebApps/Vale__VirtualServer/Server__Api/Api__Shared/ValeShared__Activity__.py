@@ -73,6 +73,14 @@ ENVIRONMENT:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+02-Dec-2026 - Version 1.2.4
+- A browser's report may carry a share link's token prefix (NA__ACTIVITY__TOKEN_PREFIX,
+  8 to 15 characters) as well as a whole token: the Detail Library's page sends the
+  first 8 (ValeShared__ActivityLog__.js 1.2.1, data-link-prefix), the same 8 its API
+  records. A Detail Library report is cut to 8 here too, whatever the page sends, so
+  its ledger lines never hold a link's whole key. Only vale@ValeVision__DetailLibrary
+  takes Detail Library reports, so only it needs a restart for this.
+
 01-Dec-2026 - Version 1.2.3
 - "detaillibrary" (ValeVision Detail Library) joins NA__ACTIVITY__APPS so the
   shared browser activity logger records visits, searches, and 3D detail views.
@@ -150,6 +158,8 @@ NA__ACTIVITY__ARCHIVE             = "ServerLogs__{year}__Archived__.zip"       #
 NA__ACTIVITY__DEVICE_COOKIE       = "vale_device"                              # <-- Set by ValeShared__ActivityLog__.js
 NA__ACTIVITY__DEVICE              = re.compile(r"^([A-Za-z0-9]{12,32})(?:\.([a-z]{2,12}))?$")
 NA__ACTIVITY__TOKEN               = re.compile(r"^[A-Za-z0-9_-]{16,64}$")       # <-- A share link's token (Theia's: 24 characters)
+NA__ACTIVITY__TOKEN_PREFIX        = re.compile(r"^[A-Za-z0-9_-]{8,15}$")        # <-- 1.2.4: only a token's first characters (the Detail Library's 8)
+NA__ACTIVITY__LINK_PREFIX_APPS    = {"detaillibrary": 8}                       # <-- 1.2.4: apps whose links the ledger keeps only this much of
 NA__ACTIVITY__TEXT_MAX            = 200
 NA__ACTIVITY__FIELD_MAX           = 160
 NA__ACTIVITY__CLIENT_LIMIT        = 300                                        # <-- Client events per address (the office shares one) ...
@@ -581,8 +591,12 @@ def Na__Activity__ClientEvent():
     if action == "app.open" and mode == "Installed app":
         text += " (installed app)"
     link = str(body.get("link") or "")
+    link = link if NA__ACTIVITY__TOKEN.match(link) or NA__ACTIVITY__TOKEN_PREFIX.match(link) else ""
+    cut = NA__ACTIVITY__LINK_PREFIX_APPS.get(str(body.get("app") or ""))
+    if cut:
+        link = link[:cut]                                                      # <-- 1.2.4: never a Detail Library link's whole key
     Na__Activity__Record(app_name, action, text, project=project, target=target if "{target}" not in template else "",
-                         link=link if NA__ACTIVITY__TOKEN.match(link) else "", detail=detail or None, mode=mode)
+                         link=link, detail=detail or None, mode=mode)
     return jsonify({"ok": True})
 # ---------------------------------------------------------------
 

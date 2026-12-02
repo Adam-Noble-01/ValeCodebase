@@ -89,9 +89,65 @@ def today_uk() -> str:
     return datetime.now(timezone.utc).strftime('%d-%b-%Y')
 
 
+def fs_path(path: Path | str) -> Path:
+    """Return a Windows extended-length (\\\\?\\) Path when >= 230 chars so MAX_PATH never fails."""
+    raw = str(path)
+    if os.name != 'nt':
+        return Path(raw)
+    if raw.startswith('\\\\?\\'):
+        return Path(raw)
+    abs_str = os.path.abspath(raw)
+    if len(abs_str) < 230:
+        return Path(abs_str)
+    if abs_str.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + abs_str[2:])
+    return Path('\\\\?\\' + abs_str)
+
+
+def strip_long_prefix(path: Path | str) -> Path:
+    raw = str(path)
+    if os.name == 'nt':
+        if raw.startswith('\\\\?\\UNC\\'):
+            return Path('\\\\' + raw[8:])
+        if raw.startswith('\\\\?\\'):
+            return Path(raw[4:])
+    return Path(raw)
+
+
+def walk_matching(root: Path, suffix: str) -> list[Path]:
+    """Windows MAX_PATH-safe recursive walk returning logical Path objects ending with suffix."""
+    if not fs_path(root).is_dir():
+        return []
+    walk_root = os.path.abspath(str(strip_long_prefix(root)))
+    if os.name == 'nt' and not walk_root.startswith('\\\\?\\'):
+        walk_root = ('\\\\?\\UNC\\' + walk_root[2:]) if walk_root.startswith('\\\\') else ('\\\\?\\' + walk_root)
+    hits: list[Path] = []
+    for dirpath, _dirnames, filenames in os.walk(walk_root):
+        for fn in filenames:
+            if fn.endswith(suffix):
+                hits.append(strip_long_prefix(os.path.join(dirpath, fn)))
+    return sorted(hits)
+
+
+def list_dir_matching(dir_path: Path, exts: tuple[str, ...]) -> list[Path]:
+    """Windows MAX_PATH-safe single-folder scan returning sorted logical Path objects."""
+    fp = fs_path(dir_path)
+    if not fp.is_dir():
+        return []
+    base = strip_long_prefix(dir_path)
+    lowered = tuple(e.lower() for e in exts)
+    hits: list[Path] = []
+    for entry in os.listdir(str(fp)):
+        if entry.lower().endswith(lowered):
+            cand = base / entry
+            if fs_path(cand).is_file():
+                hits.append(cand)
+    return sorted(hits)
+
+
 def is_inside(child: Path, parent: Path) -> bool:
     try:
-        child.resolve().relative_to(parent.resolve())
+        strip_long_prefix(child).resolve().relative_to(strip_long_prefix(parent).resolve())
         return True
     except ValueError:
         return False
@@ -172,9 +228,10 @@ def format_house_json(data: Any, indent: int = 0, is_root: bool = True) -> str:
 
 
 def write_bytes_atomic(path: Path, payload: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f'.{path.name}.', suffix='.tmp', dir=str(path.parent))
-    tmp_path = Path(tmp_name)
+    target = fs_path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f'.{target.name}.', suffix='.tmp', dir=str(target.parent))
+    tmp_path = fs_path(tmp_name)
     try:
         with os.fdopen(fd, 'wb') as handle:
             handle.write(payload)
@@ -182,7 +239,7 @@ def write_bytes_atomic(path: Path, payload: bytes) -> None:
             os.chmod(tmp_path, 0o664)                                           # <-- Readable by nginx www-data on Linux VPS
         except OSError:
             pass
-        os.replace(tmp_path, path)
+        os.replace(tmp_path, target)
     finally:
         if tmp_path.exists():
             try:
@@ -200,18 +257,20 @@ def write_json_atomic(path: Path, doc: dict, house_style: bool = True) -> None:
 
 
 def read_json_file(path: Path) -> dict | None:
-    if not path.is_file():
+    fp = fs_path(path)
+    if not fp.is_file():
         return None
-    return json.loads(path.read_text(encoding='utf-8'))
+    return json.loads(fp.read_text(encoding='utf-8'))
 
 
 def send_private_file(file_path: Path, download_name: str | None = None) -> Response:
     root = vale_root()
-    if not file_path.is_file() or not is_inside(file_path, root):
+    fp = fs_path(file_path)
+    if not fp.is_file() or not is_inside(file_path, root):
         return Response(json.dumps({'ok': False, 'error': 'file not found'}), status=404, mimetype='application/json')
 
     if os.environ.get('VALE_ACCEL_REDIRECT') == '1':
-        rel = file_path.resolve().relative_to(root).as_posix()
+        rel = strip_long_prefix(file_path).resolve().relative_to(root).as_posix()
         resp = Response(b'', status=200)
         resp.headers['X-Accel-Redirect'] = f'/_internal/{rel}'
         resp.headers['Cache-Control'] = 'private, no-store'
@@ -219,7 +278,7 @@ def send_private_file(file_path: Path, download_name: str | None = None) -> Resp
             resp.headers['Content-Disposition'] = f'attachment; filename="{download_name}"'
         return resp
 
-    resp = send_file(file_path, as_attachment=bool(download_name), download_name=download_name, conditional=True)
+    resp = send_file(str(fp), as_attachment=bool(download_name), download_name=download_name, conditional=True)
     resp.headers['Cache-Control'] = 'private, no-store'
     return resp
 

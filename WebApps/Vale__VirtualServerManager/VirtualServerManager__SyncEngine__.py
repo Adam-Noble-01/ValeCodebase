@@ -63,6 +63,14 @@ USAGE (CLI, used by Claude):
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+02-Dec-2026 - Version 0.17.2
+- AppPaths: an app route may name paths under it that open its entry page while the address stays, so a
+  link opens straight into one of the app's tabs. "AppPaths": ["components"] serves the entry at
+  /detail-library/components and /detail-library/components/<one more>, the app reading the path itself:
+  one regex location per route, rewritten to the entry inside the route's own alias. Validated as
+  lowercase names (never api), and each is probed and recorded at an apply. The PC's dev server
+  (ValeDev__LocalServer__.py 1.2.1) reads the same list.
+
 18-Nov-2026 - Version 0.17.0
 - Na__Activity__Payload(limit=): the newest events sent at most, NA__ACTIVITY__UI_LIMIT (20,000) by default as
   before, up to NA__ACTIVITY__LIMIT_MAX (400,000); the payload says which limit it used. Tab 06 (User analytics)
@@ -2275,6 +2283,16 @@ def Na__Routes__Validate(routes: dict, cfg: dict) -> list:
                         library_seen[p] = rid
             if r.get("Enabled", True) and r.get("LibraryProtected") and not r.get("Api"):
                 errs.append(f"{rid}: its LibraryProtected files need its API proxy on (the API decides who may have them)")
+            tabs = r.get("AppPaths")                                           # <-- 0.17.2: names under the route that open its page
+            if tabs is not None:
+                if not isinstance(tabs, list):
+                    errs.append(f"{rid}: AppPaths must be a list of names under the route (e.g. components)")
+                else:
+                    for s in map(str, tabs):
+                        if not NA__ENGINE__ROUTE_SEGMENT.match(s) or s == "api":
+                            errs.append(f"{rid}: AppPaths '{s}' - one lowercase name (letters, digits, hyphens), never api")
+                    if len(set(map(str, tabs))) != len(tabs):
+                        errs.append(f"{rid}: AppPaths names one path twice")
         elif r.get("Type") == "link":
             target = r.get("Target", "")
             if not (target.startswith("/") or target.startswith("https://")) or not NA__ENGINE__ROUTE_TARGET_SAFE.match(target):
@@ -2360,6 +2378,9 @@ def Na__Routes__Render(routes: dict, cfg: dict) -> str:
         out.append(f"location = {p} {{ return 301 {p}/$is_args$args; }}")
         if r.get("Api"):
             out.append(f"location ^~ {p}/api/ {{ proxy_pass http://127.0.0.1:{int(r['ApiPort'])}/api/; include snippets/proxy-common.conf; }}")
+        if r.get("AppPaths"):                                                  # <-- Its tabs: the entry page at /<route>/<name>[/<one more>], the address kept
+            names = "|".join(str(s) for s in r["AppPaths"])                    # <-- Validated lowercase names: nothing to escape
+            out.append(f"location ~ ^{p}/(?:{names})(?:/[^/]*)?/?$ {{ rewrite ^ {p}/{entry} last; }}")
         out.append(f"location {p}/ {{ alias {root}/{r['Target']}/; index {entry}{'' if entry == 'index.html' else ' index.html'}; }}")
         out.append("")
     if links:
@@ -2387,6 +2408,9 @@ def Na__Engine__Nginx(cfg: dict, action: str) -> dict:
     digest = hashlib.sha256(conf.encode("utf-8")).hexdigest()[:12]
     verify = ["/"] + ["/" + "/".join(Na__Routes__Parse(r["Path"])[0]) + "/"
                       for r in routes["Routes"] if r.get("Enabled", True) and r.get("Type") == "app"]
+    verify += ["/" + "/".join(Na__Routes__Parse(r["Path"])[0]) + "/" + str(s)      # <-- 0.17.2: each AppPaths tab, recorded like the routes
+               for r in routes["Routes"] if r.get("Enabled", True) and r.get("Type") == "app"
+               for s in (r.get("AppPaths") or [])]
     must_401 = [f"{NA__ENGINE__LIBRARY_URL}ValeProjects__0000/0000__GateCheck/" + p.replace("*", "GateCheck")
                 + ("GateCheck.bin" if p.endswith("/") else "")                 # <-- No such project: the API answers 401, never 404
                 for r in routes["Routes"] if r.get("Enabled", True) and r.get("Type") == "app" and r.get("Api")

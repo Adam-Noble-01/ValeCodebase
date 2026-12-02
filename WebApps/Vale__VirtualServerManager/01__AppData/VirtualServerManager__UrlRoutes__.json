@@ -1,5 +1,5 @@
 {
-    "_About": "Public URL routes for app.valegardenhouses.com, edited in the Vale Virtual Server Manager (tab 03 URL Configurator). App routes serve an app folder of the mirror under a short lowercase path (queries pass straight through to the app). Short links redirect a tiny path, often with a {placeholder}, to a full app URL - ideal for small QR codes. Apply generates /etc/nginx/snippets/vale-site.conf on the server (tested first, restored automatically on failure).",
+    "_About": "Public URL routes for app.valegardenhouses.com, edited in the Vale Virtual Server Manager (tab 03 URL Configurator). App routes serve an app folder of the mirror under a short lowercase path (queries pass straight through to the app). An app route's AppPaths are names under it (its tabs) that open its own page while the address stays. Short links redirect a tiny path, often with a {placeholder}, to a full app URL - ideal for small QR codes. Apply generates /etc/nginx/snippets/vale-site.conf on the server (tested first, restored automatically on failure).",
     "PublicHost": "app.valegardenhouses.com",
     "Routes": [
         {
@@ -123,7 +123,15 @@
             "ExampleQuery": "detail=21_1001",
             "Api": true,
             "ApiPort": 8007,
-            "Note": "ValeVision Detail Library: approved SSOT construction detail maquettes and Object Library 2.1 (API vale@ValeVision__DetailLibrary on 8007)"
+            "AppPaths": [
+                "details",
+                "components",
+                "products",
+                "resources",
+                "client-demo",
+                "client-demos"
+            ],
+            "Note": "ValeVision Detail Library: approved SSOT construction detail maquettes and Object Library 2.1 (API vale@ValeVision__DetailLibrary on 8007); its tabs at /detail-library/details, /components, /products, /resources and /client-demo/<demo or search> (AppPaths, 02-Dec-2026)"
         },
         {
             "Id": "p",
@@ -137,8 +145,8 @@
         }
     ],
     "Applied": {
-        "Hash": "832c530823ac",
-        "Utc": "2026-12-01T17:47:38Z",
+        "Hash": "d215fb2e1483",
+        "Utc": "2026-12-02T11:28:57Z",
         "Codes": {
             "/": "200",
             "/valevision/": "200",
@@ -150,6 +158,12 @@
             "/aura/": "200",
             "/disto-app/": "200",
             "/detail-library/": "200",
+            "/detail-library/details": "200",
+            "/detail-library/components": "200",
+            "/detail-library/products": "200",
+            "/detail-library/resources": "200",
+            "/detail-library/client-demo": "200",
+            "/detail-library/client-demos": "200",
             "/Server__Api/": "404",
             "/Server__DeveloperTools/": "404",
             "/Server__UserAccountData/": "404",

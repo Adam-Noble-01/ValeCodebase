@@ -12,7 +12,23 @@
 //              testing, and component inspection (Decision D10)
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 02-Dec-2026 - Detail Library v0.5.1 (the UI upgrade)
+// - The outliner bar has its icon in front of its title and the SSOT audit
+//   chip its seal; Show All and Hide are icon buttons with tips (their words
+//   are their aria-labels); each row's tier badge shows its Object Library
+//   glyph (Assembly, Component, Product, Resource) in its colour, its code
+//   in its tip; the Envelope line has its icon. Adam, 02-Dec-2026: "this app
+//   is visually absoltely poor, let create a bunch of good graphical icons
+//   and ui elements for this app and upgrade it".
+//
 // =============================================================================
+
+
+import { Na__DlIcon__Put, Na__DlIcon__Lead, Na__DlIcon__Make } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
+import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -122,9 +138,25 @@
     // HELPER FUNCTION | Badge Class and Short Tag for Node Kind
     // ------------------------------------------------------------
     function Na__DlOutliner__BadgeMeta(kind) {
-        if (kind === 'ComponentInstance') return { cls : 'na-dl-tree-badge--cmp', text : 'CMP' };
-        if (kind === 'ProductInstance')   return { cls : 'na-dl-tree-badge--prd', text : 'PRD' };
-        return { cls : 'na-dl-tree-badge--asm', text : 'ASM' };
+        if (kind === 'ComponentInstance') return { cls : 'na-dl-tree-badge--cmp', text : 'CMP', icon : 'TierComponents', name : 'Component' };
+        if (kind === 'ProductInstance')   return { cls : 'na-dl-tree-badge--prd', text : 'PRD', icon : 'TierProducts',   name : 'Product' };
+        return { cls : 'na-dl-tree-badge--asm', text : 'ASM', icon : 'TierDetails', name : 'Assembly' };
+    }
+
+
+    // HELPER FUNCTION | A Tier Badge: Its Glyph in Its Colour, Its Code in Its Tip
+    // ------------------------------------------------------------
+    // The code (ASM, CMP, PRD, RES) stays the badge's aria-label and fallback, so
+    // a missing glyph still reads, and the badge keeps its colour class.
+    // ------------------------------------------------------------
+    function Na__DlOutliner__Badge(cls, text, icon, name) {
+        const badge = document.createElement('span');
+        badge.className = 'na-dl-tree-badge na-dl-tree-badge--icon ' + cls;
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', name + ' (' + text + ')');
+        badge.appendChild(Na__DlIcon__Make(icon, text));
+        Na__DlTip__Attach(badge, { Title : name, Key : text });
+        return badge;
     }
     // ------------------------------------------------------------
 
@@ -153,11 +185,13 @@
         const title = document.createElement('span');
         title.className   = 'na-dl-outliner__title';
         title.textContent = 'Assembly Tree Outliner (' + (ident.Identity__ValeId || '') + ')';
+        Na__DlIcon__Lead(title, 'Outliner');
 
         const auditChip = document.createElement('span');
         auditChip.className   = 'na-dl-status-chip ' + (audit.ok ? 'na-dl-status-chip--approved' : 'na-dl-status-chip--draft');
         auditChip.textContent = audit.ok ? 'SSOT Audit: Clean' : ('Audit Issues: ' + audit.issues.length);
-        if (!audit.ok) auditChip.title = audit.issues.join('\n');
+        if (audit.ok) Na__DlIcon__Lead(auditChip, 'Approved');
+        if (!audit.ok) Na__DlTip__Attach(auditChip, { Title : 'Audit Issues', Help : audit.issues.join(' ') });
 
         titleWrap.append(title, auditChip);
 
@@ -166,11 +200,11 @@
         actions.style.gap = '6px';
 
         const clearBtn = document.createElement('button');
-        clearBtn.type        = 'button';
-        clearBtn.className   = 'na-dl-btn';
-        clearBtn.style.height = '26px';
-        clearBtn.style.fontSize = '11.5px';
-        clearBtn.textContent = 'Show All';
+        clearBtn.type      = 'button';
+        clearBtn.className = 'na-dl-btn';
+        Na__DlIcon__Put(clearBtn, 'Show', 'Show All');
+        clearBtn.setAttribute('aria-label', 'Show All');
+        Na__DlTip__Attach(clearBtn, { Title : 'Show All', Help : 'Clear the selection and show every part again.' });
         clearBtn.addEventListener('click', () => {
             Na__DlOutliner__State.selectedUid = null;
             if (typeof Na__DlOutliner__State.onSelectNode === 'function') {
@@ -180,11 +214,11 @@
         });
 
         const closeBtn = document.createElement('button');
-        closeBtn.type        = 'button';
-        closeBtn.className   = 'na-dl-btn';
-        closeBtn.style.height = '26px';
-        closeBtn.style.fontSize = '11.5px';
-        closeBtn.textContent = 'Hide';
+        closeBtn.type      = 'button';
+        closeBtn.className = 'na-dl-btn';
+        Na__DlIcon__Put(closeBtn, 'Hide', 'Hide');
+        closeBtn.setAttribute('aria-label', 'Hide');
+        Na__DlTip__Attach(closeBtn, { Title : 'Hide', Key : 'O', Help : 'Close the outliner. O brings it back.' });
         closeBtn.addEventListener('click', () => {
             host.hidden = true;
         });
@@ -233,9 +267,7 @@
                 leftSpan.style.alignItems = 'center';
                 leftSpan.style.gap = '6px';
 
-                const badge = document.createElement('span');
-                badge.className   = 'na-dl-tree-badge ' + badgeMeta.cls;
-                badge.textContent = badgeMeta.text;
+                const badge = Na__DlOutliner__Badge(badgeMeta.cls, badgeMeta.text, badgeMeta.icon, badgeMeta.name);
 
                 const nameSpan = document.createElement('span');
                 nameSpan.textContent = entry.label + (entry.refValeId ? ' [' + entry.refValeId + ']' : '');
@@ -297,9 +329,7 @@
                     row.className = 'na-dl-tree-node';
                     row.style.cursor = 'default';
 
-                    const badge = document.createElement('span');
-                    badge.className   = 'na-dl-tree-badge na-dl-tree-badge--res';
-                    badge.textContent = 'RES';
+                    const badge = Na__DlOutliner__Badge('na-dl-tree-badge--res', 'RES', 'TierResources', 'Resource');
 
                     const txt = document.createElement('span');
                     txt.style.flex = '1';
@@ -310,13 +340,9 @@
                 });
 
                 const sizeBox = document.createElement('div');
-                sizeBox.style.padding   = '8px';
-                sizeBox.style.marginTop = '4px';
-                sizeBox.style.fontSize  = '11.5px';
-                sizeBox.style.color     = '#475569';
-                sizeBox.style.background = '#f8fafc';
-                sizeBox.style.borderRadius = '6px';
+                sizeBox.className   = 'na-dl-outliner__envelope';
                 sizeBox.textContent = 'Envelope: ' + (spec.Spec__WidthMm || 0) + ' x ' + (spec.Spec__DepthMm || 0) + ' x ' + (spec.Spec__HeightMm || 0) + ' mm | Mat: ' + (spec.Spec__DefaultFaceMat || 'Default');
+                Na__DlIcon__Lead(sizeBox, 'Envelope');
                 resCol.appendChild(sizeBox);
 
                 colsWrap.appendChild(resCol);

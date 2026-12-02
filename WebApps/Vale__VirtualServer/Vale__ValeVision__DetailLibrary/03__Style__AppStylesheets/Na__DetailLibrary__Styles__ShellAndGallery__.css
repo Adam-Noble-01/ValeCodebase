@@ -6,6 +6,18 @@
    AUTHOR     : Adam Noble - Noble Architecture
    PURPOSE    : Vale brand tokens, 60px top header, Gallery search/filters/cards
    CREATED    : 01-Dec-2026
+
+   DEVELOPMENT LOG:
+   02-Dec-2026 - Version 1.0.1 (ValeVision Detail Library v0.5.1)
+   - Icons and craft (Adam: "this app is visually absoltely poor, let create a bunch of good
+     graphical icons and ui elements for this app and upgrade it"): the header's icon buttons, the
+     demos count chip and the rule before the viewer's tools; tier tabs and shelf chips with their
+     glyphs and counts; the results line; cards with a tier glyph, a clamped summary, icon count
+     chips and icon tools; the empty state; shared spacing and radius tokens. The icons and tips
+     themselves are Na__DetailLibrary__Styles__UiIcons__.css's.
+
+   01-Dec-2026 - Version 1.0.0
+   - Initial build.
    ============================================================================= */
 
 :root {
@@ -25,6 +37,16 @@
     --Vale_TextMuted                   : #64748b;
     --Vale_HeaderHeight                : 60px;
     --Vale_FontFamily                  : 'Segoe UI', 'Open Sans', system-ui, -apple-system, sans-serif;
+    --Vale_Space_1                     : 4px;                         /* <-- The 8 px rhythm and its half */
+    --Vale_Space_2                     : 8px;
+    --Vale_Space_3                     : 12px;
+    --Vale_Space_4                     : 16px;
+    --Vale_Space_5                     : 24px;
+    --Vale_Radius_Small                : 6px;
+    --Vale_Radius_Card                 : 10px;
+    --Vale_Shadow_Card                 : 0 1px 2px rgba(23, 43, 58, 0.05), 0 2px 8px rgba(23, 43, 58, 0.04);
+    --Vale_Shadow_CardHover            : 0 10px 24px rgba(23, 43, 58, 0.12);
+    --Vale_FocusRing                   : 0 0 0 3px rgba(43, 125, 233, 0.28);
 }
 
 * {
@@ -118,6 +140,62 @@ html, body {
 
 .na-dl-header__breadcrumb:hover {
     background                         : #e2e8f0;
+}
+
+/* THE BACK BUTTON IS AN ICON (v0.5.1): squared as every icon button is. */
+.na-dl-header__breadcrumb.na-dl-icon-button {
+    justify-content                    : center;
+    width                              : 32px;
+    height                             : 32px;
+    padding                            : 0;
+    gap                                : 0;
+}
+
+/* THE DEMOS BUTTON: its icon, its words, its count as a chip. */
+.na-dl-btn.na-dl-hdr-btn {
+    gap                                : 8px;
+    padding                            : 0 12px 0 10px;
+}
+
+.na-dl-count-chip {
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    min-width                          : 20px;
+    height                             : 18px;
+    padding                            : 0 6px;
+    border-radius                      : 999px;
+    background                         : #e8edf3;
+    color                              : var(--Vale_PrimaryBrand);
+    font-size                          : 11px;
+    font-weight                        : 700;
+    line-height                        : 1;
+    font-variant-numeric               : tabular-nums;
+}
+
+.na-dl-count-chip[hidden] {
+    display                            : none;
+}
+
+/* A THIN RULE BETWEEN THE DEMOS BUTTON AND THE VIEWER'S TOOLS, shown only while one of them is. */
+.na-dl-header__rule {
+    display                            : none;
+    width                              : 1px;
+    height                             : 24px;
+    margin                             : 0 2px;
+    background                         : var(--Vale_BorderColour);
+}
+
+.na-dl-header__rule:has(~ .na-dl-btn:not([hidden])) {
+    display                            : block;
+}
+
+.na-dl-btn:focus-visible,
+.na-dl-header__breadcrumb:focus-visible,
+.na-dl-tab:focus-visible,
+.na-dl-shelf-pill:focus-visible {
+    outline                            : none;
+    box-shadow                         : var(--Vale_FocusRing);
 }
 
 .na-dl-header__spacer {
@@ -219,8 +297,8 @@ html, body {
 
 .na-dl-search {
     position                           : relative;
-    flex                               : 1 1 340px;
-    max-width                          : 520px;
+    flex                               : 1 1 340px;                   /* <-- Takes the toolbar's free width: no gap between it and the tabs */
+    min-width                          : 280px;
 }
 
 .na-dl-search__input {
@@ -275,9 +353,13 @@ html, body {
 }
 
 .na-dl-tab {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 7px;
+    height                             : 34px;
     border                             : none;
     background                         : transparent;
-    padding                            : 7px 14px;
+    padding                            : 0 12px 0 10px;
     border-radius                      : 6px;
     font-family                        : inherit;
     font-size                          : 13px;
@@ -292,6 +374,26 @@ html, body {
     box-shadow                         : 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
+.na-dl-tab:hover:not(.is-active) {
+    color                              : var(--Vale_PrimaryBrand);
+    background                         : rgba(255, 255, 255, 0.6);
+}
+
+.na-dl-tab .na-dl-icon.na-dl-tab__icon {
+    width                              : 17px;
+    height                             : 17px;
+}
+
+.na-dl-tab .na-dl-count-chip {
+    background                         : rgba(23, 43, 58, 0.08);
+    color                              : var(--Vale_TextSecondary);
+}
+
+.na-dl-tab.is-active .na-dl-count-chip {
+    background                         : var(--Vale_PrimaryBrand);
+    color                              : #ffffff;
+}
+
 .na-dl-shelves {
     display                            : flex;
     flex-wrap                          : wrap;
@@ -300,10 +402,14 @@ html, body {
 }
 
 .na-dl-shelf-pill {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 7px;
+    height                             : 32px;
     border                             : 1px solid var(--Vale_BorderColour);
     background                         : #ffffff;
     color                              : var(--Vale_TextSecondary);
-    padding                            : 5px 12px;
+    padding                            : 0 14px 0 10px;
     border-radius                      : 999px;
     font-size                          : 12.5px;
     font-weight                        : 600;
@@ -316,14 +422,61 @@ html, body {
     color                              : #ffffff;
 }
 
+.na-dl-shelf-pill:hover:not(.is-active) {
+    border-color                       : #b6c6d8;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-shelf-pill .na-dl-icon.na-dl-shelf-pill__icon {
+    width                              : 16px;
+    height                             : 16px;
+}
+
+/* THE RESULTS LINE: what is on show and how many, over the grid. */
+
+.na-dl-results {
+    display                            : flex;
+    align-items                        : baseline;
+    justify-content                    : space-between;
+    gap                                : var(--Vale_Space_3);
+    margin                             : 0 2px var(--Vale_Space_3);
+}
+
+.na-dl-results__title {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : var(--Vale_Space_2);
+    margin                             : 0;
+    font-size                          : 15px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-results__title .na-dl-icon.na-dl-results__icon {
+    width                              : 18px;
+    height                             : 18px;
+}
+
+.na-dl-results__count {
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextMuted);
+}
+
 /* -----------------------------------------------------------------------------
    REGION | Gallery Card Grid
    ----------------------------------------------------------------------------- */
 
 .na-dl-grid {
     display                            : grid;
-    grid-template-columns              : repeat(auto-fill, minmax(330px, 1fr));
-    gap                                : 20px;
+    grid-template-columns              : repeat(auto-fit, minmax(300px, 1fr));   /* <-- auto-fit: a few cards share the width, no empty columns */
+    gap                                : var(--Vale_Space_5);
+}
+
+/* NO CARD GROWS PAST 560 PX, so one search result never fills the row. */
+
+.na-dl-grid > .na-dl-card {
+    max-width                          : 560px;
 }
 
 .na-dl-card {
@@ -333,15 +486,23 @@ html, body {
     overflow                           : hidden;
     display                            : flex;
     flex-direction                     : column;
-    box-shadow                         : 0 2px 6px rgba(23, 43, 58, 0.04);
+    box-shadow                         : var(--Vale_Shadow_Card);
     transition                         : transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     cursor                             : pointer;
 }
 
 .na-dl-card:hover {
     transform                          : translateY(-2px);
-    box-shadow                         : 0 8px 20px rgba(23, 43, 58, 0.10);
+    box-shadow                         : var(--Vale_Shadow_CardHover);
     border-color                       : #b6c6d8;
+}
+
+.na-dl-card--resource {
+    cursor                             : default;
+}
+
+.na-dl-card--resource:hover {
+    transform                          : none;
 }
 
 .na-dl-card__media {
@@ -373,6 +534,32 @@ html, body {
     pointer-events                     : none;
 }
 
+.na-dl-card__badges {
+    display                            : flex;
+    gap                                : 5px;
+}
+
+/* THE FALLBACK WHEN NO THUMBNAIL IS BAKED YET: the tier's glyph, large and quiet. */
+
+.na-dl-card__fallback {
+    display                            : flex;
+    flex-direction                     : column;
+    align-items                        : center;
+    gap                                : var(--Vale_Space_2);
+    color                              : #8da0b3;
+}
+
+.na-dl-card__fallback .na-dl-icon.na-dl-card__fallback-icon {
+    width                              : 64px;
+    height                             : 64px;
+}
+
+.na-dl-card__fallback-caption {
+    font-size                          : 11px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextMuted);
+}
+
 .na-dl-code-chip {
     background                         : rgba(23, 43, 58, 0.90);
     color                              : #ffffff;
@@ -384,9 +571,12 @@ html, body {
 }
 
 .na-dl-status-chip {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 4px;
     font-size                          : 11px;
     font-weight                        : 700;
-    padding                            : 3px 9px;
+    padding                            : 3px 9px 3px 7px;
     border-radius                      : 999px;
     border                             : 1px solid transparent;
 }
@@ -415,8 +605,18 @@ html, body {
     border-color                       : #bfdbfe;
 }
 
+.na-dl-status-chip .na-dl-icon.na-dl-chip__icon {
+    width                              : 13px;
+    height                             : 13px;
+}
+
+.na-dl-code-chip--quiet {
+    background                         : #eef2f6;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
 .na-dl-card__body {
-    padding                            : 15px 16px;
+    padding                            : var(--Vale_Space_4);
     display                            : flex;
     flex-direction                     : column;
     gap                                : 6px;
@@ -427,10 +627,37 @@ html, body {
     display                            : flex;
     align-items                        : center;
     justify-content                    : space-between;
-    font-size                          : 11.5px;
+    font-size                          : 11px;
     font-weight                        : 700;
     text-transform                     : uppercase;
-    letter-spacing                     : 0.04em;
+    letter-spacing                     : 0.05em;
+    color                              : var(--Vale_TextMuted);
+}
+
+.na-dl-card__tier {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 6px;
+    min-width                          : 0;
+}
+
+.na-dl-card__tier .na-dl-icon.na-dl-card__tier-icon {
+    width                              : 16px;
+    height                             : 16px;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-card__swatch {
+    display                            : inline-block;
+    width                              : 18px;
+    height                             : 18px;
+    border-radius                      : 4px;
+    border                             : 1px solid #cbd5e1;
+}
+
+.na-dl-card__mat {
+    font-size                          : 11.5px;
+    font-weight                        : 600;
     color                              : var(--Vale_TextMuted);
 }
 
@@ -447,6 +674,11 @@ html, body {
     color                              : var(--Vale_TextSecondary);
     line-height                        : 1.45;
     flex                               : 1;
+    display                            : -webkit-box;                 /* <-- Three lines at most: the whole summary is on its hover */
+    -webkit-box-orient                 : vertical;
+    -webkit-line-clamp                 : 3;
+    line-clamp                         : 3;
+    overflow                           : hidden;
 }
 
 .na-dl-card__footer {
@@ -458,6 +690,90 @@ html, body {
     justify-content                    : space-between;
     gap                                : 8px;
     font-size                          : 12px;
+    color                              : var(--Vale_TextMuted);
+}
+
+/* THE COUNTS (parts, size, Animated) as small icon chips, and the tools. */
+
+.na-dl-card__meta {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    gap                                : 6px;
+    min-width                          : 0;
+    margin-top                         : 2px;
+}
+
+.na-dl-meta-chip {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 5px;
+    height                             : 24px;
+    padding                            : 0 8px 0 6px;
+    border-radius                      : 999px;
+    background                         : #f1f5f9;
+    color                              : var(--Vale_TextSecondary);
+    font-size                          : 11.5px;
+    font-weight                        : 600;
+    white-space                        : nowrap;
+}
+
+.na-dl-meta-chip .na-dl-icon.na-dl-chip__icon {
+    width                              : 14px;
+    height                             : 14px;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-card__tools {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 6px;
+    min-width                          : 0;
+}
+
+.na-dl-btn.na-dl-card__open {
+    height                             : 32px;
+    gap                                : 7px;
+    padding                            : 0 14px 0 11px;
+}
+
+.na-dl-card__open .na-dl-icon.na-dl-card__open-icon {
+    width                              : 16px;
+    height                             : 16px;
+}
+
+/* THE EMPTY STATE: the empty tray, what happened, what to do. */
+
+.na-dl-empty {
+    grid-column                        : 1 / -1;
+    display                            : flex;
+    flex-direction                     : column;
+    align-items                        : center;
+    gap                                : 6px;
+    padding                            : 56px 24px;
+    border                             : 1px dashed #cbd5e1;
+    border-radius                      : var(--Vale_Radius_Card);
+    background                         : rgba(255, 255, 255, 0.6);
+    text-align                         : center;
+}
+
+.na-dl-empty .na-dl-icon.na-dl-empty__icon {
+    width                              : 48px;
+    height                             : 48px;
+    margin-bottom                      : 6px;
+    color                              : #8da0b3;
+}
+
+.na-dl-empty__title {
+    margin                             : 0;
+    font-size                          : 15px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-empty__line {
+    margin                             : 0;
+    max-width                          : 460px;
+    font-size                          : 13px;
     color                              : var(--Vale_TextMuted);
 }
 

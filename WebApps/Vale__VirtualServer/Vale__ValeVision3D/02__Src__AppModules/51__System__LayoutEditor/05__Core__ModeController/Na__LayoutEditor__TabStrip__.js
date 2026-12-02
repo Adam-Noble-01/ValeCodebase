@@ -88,6 +88,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 2.0.2 (ValeVision3D v2.99.25)
+// - The Specification tab asks Na__LeLoad__HasFeature, as the Document Register's does: a client link,
+//   which reads its project's published drawings only, gets the 3D Model and Drawings tabs.
+//
 // 26-Nov-2026 - Version 2.0.1 (ValeVision3D v2.99.7)
 // - AN ICON IN FRONT OF THE WORDS of the 3D Model, Drawings and Specification
 //   tabs, and of the Document Register and Design Statements tabs whenever
@@ -413,7 +417,7 @@
         spec.title = unsynced
             ? Na__LeLoad__GetLabel('SpecificationTabUnsynced', 'Project Specification - changes kept in this browser, not yet synced')
             : Na__LeLoad__GetLabel('SpecificationTabTitle', 'Every drawing note of the project, grouped and numbered');
-        Na__LeTabs__Scroller.appendChild(spec);
+        if (Na__LeLoad__HasFeature(Na__LeLoad__VIEW_SPEC)) Na__LeTabs__Scroller.appendChild(spec);   // <-- Every session but a client link, whose page reads published drawings only (v2.99.25)
 
         // DOCUMENT REGISTER | The pack's numbers, revisions and status
         const register = Na__LeTabs__Tab(Na__LeLoad__GetLabel('RegisterTab', 'Document Register'), view === Na__LeLoad__VIEW_REGISTER, () => Na__LeLoad__OpenRegister(), 'na-le-tabs__tab--register', 'DocumentRegister');

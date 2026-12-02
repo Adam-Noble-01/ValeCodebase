@@ -76,6 +76,12 @@
 // - It takes that waypoint's Door Animation tick as well, so splitting a door
 //   traversal does not shut the doors partway through it.
 //
+// 02-Dec-2026 - Version 1.0.3 (ValeVision3D v2.99.24)
+// - Escape while dragging a waypoint is the 3D Model tab file's Cancel tool
+//   key (Na__AppUtils__ModelTabKeys__). Same key. The drag's own Ctrl, Shift
+//   and Ctrl + Shift (axis lock, height, turn) stay here: pointer modifiers,
+//   listed in the file's Na__Hotkeys__Pointer__Reference.
+//
 // =============================================================================
 
 
@@ -168,6 +174,8 @@
     // @delegate: ../10__NavigationAndCameras/Na__NavigationModes__Switcher.js
     // ------------------------------------------------------------
     import { Na__NavigationModes__GetModeLabel } from '../10__NavigationAndCameras/Na__NavigationModes__Switcher.js';
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (the tool keys, from the 3D Model tab's hotkey file)
+    import { Na__ModelKeys__TOOL, Na__ModelKeys__Matches } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -922,7 +930,7 @@
     // ------------------------------------------------------------
     function Na__VsDrag__OnKeyDown(event) {
         if (Na__VsDrag__ActiveIndex < 0) return;
-        if (event.key !== 'Escape')      return;
+        if (!Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Cancel))      return;   // <-- Escape, from the 3D Model tab's hotkey file
 
         event.preventDefault();
         Na__VsDrag__EndDrag(false);                                          // <-- Put it back where it started

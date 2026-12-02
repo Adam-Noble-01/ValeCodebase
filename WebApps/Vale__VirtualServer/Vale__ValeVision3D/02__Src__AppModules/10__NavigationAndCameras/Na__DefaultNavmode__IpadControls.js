@@ -29,6 +29,11 @@
 // 10-Jun-2026 - Version 1.0.0
 // - Aligned module structure with ValeVision3D navigation conventions.
 //
+// 02-Dec-2026 - Version 1.0.1 (ValeVision3D v2.99.24, with TrueVision3D v2.190.12)
+// - THE KEYS COME FROM THE 3D MODEL TAB'S HOTKEY FILE (Adam, 02-Dec-2026):
+//   a keyboard's move keys are Orbit's held keys (Na__ValeVision__HeldKeysDictionary,
+//   through Na__AppUtils__ModelTabKeys__). Same keys.
+//
 // =============================================================================
 
 
@@ -42,6 +47,8 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { Na__Math__ConvertMmToUnits } from '../04__MathUtils/Na__Math__Units.js';
     import { Na__Navmode__ApplyOrbitControlsDamping } from './Na__Navmode__OrbitControls__Damping.js';
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (Orbit's held keys, from the 3D Model tab's hotkey file, 02-Dec-2026)
+    import { Na__ModelKeys__MODE_ORBIT, Na__ModelKeys__HeldKeyName, Na__ModelKeys__IsHeldKey, Na__ModelKeys__IsHeld, Na__ModelKeys__AnyHeld, Na__ModelKeys__IsModifierKeyName, Na__ModelKeys__IsMotionModifierDown } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -53,18 +60,10 @@
 
     // MODULE VARIABLES | WASD and Arrow Keyboard State
     // ------------------------------------------------------------
-    const Na__DefaultNavmode__KeyState = {
-        w         : false,                                             // <-- Forward
-        a         : false,                                             // <-- Strafe left
-        s         : false,                                             // <-- Backward
-        d         : false,                                             // <-- Strafe right
-        q         : false,                                             // <-- Descend
-        e         : false,                                             // <-- Ascend
-        arrowup   : false,                                             // <-- Forward (arrow)
-        arrowleft : false,                                             // <-- Strafe left (arrow)
-        arrowdown : false,                                             // <-- Backward (arrow)
-        arrowright: false                                              // <-- Strafe right (arrow)
-    };
+    // Lower-case event.key names, true while held. Only the move keys the 3D
+    // Model tab's hotkey file binds to Orbit are recorded (Alt and Shift, the
+    // Fine and Dolly holds, are read off each event's own flags).
+    const Na__DefaultNavmode__KeyState = {};
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -86,15 +85,15 @@
     // ------------------------------------------------------------
     function Na__DefaultNavmode__BindWASDListeners() {
         const Na__DefaultNavmode__OnKeyDown = (event) => {
-            const key = event.key.toLowerCase();                       // <-- Normalise key name
-            if (Na__DefaultNavmode__KeyState.hasOwnProperty(key)) {
+            const key = Na__ModelKeys__HeldKeyName(event);             // <-- Normalise key name
+            if (Na__ModelKeys__IsHeldKey(Na__ModelKeys__MODE_ORBIT, key) && !Na__ModelKeys__IsModifierKeyName(key)) {   // <-- A move key of the hotkey file's
                 Na__DefaultNavmode__KeyState[key] = true;
             }
         };
 
         const Na__DefaultNavmode__OnKeyUp = (event) => {
-            const key = event.key.toLowerCase();                       // <-- Normalise key name
-            if (Na__DefaultNavmode__KeyState.hasOwnProperty(key)) {
+            const key = Na__ModelKeys__HeldKeyName(event);             // <-- Normalise key name
+            if (Na__DefaultNavmode__KeyState.hasOwnProperty(key)) {    // <-- Any key once recorded, so a key the file dropped mid-hold still lets go
                 Na__DefaultNavmode__KeyState[key] = false;
             }
         };
@@ -141,10 +140,7 @@
     // SUB HELPER FUNCTION | Apply WASD and Arrow Key Camera Movement
     // ---------------------------------------------------------------
     function Na__DefaultNavmode__ApplyWASDMovement(camera, movementSpeedUnits, elevationSpeedUnits) {
-        if (!Na__DefaultNavmode__KeyState.w && !Na__DefaultNavmode__KeyState.a && !Na__DefaultNavmode__KeyState.s &&
-            !Na__DefaultNavmode__KeyState.d && !Na__DefaultNavmode__KeyState.q && !Na__DefaultNavmode__KeyState.e &&
-            !Na__DefaultNavmode__KeyState.arrowup && !Na__DefaultNavmode__KeyState.arrowleft &&
-            !Na__DefaultNavmode__KeyState.arrowdown && !Na__DefaultNavmode__KeyState.arrowright) {
+        if (!Na__ModelKeys__AnyHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT)) {
             return false;                                              // <-- No movement keys held
         }
 
@@ -155,22 +151,22 @@
 
         const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
 
-        if (Na__DefaultNavmode__KeyState.w || Na__DefaultNavmode__KeyState.arrowup) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Forward')) {
             camera.position.add(forward.clone().multiplyScalar(movementSpeedUnits));
         }
-        if (Na__DefaultNavmode__KeyState.s || Na__DefaultNavmode__KeyState.arrowdown) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Backward')) {
             camera.position.sub(forward.clone().multiplyScalar(movementSpeedUnits));
         }
-        if (Na__DefaultNavmode__KeyState.d || Na__DefaultNavmode__KeyState.arrowright) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Right')) {
             camera.position.add(right.clone().multiplyScalar(movementSpeedUnits));
         }
-        if (Na__DefaultNavmode__KeyState.a || Na__DefaultNavmode__KeyState.arrowleft) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Left')) {
             camera.position.sub(right.clone().multiplyScalar(movementSpeedUnits));
         }
-        if (Na__DefaultNavmode__KeyState.e) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Up')) {
             camera.position.y += elevationSpeedUnits;
         }
-        if (Na__DefaultNavmode__KeyState.q) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Down')) {
             camera.position.y -= elevationSpeedUnits;
         }
 

@@ -35,7 +35,19 @@
 //   document is being looked at - Fit, zoom, PDF and Share for a drawing, the
 //   page keys for the specification. Share copies the drawing's staff link for
 //   Vale colleagues (66__Feature__DocumentSharing), as the editor's toolbar
-//   Share does for those who author.
+//   Share does for those who author. On a computer, a published drawing with
+//   a 2D drawing on it also gets the measuring tools' tape measure
+//   (Na__LayoutEditor__WebViewer__Measure__); a tablet or a phone keeps Fit,
+//   zoom, PDF and Share and nothing more (Adam, 02-Dec-2026). A published
+//   drawing with point clouds would get the slider's button too; no
+//   ValeVision viewport has one. On a desk each symbol has its word beside
+//   it; on a phone the dock shows the symbols alone.
+// - WHAT IT SHOWS IS PUBLISHED, NEVER RENDERED (v2.99.25). A drawing is the one
+//   its author last published (65__Feature__DocumentPublishing), read from the
+//   Vale server by 52__System__Layout__PublishedDocuments, which has no
+//   renderer in it: no viewport render, projection or PDF build ever runs on a
+//   reader's device. A drawing not yet published shows its sheet with a grey
+//   panel saying so.
 // - WHAT IS NOT SHOWN AT ALL. The panel columns, the drawing toolbar, the
 //   measurements box and the specification's authoring bar. Not disabled: not
 //   built. The two view modules own the reading surfaces (Drawings, Spec) and
@@ -52,15 +64,44 @@
 //
 // PORT NOTE:
 // - Ported from   : TrueVision3D 51__System__LayoutEditor/80__Feature__WebViewer/Na__LayoutEditor__WebViewer__.js
-// - Ported on     : 18-Sep-2026 for ValeVision3D v2.65.0
+// - Source version: 1.5.2 (TrueVision3D v2.190.12; read at HEAD c25c01f3, 02-Dec-2026)
+// - Ported on     : 18-Sep-2026 for ValeVision3D v2.65.0; taken whole at TrueVision's 1.5.2 on 02-Dec-2026
+//                   for ValeVision3D v2.99.25, with the published reader. This file keeps its own version
+//                   line (1.1.x); TrueVision's 1.2.0 to 1.5.2 are in its DEVLOG.
 // - Parity        : adapted
-// - Divergences   : ValeVision has no site plan sheets, so Documents() is the
-//                   sheet order as the model gives it, then the specification.
-// - Back-port     : n/a (this IS the port)
+// - Divergences   :
+//   - ValeVision has no site plan sheets and its mode controller hands the viewer no register, so
+//     Documents() is the sheets in the model's order, then the specification.
+//   - Share copies the drawing's staff link (this app's own 66__Feature__DocumentSharing, v2.99.9) and
+//     the Share box is told only the sheet; TrueVision's box takes a kind and the published state.
+//   - PDF downloads the published PDF in place under its own file name (Adam: everything stays inside
+//     the app, no new tabs); TrueVision opens it in a new tab.
+//   - The dock's PDF and Share icons are this app's own (01__AppAssets__ValeVision/
+//     UiIcons__MenuIcons__LayoutEditor: DownloadPdf and Share, the toolbar's).
+//   - A tablet or a phone (<html data-na-device>) gets no measuring tools: navigation, PDF and Share only
+//     (Adam, 02-Dec-2026).
+//   - Opening a drawing or the specification puts a line in the activity ledger (window.ValeActivity).
+//   - A client link (Na__DevGate__IsClientLink) reads published drawings only: no specification in the
+//     document list and no Share in the dock (this app's Share hands out a staff link).
+// - Back-port     : none.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.1.3 (ValeVision3D v2.99.25)
+// - THE PUBLISHED READER. Taken whole from TrueVision3D's 1.5.2: a drawing is shown PUBLISHED, never
+//   rendered (Na__LeVw__ShowPublished, through 52__System__Layout__PublishedDocuments), with its loading
+//   screen, its raster tiers swapped as a zoom settles, the published PDF, the grey panel for a drawing
+//   not yet published, TrueVision's 1.25 glide zoom, the symbols-only dock on a phone, and the measuring
+//   tools on a computer. Adam, 02-Dec-2026: "ValeVision Drawings Crash Ipads when loading whilst
+//   TrueVision published drawings do not". The seams in the PORT NOTE are this app's.
+//
+// 02-Dec-2026 - Version 1.1.2 (TrueVision3D v2.190.12, ValeVision3D v2.99.24)
+// - The reading keys (Left and Right for the drawing before and after, Page Up
+//   and Page Down for the specification's pages) are the drawing tabs' file's
+//   Reader__ context keys (Na__LeCfg__IsContextKey). Same keys; the bindings'
+//   Exact modifiers do what the Ctrl / Cmd / Alt early return did.
+//
 // 26-Nov-2026 - Version 1.1.1 (Share in the dock, v2.99.9)
 // - SHARE, BESIDE PDF. A reader who cannot author has no toolbar, so the dock
 //   carries the same Share as the editor's strip: the staff link to the
@@ -89,13 +130,30 @@
     // MODULE IMPORTS | Config, Sheet Model, PDF, and the Two Reading Surfaces
     // ------------------------------------------------------------
     import { Na__LeCfg__GetLabel, Na__LeCfg__FormatLabel, Na__LeCfg__GetWebViewerSetup } from '../03__Core__Config/Na__LayoutEditor__ConfigState__.js';
-    import { Na__LeModel__GetSheets, Na__LeModel__GetActiveSheet } from '../07__Core__SheetData/Na__LayoutEditor__SheetModel__.js';
-    import { Na__LePdf__ExportSheet } from '../60__Feature__PdfExport/Na__LayoutEditor__PdfExporter__.js';
+    import { Na__LeModel__GetSheets, Na__LeModel__GetActiveSheet, Na__LeModel__IsSitePlanSheet, Na__LeModel__GetDocumentId, Na__LeModel__GetTabLabel } from '../07__Core__SheetData/Na__LayoutEditor__SheetModel__.js';
+    import { Na__LeLayout__Solve } from '../07__Core__SheetData/Na__LayoutEditor__SheetLayout__.js';   // <-- Pure layout: the paper and its drawing area, nothing rendered
+    import {
+        Na__LeSurface__ShowPublished, Na__LeSurface__GetZoom, Na__LeSurface__GetPixelsPerMm, Na__LeSurface__ZOOM_SETTLED_EVENT,
+        Na__LeSurface__GetElements
+    } from '../10__Core__SheetSurface/Na__LayoutEditor__SheetSurface__.js';
+    // THE PUBLISHED READER | The viewer shows PUBLISHED drawings and never
+    // renders one: no viewport render, no projection, no PDF build ever runs on
+    // a reader's device. The authoring exporter is deliberately NOT imported
+    // here any more - the PDF button downloads the PDF baked at publish.
+    import {
+        Na__PubDoc__LoadIndex, Na__PubDoc__Build, Na__PubDoc__PaperOf, Na__PubDoc__PdfUrl, Na__PubDoc__Forget, Na__PubDoc__LoadDocument
+    } from '../../52__System__Layout__PublishedDocuments/Na__PubDoc__Document__.js';
+    import { Na__PubDoc__Urls__FromPage } from '../../52__System__Layout__PublishedDocuments/Na__PubDoc__Urls__.js';
+    import {
+        Na__PubLoad__Begin, Na__PubLoad__Progress, Na__PubLoad__WatchPaint, Na__PubLoad__Finish, Na__PubLoad__CancelAll
+    } from '../../52__System__Layout__PublishedDocuments/Na__PubDoc__LoadingScreen__.js';
     import {
         Na__LeVwDraw__Attach,
         Na__LeVwDraw__Detach,
         Na__LeVwDraw__Fit,
-        Na__LeVwDraw__ZoomBy
+        Na__LeVwDraw__FitEased,
+        Na__LeVwDraw__ZoomBy,
+        Na__LeVwDraw__SetTapHandler
     } from './Na__LayoutEditor__WebViewer__Drawings__.js';
     import {
         Na__LeVwSpec__Show,
@@ -103,7 +161,17 @@
         Na__LeVwSpec__StepPage
     } from './Na__LayoutEditor__WebViewer__Spec__.js';
     import { Na__LeVwTouch__IsTouchDevice } from './Na__LayoutEditor__WebViewer__TouchControls__.js';
-    import { Na__LeShareUi__Open } from '../66__Feature__DocumentSharing/Na__LayoutEditor__Share__Button__.js';   // <-- Share, beside PDF: the staff link to the drawing on screen
+    // @delegate: ../03__Core__Config/Na__LayoutEditor__ConfigState__.js (the drawing tabs' keys, from Na__Hotkeys__DrawingTabs__.json)
+    import { Na__LeCfg__IsContextKey } from '../03__Core__Config/Na__LayoutEditor__ConfigState__.js';
+    import { Na__DevGate__IsClientLink } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';   // <-- A client link: drawings only, and no staff Share
+    import { Na__LeShareUi__Open } from '../66__Feature__DocumentSharing/Na__LayoutEditor__Share__Button__.js';   // <-- Share, beside the PDF: the link to the drawing showing
+    import {
+        Na__LeVwPc__ACTION, Na__LeVwPc__DockButton, Na__LeVwPc__Toggle, Na__LeVwPc__Sync, Na__LeVwPc__Close
+    } from './Na__LayoutEditor__WebViewer__PointCloud__.js';   // <-- The point cloud slider, beside the zoom keys
+    import {
+        Na__LeVwMs__ACTION, Na__LeVwMs__DockButton, Na__LeVwMs__Summary, Na__LeVwMs__Show, Na__LeVwMs__Hide,
+        Na__LeVwMs__Release, Na__LeVwMs__Toggle, Na__LeVwMs__Sync, Na__LeVwMs__OnTap
+    } from './Na__LayoutEditor__WebViewer__Measure__.js';   // <-- The measuring tools, behind one tape measure beside it
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -117,7 +185,20 @@
     // ------------------------------------------------------------
     const Na__LeVw__BODY_CLASS = 'na-le-viewer--active';                         // <-- On the body: the stylesheet collapses the editor shell behind it
     const Na__LeVw__SPEC_ID    = '__specification__';                            // <-- The specification's id in the document list; no sheet can hold it
-    const Na__LeVw__ZOOM_STEP  = 1.35;
+    const Na__LeVw__ZOOM_STEP  = 1.25;                                           // <-- One dock press, glided; three come to about x2
+    // ------------------------------------------------------------
+
+    // MODULE CONSTANTS | The Dock's Icons
+    // ------------------------------------------------------------
+    // The house icons made for the dock's PDF and Share (19-Oct-2026), found
+    // beside this module's own address so they resolve on localhost, the live
+    // site and an installed app alike, as the measuring tools find theirs.
+    // ------------------------------------------------------------
+    const Na__LeVw__ICON_BASE  = new URL('../../../01__AppAssets__ValeVision/UiIcons__MenuIcons__LayoutEditor/', import.meta.url).href;   // <-- This app's own: the toolbar's Download PDF and Share
+    const Na__LeVw__ICONS      = Object.freeze({
+        pdf   : 'Icon__LayoutEditor__DownloadPdf__.svg',
+        share : 'Icon__LayoutEditor__Share__.svg'
+    });
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | Gate, Chrome and What Is Showing
@@ -128,8 +209,16 @@
     let Na__LeVw__Dock      = null;
     let Na__LeVw__Nav       = null;                                              // <-- { enter, openSpec } from the mode controller
     let Na__LeVw__Current   = null;                                              // <-- The showing document's id, or the specification's
-    let Na__LeVw__Busy      = false;                                             // <-- A PDF is being written
+    let Na__LeVw__Busy      = false;                                             // <-- A PDF is being fetched
     let Na__LeVw__Keys      = null;
+    // ------------------------------------------------------------
+
+    // MODULE VARIABLES | The Published Drawing on Screen
+    // ------------------------------------------------------------
+    let Na__LeVw__Index     = null;                                              // <-- The project index's answer, loaded once: { Ok, Reason }
+    let Na__LeVw__Shown     = null;                                              // <-- { SheetId, DocumentId, State, Host, Markup, Fallback }
+    let Na__LeVw__Token     = 0;                                                 // <-- The latest show; an older one landing late is thrown away
+    let Na__LeVw__OnSettle  = null;                                              // <-- The zoom-settled listener that swaps raster tiers
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -162,13 +251,13 @@
     // ------------------------------------------------------------
     // The sheets in the order the model gives them, then the specification -
     // the same order the tab strip draws, so anyone who has seen the editor
-    // finds the documents where they left them. TrueVision splits site plan
-    // sheets out and puts them after the plus; ValeVision has no drawing type
-    // on a sheet, so there is one run of sheets and nothing to split.
+    // finds the documents where they left them. ValeVision has no site plan
+    // sheets to split out, and its mode controller hands the viewer no
+    // register to open (TrueVision ends its list with the Drawing Register).
     // ------------------------------------------------------------
     function Na__LeVw__Documents() {
         const list = Na__LeModel__GetSheets().map((sheet) => ({ id : sheet.Sheet__Id, name : sheet.Sheet__Name, kind : 'drawing', sheet : sheet }));
-        if (Na__LeCfg__GetWebViewerSetup().showSpecification) {
+        if (Na__LeCfg__GetWebViewerSetup().showSpecification && !Na__DevGate__IsClientLink()) {   // <-- A client link reads published drawings only
             list.push({ id : Na__LeVw__SPEC_ID, name : Na__LeCfg__GetLabel('SpecificationTab', 'Project Specification'), kind : 'spec', sheet : null });
         }
         return list;
@@ -189,6 +278,7 @@
     // ------------------------------------------------------------
     function Na__LeVw__Open(entry) {
         if (!entry || !Na__LeVw__Nav) return false;
+        if (entry.kind === 'register') return !!Na__LeVw__Nav.openRegister();
         if (entry.kind === 'spec') return !!Na__LeVw__Nav.openSpec();
         return !!Na__LeVw__Nav.enter(entry.id);
     }
@@ -234,12 +324,31 @@
     // Every control here carries data-na-viewer rather than its own listener,
     // so the chrome is rebuilt freely and one delegated click handler on the
     // host keeps answering.
+    //
+    // WITH AN ICON (a key of Na__LeVw__ICONS) the button shows the icon and
+    // then its word, in a span the stylesheet hides on a phone; the title and
+    // aria-label name it either way. The icon is sized on the element as well
+    // as in the stylesheet, so a stylesheet a release behind this module
+    // cannot draw it at the SVG's own 1024px.
     // ------------------------------------------------------------
-    function Na__LeVw__Button(text, action, title, modifier) {
-        const button = Na__LeVw__El('button', 'na-le-viewer__btn' + (modifier ? ' ' + modifier : ''), text);
+    function Na__LeVw__Button(text, action, title, modifier, icon) {
+        const file   = icon ? Na__LeVw__ICONS[icon] : null;
+        const button = Na__LeVw__El('button', 'na-le-viewer__btn' + (modifier ? ' ' + modifier : '') + (file ? ' na-le-viewer__btn--icon' : ''), file ? null : text);
         button.type = 'button';
         button.setAttribute('data-na-viewer', action);
         if (title) { button.title = title; button.setAttribute('aria-label', title); }
+        if (file) {
+            const img = Na__LeVw__El('img', 'na-le-viewer__btn-icon');
+            img.src = Na__LeVw__ICON_BASE + file;
+            img.alt = '';
+            img.width = 20;
+            img.height = 20;
+            img.decoding = 'async';
+            img.draggable = false;
+            img.setAttribute('aria-hidden', 'true');
+            button.appendChild(img);
+            button.appendChild(Na__LeVw__El('span', 'na-le-viewer__btn-label', text));
+        }
         return button;
     }
     // ------------------------------------------------------------
@@ -264,6 +373,42 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | The Drawing on Screen When It Is Published With Point Clouds (null otherwise)
+    // ------------------------------------------------------------
+    function Na__LeVw__CloudShown() {
+        const shown = Na__LeVw__Shown;
+        if (!shown || shown.SheetId !== Na__LeVw__Current || shown.State !== 'published' || !shown.PointClouds) return null;
+        return shown;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Is This a Tablet or a Phone? (<html data-na-device>, decided once in index.html's head)
+    // ------------------------------------------------------------
+    // By what the device IS, never by touch or size: a touch laptop is a
+    // computer (the app's one device rule). A tablet or phone reader navigates
+    // and nothing more - Fit, zoom, PDF and Share (Adam, 02-Dec-2026).
+    // ------------------------------------------------------------
+    function Na__LeVw__IsHandheld() {
+        const kind = document.documentElement ? document.documentElement.getAttribute('data-na-device') : null;
+        return kind === 'tablet' || kind === 'phone';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Drawing on Screen When It Is Published With a 2D Drawing to Measure (null otherwise)
+    // ------------------------------------------------------------
+    // Never on a tablet or a phone: their dock is navigation, PDF and Share.
+    // ------------------------------------------------------------
+    function Na__LeVw__MeasureShown() {
+        if (Na__LeVw__IsHandheld()) return null;
+        const shown = Na__LeVw__Shown;
+        if (!shown || shown.SheetId !== Na__LeVw__Current || shown.State !== 'published' || !shown.Measure) return null;
+        return shown;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | The Actions for Whatever Is Showing
     // ------------------------------------------------------------
     // A drawing is a picture: fit it, zoom it, take it away as a PDF. The
@@ -275,6 +420,7 @@
         const actions = Na__LeVw__Dock.querySelector('.na-le-viewer__actions');
         if (!actions) return;
         actions.innerHTML = '';
+        actions.classList.toggle('na-le-viewer__actions--drawing', Na__LeVw__Current !== Na__LeVw__SPEC_ID);   // <-- A drawing's controls go square on a phone; the page keys are words and keep their width
         if (Na__LeVw__Current === Na__LeVw__SPEC_ID) {
             actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerPageUp', 'Page up'), 'page-up', Na__LeCfg__GetLabel('ViewerPageUpTitle', 'The page before this one')));
             actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerPageDown', 'Page down'), 'page-down', Na__LeCfg__GetLabel('ViewerPageDownTitle', 'The page after this one')));
@@ -283,8 +429,14 @@
         actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ZoomFit', 'Fit'), 'fit', Na__LeCfg__GetLabel('ViewerFitTitle', 'Show the whole sheet')));
         actions.appendChild(Na__LeVw__Button('−', 'zoom-out', Na__LeCfg__GetLabel('ViewerZoomOutTitle', 'Zoom out')));
         actions.appendChild(Na__LeVw__Button('+', 'zoom-in', Na__LeCfg__GetLabel('ViewerZoomInTitle', 'Zoom in')));
-        actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerPdf', 'PDF'), 'pdf', Na__LeCfg__GetLabel('ViewerPdfTitle', 'Download this sheet as a PDF at paper size')));
-        actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerShare', 'Share'), 'share', Na__LeCfg__GetLabel('ViewerShareTitle', 'Copy a link to this drawing for Vale colleagues')));
+        const cloud = Na__LeVw__CloudShown();                                    // <-- Only a published drawing with a point cloud
+        if (cloud) {
+            const button = Na__LeVwPc__DockButton(cloud.DocumentId);
+            if (button) actions.appendChild(button);
+        }
+        if (Na__LeVw__MeasureShown()) actions.appendChild(Na__LeVwMs__DockButton());   // <-- Only a published drawing with a 2D drawing on it: one tape measure, its tools behind it
+        actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerPdf', 'PDF'), 'pdf', Na__LeCfg__GetLabel('ViewerPdfTitle', 'Download this sheet as a PDF at paper size'), null, 'pdf'));
+        if (!Na__DevGate__IsClientLink()) actions.appendChild(Na__LeVw__Button(Na__LeCfg__GetLabel('ViewerShare', 'Share'), 'share', Na__LeCfg__GetLabel('ViewerShareTitle', 'Copy a link to this drawing for Vale colleagues'), null, 'share'));   // <-- Beside the PDF (66__Feature__DocumentSharing, v2.99.9); a staff link, so never on a client link
     }
     // ------------------------------------------------------------
 
@@ -296,15 +448,40 @@
 // REGION | Actions
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | Write the Showing Sheet Out as a PDF
+    // HELPER FUNCTION | Hand the Reader the Showing Drawing's Published PDF
+    // ------------------------------------------------------------
+    // THE PDF WAS BAKED AT PUBLISH, by the editor's own exporter, and this only
+    // downloads it. Building a PDF here - as this button used to - renders every
+    // viewport at the export level, 20 pixels per millimetre with sixteen
+    // samples: the single most expensive thing the app can do, and the button
+    // most likely to take an iPad down. It is never done on a reader's device.
+    // DOWNLOADED IN PLACE, under the file name the exporter gave it, never
+    // opened in a new tab: everything stays inside the app.
     // ------------------------------------------------------------
     async function Na__LeVw__Pdf() {
-        const sheet = Na__LeModel__GetActiveSheet();
-        if (Na__LeVw__Busy || !sheet) return;
+        const shown = Na__LeVw__Shown;
+        if (Na__LeVw__Busy || !shown) return;
         Na__LeVw__Busy = true;
         Na__LeVw__Sync();
-        try { await Na__LePdf__ExportSheet(sheet, Na__LeVw__ShowToast); }
-        finally { Na__LeVw__Busy = false; Na__LeVw__Sync(); }
+        try {
+            const url = (shown.State === 'published') ? await Na__PubDoc__PdfUrl(shown.DocumentId) : null;
+            if (!url) {
+                if (Na__LeVw__ShowToast) Na__LeVw__ShowToast(Na__LeCfg__GetLabel('ViewerNoPdf', 'This drawing has no published PDF yet.'), true);
+                return;
+            }
+            let fileName = shown.DocumentId + '.pdf';
+            try {
+                const loaded = await Na__PubDoc__LoadDocument(shown.DocumentId);   // <-- Already loaded: a lookup, not a fetch
+                const pdf = loaded && loaded.Manifest && loaded.Manifest['PublishedDocument__Files'] ? loaded.Manifest['PublishedDocument__Files']['Files__Pdf'] : null;
+                if (pdf && typeof pdf['File__Name'] === 'string' && pdf['File__Name']) fileName = pdf['File__Name'];
+            } catch (error) { /* the document id is name enough */ }
+            const link = document.createElement('a');                            // <-- A same-origin download: the browser saves it, nothing is built here
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } finally { Na__LeVw__Busy = false; Na__LeVw__Sync(); }
     }
     // ------------------------------------------------------------
 
@@ -329,11 +506,21 @@
         switch (action) {
             case 'previous'   : Na__LeVw__Step('previous');                                           break;
             case 'next'       : Na__LeVw__Step('next');                                               break;
-            case 'fit'        : Na__LeVwDraw__Fit();                                                  break;
+            case 'fit'        : Na__LeVwDraw__FitEased();                                             break;
             case 'zoom-in'    : Na__LeVwDraw__ZoomBy(Na__LeVw__ZOOM_STEP);                            break;
             case 'zoom-out'   : Na__LeVwDraw__ZoomBy(1 / Na__LeVw__ZOOM_STEP);                        break;
             case 'pdf'        : void Na__LeVw__Pdf();                                                 break;
             case 'share'      : Na__LeVw__Share(target);                                              break;
+            case Na__LeVwPc__ACTION : {
+                const cloud = Na__LeVw__CloudShown();
+                if (cloud) Na__LeVwPc__Toggle(target, cloud.DocumentId, cloud.Host);
+                break;
+            }
+            case Na__LeVwMs__ACTION : {
+                const measure = Na__LeVw__MeasureShown();
+                if (measure) Na__LeVwMs__Toggle(target, measure.DocumentId, measure.Measure);
+                break;
+            }
             case 'page-up'    : Na__LeVwSpec__StepPage(-1);                                           break;
             case 'page-down'  : Na__LeVwSpec__StepPage(1);                                            break;
             default           : break;
@@ -353,11 +540,11 @@
         if (!Na__LeVw__Host || Na__LeVw__Host.hidden) return;
         const active = document.activeElement;
         if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.key === 'ArrowLeft')  { if (Na__LeVw__Step('previous')) event.preventDefault(); return; }
-        if (event.key === 'ArrowRight') { if (Na__LeVw__Step('next'))     event.preventDefault(); return; }
-        if (event.key === 'PageUp'   && Na__LeVw__Current === Na__LeVw__SPEC_ID) { if (Na__LeVwSpec__StepPage(-1)) event.preventDefault(); return; }
-        if (event.key === 'PageDown' && Na__LeVw__Current === Na__LeVw__SPEC_ID) { if (Na__LeVwSpec__StepPage(1))  event.preventDefault(); return; }
+        // Every key below is a Reader__ context key of the drawing tabs' file.
+        if (Na__LeCfg__IsContextKey(event, 'Reader__PreviousDrawing')) { if (Na__LeVw__Step('previous')) event.preventDefault(); return; }
+        if (Na__LeCfg__IsContextKey(event, 'Reader__NextDrawing'))     { if (Na__LeVw__Step('next'))     event.preventDefault(); return; }
+        if (Na__LeCfg__IsContextKey(event, 'Reader__SpecPageUp')   && Na__LeVw__Current === Na__LeVw__SPEC_ID) { if (Na__LeVwSpec__StepPage(-1)) event.preventDefault(); return; }
+        if (Na__LeCfg__IsContextKey(event, 'Reader__SpecPageDown') && Na__LeVw__Current === Na__LeVw__SPEC_ID) { if (Na__LeVwSpec__StepPage(1))  event.preventDefault(); return; }
     }
     // ------------------------------------------------------------
 
@@ -402,6 +589,7 @@
         host.addEventListener('click', Na__LeVw__OnClick);
         Na__LeVw__Keys = Na__LeVw__OnKeyDown;
         window.addEventListener('keydown', Na__LeVw__Keys);
+        Na__LeVwDraw__SetTapHandler(Na__LeVwMs__OnTap);                          // <-- A finger's tap puts a measuring point down while a tool is on
         return true;
     }
     // ------------------------------------------------------------
@@ -423,9 +611,160 @@
         if (sheet && sheet.Sheet__Id !== Na__LeVw__Current) window.ValeActivity && window.ValeActivity.Log('drawing.view', { target: sheet.Sheet__Name || sheet.Sheet__Id });   // <-- Activity ledger
         Na__LeVw__Current = sheet ? sheet.Sheet__Id : null;
         Na__LeVwDraw__Attach();                                                  // <-- A drawing keeps the finger for panning; the tabs and the dock change document
-        if (!options || options.fit !== false) Na__LeVwDraw__Fit();
         Na__LeVw__Sync();
+        if (!sheet) return false;
+        // THE PUBLISHED DRAWING, never a rendered one. The mode controller no
+        // longer hands the viewer's sheet to the surface to render; the paper
+        // is sized here and the baked files are put on it.
+        void Na__LeVw__ShowPublished(sheet, !options || options.fit !== false);
         return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Device Pixels One Paper Millimetre Covers on Screen Now
+    // ------------------------------------------------------------
+    // The reader's rule for the raster tier: the smallest published picture
+    // whose pixels per millimetre meet this. Fitted on a phone in portrait it is
+    // about two, which is the smallest tier.
+    // ------------------------------------------------------------
+    function Na__LeVw__Density() {
+        const ppm  = Number(Na__LeSurface__GetPixelsPerMm()) || 3.2;
+        const zoom = Number(Na__LeSurface__GetZoom()) || 1;
+        return ppm * zoom * (window.devicePixelRatio || 1);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Project Index, Asked For Once
+    // ------------------------------------------------------------
+    async function Na__LeVw__EnsureIndex() {
+        if (Na__LeVw__Index) return Na__LeVw__Index;
+        Na__PubDoc__Urls__FromPage();                                            // <-- This page's project (and a client link's token), for the Vale server's read route
+        Na__LeVw__Index = await Na__PubDoc__LoadIndex();
+        if (!Na__LeVw__Index.Ok) console.info('[ValeVision3D] Published drawings: ' + Na__LeVw__Index.Reason);
+        return Na__LeVw__Index;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Put a Sheet's PUBLISHED Drawing on the Paper
+    // ------------------------------------------------------------
+    // 0. THE LOADING SCREEN goes up at once (Na__PubDoc__LoadingScreen__),
+    //    named for the tab that was pressed, and lifts only when every file,
+    //    picture and font of the new drawing is on the page - so the drawing
+    //    arrives whole instead of popping in piece by piece.
+    // 1. The index, once per session. An unpublished drawing costs only that
+    //    and the one shared unpublished sheets file, also fetched once.
+    // 2. The paper, sized from the index row (or the sheet's own layout when it
+    //    is not in the index), so the sheet can be FITTED before anything is
+    //    chosen.
+    // 3. The markup, built for the fitted density, so a sheet opens on the
+    //    smallest picture that is sharp at that size - and put on the paper in
+    //    one assignment.
+    // A later tab press wins: a show that lands after another has started is
+    // thrown away rather than painted over it, and its loading screen with it.
+    // ------------------------------------------------------------
+    async function Na__LeVw__ShowPublished(sheet, fit) {
+        const token = ++Na__LeVw__Token;
+        const stage = Na__LeSurface__GetElements().stage;
+        const loading = Na__PubLoad__Begin(stage ? (stage.parentElement || stage) : null, Na__LeModel__GetTabLabel(sheet));   // <-- The stage's frame, which does not scroll with the sheet
+        const asksIndex = !Na__LeVw__Index;
+        if (asksIndex) Na__PubLoad__Progress(loading, { Key : 'index', Done : false });
+        const index = await Na__LeVw__EnsureIndex();
+        if (asksIndex) Na__PubLoad__Progress(loading, { Key : 'index', Done : true });
+        if (token !== Na__LeVw__Token) return false;
+
+        const documentId = Na__LeModel__GetDocumentId(sheet);
+        const layout     = Na__LeLayout__Solve(sheet);
+        const fallback   = {
+            WidthMm       : layout.Page.WidthMm,
+            HeightMm      : layout.Page.HeightMm,
+            DrawingAreaMm : { X : layout.Drawing.X, Y : layout.Drawing.Y, WidthMm : layout.Drawing.WidthMm, HeightMm : layout.Drawing.HeightMm }
+        };
+        const paper = Na__PubDoc__PaperOf(documentId, fallback) || { WidthMm : fallback.WidthMm, HeightMm : fallback.HeightMm };
+
+        // THE PREVIOUS DRAWING LETS GO FIRST, so its decoded pictures are free
+        // before the next ones are asked for.
+        if (Na__LeVw__Shown && Na__LeVw__Shown.DocumentId !== documentId) Na__LeVw__Release();
+
+        const host = Na__LeSurface__ShowPublished({ WidthMm : paper.WidthMm, HeightMm : paper.HeightMm, ScreenPixelsPerMm : layout.ScreenPixelsPerMm });
+        if (!host) { Na__PubLoad__Finish(loading); return false; }
+        if (fit) Na__LeVwDraw__Fit();
+
+        const built = await Na__PubDoc__Build(documentId, {
+            Density       : Na__LeVw__Density(),
+            FallbackPaper : fallback,
+            IndexReason   : index.Ok ? null : index.Reason,
+            OnProgress    : (event) => Na__PubLoad__Progress(loading, event)     // <-- Each file named on the loading screen as it goes out and lands
+        });
+        if (token !== Na__LeVw__Token) return false;
+
+        host.innerHTML = built.Markup || '';                                     // <-- One parse for the whole sheet
+        const painted = Na__PubLoad__WatchPaint(loading, host);                  // <-- In the SAME task as the markup, so no load event can be missed
+        Na__LeVw__Shown = { SheetId : sheet.Sheet__Id, DocumentId : documentId, State : built.State, Host : host, Markup : built.Markup, Fallback : fallback,
+                            PointClouds : built.PointClouds || null,   // <-- The dock's point cloud slider, when it has any
+                            Measure     : null };                      // <-- The dock's tape measure, once Summary says there is a 2D drawing to measure
+        if (!built.Ok) console.warn('[ValeVision3D] ' + documentId + ' could not be shown: ' + built.Reason);
+        if (built.State === 'published' && !Na__LeVw__IsHandheld()) {            // <-- No measuring tools on a tablet or a phone
+            const shown = Na__LeVw__Shown;
+            void Na__LeVwMs__Summary(documentId).then((summary) => {             // <-- The document is already loaded: a lookup, not a fetch
+                if (Na__LeVw__Shown !== shown || token !== Na__LeVw__Token) return;
+                if (!summary) { Na__LeVwMs__Hide(); return; }
+                shown.Measure = summary;
+                Na__LeVwMs__Show(documentId);                                    // <-- What this reader measured on it this session, back on the paper
+                Na__LeVw__Sync();
+            });
+        } else {
+            Na__LeVwMs__Hide();
+        }
+        Na__LeVw__WatchZoom();
+        Na__LeVw__Sync();
+        await painted;
+        Na__PubLoad__Finish(loading);                                            // <-- A no-op if a newer tab has taken the cover over
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Swap Raster Tiers When a Zoom Settles
+    // ------------------------------------------------------------
+    // Rebuilding the markup is a string - cheap - and the pictures already on
+    // screen are the browser's to reuse. The paper is only touched when the
+    // tier choice actually changed, so a pan or a small zoom costs nothing.
+    // ------------------------------------------------------------
+    function Na__LeVw__WatchZoom() {
+        if (Na__LeVw__OnSettle) return;
+        Na__LeVw__OnSettle = async () => {
+            const shown = Na__LeVw__Shown;
+            if (!shown || shown.State !== 'published') return;
+            const token = Na__LeVw__Token;
+            const built = await Na__PubDoc__Build(shown.DocumentId, { Density : Na__LeVw__Density(), FallbackPaper : shown.Fallback });
+            if (token !== Na__LeVw__Token || Na__LeVw__Shown !== shown) return;
+            if (built.Markup && built.Markup !== shown.Markup) {
+                shown.Host.innerHTML = built.Markup;
+                shown.Markup = built.Markup;
+            }
+        };
+        window.addEventListener(Na__LeSurface__ZOOM_SETTLED_EVENT, Na__LeVw__OnSettle);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Let the Published Drawing on Screen Go
+    // ------------------------------------------------------------
+    // Emptying the host drops every decoded picture of the drawing at once;
+    // the reader's own record of what it was holding goes with it.
+    // ------------------------------------------------------------
+    function Na__LeVw__Release() {
+        const shown = Na__LeVw__Shown;
+        Na__LeVw__Shown = null;
+        Na__LeVwPc__Close();                                                     // <-- Its point cloud panel goes with it
+        Na__LeVwMs__Hide();                                                      // <-- ...and its measuring tools (what was measured stays for the session)
+        if (!shown) return;
+        if (shown.Host) shown.Host.innerHTML = '';
+        Na__LeVwMs__Release(shown.DocumentId);                                   // <-- ...and the linework it read to snap to
+        Na__PubDoc__Forget(shown.DocumentId);
     }
     // ------------------------------------------------------------
 
@@ -433,7 +772,10 @@
     // FUNCTION | Show the Project Specification
     // ------------------------------------------------------------
     function Na__LeVw__ShowSpecification() {
+        Na__PubLoad__CancelAll();                                                // <-- A drawing still loading must not leave its cover over the specification
         Na__LeVwDraw__Detach();                                                  // <-- One surface owns the touch recogniser at a time
+        Na__LeVwPc__Close();
+        Na__LeVwMs__Hide();
         if (Na__LeVw__Current !== Na__LeVw__SPEC_ID) window.ValeActivity && window.ValeActivity.Log('drawing.view', { target: 'Specification' });   // <-- Activity ledger
         Na__LeVw__Current = Na__LeVw__SPEC_ID;
         Na__LeVwSpec__Show({ onSwipe : Na__LeVw__Step });
@@ -445,9 +787,21 @@
 
     // FUNCTION | Put Every Reading Surface Away (leaving for the 3D model)
     // ------------------------------------------------------------
+    function Na__LeVw__ShowRegister() {
+        Na__PubLoad__CancelAll();                                                // <-- Nor over the register
+        Na__LeVwSpec__Hide();
+        Na__LeVwDraw__Detach();
+        Na__LeVwPc__Close();
+        Na__LeVwMs__Hide();
+        Na__LeVw__Current = 'register';
+    }
+
     function Na__LeVw__Teardown() {
         Na__LeVwSpec__Hide();
         Na__LeVwDraw__Detach();
+        Na__LeVw__Token += 1;                                                    // <-- A show still in flight is abandoned
+        Na__PubLoad__CancelAll();                                                // <-- ...and its loading screen with it: the 3D model's own veil takes over
+        Na__LeVw__Release();                                                     // <-- Back to the 3D model: the drawing's pictures are let go
         Na__LeVw__Current = null;
         return true;
     }
@@ -468,6 +822,12 @@
         const at = Na__LeVw__IndexOf(documents, Na__LeVw__Current);
 
         Na__LeVw__FillActions();
+        const cloud = Na__LeVw__CloudShown();
+        Na__LeVwPc__Sync(Na__LeVw__Dock.querySelector('[data-na-viewer="' + Na__LeVwPc__ACTION + '"]'),
+                         cloud ? cloud.DocumentId : null, cloud ? cloud.Host : null);   // <-- An open point cloud panel follows the rebuilt button, or closes
+        const measure = Na__LeVw__MeasureShown();
+        Na__LeVwMs__Sync(Na__LeVw__Dock.querySelector('[data-na-viewer="' + Na__LeVwMs__ACTION + '"]'),
+                         measure ? measure.DocumentId : null);                   // <-- ...and so does an open measure menu
         const previous = Na__LeVw__Dock.querySelector('[data-na-viewer="previous"]');
         const next     = Na__LeVw__Dock.querySelector('[data-na-viewer="next"]');
         const count    = Na__LeVw__Dock.querySelector('.na-le-viewer__count');
@@ -511,6 +871,7 @@
         Na__LeVw__Build,
         Na__LeVw__ShowDrawing,
         Na__LeVw__ShowSpecification,
+        Na__LeVw__ShowRegister,
         Na__LeVw__Teardown,
         Na__LeVw__Sync,
         Na__LeVw__SetActive,

@@ -1,0 +1,1138 @@
+/* =============================================================================
+   VALEVISION DETAIL LIBRARY - FULL-HEIGHT SIDE PANELS, CAROUSEL & INFO TIPS
+   =============================================================================
+   FILE       : Na__DetailLibrary__Styles__SidePanels__.css
+   NAMESPACE  : ValeVisionDetailLibrary
+   AUTHOR     : Adam Noble - Noble Architecture
+   PURPOSE    : ValeVision 3D Layout-Editor-style full-height drag-resizable
+                Left (365px) & Right (408px) side panels with ValeVision 3D
+                idle 50% menu fade, generous readable headings & spacing, strict
+                single-open nested accordions, precision slider + number boxes,
+                ValeVision 3D Presentation View Thumbnail Carousel, and
+                Lantern-Designer-style (i) info bubbles & floating tooltip cards
+   CREATED    : 02-Dec-2026
+   ============================================================================= */
+
+:root {
+    --Na_Dl_LeftPanelWidth             : 365px;
+    --Na_Dl_RightPanelWidth            : 408px;
+    --Na_Dl_ChromeRule                 : rgba(23, 43, 58, 0.14);
+}
+
+body.na-dl-resizing,
+body.na-dl-resizing * {
+    cursor                             : col-resize !important;
+    user-select                        : none !important;
+    -webkit-user-select                : none !important;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Full-Bleed 3D Stage With Translucent Overlay Side Panels
+   ----------------------------------------------------------------------------- */
+/* #naDlStageCentre (#renderCanvas) runs full-bleed (inset: 0) edge-to-edge so
+   the 3D model and studio grid render continuously behind both Left and Right
+   panels (never hard-clipped at panel borders). When idle, the panels and
+   their backgrounds fade to genuine see-through translucency over the live 3D
+   viewport, solidifying to crisp white on hover, focus, or drag resize. */
+
+.na-dl-viewer.na-dl-viewer-shell {
+    --Na_Dl_SafeLeft                   : var(--Na_Dl_LeftPanelWidth);
+    --Na_Dl_SafeRight                  : var(--Na_Dl_RightPanelWidth);
+    position                           : fixed;
+    top                                : var(--Vale_HeaderHeight);
+    left                               : 0;
+    right                              : 0;
+    bottom                             : 0;
+    display                            : block;
+    overflow                           : hidden;
+    background                         : #f4f6f8;
+}
+
+.na-dl-viewer[hidden] {
+    display                            : none !important;
+}
+
+.na-dl-viewer-shell.na-dl-shell--left-folded,
+html.na-client-mode .na-dl-viewer-shell {
+    --Na_Dl_SafeLeft                   : 0px;
+}
+
+.na-dl-viewer-shell.na-dl-shell--right-folded {
+    --Na_Dl_SafeRight                  : 0px;
+}
+
+.na-dl-stage-centre {
+    position                           : absolute;
+    inset                              : 0;
+    width                              : 100%;
+    height                             : 100%;
+    overflow                           : hidden;
+    background                         : #f4f6f8;
+}
+
+.na-dl-column {
+    position                           : absolute;
+    top                                : 0;
+    bottom                             : 0;
+    z-index                            : 35;
+    pointer-events                     : none;
+}
+
+.na-dl-column--left {
+    left                               : 0;
+    width                              : var(--Na_Dl_LeftPanelWidth);
+}
+
+.na-dl-column--right {
+    right                              : 0;
+    width                              : var(--Na_Dl_RightPanelWidth);
+}
+
+.na-dl-shell--left-folded > .na-dl-column--left,
+.na-dl-shell--right-folded > .na-dl-column--right,
+html.na-client-mode .na-dl-column--left {
+    width                              : 0;
+    overflow                           : hidden;
+}
+
+.na-dl-shell--left-folded > .na-dl-column--left > .na-dl-panel,
+.na-dl-shell--right-folded > .na-dl-column--right > .na-dl-panel,
+html.na-client-mode .na-dl-column--left > .na-dl-panel {
+    display                            : none;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Full-Height Side Panels, True Panel Surface Fade & Resize Grips
+   ----------------------------------------------------------------------------- */
+/* Idle state fades BOTH the panel surface itself (translucent rgba fill, soft
+   border, zero shadow) AND its controls over the live 3D canvas behind it.
+   Hovering, focusing, pinning an (i) tip, or resizing wakes the panel to a
+   crisp solid white frosted sheet. */
+
+.na-dl-panel {
+    position                           : absolute;
+    inset                              : 0;
+    display                            : flex;
+    pointer-events                     : auto;
+    background                         : rgba(255, 255, 255, 0.34);
+    color                              : var(--Vale_PrimaryBrand);
+    font-size                          : 13.5px;
+    line-height                        : 1.48;
+    opacity                            : 0.45;
+    box-shadow                         : 0 4px 24px rgba(23, 43, 58, 0);
+    transition                         : opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.na-dl-panel--left {
+    border-right                       : 1px solid rgba(23, 43, 58, 0.06);
+    flex-direction                     : row;
+}
+
+.na-dl-panel--right {
+    border-left                        : 1px solid rgba(23, 43, 58, 0.06);
+    flex-direction                     : row-reverse;
+}
+
+.na-dl-panel:hover,
+.na-dl-panel:focus-within,
+.na-dl-panel.na-dl-panel--wake,
+.na-dl-panel:has(.na-dl-infotip-icon--active),
+body.na-dl-resizing .na-dl-panel {
+    opacity                            : 1;
+    background                         : rgba(255, 255, 255, 0.97);
+    backdrop-filter                    : blur(8px);
+    -webkit-backdrop-filter            : blur(8px);
+    border-color                       : var(--Na_Dl_ChromeRule);
+    box-shadow                         : 0 4px 24px rgba(23, 43, 58, 0.10);
+}
+
+.na-dl-panel__main {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    min-height                         : 0;
+    display                            : flex;
+    flex-direction                     : column;
+    height                             : 100%;
+}
+
+.na-dl-panel__scroll {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    min-height                         : 0;
+    overflow-y                         : auto;
+    overflow-x                         : hidden;
+}
+
+.na-dl-panel__grip {
+    flex                               : 0 0 6px;
+    width                              : 6px;
+    cursor                             : col-resize;
+    background                         : transparent;
+    transition                         : background 0.14s ease;
+    position                           : relative;
+    z-index                            : 5;
+}
+
+.na-dl-panel__grip::after {
+    content                            : '';
+    position                           : absolute;
+    top                                : 50%;
+    left                               : 2px;
+    width                              : 2px;
+    height                             : 38px;
+    margin-top                         : -19px;
+    border-radius                      : 2px;
+    background                         : rgba(23, 43, 58, 0.07);
+    transition                         : background 0.2s ease;
+}
+
+.na-dl-panel:hover .na-dl-panel__grip::after {
+    background                         : rgba(23, 43, 58, 0.20);
+}
+
+.na-dl-panel__grip:hover,
+body.na-dl-resizing .na-dl-panel__grip:hover {
+    background                         : rgba(26, 127, 196, 0.22);
+}
+
+.na-dl-panel__grip:hover::after {
+    background                         : #1a7fc4;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Panel Top Strip & Column Tabs (Generous Readable Scale)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-panel__topstrip {
+    flex                               : 0 0 auto;
+    display                            : flex;
+    align-items                        : stretch;
+    justify-content                    : space-between;
+    gap                                : 6px;
+    padding                            : 6px 8px 0 8px;
+    min-height                         : 46px;
+    background                         : rgba(244, 246, 248, 0.45);
+    border-bottom                      : 1px solid rgba(23, 43, 58, 0.08);
+    transition                         : background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.na-dl-panel:hover .na-dl-panel__topstrip,
+.na-dl-panel:focus-within .na-dl-panel__topstrip,
+.na-dl-panel.na-dl-panel--wake .na-dl-panel__topstrip,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-panel__topstrip,
+body.na-dl-resizing .na-dl-panel .na-dl-panel__topstrip {
+    background                         : #f4f6f8;
+    border-bottom-color                : var(--Na_Dl_ChromeRule);
+}
+
+.na-dl-panel__title-pill {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 9px;
+    padding                            : 8px 12px 9px 10px;
+    font-size                          : 14.5px;
+    font-weight                        : 700;
+    line-height                        : 1.35;
+    color                              : var(--Vale_PrimaryBrand);
+    letter-spacing                     : 0.015em;
+    min-width                          : 0;
+    white-space                        : nowrap;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+}
+
+.na-dl-panel__title-pill > .na-dl-icon.na-dl-icon--lead,
+.na-dl-panel__tab > .na-dl-icon.na-dl-icon--lead {
+    width                              : 18px;
+    height                             : 18px;
+}
+
+.na-dl-panel__tabs {
+    flex                               : 1 1 auto;
+    display                            : flex;
+    align-items                        : stretch;
+    gap                                : 4px;
+    min-width                          : 0;
+}
+
+.na-dl-panel__tab {
+    flex                               : 1 1 0;
+    min-width                          : 0;
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    gap                                : 8px;
+    padding                            : 8px 12px;
+    border                             : 1px solid rgba(23, 43, 58, 0.09);
+    border-bottom                      : none;
+    border-radius                      : 7px 7px 0 0;
+    background                         : rgba(233, 237, 240, 0.45);
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 14px;
+    font-weight                        : 600;
+    line-height                        : 1.35;
+    white-space                        : nowrap;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    cursor                             : pointer;
+    transition                         : background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.na-dl-panel:hover .na-dl-panel__tab,
+.na-dl-panel:focus-within .na-dl-panel__tab,
+.na-dl-panel.na-dl-panel--wake .na-dl-panel__tab,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-panel__tab,
+body.na-dl-resizing .na-dl-panel .na-dl-panel__tab {
+    border-color                       : var(--Na_Dl_ChromeRule);
+    background                         : #e9edf0;
+}
+
+.na-dl-panel .na-dl-panel__tab:hover {
+    background                         : #ffffff;
+}
+
+.na-dl-panel__tab.is-active {
+    background                         : rgba(255, 255, 255, 0.62);
+    font-weight                        : 700;
+}
+
+.na-dl-panel:hover .na-dl-panel__tab.is-active,
+.na-dl-panel:focus-within .na-dl-panel__tab.is-active,
+.na-dl-panel.na-dl-panel--wake .na-dl-panel__tab.is-active,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-panel__tab.is-active,
+body.na-dl-resizing .na-dl-panel .na-dl-panel__tab.is-active {
+    background                         : #ffffff;
+    box-shadow                         : 0 2px 0 0 #ffffff;
+}
+
+.na-dl-panel__tab[hidden] {
+    display                            : none;
+}
+
+.na-dl-panel__fold-btn {
+    flex                               : 0 0 30px;
+    align-self                         : center;
+    width                              : 30px;
+    height                             : 30px;
+    margin-bottom                      : 4px;
+    padding                            : 0;
+    border                             : 1px solid transparent;
+    border-radius                      : 6px;
+    background                         : transparent;
+    color                              : var(--Vale_TextSecondary);
+    font-size                          : 16px;
+    font-weight                        : 700;
+    line-height                        : 1;
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    cursor                             : pointer;
+}
+
+.na-dl-panel__fold-btn:hover {
+    background                         : #e2e8f0;
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+/* Reopen Edge Tabs on Stage When a Whole Column Is Folded Away */
+.na-dl-edge-reopen {
+    position                           : absolute;
+    top                                : 12px;
+    z-index                            : 44;
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 7px;
+    height                             : 36px;
+    padding                            : 0 13px;
+    background                         : rgba(255, 255, 255, 0.96);
+    border                             : 1px solid var(--Vale_BorderColour);
+    box-shadow                         : 0 4px 12px rgba(23, 43, 58, 0.12);
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 13px;
+    font-weight                        : 700;
+    cursor                             : pointer;
+    opacity                            : 0.5;
+    transition                         : opacity 0.3s ease, border-color 0.14s ease;
+}
+
+.na-dl-edge-reopen:hover,
+.na-dl-edge-reopen:focus-visible {
+    opacity                            : 1;
+    background                         : #ffffff;
+    border-color                       : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-edge-reopen--left {
+    left                               : 0;
+    border-left                        : none;
+    border-radius                      : 0 8px 8px 0;
+}
+
+.na-dl-edge-reopen--right {
+    right                              : 0;
+    border-right                       : none;
+    border-radius                      : 8px 0 0 8px;
+}
+
+.na-dl-edge-reopen[hidden],
+html.na-client-mode .na-dl-edge-reopen--left {
+    display                            : none !important;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Strict Single-Open Nested Accordion Sections (Readable & Spacious)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-acc-section {
+    border-bottom                      : 1px solid rgba(23, 43, 58, 0.08);
+    background                         : transparent;
+    transition                         : background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.na-dl-panel:hover .na-dl-acc-section,
+.na-dl-panel:focus-within .na-dl-acc-section,
+.na-dl-panel.na-dl-panel--wake .na-dl-acc-section,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-acc-section,
+body.na-dl-resizing .na-dl-panel .na-dl-acc-section {
+    border-bottom-color                : rgba(23, 43, 58, 0.11);
+    background                         : #ffffff;
+}
+
+.na-dl-acc-section[hidden] {
+    display                            : none !important;
+}
+
+.na-dl-acc__header-row {
+    display                            : flex;
+    align-items                        : center;
+    background                         : rgba(244, 246, 248, 0.42);
+    transition                         : background-color 0.2s ease;
+}
+
+.na-dl-panel:hover .na-dl-acc__header-row,
+.na-dl-panel:focus-within .na-dl-acc__header-row,
+.na-dl-panel.na-dl-panel--wake .na-dl-acc__header-row,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-acc__header-row,
+body.na-dl-resizing .na-dl-panel .na-dl-acc__header-row {
+    background                         : #f4f6f8;
+}
+
+.na-dl-panel:hover .na-dl-acc__header-row:hover {
+    background                         : #e8edf3;
+}
+
+.na-dl-acc-section:not(.is-folded) > .na-dl-acc__header-row {
+    background                         : rgba(237, 242, 247, 0.58);
+    border-bottom                      : 1px solid rgba(23, 43, 58, 0.08);
+}
+
+.na-dl-panel:hover .na-dl-acc-section:not(.is-folded) > .na-dl-acc__header-row,
+.na-dl-panel:focus-within .na-dl-acc-section:not(.is-folded) > .na-dl-acc__header-row,
+.na-dl-panel.na-dl-panel--wake .na-dl-acc-section:not(.is-folded) > .na-dl-acc__header-row,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-acc-section:not(.is-folded) > .na-dl-acc__header-row,
+body.na-dl-resizing .na-dl-panel .na-dl-acc-section:not(.is-folded) > .na-dl-acc__header-row {
+    background                         : #edf2f7;
+    border-bottom-color                : rgba(23, 43, 58, 0.09);
+}
+
+.na-dl-acc__toggle {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 10px;
+    padding                            : 14px 14px 14px 16px;
+    border                             : none;
+    background                         : transparent;
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 14px;
+    font-weight                        : 600;
+    line-height                        : 1.45;
+    letter-spacing                     : 0.01em;
+    text-align                         : left;
+    cursor                             : pointer;
+}
+
+.na-dl-acc__toggle > .na-dl-icon.na-dl-icon--lead {
+    width                              : 18px;
+    height                             : 18px;
+}
+
+.na-dl-acc__toggle:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : -2px;
+}
+
+.na-dl-acc__chevron {
+    flex                               : 0 0 auto;
+    width                              : 0;
+    height                             : 0;
+    border-left                        : 5px solid transparent;
+    border-right                       : 5px solid transparent;
+    border-top                         : 6px solid var(--Vale_PrimaryBrand);
+    transition                         : transform 0.15s ease;
+}
+
+.na-dl-acc-section.is-folded .na-dl-acc__chevron {
+    transform                          : rotate(-90deg);
+}
+
+.na-dl-acc__title {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+.na-dl-acc__badge {
+    flex                               : 0 0 auto;
+    max-width                          : 156px;
+    padding                            : 3px 9px;
+    border-radius                      : 999px;
+    background                         : rgba(23, 43, 58, 0.07);
+    color                              : var(--Vale_TextSecondary);
+    font-size                          : 11.5px;
+    font-weight                        : 600;
+    line-height                        : 1.35;
+    font-variant-numeric               : tabular-nums;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+.na-dl-acc-section:not(.is-folded) .na-dl-acc__badge {
+    background                         : rgba(26, 127, 196, 0.13);
+    color                              : #0f3e8a;
+}
+
+.na-dl-acc__info-slot {
+    flex                               : 0 0 auto;
+    padding-right                      : 12px;
+    display                            : inline-flex;
+    align-items                        : center;
+}
+
+.na-dl-acc__body {
+    padding                            : 16px 18px 20px 18px;
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 16px;
+    line-height                        : 1.5;
+    background                         : rgba(255, 255, 255, 0.55);
+    transition                         : background-color 0.3s ease;
+}
+
+.na-dl-panel:hover .na-dl-acc__body,
+.na-dl-panel:focus-within .na-dl-acc__body,
+.na-dl-panel.na-dl-panel--wake .na-dl-acc__body,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-acc__body,
+body.na-dl-resizing .na-dl-panel .na-dl-acc__body {
+    background                         : #ffffff;
+}
+
+.na-dl-acc-section.is-folded > .na-dl-acc__body {
+    display                            : none;
+}
+
+/* Panel-Scoped Control Spacing & Typography Upgrades */
+.na-dl-panel .na-dl-cfg-field,
+.na-dl-panel .na-dl-field {
+    gap                                : 7px;
+    font-size                          : 13px;
+    line-height                        : 1.45;
+}
+
+.na-dl-panel .na-dl-select,
+.na-dl-panel .na-dl-input,
+.na-dl-panel .na-dl-icon-field > .na-dl-select {
+    height                             : 36px;
+    font-size                          : 13px;
+    line-height                        : 1.4;
+    padding                            : 0 11px;
+}
+
+.na-dl-panel .na-dl-icon-row {
+    gap                                : 8px;
+}
+
+.na-dl-panel .na-dl-btn.na-dl-icon-button {
+    width                              : 36px;
+    min-width                          : 36px;
+    height                             : 36px;
+}
+
+.na-dl-panel .na-dl-cfg-presets {
+    gap                                : 8px;
+}
+
+.na-dl-panel .na-dl-cfg-preset-btn {
+    padding                            : 9px 11px;
+    font-size                          : 12.5px;
+    line-height                        : 1.4;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Precision Slider + Editable Number Input Row
+   ----------------------------------------------------------------------------- */
+
+.na-dl-slider-field {
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 8px;
+}
+
+.na-dl-slider-field__top {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 8px;
+}
+
+.na-dl-slider-field__label-wrap {
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 6px;
+    min-width                          : 0;
+}
+
+.na-dl-slider-field__label {
+    font-size                          : 13px;
+    font-weight                        : 600;
+    line-height                        : 1.45;
+    color                              : var(--Vale_TextSecondary);
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+.na-dl-slider-field__controls {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 9px;
+}
+
+.na-dl-slider-field__controls > input[type="range"].na-dl-range {
+    flex                               : 1 1 auto;
+    min-width                          : 60px;
+}
+
+.na-dl-num-wrap {
+    flex                               : 0 0 auto;
+    display                            : inline-flex;
+    align-items                        : center;
+    gap                                : 4px;
+}
+
+input[type="number"].na-dl-rangebox {
+    width                              : 60px;
+    height                             : 32px;
+    padding                            : 3px 7px;
+    border                             : 1px solid #ccd3d8;
+    border-radius                      : 6px;
+    background                         : #ffffff;
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 13px;
+    font-weight                        : 600;
+    text-align                         : right;
+    font-variant-numeric               : tabular-nums;
+    -moz-appearance                    : textfield;
+}
+
+input[type="number"].na-dl-rangebox--wide {
+    width                              : 70px;
+}
+
+input[type="number"].na-dl-rangebox::-webkit-outer-spin-button,
+input[type="number"].na-dl-rangebox::-webkit-inner-spin-button {
+    -webkit-appearance                 : none;
+    margin                             : 0;
+}
+
+input[type="number"].na-dl-rangebox:focus {
+    outline                            : none;
+    border-color                       : var(--Vale_AccentBlue);
+    box-shadow                         : 0 0 0 2px rgba(43, 125, 233, 0.20);
+}
+
+.na-dl-range-unit {
+    min-width                          : 16px;
+    font-size                          : 12px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextMuted);
+    text-align                         : left;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Active Configurator Summary Bar & Finish Swatch Grid
+   ----------------------------------------------------------------------------- */
+
+.na-dl-compact-bar {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 10px;
+    padding                            : 11px 16px;
+    border-bottom                      : 1px solid rgba(23, 43, 58, 0.09);
+    background                         : rgba(248, 250, 252, 0.45);
+    transition                         : background-color 0.3s ease;
+}
+
+.na-dl-panel:hover .na-dl-compact-bar,
+.na-dl-panel:focus-within .na-dl-compact-bar,
+.na-dl-panel.na-dl-panel--wake .na-dl-compact-bar,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-compact-bar,
+body.na-dl-resizing .na-dl-panel .na-dl-compact-bar {
+    background                         : #f8fafc;
+}
+
+.na-dl-compact-bar__summary {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    font-size                          : 12px;
+    font-weight                        : 600;
+    line-height                        : 1.4;
+    color                              : #0f3e8a;
+    background                         : #e8f1fd;
+    border                             : 1px solid #bfdbfe;
+    border-radius                      : 6px;
+    padding                            : 6px 10px;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+/* Graphical Metallic Ironmongery Swatch Grid */
+.na-dl-swatch-grid {
+    display                            : grid;
+    grid-template-columns              : repeat(2, 1fr);
+    gap                                : 8px;
+}
+
+.na-dl-swatch-btn {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 8px;
+    padding                            : 9px 11px;
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 6px;
+    background                         : #f8fafc;
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    line-height                        : 1.35;
+    text-align                         : left;
+    cursor                             : pointer;
+    min-width                          : 0;
+}
+
+.na-dl-swatch-btn:hover {
+    background                         : #edf2f7;
+}
+
+.na-dl-swatch-btn.is-active {
+    background                         : #e8f1fd;
+    border-color                       : var(--Vale_AccentBlue);
+    color                              : #0f3e8a;
+    font-weight                        : 700;
+}
+
+.na-dl-swatch-chip {
+    flex                               : 0 0 16px;
+    width                              : 16px;
+    height                             : 16px;
+    border-radius                      : 50%;
+    border                             : 1px solid rgba(23, 43, 58, 0.28);
+    box-shadow                         : inset 0 1px 2px rgba(255, 255, 255, 0.55);
+}
+
+.na-dl-swatch-label {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+.na-dl-field-head {
+    display                            : flex;
+    align-items                        : center;
+    justify-content                    : space-between;
+    gap                                : 8px;
+}
+
+/* Stage-Relative Outliner, Callout Card & Carousel Safe-Area Centering */
+.na-dl-stage-centre > .na-dl-outliner {
+    top                                : 12px;
+    left                               : calc(var(--Na_Dl_SafeLeft) + 12px);
+    max-width                          : calc(100% - var(--Na_Dl_SafeLeft) - var(--Na_Dl_SafeRight) - 24px);
+    max-height                         : calc(100% - 128px);
+}
+
+.na-dl-stage-centre > .na-dl-callout-card {
+    left                               : calc(var(--Na_Dl_SafeLeft) + 14px);
+    bottom                             : 118px;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | ValeVision 3D Presentation View Thumbnail Carousel
+   ----------------------------------------------------------------------------- */
+/* Ported from ValeVision 3D Na__PresentationMode__Styles__SceneCarousel__.css:
+   bottom-centred frosted strip inside #naDlStageCentre, Prev/Next chevrons,
+   scrollable 16:10 WebP scene cards, #1a7fc4 active ring, card-pop scale
+   animation, and 50% idle opacity fade waking on hover, keyboard focus, or
+   camera flight. */
+
+.na-dl-carousel {
+    position                           : absolute;
+    bottom                             : 22px;
+    left                               : calc(var(--Na_Dl_SafeLeft) + (100% - var(--Na_Dl_SafeLeft) - var(--Na_Dl_SafeRight)) / 2);
+    transform                          : translateX(-50%);
+    z-index                            : 41;
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 8px;
+    background                         : rgba(255, 255, 255, 0.96);
+    backdrop-filter                    : blur(8px);
+    -webkit-backdrop-filter            : blur(8px);
+    border-radius                      : 16px;
+    box-shadow                         : 0 4px 24px rgba(0, 0, 0, 0);
+    padding                            : 10px 12px;
+    max-width                          : calc(100% - var(--Na_Dl_SafeLeft) - var(--Na_Dl_SafeRight) - 32px);
+    box-sizing                         : border-box;
+    user-select                        : none;
+    -webkit-user-select                : none;
+    opacity                            : 0.5;
+    transition                         : opacity 0.3s ease, box-shadow 0.3s ease;
+}
+
+.na-dl-carousel[hidden] {
+    display                            : none !important;
+}
+
+.na-dl-carousel.na-dl-carousel--wake,
+.na-dl-carousel:has(:focus-visible) {
+    opacity                            : 1;
+    box-shadow                         : 0 4px 24px rgba(0, 0, 0, 0.14);
+}
+
+@media (hover: hover) {
+    .na-dl-carousel:hover {
+        opacity                        : 1;
+        box-shadow                     : 0 4px 24px rgba(0, 0, 0, 0.14);
+    }
+}
+
+.na-dl-carousel__nav {
+    flex-shrink                        : 0;
+    background                         : none;
+    border                             : none;
+    cursor                             : pointer;
+    font-size                          : 1.5rem;
+    line-height                        : 1;
+    color                              : #333333;
+    padding                            : 4px 8px;
+    border-radius                      : 8px;
+    transition                         : background 0.15s, color 0.15s;
+}
+
+.na-dl-carousel__nav:hover {
+    background                         : #eef3f8;
+    color                              : #0066cc;
+}
+
+.na-dl-carousel__nav:active {
+    background                         : #dde7f0;
+}
+
+.na-dl-carousel__nav:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : 1px;
+}
+
+.na-dl-carousel__strip {
+    display                            : flex;
+    gap                                : 8px;
+    overflow-x                         : auto;
+    scroll-behavior                    : smooth;
+    scrollbar-width                    : none;
+    -ms-overflow-style                 : none;
+    padding                            : 2px 0;
+}
+
+.na-dl-carousel__strip::-webkit-scrollbar {
+    display                            : none;
+}
+
+.na-dl-carousel__card {
+    flex-shrink                        : 0;
+    display                            : flex;
+    flex-direction                     : column;
+    align-items                        : center;
+    gap                                : 5px;
+    background                         : none;
+    border                             : 2px solid transparent;
+    border-radius                      : 10px;
+    padding                            : 4px;
+    cursor                             : pointer;
+    transition                         : border-color 0.18s, transform 0.18s, background 0.18s;
+    width                              : 108px;
+    box-sizing                         : border-box;
+    font-family                        : inherit;
+}
+
+.na-dl-carousel__card:hover {
+    border-color                       : #99bedd;
+    transform                          : scale(1.03);
+}
+
+.na-dl-carousel__card--active {
+    border-color                       : #1a7fc4;
+    background                         : rgba(26, 127, 196, 0.06);
+}
+
+.na-dl-carousel__card--active:hover {
+    border-color                       : #1a7fc4;
+}
+
+.na-dl-carousel__card:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : 1px;
+}
+
+@keyframes na-dl-carousel-card-pop {
+    0%   { transform : scale(1); }
+    45%  { transform : scale(1.06); }
+    100% { transform : scale(1); }
+}
+
+.na-dl-carousel__card--pop {
+    animation                          : na-dl-carousel-card-pop 0.32s ease-out;
+}
+
+.na-dl-carousel__thumb {
+    width                              : 96px;
+    height                             : 60px;
+    object-fit                         : cover;
+    border-radius                      : 6px;
+    background                         : #e8ecf0;
+    display                            : block;
+    pointer-events                     : none;
+}
+
+.na-dl-carousel__label {
+    font-size                          : 11px;
+    font-weight                        : 600;
+    color                              : var(--Vale_PrimaryBrand);
+    text-align                         : center;
+    line-height                        : 1.25;
+    max-width                          : 100px;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+@media (max-width: 720px) {
+    .na-dl-carousel {
+        bottom                         : 12px;
+        padding                        : 7px 8px;
+        gap                            : 5px;
+        border-radius                  : 12px;
+    }
+
+    .na-dl-carousel__card {
+        width                          : 78px;
+    }
+
+    .na-dl-carousel__thumb {
+        width                          : 68px;
+        height                         : 44px;
+    }
+
+    .na-dl-carousel__label {
+        font-size                      : 10px;
+        max-width                      : 72px;
+    }
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Lantern-Designer-Style (i) Info Bubble & Tooltip Panel
+   ----------------------------------------------------------------------------- */
+/* Exact port of VghLantern__UiFeature__Styles__InfoTooltip__.css:
+   subtle 16px outlined "i" circle at rest, scaling to 21px solid Vale navy on
+   hover/focus/pin, opening a crisp white card with a 3px Vale navy top rule,
+   solid "i" header, comfortable reading width, and directional caret. */
+
+.na-dl-infotip-icon {
+    display                            : inline-block;
+    width                              : 16px;
+    height                             : 16px;
+    line-height                        : 0;
+    vertical-align                     : middle;
+    border-radius                      : 50%;
+    cursor                             : help;
+    flex                               : 0 0 auto;
+    opacity                            : 0.48;
+    transform-origin                   : 50% 50%;
+    transition                         : opacity 140ms ease, transform 140ms ease;
+}
+
+.na-dl-infotip-icon:hover,
+.na-dl-infotip-icon:focus-visible,
+.na-dl-infotip-icon--active {
+    opacity                            : 1;
+    transform                          : scale(1.32);
+}
+
+.na-dl-infotip-icon:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : 2px;
+}
+
+.na-dl-infotip-icon svg {
+    display                            : block;
+    width                              : 100%;
+    height                             : 100%;
+    overflow                           : visible;
+}
+
+.na-dl-infotip-icon__ring {
+    fill                               : #ffffff;
+    stroke                             : var(--Vale_PrimaryBrand);
+    stroke-width                       : 1.5;
+    transition                         : fill 140ms ease;
+}
+
+.na-dl-infotip-icon__dot {
+    fill                               : var(--Vale_PrimaryBrand);
+    stroke                             : none;
+    transition                         : fill 140ms ease;
+}
+
+.na-dl-infotip-icon__stem {
+    fill                               : none;
+    stroke                             : var(--Vale_PrimaryBrand);
+    stroke-width                       : 2;
+    stroke-linecap                     : round;
+    transition                         : stroke 140ms ease;
+}
+
+.na-dl-infotip-icon:hover .na-dl-infotip-icon__ring,
+.na-dl-infotip-icon:focus-visible .na-dl-infotip-icon__ring,
+.na-dl-infotip-icon--active .na-dl-infotip-icon__ring,
+.na-dl-infotip-icon--solid .na-dl-infotip-icon__ring {
+    fill                               : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-infotip-icon:hover .na-dl-infotip-icon__dot,
+.na-dl-infotip-icon:focus-visible .na-dl-infotip-icon__dot,
+.na-dl-infotip-icon--active .na-dl-infotip-icon__dot,
+.na-dl-infotip-icon--solid .na-dl-infotip-icon__dot {
+    fill                               : #ffffff;
+}
+
+.na-dl-infotip-icon:hover .na-dl-infotip-icon__stem,
+.na-dl-infotip-icon:focus-visible .na-dl-infotip-icon__stem,
+.na-dl-infotip-icon--active .na-dl-infotip-icon__stem,
+.na-dl-infotip-icon--solid .na-dl-infotip-icon__stem {
+    stroke                             : #ffffff;
+}
+
+.na-dl-infotip-icon--solid {
+    width                              : 18px;
+    height                             : 18px;
+    opacity                            : 1;
+    cursor                             : default;
+    transform                          : none !important;
+}
+
+.na-dl-infotip {
+    position                           : fixed;
+    left                               : 0;
+    top                                : 0;
+    z-index                            : 10050;
+    max-width                          : 296px;
+    padding                            : 11px 15px 13px 15px;
+    font-family                        : var(--Vale_FontFamily);
+    font-size                          : 12.5px;
+    line-height                        : 1.5;
+    color                              : var(--Vale_TextPrimary);
+    background                         : #ffffff;
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-top                         : 3px solid var(--Vale_PrimaryBrand);
+    border-radius                      : 8px;
+    box-shadow                         : 0 8px 24px rgba(23, 43, 58, 0.18);
+    pointer-events                     : none;
+    opacity                            : 0;
+    visibility                         : hidden;
+    transform                          : translateY(4px);
+    transition                         : opacity 140ms ease, transform 140ms ease, visibility 0s linear 140ms;
+}
+
+.na-dl-infotip--visible {
+    opacity                            : 1;
+    visibility                         : visible;
+    transform                          : none;
+    transition                         : opacity 140ms ease, transform 140ms ease, visibility 0s;
+}
+
+.na-dl-infotip--above {
+    transform                          : translateY(-4px);
+}
+
+.na-dl-infotip--above.na-dl-infotip--visible {
+    transform                          : none;
+}
+
+.na-dl-infotip::before {
+    content                            : '';
+    position                           : absolute;
+    top                                : -17px;
+    left                               : calc(var(--Na_Dl_InfoTipCaretX, 24px) - 7px);
+    border                             : 7px solid transparent;
+    border-bottom-color                : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-infotip--above::before {
+    top                                : auto;
+    bottom                             : -15px;
+    border-bottom-color                : transparent;
+    border-top-color                   : var(--Vale_BorderColour);
+}
+
+.na-dl-infotip--above::after {
+    content                            : '';
+    position                           : absolute;
+    bottom                             : -13px;
+    left                               : calc(var(--Na_Dl_InfoTipCaretX, 24px) - 7px);
+    border                             : 7px solid transparent;
+    border-top-color                   : #ffffff;
+}
+
+.na-dl-infotip__header {
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 8px;
+    margin-bottom                      : 6px;
+}
+
+.na-dl-infotip__title {
+    font-size                          : 13px;
+    font-weight                        : 700;
+    color                              : var(--Vale_PrimaryBrand);
+    line-height                        : 1.3;
+}
+
+.na-dl-infotip__body p {
+    margin                             : 0;
+    color                              : var(--Vale_TextSecondary);
+}
+
+.na-dl-infotip__body p + p {
+    margin-top                         : 6px;
+}

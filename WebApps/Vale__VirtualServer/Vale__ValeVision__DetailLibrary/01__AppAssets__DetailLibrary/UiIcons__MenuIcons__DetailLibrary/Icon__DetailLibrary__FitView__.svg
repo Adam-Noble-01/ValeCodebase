@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" stroke="#172b3a" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M200 360 V200 H360" stroke-linecap="round" stroke-linejoin="round"/><path d="M664 200 H824 V360" stroke-linecap="round" stroke-linejoin="round"/><path d="M824 664 V824 H664" stroke-linecap="round" stroke-linejoin="round"/><path d="M360 824 H200 V664" stroke-linecap="round" stroke-linejoin="round"/><circle cx="512" cy="512" r="56" fill="#172b3a" stroke="none"/>
+</svg>

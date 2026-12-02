@@ -10,6 +10,37 @@
     <title>ValeVision | Detail Library</title>
 
     <!-- ----------------------------------------------------------------- -->
+    <!-- REGION  |  PATH ROUTES | A Tab's Path Loads the Page's Own Files  -->
+    <!-- ----------------------------------------------------------------- -->
+
+    <script>
+        // /detail-library/<tab>[/<demo or search>] serves this same page (the routes file's AppPaths). Before the
+        // first relative address below, a <base> points a path deeper than the app's folder back at that folder.
+        // Keep these names equal to NA__DLROUTE__TABS in 01__AppCore/Na__DetailLibrary__PathRoutes__.js.
+        (function Na__Boot__PathRouteBase() {
+            try {
+                var names = ['details', 'components', 'products', 'resources', 'client-demo', 'client-demos'];
+                var path  = window.location.pathname;
+                var parts = path.split('/');
+                if (parts.length > 1 && parts[parts.length - 1] === '') parts.pop();
+                var last = parts.length - 1;
+                var at   = -1;
+                if (last >= 2 && names.indexOf(parts[last - 1]) !== -1) at = last - 1;
+                else if (last >= 1 && names.indexOf(parts[last]) !== -1) at = last;
+                if (at < 0) return;
+                var base = parts.slice(0, at).join('/') + '/';
+                if (base === path.replace(/[^/]*$/, '')) return;                   // <-- /detail-library/details: already the folder
+                var tag = document.createElement('base');
+                tag.href = base;
+                document.head.appendChild(tag);
+            } catch (error) { /* the page's own folder */ }
+        })();
+    </script>
+
+    <!-- endregion -------------------------------------------------------- -->
+
+
+    <!-- ----------------------------------------------------------------- -->
     <!-- REGION  |  BRANDING | Favicon, Brand Icons & Dynamic PWA Manifest -->
     <!-- ----------------------------------------------------------------- -->
 
@@ -71,17 +102,19 @@
     <script src="/AppAssets__CommonApplicationAssets/Shared__AppUpdate/ValeShared__AppUpdate__.js"
             data-app-base="/detail-library/" data-app-name="ValeVision Detail Library"></script>
     <script src="/AppAssets__CommonApplicationAssets/Shared__ActivityLog/ValeShared__ActivityLog__.js"
-            data-app="detaillibrary" data-api-base="/detail-library/api/" data-project-param="detail"></script>
+            data-app="detaillibrary" data-api-base="/detail-library/api/" data-project-param="detail" data-link-prefix="8"></script>
     <link rel="stylesheet" href="/AppAssets__CommonApplicationAssets/Shared__UserLogin/ValeShared__UserLogin__.css">
     <script src="/AppAssets__CommonApplicationAssets/Shared__UserLogin/ValeShared__UserLogin__.js"></script>
     <link rel="stylesheet" href="/AppAssets__CommonApplicationAssets/Shared__AppInstall/ValeShared__AppInstall__.css">
     <script src="/AppAssets__CommonApplicationAssets/Shared__AppInstall/ValeShared__AppInstall__.js"
-            data-app-key="detaillibrary" data-app-name="ValeVision Detail Library" data-app-avoid="#naDlBottomBar"
+            data-app-key="detaillibrary" data-app-name="ValeVision Detail Library" data-app-avoid="#naDlViewCarousel"
             data-app-icon="/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('DetailLibrary__Pwa__ServiceWorker__.js', { scope: './' })
+                // Its own app (v0.7.2): this worker keeps the Detail Library's own caches (valedetaillibrary-...),
+                // scope './' is this route only, and updateViaCache 'none' checks the worker past every cache.
+                navigator.serviceWorker.register('DetailLibrary__Pwa__ServiceWorker__.js', { scope: './', updateViaCache: 'none' })
                     .catch(function (error) { console.warn('[ValeVision Detail Library] Service worker not registered:', error); });
             });
         }
@@ -147,23 +180,39 @@
             </span>
         </a>
 
-        <button id="naDlBreadcrumbBack" type="button" class="na-dl-header__breadcrumb na-dl-staff-only" hidden>
+        <!-- ICONS AND TIPS (02-Dec-2026, v0.5.1): each button names its icon (data-na-dl-icon), -->
+        <!-- whether the icon replaces its words or goes in front of them (data-na-dl-mode), and its -->
+        <!-- tip (data-na-dl-tip, "Name (Key)" style). Na__DetailLibrary__ShellHeader__.js draws  -->
+        <!-- them; the words stay as each button's aria-label and the name in its tip.             -->
+        <button id="naDlBreadcrumbBack" type="button" class="na-dl-header__breadcrumb na-dl-staff-only" hidden
+                aria-label="Back to Library" data-na-dl-icon="Back" data-na-dl-mode="icon"
+                data-na-dl-tip="Back to the gallery of approved details">
             &larr; Back to Library
         </button>
 
         <div class="na-dl-header__spacer"></div>
 
         <div class="na-dl-header__actions">
-            <button id="naDlDemosBtn" type="button" class="na-dl-btn na-dl-staff-only" title="Open Client &amp; Custom Configuration Demonstrations Manager">
-                Client Demos
+            <button id="naDlDemosBtn" type="button" class="na-dl-btn na-dl-hdr-btn na-dl-staff-only"
+                    aria-label="Client Demos" data-na-dl-icon="ClientDemos" data-na-dl-mode="words"
+                    data-na-dl-tip="Open the Client &amp; Custom Configuration Demonstrations Manager">
+                <span class="na-dl-hdr-btn__label">Client Demos</span>
+                <span class="na-dl-count-chip" data-na-dl-count hidden></span>
             </button>
-            <button id="naDlConfiguratorToggle" type="button" class="na-dl-btn na-dl-staff-only" hidden title="Toggle Custom Configurator Mode for Glaze Bars &amp; Sizing (C)">
+            <span class="na-dl-header__rule" aria-hidden="true"></span>
+            <button id="naDlConfiguratorToggle" type="button" class="na-dl-btn na-dl-staff-only" hidden
+                    aria-label="Custom Configurator" data-na-dl-icon="Configurator" data-na-dl-mode="icon"
+                    data-na-dl-tip="Custom Configurator Mode (C): glaze bars, sizing and finishes for a client, worked out from the approved standard">
                 Custom Configurator (C)
             </button>
-            <button id="naDlOutlinerToggle" type="button" class="na-dl-btn na-dl-staff-only" hidden title="Toggle Left-to-Right Assembly Outliner (O)">
+            <button id="naDlOutlinerToggle" type="button" class="na-dl-btn na-dl-staff-only" hidden
+                    aria-label="Assembly Outliner" data-na-dl-icon="Outliner" data-na-dl-mode="icon"
+                    data-na-dl-tip="Assembly Outliner (O): every part of the detail, left to right, to pick, show or hide">
                 Assembly Outliner (O)
             </button>
-            <button id="naDlShareBtn" type="button" class="na-dl-btn na-dl-btn--primary na-dl-staff-only" hidden title="Create or manage revocable Client Share Links">
+            <button id="naDlShareBtn" type="button" class="na-dl-btn na-dl-btn--primary na-dl-staff-only" hidden
+                    aria-label="Share Link" data-na-dl-icon="Share" data-na-dl-mode="icon"
+                    data-na-dl-tip="Share Link: create or manage revocable client share links for this detail">
                 Share Link
             </button>
             <div id="naDlUserSlot" class="na-dl-user-slot"></div>
@@ -186,23 +235,56 @@
     <!-- REGION  |  Mode 2: Interactive 3D Maquette Stage & Tools          -->
     <!-- ----------------------------------------------------------------- -->
 
-    <section id="naDlViewerRoot" class="na-dl-viewer" aria-label="3D Detail Maquette Viewer" hidden>
-        <canvas id="renderCanvas"></canvas>
-        <svg id="naDlSvgOverlay" class="na-dl-svg-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div id="naDlCalloutsLayer" class="na-dl-callouts-layer"></div>
-        <div id="naDlCalloutCard" class="na-dl-callout-card" hidden></div>
+    <section id="naDlViewerRoot" class="na-dl-viewer na-dl-viewer-shell" aria-label="3D Detail Maquette Viewer" hidden>
+        <!-- Left Full-Height Drag-Resizable Column: Settings & Tools (Staff Mode) -->
+        <div id="naDlLeftColumn" class="na-dl-column na-dl-column--left">
+            <aside id="naDlLeftPanel" class="na-dl-panel na-dl-panel--left na-dl-staff-only" aria-label="Settings and Tools">
+                <div class="na-dl-panel__main">
+                    <div class="na-dl-panel__topstrip">
+                        <span id="naDlLeftPanelTitle" class="na-dl-panel__title-pill">Settings &amp; Tools</span>
+                        <button id="naDlLeftFoldBtn" type="button" class="na-dl-panel__fold-btn" aria-label="Fold Settings and Tools panel">&lsaquo;</button>
+                    </div>
+                    <div id="naDlLeftScroll" class="na-dl-panel__scroll"></div>
+                </div>
+                <div id="naDlLeftGrip" class="na-dl-panel__grip" title="Drag to resize Settings &amp; Tools panel (double-click to reset)"></div>
+            </aside>
+        </div>
 
-        <!-- Custom Configurator Drawer for Project Glaze Bars & Sizing (Staff Mode) -->
-        <aside id="naDlConfiguratorDrawer" class="na-dl-configurator na-dl-staff-only" aria-label="Custom Configurator Mode" hidden></aside>
+        <!-- Central 3D Maquette Stage -->
+        <div id="naDlStageCentre" class="na-dl-stage-centre">
+            <canvas id="renderCanvas"></canvas>
+            <svg id="naDlSvgOverlay" class="na-dl-svg-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="naDlCalloutsLayer" class="na-dl-callouts-layer"></div>
+            <div id="naDlCalloutCard" class="na-dl-callout-card" hidden></div>
 
-        <!-- Left-to-Right Nested Assembly Tree Outliner (Staff Mode) -->
-        <aside id="naDlOutlinerDrawer" class="na-dl-outliner na-dl-staff-only" aria-label="Assembly Tree Outliner" hidden></aside>
+            <!-- ValeVision 3D-Style Presentation View Thumbnail Carousel -->
+            <div id="naDlViewCarousel" class="na-dl-carousel" role="region" aria-label="Saved Detail Views" hidden></div>
 
-        <!-- Right Employee / Authoring Dock (Staff Mode) -->
-        <aside id="naDlRightDock" class="na-dl-right-dock na-dl-staff-only" aria-label="Detail Inspection and Authoring Tools"></aside>
+            <!-- Left-to-Right Nested Assembly Tree Outliner (Staff Mode) -->
+            <aside id="naDlOutlinerDrawer" class="na-dl-outliner na-dl-staff-only" aria-label="Assembly Tree Outliner" hidden></aside>
 
-        <!-- Bottom Bar: Saved Camera Scenes + Casement Hinge & Exploded Sliders -->
-        <div id="naDlBottomBar" class="na-dl-bottom-bar" role="region" aria-label="Detail Kinematics and Scenes" hidden></div>
+            <!-- Edge Reopen Handles When Side Columns Are Folded Away -->
+            <button id="naDlLeftReopenBtn" type="button" class="na-dl-edge-reopen na-dl-edge-reopen--left na-dl-staff-only" hidden>Settings &amp; Tools &rsaquo;</button>
+            <button id="naDlRightReopenBtn" type="button" class="na-dl-edge-reopen na-dl-edge-reopen--right" hidden>&lsaquo; Actions</button>
+        </div>
+
+        <!-- Right Full-Height Drag-Resizable Column: Actions | Configure -->
+        <div id="naDlRightColumn" class="na-dl-column na-dl-column--right">
+            <aside id="naDlRightPanel" class="na-dl-panel na-dl-panel--right" aria-label="Detail Actions and Configurator">
+                <div class="na-dl-panel__main">
+                    <div class="na-dl-panel__topstrip">
+                        <div class="na-dl-panel__tabs" role="tablist" aria-label="Right Panel Modes">
+                            <button id="naDlTabActions" type="button" class="na-dl-panel__tab is-active" role="tab" aria-selected="true">Actions</button>
+                            <button id="naDlTabConfigure" type="button" class="na-dl-panel__tab na-dl-staff-only" role="tab" aria-selected="false" hidden>Configure</button>
+                        </div>
+                        <button id="naDlRightFoldBtn" type="button" class="na-dl-panel__fold-btn" aria-label="Fold Actions panel">&rsaquo;</button>
+                    </div>
+                    <div id="naDlActionsScroll" class="na-dl-panel__scroll"></div>
+                    <div id="naDlConfiguratorDrawer" class="na-dl-panel__scroll na-dl-staff-only" hidden></div>
+                </div>
+                <div id="naDlRightGrip" class="na-dl-panel__grip" title="Drag to resize Actions &amp; Configure panel (double-click to reset)"></div>
+            </aside>
+        </div>
     </section>
 
     <!-- endregion -------------------------------------------------------- -->

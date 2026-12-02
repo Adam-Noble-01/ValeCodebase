@@ -19,6 +19,12 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   02-Dec-2026 - Version 0.17.3
+   - Tabs 05 and 06 know ValeVision Detail Library (Ui__Activity__ and Ui__Analytics__ 0.17.3).
+
+   02-Dec-2026 - Version 0.17.2
+   - Version only (the engine's AppPaths): a manager still running 0.17.0 shows the restart note.
+
    18-Nov-2026 - Version 0.17.0
    - Sixth tab: user analytics (Vsm.Analytics, charts by Vsm.Charts on the vendored D3 7.9.0).
 
@@ -57,7 +63,7 @@
     // MODULE VARIABLES | Shared State
     // ------------------------------------------------------------
     var Vsm = window.Vsm = {
-        PageVersion: '0.17.0',                                               // <-- Must match the local server's version
+        PageVersion: '0.17.3',                                               // <-- Must match the local server's version
         State      : null,                                                     // <-- Last /api/state payload
         Running    : false,                                                    // <-- A job request is in flight
         Restarting : false,                                                    // <-- Restart manager: waiting for the next copy

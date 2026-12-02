@@ -68,6 +68,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 2.2.3 (ValeVision3D v2.99.25)
+// - A TABLET OR A PHONE NEVER AUTHORS DRAWINGS. Na__DevGate__IsDrawingsAuthoringEnabled answers false
+//   on <html data-na-device="tablet|phone">, whoever is signed in, so the Drawings tab there is always
+//   the read-only viewer: navigation-only 2D, no editing tools, panels or menus. Adam, 02-Dec-2026:
+//   "remove tablets loading the drawing editor tools, its too cumbersome always load the viewer on
+//   touchscreen and navigation only 2d mode no drawing editing tools or menus." The device kind is the
+//   head script's, decided once by what the device is, so a touch laptop is a computer and keeps the
+//   editor. The 3D authoring gate (IsAuthoringEnabled) is unchanged.
+//
 // 27-Nov-2026 - Version 2.2.2 (ValeVision3D v2.99.14)
 // - Na__DevGate__SetDrawingsGrant(): a named Employee granted the Layout Editor on the server draws.
 //
@@ -215,16 +224,30 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Is This a Tablet or a Phone? (<html data-na-device>, set in index.html's head)
+    // ------------------------------------------------------------
+    // Decided once, by what the device is, never by touch or size: a touch
+    // laptop at high scaling is a computer (the app's one device rule).
+    // ------------------------------------------------------------
+    function Na__DevGate__IsHandheld() {
+        const kind = document.documentElement ? document.documentElement.getAttribute('data-na-device') : null;
+        return kind === 'tablet' || kind === 'phone';
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | May This Session Author Drawings? (every Layout Editor tool)
     // ------------------------------------------------------------
     // An app admin who may author, or a manager (DRAWINGS_LEVEL), not on a client
-    // link and not previewing the client view on this device. Resolved once, like
-    // the authoring answer: the editor is built for one person per page load.
+    // link, not previewing the client view on this device, and on a computer:
+    // a tablet or a phone always gets the read-only viewer (Adam, 02-Dec-2026).
+    // Resolved once, like the authoring answer: the editor is built for one
+    // person per page load.
     // ------------------------------------------------------------
     function Na__DevGate__IsDrawingsAuthoringEnabled() {
         if (Na__DevGate__ResolvedDrawings !== null) return Na__DevGate__ResolvedDrawings;
         let drawings = false;
-        if (!Na__DevGate__IsClientLink()) {
+        if (!Na__DevGate__IsClientLink() && !Na__DevGate__IsHandheld()) {        // <-- A tablet or a phone reads, whoever is signed in
             if (Na__DevGate__IsAuthoringEnabled()) drawings = true;                 // <-- Also gives an ?authoring= parameter its say first
             else {
                 const login = window.ValeUserLogin;

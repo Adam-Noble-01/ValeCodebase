@@ -1,0 +1,49 @@
+{
+    "LayoutEditor__Publish__Meta": {
+        "Meta__FileName"    : "Na__LayoutEditor__Publish__Config__.json",
+        "Meta__Namespace"   : "Na__LePub",
+        "Meta__Module"      : "Layout Editor - Document Publishing - Settings",
+        "Meta__Author"      : "Adam Noble - Noble Architecture",
+        "Meta__Purpose"     : "What publishing does, where it asks first, and every word it says",
+        "Meta__Version"     : "0.0.1",
+        "Meta__Created"     : "02-Dec-2026",
+        "Meta__SchemaRef"   : "02__Src__AppModules/53__Data__Layout__PublishedSchema",
+        "Meta__PortedFrom"  : "TrueVision3D 51__System__LayoutEditor/65__Feature__DocumentPublishing/Na__LayoutEditor__Publish__Config__.json 1.0.0, read at HEAD c25c01f3, ported 02-Dec-2026 for ValeVision3D v2.99.25. TrueVision's settings and words, less everything about R2: a publish here files its drawings on the Vale server, where every reader reads them at once.",
+        "Meta__Note"        : "Folder names, file names and the tier ladder are NOT here - they are in 53__Data__Layout__PublishedSchema, because the reader must agree about them. This file holds only what the publisher decides alone."
+    },
+
+    "LayoutEditor__Publish__Behaviour": {
+        "Behaviour__Description"     : "How a publish runs.",
+        "Behaviour__AppVersion"      : "v2.99.25",
+        "Behaviour__AppVersionNote"  : "Stamped into every manifest and the index as Publish__ByAppVersion. The app keeps its version only in the DEVLOG headings, so this is bumped with each release that changes what is published.",
+        "Behaviour__PushToR2Default" : false,
+        "Behaviour__PushNote"        : "Always false here, and nothing reads it as true: this app has no R2. A publish files everything in the project's published folder on the Vale server (ValeVision3D/UserData__UserGeneratedContent__Drawings/06__Layout__PublishedDocuments), and every reader - a Vale colleague, a tablet, a client link - reads it from there.",
+        "Behaviour__BakePdf"         : true,
+        "Behaviour__BakePdfNote"     : "The PDF is baked by the same exporter the editor's Download PDF uses, so the reader's PDF button downloads a finished file and builds nothing. Turning this off leaves readers without a PDF.",
+        "Behaviour__RetireOrphansOnFullPublish": true,
+        "Behaviour__RetireOrphansNote": "A published document whose sheet no longer exists in the register - renumbered or deleted - is archived on the server and its folder removed, but ONLY when every sheet is being published at once. A partial publish never retires anything; it reports what it found.",
+        "Behaviour__SpecLoadTimeoutMs": 15000,
+        "Behaviour__SpecNote"        : "The specification is waited for before a sheet is baked, as the PDF does: the notes margin prints its notes and each bubble's note travels with it."
+    },
+
+    "LayoutEditor__Publish__Labels": {
+        "Labels__PanelTitle"        : "Publish Drawings",
+        "Labels__PanelIntro"        : "Publishing bakes each drawing into the files the drawing viewer shows - a picture and linework for every viewport, the markup, and the PDF - so an iPad, a phone or a client opening a drawing renders nothing. A drawing that is not published shows its sheet with a grey panel saying so.",
+        "Labels__SelectAll"         : "All",
+        "Labels__SelectNone"        : "None",
+        "Labels__Publish"           : "Publish",
+        "Labels__Close"             : "Close",
+        "Labels__Working"           : "Publishing {index} of {total}: {name}...",
+        "Labels__Stage"             : "{name}: {stage}",
+        "Labels__Done"              : "Published {count} drawing(s).",
+        "Labels__Failed"            : "{name} was not published: {reason}",
+        "Labels__Archived"          : "{name}: revision {revision} archived to {file}.",
+        "Labels__Orphans"           : "{count} published drawing(s) no longer match a sheet: {ids}. Publish all drawings to retire them.",
+        "Labels__Retired"           : "Retired {ids}: archived on the server and taken out of the published drawings.",
+        "Labels__NoLocal"           : "Cannot publish: {reason}.",
+        "Labels__StatePublished"    : "Published rev {revision}",
+        "Labels__StateStale"        : "Published rev {published}, now rev {revision}",
+        "Labels__StateNever"        : "Not published",
+        "Labels__Warnings"          : "{count} warning(s) - see the console."
+    }
+}

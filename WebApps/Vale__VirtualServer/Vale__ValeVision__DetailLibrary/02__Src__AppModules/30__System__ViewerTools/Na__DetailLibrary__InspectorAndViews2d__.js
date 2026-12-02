@@ -12,7 +12,22 @@
 //              downloads of .skp and .dxf files
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 02-Dec-2026 - Detail Library v0.5.1 (the UI upgrade)
+// - The inspector heading has its icon and an (i); with nothing selected it
+//   shows one line, the rest of the instructions in the (i); Ghost Others,
+//   Isolate Part and 2D Views are icon buttons with tips (their words are
+//   their aria-labels). Adam, 02-Dec-2026: "this app is visually absoltely
+//   poor, let create a bunch of good graphical icons and ui elements for
+//   this app and upgrade it".
+//
 // =============================================================================
+
+
+import { Na__DlIcon__Put, Na__DlIcon__Lead } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
+import { Na__DlTip__Attach, Na__DlTip__Info } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -140,23 +155,16 @@
 // REGION | Part Inspector Section Builder
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Render Selected Part Inspector Into Host Element
+    // FUNCTION | Render Selected Part Inspector Body Into Accordion Body
     // ------------------------------------------------------------
-    function Na__DlInspector__RenderPartSection(hostEl, sceneCtx, selectedEntry, focusMode, onChangeFocusMode) {
+    function Na__DlInspector__RenderPartBody(hostEl, sceneCtx, selectedEntry, focusMode, onChangeFocusMode) {
         if (!hostEl) return;
         hostEl.innerHTML = '';
 
-        const h = document.createElement('h4');
-        h.className   = 'na-dl-panel-heading';
-        h.textContent = 'Selected Element Inspector';
-        hostEl.appendChild(h);
-
         if (!selectedEntry) {
             const p = document.createElement('p');
-            p.style.margin   = '0';
-            p.style.fontSize = '12.5px';
-            p.style.color    = '#64748b';
-            p.textContent    = 'Click any component or product in the 3D view or Left-to-Right Outliner to inspect its Vale ID, profile, material, dimensions, and 2D projections.';
+            p.className   = 'na-dl-panel-prompt';
+            p.textContent = 'Click a part in 3D or the Outliner.';
             hostEl.appendChild(p);
             return;
         }
@@ -181,30 +189,29 @@
 
         addRow('Label', selectedEntry.label);
         addRow('Vale ID', selectedEntry.refValeId || 'Group Container');
-        addRow('Object Tier', ident.Identity__Tier ? ident.Identity__Tier.toUpperCase() : selectedEntry.kind);
+        addRow('Tier', ident.Identity__Tier ? ident.Identity__Tier.toUpperCase() : selectedEntry.kind);
         if (spec.Spec__ProductCode) addRow('Part Code', spec.Spec__ProductCode);
         if (spec.Spec__SectionProfileMm) addRow('Section', spec.Spec__SectionProfileMm + ' mm');
         if (spec.Spec__WidthMm) {
             addRow('Envelope', spec.Spec__WidthMm + ' x ' + spec.Spec__DepthMm + ' x ' + spec.Spec__HeightMm + ' mm');
         }
         if (spec.Spec__DefaultFaceMat) addRow('Material', spec.Spec__DefaultFaceMat);
-        addRow('Qty in Detail', selectedEntry.quantity || 1);
+        addRow('Qty', selectedEntry.quantity || 1);
 
         hostEl.appendChild(kv);
 
         const btnRow = document.createElement('div');
-        btnRow.style.display   = 'flex';
-        btnRow.style.flexWrap  = 'wrap';
-        btnRow.style.gap       = '6px';
-        btnRow.style.marginTop = '10px';
+        btnRow.className = 'na-dl-icon-row';
 
-        const mkModeBtn = (modeKey, label) => {
-            const b = document.createElement('button');
-            b.type        = 'button';
-            b.className   = 'na-dl-btn' + (focusMode === modeKey ? ' na-dl-btn--active' : '');
-            b.style.height = '30px';
-            b.style.fontSize = '12px';
-            b.textContent = label;
+        const mkModeBtn = (modeKey, label, icon, help) => {
+            const on = focusMode === modeKey;
+            const b  = document.createElement('button');
+            b.type      = 'button';
+            b.className = 'na-dl-btn' + (on ? ' na-dl-btn--active' : '');
+            Na__DlIcon__Put(b, icon, label);
+            b.setAttribute('aria-label', label);
+            b.setAttribute('aria-pressed', String(on));
+            Na__DlTip__Attach(b, { Title : label, Help : help });
             b.addEventListener('click', () => {
                 onChangeFocusMode(focusMode === modeKey ? 'highlight' : modeKey);
             });
@@ -212,22 +219,41 @@
         };
 
         btnRow.append(
-            mkModeBtn('ghost', 'Ghost Others'),
-            mkModeBtn('isolate', 'Isolate Part')
+            mkModeBtn('ghost', 'Ghost Others', 'FocusGhost', 'Fade other parts so rebates, seals and tenons of this part show clearly.'),
+            mkModeBtn('isolate', 'Isolate Part', 'FocusIsolate', 'Show this part alone. Click again to restore the assembly.')
         );
 
         if (assetDoc && assetDoc.DetailAsset__Record__Views2d) {
             const orthoBtn = document.createElement('button');
-            orthoBtn.type        = 'button';
-            orthoBtn.className   = 'na-dl-btn';
-            orthoBtn.style.height = '30px';
-            orthoBtn.style.fontSize = '12px';
-            orthoBtn.textContent = '2D Views';
+            orthoBtn.type      = 'button';
+            orthoBtn.className = 'na-dl-btn';
+            Na__DlIcon__Put(orthoBtn, 'Views2d', '2D Views');
+            orthoBtn.setAttribute('aria-label', '2D Views');
+            Na__DlTip__Attach(orthoBtn, { Title : '2D Views', Help : 'Open Front, Right and Top orthographic projections.' });
             orthoBtn.addEventListener('click', () => Na__DlInspector__OpenViews2dModal(assetDoc));
             btnRow.appendChild(orthoBtn);
         }
 
         hostEl.appendChild(btnRow);
+    }
+
+    // FUNCTION | Render Selected Part Inspector Into Host Element (Legacy Wrapper)
+    // ------------------------------------------------------------
+    function Na__DlInspector__RenderPartSection(hostEl, sceneCtx, selectedEntry, focusMode, onChangeFocusMode) {
+        if (!hostEl) return;
+        hostEl.innerHTML = '';
+        const h = document.createElement('h4');
+        h.className = 'na-dl-panel-heading na-dl-panel-heading--icon';
+        const hWords = document.createElement('span');
+        hWords.className   = 'na-dl-panel-heading__words';
+        hWords.textContent = 'Selected Element Inspector';
+        h.appendChild(hWords);
+        Na__DlIcon__Lead(h, 'Inspector');
+        h.appendChild(Na__DlTip__Info('Click any component or product in the 3D view or Left-to-Right Outliner to inspect its Vale ID, profile, material, dimensions, and 2D projections.', 'Selected Element Inspector'));
+        hostEl.appendChild(h);
+        const body = document.createElement('div');
+        Na__DlInspector__RenderPartBody(body, sceneCtx, selectedEntry, focusMode, onChangeFocusMode);
+        hostEl.appendChild(body);
     }
     // ------------------------------------------------------------
 
@@ -240,6 +266,7 @@
 
     export {
         Na__DlInspector__OpenViews2dModal,
+        Na__DlInspector__RenderPartBody,
         Na__DlInspector__RenderPartSection
     };
 

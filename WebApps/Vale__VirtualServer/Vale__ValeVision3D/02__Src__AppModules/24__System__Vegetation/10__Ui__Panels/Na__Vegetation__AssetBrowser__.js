@@ -58,6 +58,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.5.2 (TrueVision3D v2.190.12, ValeVision3D v2.99.24)
+// - Escape and Delete / Backspace are the 3D Model tab file's Cancel and
+//   Delete tool keys (Na__AppUtils__ModelTabKeys__). Same keys. With
+//   TrueVision3D's 1.5.2-tv.1.
+//
 // 26-Nov-2026 - Version 1.5.1 (ValeVision3D v2.99.3)
 // - The instruction note is gone: the same words are the tooltip of an (i) (Adam, 26-Nov-2026:
 //   "no overwhelming notes in the UI, info is tghere if you need it by hoveer over intuitivie
@@ -167,6 +172,8 @@
         Na__VegTools__Repaint,
         Na__VegTools__SetFallback
     } from '../20__System__Tools/Na__Vegetation__ToolHost__.js';
+    // @delegate: ../../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (the tool keys, from the 3D Model tab's hotkey file)
+    import { Na__ModelKeys__TOOL, Na__ModelKeys__Matches } from '../../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     import { Na__VegPick__AtPointer, Na__VegPick__RayAt } from '../20__System__Tools/Na__Vegetation__SurfacePick__.js';
     import { Na__VegPlantMenu__Start, Na__VegPlantMenu__Stop, Na__VegPlantMenu__Paint } from '../20__System__Tools/Na__Vegetation__PlantMenu__.js';
     // ------------------------------------------------------------
@@ -597,7 +604,7 @@
         },
         onKey(event) {
             const state = Na__VegCards__State;
-            if (event.key === 'Escape') {
+            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Cancel)) {
                 if (state.armedId || state.moving) {
                     Na__VegCards__StopPlacing();
                     return true;
@@ -609,7 +616,7 @@
                 }
                 return false;
             }
-            if ((event.key === 'Delete' || event.key === 'Backspace') && state.selected) {
+            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Delete) && state.selected) {
                 Na__VegCards__RemoveSelected();
                 return true;
             }

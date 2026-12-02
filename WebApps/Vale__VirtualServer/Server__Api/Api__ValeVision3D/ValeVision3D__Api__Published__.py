@@ -38,9 +38,24 @@
 #   started, so these answer the JSON 404 for unknown API routes until it is
 #   restarted.
 #
+# - THE READER'S ONE ROUTE (v2.99.25). GET /api/valevision/published/asset is how the
+#   published reader (02__Src__AppModules/52__System__Layout__PublishedDocuments) reads every
+#   file of a published drawing - the index, a manifest, a sheet, its pictures, its linework,
+#   its PDF - because nginx never serves a UserData folder by URL. It is the only route here
+#   a client link reads (ValeVision3D__Api__ClientLinks__.CLIENT_READ_ENDPOINTS, for its own
+#   project only; Adam, 02-Dec-2026, "Clients too"). nginx streams the file
+#   (vv_shared.send_private_file). A file whose name carries its content hash (every
+#   picture, linework file and PDF) may be kept by the browser for good; a JSON file is a
+#   switch a re-publish moves, so it is asked for again every time. The archive is never
+#   read here.
+# - WHO WRITES (v2.99.25): anyone with every Layout Editor tool (vv_shared.require_drawings:
+#   Management, or a named Employee with a Layout Editor grant), the people who save sheets
+#   (Adam, 02-Dec-2026: "Anyone with the editor"). Until then AUTHOR_LEVEL (AppAdmin).
+#
 # ROUTES:
 #   POST|PUT /api/valevision/published/file      raw bytes -> 06__.../<path>
 #   GET      /api/valevision/published/file      a JSON file back (manifest, index); a JSON 404 when not published
+#   GET      /api/valevision/published/asset     any published file, streamed (the reader's route; clients too)
 #   GET      /api/valevision/published/list      every file under the root or one document
 #   POST     /api/valevision/published/archive   zip a document folder, then remove it
 #   POST     /api/valevision/published/prune     delete what a document no longer names
@@ -82,6 +97,15 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 02-Dec-2026 - Version 1.1.2 (ValeVision3D v2.99.25)
+# - GET /api/valevision/published/asset: the published reader's one route, any published file
+#   streamed by nginx, content-named files cacheable for good, JSON asked for again each time,
+#   never the archive. A client link reads it for its own project (CLIENT_READ_ENDPOINTS).
+# - Writes (file, archive, prune) take vv_shared.require_drawings, not AUTHOR_LEVEL: anyone
+#   with every Layout Editor tool publishes (Adam, 02-Dec-2026).
+# - .jpg and .jpeg are published files too (a sheet picture copied in by the publisher), sniffed
+#   as JPEG.
+#
 # 09-Oct-2026 - Version 1.1.1
 # - FIX: an archived revision's zip was left at mkstemp's 0600; it is set to vv_shared.FILE_MODE
 #   (0664) before it is moved into place, like every file write_bytes_atomic writes.
@@ -115,7 +139,6 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify, request
 
 import ValeVision3D__Api__Core__ as vv_shared                     # <-- ValeVision3D's shared server helpers: project folders, atomic writes, the log
-from ValeShared__Auth__ import Na__Auth__Require                    # <-- Writes need the authoring level (vv_shared.AUTHOR_LEVEL)
 
 # endregion -------------------------------------------------------------------
 
@@ -133,7 +156,10 @@ ARCHIVE_DIR             = '00__Archive__Revisions'                       # <-- 0
 SEGMENT_PATTERN         = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_\-.]{0,159}$')   # <-- Letter or digit first, so "." and ".." never name a segment
 DOCUMENT_PATTERN        = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_\-]{2,79}$')
 REVISION_PATTERN        = re.compile(r'^[A-Za-z0-9]{1,8}$')
-ALLOWED_EXTENSIONS      = ('.json', '.svg', '.webp', '.png', '.pdf', '.md', '.note')
+ALLOWED_EXTENSIONS      = ('.json', '.svg', '.webp', '.png', '.jpg', '.jpeg', '.pdf', '.md', '.note')   # <-- .jpg/.jpeg: a sheet picture the publisher copies in (v2.99.25)
+HASHED_EXTENSIONS       = ('.svg', '.webp', '.png', '.jpg', '.jpeg', '.pdf')     # <-- Named by their content hash: a name never means two files
+ASSET_CACHE_HASHED      = 'private, max-age=31536000, immutable'                 # <-- private: Cloudflare and every shared cache never keep a copy
+ASSET_CACHE_SWITCH      = 'private, no-cache'                                    # <-- JSON: the index and the manifests are the switches a publish moves
 TEMP_SUFFIXES           = ('.writing', '.copying', vv_shared.TEMP_SUFFIX)  # <-- A half-written temp is nobody's file; .tmp is the shared atomic write's
 
 MAX_FILE_BYTES          = 256 * 1024 * 1024                              # <-- A baked A1 PDF can be large; this only stops a runaway request
@@ -211,6 +237,8 @@ def _sniff(data, extension):
         return head[:8] == b'\x89PNG\r\n\x1a\n'
     if extension == '.webp':
         return len(head) >= 12 and head[0:4] == b'RIFF' and head[8:12] == b'WEBP'
+    if extension in ('.jpg', '.jpeg'):
+        return head[:3] == b'\xff\xd8\xff'
     if extension == '.pdf':
         return head[:5] == b'%PDF-'
     if extension == '.json':
@@ -320,6 +348,29 @@ def published_read():
     except (OSError, ValueError) as error:
         return _refuse(f'Could not read {relative}: {error}', 500)
 
+
+@valevision_published_api.route('/api/valevision/published/asset', methods=['GET', 'HEAD'])
+def published_asset():
+    """
+    Any published file, as stored: the published reader's one route (v2.99.25). The guard
+    has already decided who may ask (a Vale sign-in, or a live client link for this project);
+    a path into the archive, out of the root or of a kind never published is refused.
+    """
+    project_folder, year_code, folder_id = _context()
+    root = _published_root(project_folder, year_code, folder_id)
+    if not root:
+        return _refuse(f'Project not found: {_project_label(project_folder, year_code, folder_id)}', 404)
+    relative = (request.args.get('path') or '').strip()
+    target = _target(root, relative, allow_archive=False)                       # <-- Never the archive: an issued revision is kept, not served
+    if not target:
+        return _refuse(f'Refused path "{relative}"')
+    if not os.path.isfile(target):
+        return _refuse(f'Not published: {relative}', 404)
+    response = vv_shared.send_private_file(target)
+    response.headers['Cache-Control'] = (ASSET_CACHE_HASHED if target.lower().endswith(HASHED_EXTENSIONS)
+                                         else ASSET_CACHE_SWITCH)
+    return response
+
 # endregion -------------------------------------------------------------------
 
 
@@ -328,7 +379,7 @@ def published_read():
 # -----------------------------------------------------------------------------
 
 @valevision_published_api.route('/api/valevision/published/file', methods=['POST', 'PUT'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@vv_shared.require_drawings                                             # <-- Anyone with every Layout Editor tool (v2.99.25)
 def published_write():
     """
     One baked file, as raw bytes, into 06__Layout__PublishedDocuments/<path>.
@@ -378,7 +429,7 @@ def published_write():
 
 
 @valevision_published_api.route('/api/valevision/published/archive', methods=['POST'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@vv_shared.require_drawings                                             # <-- Anyone with every Layout Editor tool (v2.99.25)
 def published_archive():
     """
     A revision change: zip <document> into 00__Archive__Revisions/<document>__Revision__<old>.zip,
@@ -445,7 +496,7 @@ def published_archive():
 
 
 @valevision_published_api.route('/api/valevision/published/prune', methods=['POST'])
-@Na__Auth__Require(vv_shared.AUTHOR_LEVEL)
+@vv_shared.require_drawings                                             # <-- Anyone with every Layout Editor tool (v2.99.25)
 def published_prune():
     """
     After a same-revision re-publish: delete every file under ONE document's

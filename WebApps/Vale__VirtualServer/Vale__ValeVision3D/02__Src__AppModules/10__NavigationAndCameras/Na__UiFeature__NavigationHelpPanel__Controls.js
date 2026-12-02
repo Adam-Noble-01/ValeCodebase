@@ -45,6 +45,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.4.4 (v2.99.24)
+// - A help row that names Na__Hotkey__ToolKey (the drawing markup and
+//   vegetation rows) shows that tool key's keys from the 3D Model tab file's
+//   ToolKeysDictionary (Na__ModelKeys__LabelsOf), so a key edited there shows
+//   here too: the rows carry no key of their own any more. The file is handed
+//   to Na__AppUtils__ModelTabKeys__ as it is read.
+//
 // 01-Dec-2026 - Version 1.4.3 (v2.99.23, from TrueVision3D 1.2.0, v2.190.11)
 // - Interactive Features shows for openable cupboards and drawers too
 //   (fixtures: the door system's count includes them). Its door rows
@@ -87,6 +94,20 @@
 // - Initial implementation as part of the floating navigation toolbar.
 //
 // =============================================================================
+
+
+// -----------------------------------------------------------------------------
+// REGION | Module Imports
+// -----------------------------------------------------------------------------
+
+    // MODULE IMPORTS | The Tool Keys, for the Help Rows That Name One
+    // ------------------------------------------------------------
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js
+    // ------------------------------------------------------------
+    import { Na__ModelKeys__ApplyConfig, Na__ModelKeys__LabelsOf } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
 
 
 // -----------------------------------------------------------------------------
@@ -310,7 +331,24 @@
 
     // HELPER FUNCTION | Format a Key Binding Object Into a Display Label
     // ------------------------------------------------------------
+    function Na__NavHelp__PrettyKey(name) {
+        return String(name || '')
+            .replace('PageUp',   'Page Up')                      // <-- Pretty-print browser key names
+            .replace('PageDown', 'Page Down')
+            .replace('ArrowUp',    '↑')
+            .replace('ArrowDown',  '↓')
+            .replace('ArrowLeft',  '←')
+            .replace('ArrowRight', '→');
+    }
+
     function Na__NavHelp__FormatKeyLabel(binding) {
+        if (binding.Na__Hotkey__ToolKey) {                                // <-- A help row: its keys are the tool key's
+            return String(binding.Na__Hotkey__ToolKey).split(',')
+                .map((name) => name.trim()).filter(Boolean)
+                .reduce((all, name) => all.concat(Na__ModelKeys__LabelsOf(name)), [])
+                .map(Na__NavHelp__PrettyKey)
+                .join(' / ');
+        }
         const parts = [];
         if (binding.Na__Hotkey__CtrlKey)  parts.push('Ctrl');    // <-- Ctrl modifier
         if (binding.Na__Hotkey__AltKey)   parts.push('Alt');     // <-- Alt modifier
@@ -365,6 +403,7 @@
                 return response.json();
             })
             .then(data => {
+                Na__ModelKeys__ApplyConfig(data);                                 // <-- The held and tool keys, for the help rows that name one
                 const bindings         = data.Na__ValeVision__HotkeysDictionary || [];
                 const standardBindings = bindings.filter(binding => binding.Na__Hotkey__Advanced !== true); // <-- Everyday shortcuts
                 const advancedBindings = bindings.filter(binding => binding.Na__Hotkey__Advanced === true);  // <-- Advanced fold-out

@@ -7,8 +7,8 @@
 // MODULE     : Published Schema - Paths and Tables
 // AUTHOR     : Adam Noble - Noble Architecture
 // PURPOSE    : Build every published folder and file name, and serve the tier and element tables; both the publisher and the reader use these
-// SCHEMA REF : WebApps/ValeVision3D/80__Testing__PrototypeEnvironment/TestEnv__ExampleProjects/
-//              2026/0000__ExampleProjectStructure/06__Layout__PublishedDocuments
+// SCHEMA REF : 02__Src__AppModules/53__Data__Layout__PublishedSchema
+//              (this folder: the schema JSON, this module and the version gate)
 //              ^ The readable schema. CHANGE A NAME HERE, CHANGE IT THERE.
 // CREATED    : 23-Sep-2026
 //
@@ -38,19 +38,21 @@
 //
 // PORT NOTE:
 // - Ported from   : TrueVision3D 02__Src__AppModules/53__Data__Layout__PublishedSchema/Na__PublishedSchema__Paths__.js
-// - Source version: 1.1.0 (TrueVision3D v2.166.0, 29-Sep-2026; read at b2aa9151)
-// - Ported on     : 02-Oct-2026 after ValeVision3D v2.71.5 (parity package W4-01; first carried by v2.72.0)
+// - Source version: 1.2.0 (TrueVision3D v2.176.0, 19-Oct-2026; read at HEAD c25c01f3, 02-Dec-2026)
+// - Ported on     : 02-Oct-2026 after ValeVision3D v2.71.5 (parity package W4-01; first carried by v2.72.0);
+//                   brought to 1.2.0 on 02-Dec-2026 for ValeVision3D v2.99.25, with the publisher
+//                   and the reader (a three-way merge: TrueVision's 1.1.0 -> 1.2.0 over this copy)
 // - Parity        : adapted
 // - Divergences   :
 //   - Banner and console prefix read ValeVision3D ([ValeVision3D PublishedSchema]).
-//   - SCHEMA REF names this app's example folder, 80__Testing__PrototypeEnvironment/
-//     TestEnv__ExampleProjects/2026/0000__ExampleProjectStructure (seeded from
-//     TrueVision's AA00 example, W4-01).
+//   - SCHEMA REF names this folder. The example folder it named until v2.99.25
+//     (80__Testing__PrototypeEnvironment/TestEnv__ExampleProjects, seeded from
+//     TrueVision's AA00 example, W4-01) left the live tree with the testing folder.
 //   - Comments: a path is relative to the PROJECT FOLDER, which in this app is the
 //     root TrueVision's AppContent folder stands for (DR-29 (A)); the R2-first
 //     wording of the asset builder is dropped (the OVH move, OC-17); the document
 //     numbering note names TrueVision3D's notes in words.
-//   - The built-in minReader is v2.71.6, the release that ships the reader, kept
+//   - The built-in minReader is v2.99.25, the release that ships the reader, kept
 //     identical to the JSON's Version__MinReader (informational: nothing gates on it).
 //   - Na__PubSchema__DocumentId is TrueVision's three-fact composer and refuses
 //     two facts: under DR-11's default ({project}_{drawing}, no phase) this app's
@@ -60,6 +62,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 19-Oct-2026 - Version 1.2.0
+// - pointCloudSuffix (RasterTiers__PointCloudSuffix) and
+//   Na__PubSchema__PointCloudPath: a point cloud viewport's second picture,
+//   <viewport>__PointCloud__<tier>__<name>__<hash>.webp at each screen tier,
+//   beside the rasters it belongs to (TrueVision v2.176.0). Additive: the
+//   schema version stays 1, because a reader of schema 1 that does not know
+//   the key shows the drawing without its point cloud, as before.
+//
 // 29-Sep-2026 - Version 1.1.0
 // - files.shareLinks (Files__ShareLinks) and Na__PubSchema__ShareLinksPath:
 //   the share link manifest, one file beside the index, written by
@@ -81,7 +91,7 @@
 
     const Na__PubSchema__F = {                                                    // <-- Fallbacks: identical to the JSON, by hand
         schemaVersion : 1,
-        minReader     : 'v2.71.6',
+        minReader     : 'v2.99.25',
         folders : {
             root     : '06__Layout__PublishedDocuments',
             archive  : '00__Archive__Revisions',
@@ -104,8 +114,9 @@
             hashLength    : 10
         },
         states : { published : 'published', unpublished : 'unpublished', superseded : 'superseded' },
-        vectorSuffix : 'Linework',
-        maskSuffix   : 'FogMask',
+        vectorSuffix     : 'Linework',
+        maskSuffix       : 'FogMask',
+        pointCloudSuffix : 'PointCloud',
         // name is the stable identity and is what a manifest records as File__Type.
         // It is NOT the layer type: "group" is a kind with no layer at all, so
         // matching on layerType alone silently fails for exactly one kind.
@@ -196,6 +207,7 @@
         const rasters = whole['PublishedSchema__RasterTiers'] || {};
         if (typeof rasters['RasterTiers__VectorSuffix'] === 'string') setup.vectorSuffix = rasters['RasterTiers__VectorSuffix'];
         if (typeof rasters['RasterTiers__MaskSuffix'] === 'string')   setup.maskSuffix   = rasters['RasterTiers__MaskSuffix'];
+        if (typeof rasters['RasterTiers__PointCloudSuffix'] === 'string') setup.pointCloudSuffix = rasters['RasterTiers__PointCloudSuffix'];
         const tiers = rasters['RasterTiers__Tiers'];
         if (Array.isArray(tiers) && tiers.length > 0) {
             setup.tiers = tiers.map((one) => ({
@@ -422,6 +434,27 @@
         const setup = Na__PubSchema__Get();
         const parts = (tier.name && tier.name !== tier.id) ? [ viewportId, setup.maskSuffix, tier.id, tier.name ] : [ viewportId, setup.maskSuffix, tier.id ];
         const name  = parts.concat([ Na__PubSchema__Hash(hash) ]).join('__') + '.webp';
+        return Na__PubSchema__Join(folder, setup.folders.raster, name);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | One Point Cloud Viewport's Second Picture at One Screen Tier
+    // ------------------------------------------------------------
+    // <viewport>__PointCloud__<tier>__<name>__<hash>.webp, beside the rasters
+    // it belongs to. Only a viewport that lays a point cloud over its drawing
+    // has one: the same picture with the point cloud in it at FULL strength,
+    // which the reader lays over the plain picture at the viewport's own
+    // opacity (and a client's slider moves). Opaque, like every published
+    // picture.
+    // ------------------------------------------------------------
+    function Na__PubSchema__PointCloudPath(documentId, viewportId, tierId, hash) {
+        const folder = Na__PubSchema__DocumentFolder(documentId);
+        const tier   = Na__PubSchema__Tier(tierId);
+        if (!folder || !tier || !tier.screen || !Na__PubSchema__SEGMENT.test(String(viewportId))) return null;
+        const setup = Na__PubSchema__Get();
+        const parts = (tier.name && tier.name !== tier.id) ? [ viewportId, setup.pointCloudSuffix, tier.id, tier.name ] : [ viewportId, setup.pointCloudSuffix, tier.id ];
+        const name  = parts.concat([ Na__PubSchema__Hash(hash) ]).join('__') + '.' + tier.extension;
         return Na__PubSchema__Join(folder, setup.folders.raster, name);
     }
     // ------------------------------------------------------------
@@ -679,6 +712,7 @@
         Na__PubSchema__VectorPath,
         Na__PubSchema__RasterPath,
         Na__PubSchema__MaskPath,
+        Na__PubSchema__PointCloudPath,
         Na__PubSchema__PdfPath,
         Na__PubSchema__SharedImagePath,
         Na__PubSchema__SharedPath,

@@ -50,10 +50,19 @@
      data-app            gallery | valevision3d | theia | help | aura (the server's list)
      data-api-base       the API that takes the report (one with /api/activity)
      data-project-param  the query key naming the project (project, id); none: no project
+     data-link-prefix    (1.2.1) send only this many characters of a share link's token
+                         (the Detail Library: 8, as its API records it), so the ledger
+                         never holds a link's whole key; none: the whole token
 
    =============================================================================
 
    DEVELOPMENT LOG:
+   02-Dec-2026 - Version 1.2.1
+   - data-link-prefix: an app may send only the first characters of a share link's
+     token with each report (and with a copied link). The Detail Library sends 8,
+     the same 8 its API records, so its links join and the ledger holds no key.
+     Apps without it are unchanged.
+
    28-Oct-2026 - Version 1.2.0
    - video.watch: watch time, how far, and to the end (ValeVision Theia's
      analytics in the Server Manager's Insights view). No app code changed.
@@ -93,6 +102,7 @@
     var Na__App      = '';
     var Na__ApiBase  = '';
     var Na__Param    = '';
+    var Na__LinkPrefix = 0;                                                    // <-- 1.2.1: characters of a token sent (0: all)
     var Na__Project  = '';
     var Na__HiddenAt = 0;
     var Na__Played   = {};                                                     // <-- Videos already reported on this page
@@ -189,7 +199,7 @@
                 target  : fields.target || '',
                 mode    : Na__Mode(),
                 path    : fields.path || (window.location.pathname + Na__CleanSearch(window.location.search)),
-                link    : Na__Token.test(share || '') ? share : '',
+                link    : Na__Token.test(share || '') ? (Na__LinkPrefix ? share.slice(0, Na__LinkPrefix) : share) : '',
                 detail  : fields.detail || undefined
             };
             fetch(Na__ApiBase + 'activity', {
@@ -444,6 +454,8 @@
         Na__App = String(data.app || '').trim();
         Na__ApiBase = String(data.apiBase || '').trim();
         Na__Param = String(data.projectParam || '').trim();
+        var prefix = parseInt(data.linkPrefix || '', 10);
+        Na__LinkPrefix = prefix >= 6 && prefix <= 32 ? prefix : 0;
         if (!Na__App || Na__ApiBase.charAt(0) !== '/' || !window.fetch || !window.URL) return;
         if (Na__ApiBase.charAt(Na__ApiBase.length - 1) !== '/') Na__ApiBase += '/';
         Na__Project = Na__Param ? Na__Query(Na__Param) : '';

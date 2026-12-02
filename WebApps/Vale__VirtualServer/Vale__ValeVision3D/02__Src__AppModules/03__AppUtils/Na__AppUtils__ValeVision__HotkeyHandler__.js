@@ -55,6 +55,17 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.0.3 (Shift + digit, v2.99.24)
+// - SHIFT + 1, 2 AND 3 PICK ORBIT, WALK AND FLY (Adam, 02-Dec-2026), beside
+//   B, T and Y, in both apps. A digit binding also matches by the key's
+//   position (event.code Digit1 / Numpad1, Na__HotkeyHandler__IsDigitKeyCode),
+//   because Shift + 1 reports the layout's character, never '1'. The
+//   unshifted 1-9 scene jumps are untouched: the Shift flag tells them apart.
+//   The same change as TrueVision3D's Na__Hotkeys__Manager 2.1.1 (v2.190.12).
+// - Hands the file it reads to Na__AppUtils__ModelTabKeys__, so the held keys
+//   of Orbit, Walk and Fly and every tool key come from it too (until it
+//   lands, the module's built-in copy of the same lists answers).
+//
 // 01-Oct-2026 - Version 1.0.2 (key scope, v2.71.2)
 // - THE 3D MODEL TAB'S KEYS ARE THE 3D MODEL TAB'S. The listener sat on the
 //   window for the whole session and never asked which tab was up, so R, B,
@@ -102,6 +113,13 @@
     import { Na__KeyScope__MODEL, Na__KeyScope__Is, Na__KeyScope__IsTypingTarget } from './Na__AppUtils__KeyScope__.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | The Held Keys and Tool Keys of the Same File
+    // ------------------------------------------------------------
+    // @delegate: ./Na__AppUtils__ModelTabKeys__.js
+    // ------------------------------------------------------------
+    import { Na__ModelKeys__ApplyConfig } from './Na__AppUtils__ModelTabKeys__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -134,13 +152,29 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Does the Event's Physical Key Carry This Digit
+    // ------------------------------------------------------------
+    // Shift + 1 reports the character the layout puts there ('!' on UK and
+    // US keyboards, but Shift + 2 is '"' on UK and '@' on US, Shift + 3 '£'
+    // or '#'), never '1'. A digit binding is therefore also matched by the
+    // key's position: the row above the letters, or the number pad.
+    // ------------------------------------------------------------
+    function Na__HotkeyHandler__IsDigitKeyCode(event, bindingKey) {
+        if (!/^[0-9]$/.test(bindingKey)) return false;                       // <-- Only digit bindings match by position
+        const code = event.code || '';
+        return code === `Digit${bindingKey}` || code === `Numpad${bindingKey}`;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Match Keyboard Event Against a Single Binding
     // ------------------------------------------------------------
     function Na__HotkeyHandler__MatchesBinding(event, binding) {
         const bindingKey = binding.Na__Hotkey__Key || '';
         const eventKey   = event.key || '';
         const keyMatch   = (bindingKey.length === 1 && eventKey.length === 1)
-            ? eventKey.toLowerCase() === bindingKey.toLowerCase()            // <-- Letter keys: match F/f regardless of Shift/Caps
+            ? (eventKey.toLowerCase() === bindingKey.toLowerCase()           // <-- Letter keys: match F/f regardless of Shift/Caps
+               || Na__HotkeyHandler__IsDigitKeyCode(event, bindingKey))      // <-- Shift + digit: matched by the key's position
             : eventKey === bindingKey;                                       // <-- Named keys: exact match (Backspace, PageUp, …)
         const altMatch   = !!event.altKey    === !!binding.Na__Hotkey__AltKey;   // <-- Alt modifier match
         const ctrlMatch  = !!event.ctrlKey   === !!binding.Na__Hotkey__CtrlKey;  // <-- Ctrl modifier match
@@ -201,6 +235,7 @@
             })
             .then(data => {
                 Na__HotkeyHandler__Bindings = data.Na__ValeVision__HotkeysDictionary || []; // <-- Read bindings array
+                Na__ModelKeys__ApplyConfig(data);                            // <-- The same file's held keys (Orbit, Walk, Fly) and tool keys
                 Na__HotkeyHandler__KeydownListener = Na__HotkeyHandler__HandleKeyDown;       // <-- Store listener reference
                 window.addEventListener('keydown', Na__HotkeyHandler__KeydownListener);      // <-- Attach global keydown listener
                 console.log(`[ValeVision3D] HotkeyHandler: ${Na__HotkeyHandler__Bindings.length} bindings loaded.`); // <-- Confirm load

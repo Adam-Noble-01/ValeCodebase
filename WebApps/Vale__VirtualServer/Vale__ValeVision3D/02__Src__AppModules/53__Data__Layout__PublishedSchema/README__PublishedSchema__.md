@@ -103,10 +103,27 @@ the reader in `52` never asks for it. The example folder holds one, and
 `Version__Schema`: no reader of schema 1 reads it, and nothing a reader of schema 1 reads
 changed.
 
+## The point cloud picture (v2.176.0)
+
+`RasterTiers__PointCloudSuffix` / `Na__PubSchema__PointCloudPath()` name a point cloud
+viewport's second picture, `<viewport>__PointCloud__<tier>__<name>__<hash>.webp`, at each
+SCREEN tier, beside the rasters (no Print tier: the PDF is baked at publish). It is the
+viewport's picture with its SketchUp point cloud laid in at full strength, where the PDF
+lays it; the element's `Viewport__PointCloud` block says the opacity the reader shows it
+at. The example folder's ReadMe documents the block, and `Na__Test__PublishedSchema__`
+region 7 checks the name. Adding it did NOT bump `Version__Schema`: a reader of schema 1
+that does not know the key shows the drawing without its point cloud, as it always did.
+
 ---
 
 Ported from TrueVision3D's `README__PublishedSchema__.md` (as of TrueVision3D v2.166.0, read at HEAD
-b2aa9151) by parity package W4-01, 02-Oct-2026, after ValeVision3D v2.71.5 (first carried by v2.72.0). This app's own text: the
-example folder's location and the note above it, the parity heading, and "on the server" for TrueVision's
-R2 bucket. In ValeVision a share link opens the app itself, keyed by the project's folderId (DR-23 (a)), and
-the example's share record lists no statement (the Statement Writer is switched off, DR-10).
+b2aa9151) by parity package W4-01, 02-Oct-2026, after ValeVision3D v2.71.5 (first carried by v2.72.0), and
+brought level with TrueVision3D at HEAD c25c01f3 (the point cloud section above) on 02-Dec-2026 for
+ValeVision3D v2.99.25, when ValeVision took the publisher and the reader. This app's own text: the schema
+reference (this folder: the example folder left the live tree with 80__Testing__PrototypeEnvironment), the
+parity heading, and "the Vale server" for TrueVision's R2 bucket. In ValeVision the published folder is
+`<project>/ValeVision3D/UserData__UserGeneratedContent__Drawings/06__Layout__PublishedDocuments`, written and
+read only through `Server__Api/Api__ValeVision3D/ValeVision3D__Api__Published__.py`. A share link opens the app
+itself (`?project=<folder>&open=<Sheet__Id>`, 66__Feature__DocumentSharing), so this app writes no share link
+record, and no point cloud viewport exists here: the point cloud names are carried so a document either app
+publishes stays one the other can read.

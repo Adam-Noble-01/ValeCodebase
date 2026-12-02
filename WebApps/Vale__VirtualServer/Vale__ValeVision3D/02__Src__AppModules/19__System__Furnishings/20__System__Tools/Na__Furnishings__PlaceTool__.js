@@ -39,6 +39,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.24)
+// - Escape, Delete / Backspace, R and Shift + R (turn), M and Ctrl + D are
+//   the 3D Model tab file's Cancel, Delete, Turn, TurnBack, Move and Duplicate
+//   tool keys (Na__AppUtils__ModelTabKeys__). Turn and TurnBack are ValeVision's
+//   own, in its file alone. Same keys; Shift + M no longer picks a piece up.
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__Entourage__FigureTool__.js.
 //
@@ -95,6 +101,8 @@
         Na__FurnShell__Toast
     } from '../10__Ui__Panels/Na__Furnishings__PanelShell__.js';
     import { Na__EntPopup__Open, Na__EntPopup__Close, Na__EntPopup__IsOpen } from '../../23__System__Entourage/10__Ui__Panels/Na__Entourage__FigureMenu__.js';
+    // @delegate: ../../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (the tool keys, from the 3D Model tab's hotkey file)
+    import { Na__ModelKeys__TOOL, Na__ModelKeys__Matches } from '../../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -960,27 +968,28 @@
 
         onKey(event) {
             const state = Na__FurnTool__State;
-            if (event.key === 'Escape') {
+            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Cancel)) {
                 if (state.carry) { Na__FurnTool__CancelCarry(); return true; }
                 if (state.armedId) { Na__FurnTool__ArmCard(state.armedId); return true; }
                 if (state.selectedUid) { Na__FurnTool__Select(''); return true; }
                 return false;
             }
             if (!state.selectedUid || state.carry || state.turn) return false;
-            if (event.key === 'Delete' || event.key === 'Backspace') {
+            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Delete)) {
                 Na__FurnTool__RemoveSelected();
                 return true;
             }
-            if ((event.key === 'r' || event.key === 'R') && !event.ctrlKey && !event.metaKey) {
+            const turnBack = Na__ModelKeys__Matches(event, 'TurnBack');                     // <-- Shift + R, ValeVision's own tool key
+            if (turnBack || Na__ModelKeys__Matches(event, 'Turn')) {                       // <-- R
                 const step = Na__FurnTool__Dev().Furnishings__DevTools__TurnKeyDeg;
-                Na__FurnTool__TurnSelected(event.shiftKey ? -step : step);
+                Na__FurnTool__TurnSelected(turnBack ? -step : step);
                 return true;
             }
-            if ((event.key === 'm' || event.key === 'M') && !event.ctrlKey && !event.metaKey) {
+            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Move)) {
                 Na__FurnTool__CarrySelected();
                 return true;
             }
-            if ((event.key === 'd' || event.key === 'D') && (event.ctrlKey || event.metaKey)) {
+            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Duplicate)) {
                 Na__FurnTool__CopySelected();
                 return true;
             }

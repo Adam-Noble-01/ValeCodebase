@@ -100,6 +100,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.18.18 (ValeVision3D v2.99.25)
+// - THE WEB VIEWER NEVER RENDERS A SHEET (TrueVision3D's two guards, ported with the published
+//   reader). Enter no longer hands a reader's sheet to Na__LeSurface__SetSheet, which built every
+//   viewport frame and rendered it on the reader's device - the work that took iPads down - and
+//   OnSheetsChanged no longer reaches SetSheet for a reader either: the tab press makes its sheet
+//   active, and that change lands here BEFORE Enter's own viewer branch. The viewer shows the
+//   PUBLISHED drawing instead (Na__LeVw__ShowDrawing -> 52__System__Layout__PublishedDocuments) and
+//   fits it itself. The editor's path is unchanged.
+//
 // 27-Nov-2026 - Version 1.18.17 (ValeVision3D v2.99.13)
 // - The panel host is handed holdView (Na__LeNav__HoldCentre), so a whole
 //   column folded away or brought back from the tool strip's end toggles
@@ -932,11 +941,10 @@
         // drawn" from "finished": the sheet's pictures are queued a good half
         // second after the tab is pressed, so anything that only watched the
         // render queue would call itself done before the first one started.
-        // THE WEB VIEWER IS LEFT OUT, as in TrueVision, where its published
-        // drawings have a loading screen of their own on every tab press.
-        // This app's viewer gains that screen with the published viewer;
-        // until then its first drawing fills in uncovered once the loader's
-        // screen has gone.
+        // THE WEB VIEWER IS LEFT OUT, as in TrueVision: its published drawings
+        // have a loading screen of their own on every tab press
+        // (Na__PubDoc__LoadingScreen__, since v2.99.25), which this first-open
+        // veil would stack on top of.
         // AND NOT UNDER A DOCUMENT TAB (Na__LeMode__EnterUnder): the register a
         // reader asked for must not sit under a veil for a sheet they did not.
         // IMMEDIATE (this app only, PORT NOTE): the first press of a session
@@ -958,10 +966,15 @@
             Na__LeMode__Dispatch();
             return true;
         }
-        Na__LeSurface__SetSheet(sheet);
+        // THE WEB VIEWER NEVER RENDERS A SHEET. SetSheet builds every viewport
+        // frame and renders it on this device - the work that crashes iPads -
+        // so the viewer skips it and shows the PUBLISHED drawing instead
+        // (Na__LeVw__ShowDrawing -> 52__System__Layout__PublishedDocuments),
+        // fitting it once its paper is known. The editor path is unchanged.
+        if (!Na__LeVw__IsViewerMode()) Na__LeSurface__SetSheet(sheet);
         Na__LePanels__Refresh();
         if (Na__LeVw__IsViewerMode()) Na__LeVw__ShowDrawing(sheet);
-        window.requestAnimationFrame(() => { if (Na__LeMode__Active) Na__LeNav__Fit(); });   // <-- Stage has a size once shown
+        else window.requestAnimationFrame(() => { if (Na__LeMode__Active) Na__LeNav__Fit(); });   // <-- Stage has a size once shown
         Na__LeMode__Dispatch();
         return true;
     }
@@ -1347,6 +1360,21 @@
         if (!Na__LeMode__Active) return;
         const reason = event.detail ? event.detail.reason : 'all';
         const active = Na__LeModel__GetActiveSheet();
+        // THE WEB VIEWER NEVER RENDERS A SHEET, and this is the other way into
+        // SetSheet: pressing a drawing tab makes its sheet active, and that
+        // change lands here BEFORE Enter reaches its own viewer branch - so a
+        // reader's iPad would still render every viewport of the sheet it had
+        // just been told to show published. The viewer's paper holds a
+        // published drawing and only Na__LeVw__ShowDrawing changes it.
+        if (Na__LeVw__IsViewerMode()) {
+            if (reason === 'loaded' || reason === 'sheet-deleted') {
+                if (!Na__LeMode__IsAvailable()) { Na__LeMode__Leave(); return; }   // <-- A project loaded with Layout Mode off gets its 3D view back
+                if (!active) { const first = Na__LeModel__GetSheets()[0]; if (first) Na__LeMode__Enter(first.Sheet__Id); else Na__LeMode__Leave(); return; }
+                Na__LeVw__ShowDrawing(active, { fit : false });
+            }
+            Na__LePanels__Refresh(Na__LeMode__PanelFor(reason));
+            return;
+        }
         if (reason === 'loaded' || reason === 'sheet-deleted') {
             if (!Na__LeMode__IsAvailable()) { Na__LeMode__Leave(); return; }   // <-- A project loaded with Layout Mode off gets its 3D view back
             if (!active) { const first = Na__LeModel__GetSheets()[0]; if (first) Na__LeMode__Enter(first.Sheet__Id); else Na__LeMode__Leave(); return; }

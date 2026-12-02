@@ -51,6 +51,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.0.1 (ValeVision3D v2.99.24)
+// - THE KEYS COME FROM THE 3D MODEL TAB'S HOTKEY FILE (Adam, 02-Dec-2026):
+//   its rows app_navigate_back (Alt + Backspace), app_navigate_back_arrow
+//   (Alt + Left) and app_navigate_forward_arrow (Alt + Right), read by their
+//   actions (__App__NavigateBack, __App__PageBack, __App__PageForward) when
+//   the pages start. Until the file lands, and if it cannot be read, the
+//   built-in copy of those three rows answers. Same keys.
+//
 // 09-Oct-2026 - Version 1.0.0 (ValeVision3D v2.76.0)
 // - Initial build with the Drawing Editor page (Create Drawing no longer opens a
 //   browser tab).
@@ -75,6 +83,29 @@
     // MODULE IMPORTS | The Breadcrumb Trail's Page Crumb
     // ------------------------------------------------------------
     import { Na__Feature__BreadcrumbNav__SetPage } from '../64__Feature__BreadcrumbNav/Na__Feature__BreadcrumbNav__Controls.js';
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | The Page Keys
+// -----------------------------------------------------------------------------
+
+    // MODULE CONSTANTS | Where They Are, and the Built-In Copy of Their Rows
+    // ------------------------------------------------------------
+    // The rows live in the 3D Model tab's hotkey file, which the hotkey
+    // handler passes over (they have no callback there): this module reads
+    // them by action. The copy below is those three rows, for a file that has
+    // not landed yet or cannot be read.
+    // ------------------------------------------------------------
+    const Na__AppPages__KEYS_URL    = new URL('../02__AppData/Na__Hotkeys__3dModelTab__.json', import.meta.url);
+    const Na__AppPages__KEY_ACTIONS = /__App__(NavigateBack|PageBack|PageForward)$/;
+    let   Na__AppPages__KeyRows     = [
+        { Na__Hotkey__Key : 'Backspace',  Na__Hotkey__AltKey : true, Na__Hotkey__ShiftKey : false, Na__Hotkey__CtrlKey : false, Na__Hotkey__Action : 'ValeVision__App__NavigateBack' },
+        { Na__Hotkey__Key : 'ArrowLeft',  Na__Hotkey__AltKey : true, Na__Hotkey__ShiftKey : false, Na__Hotkey__CtrlKey : false, Na__Hotkey__Action : 'ValeVision__App__PageBack' },
+        { Na__Hotkey__Key : 'ArrowRight', Na__Hotkey__AltKey : true, Na__Hotkey__ShiftKey : false, Na__Hotkey__CtrlKey : false, Na__Hotkey__Action : 'ValeVision__App__PageForward' }
+    ];
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -191,11 +222,51 @@
 
     // HELPER FUNCTION | Alt+Left, Alt+Right and Alt+Backspace (Capture Phase)
     // ------------------------------------------------------------
+    // HELPER FUNCTION | Which Page Key Is This: 'back', 'forward' or null
+    // ------------------------------------------------------------
+    // A row's key matches as the hotkey handler matches it: a letter in
+    // either case, a named key exactly, Alt and Shift exactly, and Ctrl as
+    // Ctrl or Cmd.
+    // ------------------------------------------------------------
+    function Na__AppPages__KeyStep(event) {
+        const eventKey = String(event.key || '');
+        for (const row of Na__AppPages__KeyRows) {
+            const want  = String(row.Na__Hotkey__Key || '');
+            const keyOk = (want.length === 1 && eventKey.length === 1) ? eventKey.toLowerCase() === want.toLowerCase() : eventKey === want;
+            if (!keyOk) continue;
+            if (!!event.altKey !== !!row.Na__Hotkey__AltKey) continue;
+            if (!!event.shiftKey !== !!row.Na__Hotkey__ShiftKey) continue;
+            if (!!(event.ctrlKey || event.metaKey) !== !!row.Na__Hotkey__CtrlKey) continue;
+            return /__PageForward$/.test(row.Na__Hotkey__Action) ? 'forward' : 'back';
+        }
+        return null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Read the Page Keys From the 3D Model Tab's Hotkey File
+    // ------------------------------------------------------------
+    async function Na__AppPages__LoadKeys() {
+        try {
+            const response = await fetch(Na__AppPages__KEYS_URL);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            const list = Object.keys(data).filter((k) => k.endsWith('__HotkeysDictionary')).map((k) => data[k])[0] || [];
+            const rows = list.filter((row) => Na__AppPages__KEY_ACTIONS.test(String(row.Na__Hotkey__Action || '')));
+            if (rows.length) Na__AppPages__KeyRows = rows;
+        } catch (error) {
+            console.warn('[ValeVision3D] AppPages: the hotkey file could not be read; the built-in page keys answer -', error);
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Alt+Left, Alt+Right and Alt+Backspace (Capture Phase)
+    // ------------------------------------------------------------
     function Na__AppPages__OnKey(event) {
-        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;   // <-- Alt on its own
-        const back    = event.key === 'ArrowLeft' || event.key === 'Backspace';
-        const forward = event.key === 'ArrowRight';
-        if (!back && !forward) return;
+        const step = Na__AppPages__KeyStep(event);                           // <-- The 3D Model tab file's page keys
+        if (!step) return;
+        const forward = step === 'forward';
 
         if (Na__KeyScope__IsTypingTarget(event.target)) return;              // <-- The text box's own key
         const scope = Na__KeyScope__Get();
@@ -353,6 +424,7 @@
         Na__AppPages__Started = true;
 
         Na__AppPages__InstallKeys(window);
+        Na__AppPages__LoadKeys();                                            // <-- The page keys, from the hotkey file; the built-in rows answer meanwhile
         window.addEventListener('popstate', () => Na__AppPages__Show(Na__AppPages__PageFromUrl()));   // <-- Back, Forward, the mouse's side buttons
         Na__AppPages__SyncBreadcrumb();
 

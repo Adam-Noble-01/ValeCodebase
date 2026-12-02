@@ -53,6 +53,14 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   02-Dec-2026 - Version 0.17.3
+   - ValeVision Detail Library (Detail Library v0.6.3's activity module): its
+     page path names the app and a CAD file it hands out (source.download) is a
+     Download. Its client links are known by their token's first 8 characters
+     only (the API and the page both record just those 8), so a link shows no
+     address. Insights counts tools used, searches, CAD files downloaded and
+     client demos saved, for every app.
+
    18-Nov-2026 - Version 0.17.0
    - Activity.Shared: the ledger's words (who is who, the kinds, the Insights
      features, Hide my actions) for tab 06, User analytics, so both tabs count
@@ -130,7 +138,8 @@
         refused  : { label: 'Refused',  cls: 'is-refused' }
     };
     var Vsm__AppRoutes  = { '/valevision/': 'ValeVision 3D', '/theia/': 'ValeVision Theia', '/project-gallery/': 'ValeVision Gallery',
-                            '/help/': 'ValeVision Help', '/valespec/': 'ValeSpec', '/lantern-designer/': 'Lantern Designer' };
+                            '/help/': 'ValeVision Help', '/valespec/': 'ValeSpec', '/lantern-designer/': 'Lantern Designer',
+                            '/detail-library/': 'ValeVision Detail Library' };
     // ------------------------------------------------------------
 
 
@@ -167,7 +176,7 @@
         if (/^(app|project)\.(open|resume|edit|switch)$|^(view|model|menu)\.open$|^(scene|drawing)\.view$|^view\.mode$/.test(a)) return 'open';
         if (/^video\.(play|publish|delete|watch)$/.test(a)) return 'video';
         if (/^email\./.test(a)) return 'email';
-        if (/^file\.download$/.test(a)) return 'download';
+        if (/^file\.download$|^source\.download$/.test(a)) return 'download';  // <-- 0.17.3: a Detail Library CAD file
         if (/^(tool|search|report)\.|^file\.print$|^video\.preview$/.test(a)) return 'tool';
         if (a === 'image.export' || a === 'drawing.export') return 'export';
         if (/^(camera|layer|settings)\.|^view\.(fullscreen|reset)$/.test(a)) return 'setting';
@@ -196,6 +205,8 @@
         var u = ((Vsm__Data && Vsm__Data.users) || []).find(function(x) { return x.Code === code; });
         return u ? u.Name : (code || '');
     }
+
+    var Vsm__DlApp = 'ValeVision Detail Library';                              // <-- 0.17.3: its links are known by 8 characters only
 
     function Vsm__Short(token) { return token ? String(token).slice(0, 6) + '…' : ''; }
     // ------------------------------------------------------------
@@ -750,7 +761,12 @@
         ['Played a video',               'video.play',        Vsm__Is('video.play')],
         ['Watched a video to the end',   'video.watch',       function(e) { return e.Action === 'video.watch' && !!(e.Detail && e.Detail.Finished === true); }],
         ['Copied a link',                'link.copy',         Vsm__Is('link.copy')],
-        ['Downloaded a file',            'file.download',     Vsm__Is('file.download')]
+        ['Downloaded a file',            'file.download',     Vsm__Is('file.download')],
+        // 0.17.3: the Detail Library's (and any app's) tools, searches, CAD files and client demos
+        ['Used a tool',                  'tool.use',          Vsm__Is('tool.use')],
+        ['Searched',                     'search.use',        Vsm__Is('search.use')],
+        ['Downloaded a CAD file',        'source.download',   Vsm__Is('source.download')],
+        ['Saved a client demo',          'demo.save',         Vsm__Is('demo.save')]
     ];
     // ------------------------------------------------------------
 
@@ -1185,6 +1201,7 @@
         }).join('');
         var route = l.app === 'ValeVision 3D' ? '/valevision/' : '/theia/';
         var url = l.token && l.project ? route + '?project=' + encodeURIComponent(l.project) + '&share=' + encodeURIComponent(l.token) : l.path || '';
+        if (l.app === Vsm__DlApp) url = l.path || '';                          // <-- 0.17.3: only 8 characters of its token are known: no address
         var g = Vsm__Engage(l.opens.concat(l.seen));
         return '<h3>' + Vsm.Esc(l.label || l.kind) + '</h3>' + Vsm__Dl([
                 ['Kind', Vsm.Esc(l.kind)],

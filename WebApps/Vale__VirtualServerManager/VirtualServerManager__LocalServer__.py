@@ -34,6 +34,13 @@ DESCRIPTION:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+02-Dec-2026 - Version 0.17.3
+- Version only: tabs 05 and 06 know ValeVision Detail Library (the page's two modules).
+
+02-Dec-2026 - Version 0.17.2
+- Version only: the engine's AppPaths. A manager started before it renders the old routes (the engine is
+  loaded once, at start), so the page's version check asks for a restart.
+
 18-Nov-2026 - Version 0.17.0
 - Tab 06, User analytics (page): GET /api/activity takes &limit= (the newest events sent at most; up to the
   engine's NA__ACTIVITY__LIMIT_MAX, 400,000), so tab 06 can count every live day. Tab 05 still gets 20,000.
@@ -139,7 +146,7 @@ from pathlib import Path
 # -----------------------------------------------------------------------------
 
 NA__SERVER__APP_ROOT_PATH         = Path(__file__).resolve().parent
-NA__SERVER__VERSION               = "0.17.0"                                # <-- Keep equal to Vsm.PageVersion in Ui__Core__.js
+NA__SERVER__VERSION               = "0.17.3"                                # <-- Keep equal to Vsm.PageVersion in Ui__Core__.js
 NA__SERVER__DEFAULT_PORT          = 8020
 NA__SERVER__ENTRY_FILE            = "VirtualServerManager__App__.html"
 NA__SERVER__ROOT_FILES            = (NA__SERVER__ENTRY_FILE,                   # <-- Served from the app root

@@ -34,7 +34,8 @@
 # - THE GUARD (Na__Vv3dClientLinks__Install, before every request): a GET or
 #   HEAD of a ValeVision 3D route needs a signed-in Vale account. A live client
 #   link (the cookie, the X-ValeVision-Share header or ?share=) opens only the
-#   reads in CLIENT_READ_ENDPOINTS, the three the client's page makes, and only
+#   reads in CLIENT_READ_ENDPOINTS, the four the client's page makes (the three of the model's
+#   page and, since v2.99.25, the published drawings' files), and only
 #   for THE PROJECT IT NAMES. So a new GET is shut to clients until it is named
 #   there (Adam, 04-Nov-2026). Open: health, the door, the shared sign-in and
 #   activity routes.
@@ -67,6 +68,12 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 02-Dec-2026 - Version 1.2.1 (ValeVision3D v2.99.25)
+# - CLIENT_READ_ENDPOINTS names valevision_published_api.published_asset: a live client link reads its
+#   project's PUBLISHED drawings (Adam, 02-Dec-2026, asked who a published-drawing link opens for:
+#   "Clients too"). Only published files: the route refuses the archive, and nothing else of the
+#   Layout Editor's, the sheets' working files or the sheet pictures' own folder, is opened.
+#
 # 04-Nov-2026 - Version 1.2.0
 # - The guard opens only CLIENT_READ_ENDPOINTS to a client link. Before it, a link read every
 #   undecorated GET naming its project, ?project=<its id> included: the app-wide scrapbook and
@@ -146,11 +153,12 @@ OPEN_ENDPOINTS           = frozenset({
     'valevision_client_links_api.library_access',                                 # <-- nginx's question: it decides for itself
 })
 
-# THE GUARD | What a live client link reads, for its own project: the three the client's page asks for. Opt-in, as the client's menu is
+# THE GUARD | What a live client link reads, for its own project: the four the client's page asks for. Opt-in, as the client's menu is
 CLIENT_READ_ENDPOINTS    = frozenset({
     'valevision_projects_api.get_project',                                        # <-- The record, less the Projects blueprint's CLIENT_HIDDEN_KEYS
     'valevision_projects_api.project_location',                                   # <-- Where the project's model files are served from
     'valevision_projects_api.project_drawings_fingerprint',                       # <-- Na__DrawData__LearnBase asks as the project loads: a digest, no content
+    'valevision_published_api.published_asset',                                   # <-- The published reader's files (v2.99.25, Adam: "Clients too"): published drawings only, never the archive
 })
 
 # KEYS | One link's record

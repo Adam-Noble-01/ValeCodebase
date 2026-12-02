@@ -1,23 +1,49 @@
 {
-    "id"               : "/detail-library/",
-    "name"             : "ValeVision | Detail Library",
-    "short_name"       : "Vale Details",
-    "description"      : "Vale Garden Houses approved construction details and Object Library 2.1.",
-    "start_url"        : "./",
-    "scope"            : "./",
-    "display"          : "standalone",
-    "background_color" : "#172b3a",
-    "theme_color"      : "#172b3a",
+    "id"                          : "/detail-library/",
+    "name"                        : "ValeVision | Detail Library",
+    "short_name"                  : "Vale Details",
+    "description"                 : "Vale Garden Houses approved construction details and Object Library 2.1.",
+    "lang"                        : "en-GB",
+    "dir"                         : "ltr",
+    "start_url"                   : "/detail-library/",
+    "scope"                       : "/detail-library/",
+    "display"                     : "standalone",
+    "background_color"            : "#172b3a",
+    "theme_color"                 : "#172b3a",
+    "categories"                  : ["business", "productivity"],
+
     "icons": [
         {
-            "src"   : "/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png",
-            "sizes" : "192x192",
-            "type"  : "image/png"
+            "src"     : "/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png",
+            "sizes"   : "192x192",
+            "type"    : "image/png",
+            "purpose" : "any"
         },
         {
-            "src"   : "/AppAssets__CommonApplicationAssets/AppIcons/Icon__MainValeIcon__.svg",
-            "sizes" : "any",
-            "type"  : "image/svg+xml"
+            "src"     : "/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__512x512.png",
+            "sizes"   : "512x512",
+            "type"    : "image/png",
+            "purpose" : "any maskable"
+        },
+        {
+            "src"     : "/AppAssets__CommonApplicationAssets/AppIcons/Icon__MainValeIcon__.svg",
+            "sizes"   : "any",
+            "type"    : "image/svg+xml",
+            "purpose" : "any"
         }
-    ]
+    ],
+
+    "shortcuts": [
+        { "name" : "Details",      "url" : "/detail-library/details",     "description" : "Approved construction details" },
+        { "name" : "Components",   "url" : "/detail-library/components",  "description" : "Object Library components" },
+        { "name" : "Products",     "url" : "/detail-library/products",    "description" : "Ironmongery and products" },
+        { "name" : "Client Demos", "url" : "/detail-library/client-demo", "description" : "Client demonstrations" }
+    ],
+
+    "related_applications": [
+        { "platform" : "webapp", "url" : "https://app.valegardenhouses.com/detail-library/DetailLibrary__Pwa__Manifest__.webmanifest" }
+    ],
+    "prefer_related_applications" : false,
+    "launch_handler"              : { "client_mode" : ["navigate-existing", "auto"] },
+    "handle_links"                : "preferred"
 }

@@ -111,14 +111,14 @@ import {
                 uvArr[i * 2 + 1]  = uv[1];
             }
 
-            // Group triangles by Face__Material for clean multi-material meshes
+            // Group triangles by Face__Material for clean multi-material meshes (Three.js r184 handles negative scale determinant via frontFaceCW automatically)
             const byMat = new Map();
             for (let f = 0; f < faces.length; f++) {
                 const faceRec = faces[f];
                 if (!faceRec || faceRec.Face__IsHidden === true) continue;
                 const matName = faceRec.Face__Material || 'MAT001__Default';
                 if (!byMat.has(matName)) byMat.set(matName, []);
-                const dst = byMat.get(matName);
+                const dst  = byMat.get(matName);
                 const idxs = faceRec.Face__Indices || [];
                 for (let k = 0; k < idxs.length; k++) dst.push(idxs[k]);
             }
@@ -258,7 +258,7 @@ import {
     async function Na__DlBuilder__MountDetailBundle(rawBundle, overrideParams) {
         Na__DlBuilder__ClearCurrentModel();
         const effectiveParams = overrideParams || (rawBundle && rawBundle.customDemo ? rawBundle.customDemo.parameters : null);
-        const bundle = (effectiveParams && rawBundle && Na__DlParametric__HasConfigurator(rawBundle.record))
+        const bundle = (rawBundle && Na__DlParametric__HasConfigurator(rawBundle.record))
             ? Na__DlParametric__ApplyToBundle(rawBundle, effectiveParams)
             : rawBundle;
 
@@ -356,15 +356,6 @@ import {
 
             if (entry.assetDoc) {
                 const unitMeshGroup = await Na__DlBuilder__BuildAssetUnitGroup(entry.assetDoc, entry);
-                // If negative scale (mirrored jamb/stile), flip triangle winding normals safely via DoubleSide or recompute
-                if (entry.object3d.scale.x * entry.object3d.scale.y * entry.object3d.scale.z < 0) {
-                    unitMeshGroup.traverse((m) => {
-                        if (m.isMesh && !m.isLineSegments2 && m.material) {
-                            const mats = Array.isArray(m.material) ? m.material : [m.material];
-                            mats.forEach((mt) => { mt.side = THREE.DoubleSide; });
-                        }
-                    });
-                }
                 entry.object3d.add(unitMeshGroup);
                 unitMeshGroup.traverse((m) => {
                     if (m.isMesh && !m.isLineSegments2) meshNodes.push(m);
@@ -381,22 +372,6 @@ import {
             if (!mBox.isEmpty()) {
                 const mCenter = mBox.getCenter(new THREE.Vector3());
                 Na__DlEngine__State.gridHelper.position.set(mCenter.x, Math.min(0, mBox.min.y) - 0.002, mCenter.z);
-            }
-        }
-
-        // Re-apply DoubleSide on mirrored parts after MaterialSwap replaces materials
-        for (const entry of nodeMap.values()) {
-            if (entry.object3d.scale.x * entry.object3d.scale.y * entry.object3d.scale.z < 0) {
-                entry.object3d.traverse((m) => {
-                    if (m.isMesh && !m.isLineSegments2 && m.material) {
-                        const mats = Array.isArray(m.material) ? m.material : [m.material];
-                        mats.forEach((mt) => {
-                            const cloned = mt.clone();
-                            cloned.side = THREE.DoubleSide;
-                            m.material = cloned;
-                        });
-                    }
-                });
             }
         }
 

@@ -13,10 +13,24 @@
 //              duplicating for new schemes, archiving, and deleting
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 02-Dec-2026 - Detail Library v0.5.1 (the UI upgrade)
+// - Each card's Configure, Share (with its count), Duplicate, Archive or
+//   Restore and Delete are icon buttons with tips (their words are their
+//   aria-labels); Open 3D and Confirm Delete keep their words with their
+//   icons; the status chips, the views line and the start buttons have their
+//   icons in front; the empty state has its picture. Adam, 02-Dec-2026:
+//   "this app is visually absoltely poor, let create a bunch of good
+//   graphical icons and ui elements for this app and upgrade it".
+//
 // =============================================================================
 
 import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na__DetailLibrary__ApiClient__.js';
 import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigurator/Na__DetailLibrary__ParametricBuilder__.js';
+import { Na__DlIcon__Put, Na__DlIcon__Lead, Na__DlIcon__Make } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
+import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -43,6 +57,23 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
 // -----------------------------------------------------------------------------
 // REGION | Data Fetching & Actions
 // -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | A Card's Icon Button: Its Old Word as aria-label, a Tip, an Optional Count
+    // ------------------------------------------------------------
+    function Na__DlDemoMgr__IconButton(btn, icon, word, help, count) {
+        Na__DlIcon__Put(btn, icon, word);
+        btn.setAttribute('aria-label', word);
+        Na__DlTip__Attach(btn, { Title : word, Help : help || '' });
+        if (Number.isFinite(count) && count > 0) {
+            const badge = document.createElement('span');
+            badge.className   = 'na-dl-btn__badge';
+            badge.textContent = String(count);
+            btn.appendChild(badge);
+        }
+        return btn;
+    }
+    // ------------------------------------------------------------
+
 
     // FUNCTION | Configure Demo Manager Callbacks
     // ------------------------------------------------------------
@@ -155,7 +186,8 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             const b = document.createElement('button');
             b.type        = 'button';
             b.className   = 'na-dl-btn na-dl-btn--primary';
-            b.textContent = '+ Configure ' + it.Item__ValeId + ' (' + (it.Item__Name || '').replace(' Window Arrangement', '') + ')';
+            b.textContent = 'Configure ' + it.Item__ValeId + ' (' + (it.Item__Name || '').replace(' Window Arrangement', '') + ')';
+            Na__DlIcon__Lead(b, 'Configurator');                                 // <-- The icon stands where the "+" was
             b.addEventListener('click', () => {
                 if (typeof st.callbacks.onStartNewConfig === 'function') {
                     st.callbacks.onStartNewConfig(it.Item__ValeId);
@@ -240,8 +272,11 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
         if (filtered.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'na-dl-demo-empty';
+            const emptyIcon = Na__DlIcon__Make('EmptyState', '');
+            emptyIcon.classList.add('na-dl-demo-empty__icon');
             empty.innerHTML = '<h3 style="margin:0 0 6px 0;color:#172b3a;font-size:16px;">No Client Demonstrations Match This View</h3>'
                 + '<p style="margin:0;color:#64748b;font-size:13.5px;max-width:560px;">Open an Approved Casement Standard in <strong>Custom Configurator Mode</strong> above to add Georgian or Regency glaze bars, adjust window dimensions or Vale paint colours, and generate revocable client demonstration links.</p>';
+            empty.insertBefore(emptyIcon, empty.firstChild);
             hostEl.appendChild(empty);
             return;
         }
@@ -292,12 +327,15 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             if (isArchived) {
                 statusChip.className   = 'na-dl-status-chip na-dl-status-chip--draft';
                 statusChip.textContent = 'Archived';
+                Na__DlIcon__Lead(statusChip, 'Archived');
             } else if (demo.liveLinks > 0) {
                 statusChip.className   = 'na-dl-status-chip na-dl-status-chip--live';
                 statusChip.textContent = demo.liveLinks + (demo.liveLinks === 1 ? ' Live Link' : ' Live Links');
+                Na__DlIcon__Lead(statusChip, 'Share');
             } else {
                 statusChip.className   = 'na-dl-status-chip na-dl-status-chip--approved';
                 statusChip.textContent = 'Saved Demo';
+                Na__DlIcon__Lead(statusChip, 'ClientDemos');
             }
 
             badgesTop.append(codeChip, statusChip);
@@ -328,11 +366,11 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             }
 
             const statsRow = document.createElement('div');
-            statsRow.style.fontSize = '11.5px';
-            statsRow.style.color    = '#64748b';
-            statsRow.textContent    = 'Client views: ' + (demo.clientViews || 0)
+            statsRow.className   = 'na-dl-demo-stats';
+            statsRow.textContent = 'Client views: ' + (demo.clientViews || 0)
                 + ' · Updated ' + Na__DlDemoMgr__FormatUkDate(demo.updatedIso)
                 + (demo.createdByName ? (' · ' + demo.createdByName) : '');
+            Na__DlIcon__Lead(statsRow, 'Show');
             body.appendChild(statsRow);
 
             // Card Actions Footer
@@ -342,7 +380,8 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             const open3dBtn = document.createElement('button');
             open3dBtn.type        = 'button';
             open3dBtn.className   = 'na-dl-btn na-dl-btn--primary';
-            open3dBtn.textContent = 'Open 3D';
+            open3dBtn.textContent = 'Open 3D';                                  // <-- The main action keeps its words
+            Na__DlIcon__Lead(open3dBtn, 'Open3d');
             open3dBtn.addEventListener('click', () => {
                 if (typeof st.callbacks.onOpenDemo3d === 'function') {
                     st.callbacks.onOpenDemo3d(demo.baseValeId, demo.demoId, false);
@@ -352,7 +391,7 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             const cfgBtn = document.createElement('button');
             cfgBtn.type        = 'button';
             cfgBtn.className   = 'na-dl-btn';
-            cfgBtn.textContent = 'Configure';
+            Na__DlDemoMgr__IconButton(cfgBtn, 'Configurator', 'Configure', 'Open this demonstration in Custom Configurator Mode.');
             cfgBtn.addEventListener('click', () => {
                 if (typeof st.callbacks.onOpenDemo3d === 'function') {
                     st.callbacks.onOpenDemo3d(demo.baseValeId, demo.demoId, true);
@@ -362,7 +401,7 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             const shareBtn = document.createElement('button');
             shareBtn.type        = 'button';
             shareBtn.className   = 'na-dl-btn';
-            shareBtn.textContent = 'Share (' + (demo.liveLinks || 0) + ')';
+            Na__DlDemoMgr__IconButton(shareBtn, 'Share', 'Share (' + (demo.liveLinks || 0) + ')', 'Create, copy or revoke this demonstration\'s client links.', demo.liveLinks || 0);
             shareBtn.addEventListener('click', () => {
                 if (typeof st.callbacks.onOpenDemoShare === 'function') {
                     st.callbacks.onOpenDemoShare(demo, () => {
@@ -374,7 +413,7 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
             const dupBtn = document.createElement('button');
             dupBtn.type        = 'button';
             dupBtn.className   = 'na-dl-btn';
-            dupBtn.textContent = 'Duplicate';
+            Na__DlDemoMgr__IconButton(dupBtn, 'Duplicate', 'Duplicate', 'Make a copy of this demonstration to change.');
             dupBtn.addEventListener('click', async () => {
                 try {
                     await Na__DlApi__RequestJson('demos/' + encodeURIComponent(demo.demoId) + '/duplicate', { method : 'POST' });
@@ -391,7 +430,8 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
                 const archBtn = document.createElement('button');
                 archBtn.type        = 'button';
                 archBtn.className   = 'na-dl-btn';
-                archBtn.textContent = isArchived ? 'Restore' : 'Archive';
+                Na__DlDemoMgr__IconButton(archBtn, isArchived ? 'Restore' : 'Archived', isArchived ? 'Restore' : 'Archive',
+                    isArchived ? 'Bring this demonstration back to the active list.' : 'Move this demonstration to the archive. Its links keep working.');
                 archBtn.addEventListener('click', async () => {
                     try {
                         await Na__DlApi__RequestJson('demos/' + encodeURIComponent(demo.demoId) + '/status', {
@@ -409,7 +449,12 @@ import { Na__DlParametric__SummarizeParams } from '../72__Feature__CustomConfigu
                 delBtn.type      = 'button';
                 delBtn.className = 'na-dl-btn na-dl-btn--danger';
                 const awaiting   = st.confirmDelete === demo.demoId;
-                delBtn.textContent = awaiting ? 'Confirm Delete' : 'Delete';
+                if (awaiting) {                                                    // <-- The confirmation keeps its words: a deletion is never one silent click
+                    delBtn.textContent = 'Confirm Delete';
+                    Na__DlIcon__Lead(delBtn, 'Delete');
+                } else {
+                    Na__DlDemoMgr__IconButton(delBtn, 'Delete', 'Delete', 'Delete this demonstration and revoke its client links. Asks to confirm.');
+                }
                 delBtn.addEventListener('click', async () => {
                     if (st.confirmDelete !== demo.demoId) {
                         st.confirmDelete = demo.demoId;

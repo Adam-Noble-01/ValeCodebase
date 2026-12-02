@@ -19,6 +19,8 @@ DESCRIPTION:
   (Vale__VirtualServerManager/01__AppData/VirtualServerManager__UrlRoutes__.json),
   exactly as tab 03 applies them: /<route>/ serves <App folder>/<entry>,
   /<route> redirects to /<route>/ keeping the query, short links redirect.
+  A route's AppPaths (its tabs) serve <entry> too, at /<route>/<name> and
+  /<route>/<name>/<one more>, the address kept, as nginx's rewrite.
 - Each app's API, Server__Api/Api__<App without "Vale__">/wsgi.py (a Flask
   `app`), is mounted in this process under /<route>/api/, so the page's
   relative fetch("api/...") works the same here and on the server. A route
@@ -49,6 +51,11 @@ USAGE:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+02-Dec-2026 - Version 1.2.1
+- AppPaths (Server Manager 0.17.2): an app route's tabs serve its entry page, so
+  /detail-library/components and /detail-library/client-demo/<demo> open the app
+  here as on the server.
+
 28-Oct-2026 - Version 1.2.0
 - The library gate (see above): model files, project records and Theia videos
   open only for a Vale sign-in or a live client link to that project, as on
@@ -139,6 +146,12 @@ def Na__Dev__LibraryRegex(patterns: list):
 
 # FUNCTION | Load App Routes, Short Links, Each Route's Flask App and the Library Rules
 # ------------------------------------------------------------
+def Na__Dev__AppPathsRegex(path: str, names) -> "re.Pattern | None":
+    """An app route's AppPaths as one regex, as the engine renders them for nginx (1.2.1), or None."""
+    ok = [str(n) for n in (names or []) if re.match(r"^[a-z0-9][a-z0-9-]*$", str(n)) and str(n) != "api"]
+    return re.compile("^" + re.escape(path) + "/(?:" + "|".join(ok) + ")(?:/[^/]*)?/?$") if ok else None
+
+
 def Na__Dev__Load(routes_path: Path) -> tuple:
     data = json.loads(routes_path.read_text(encoding="utf-8"))
     apps, links, hidden = [], [], []
@@ -159,7 +172,8 @@ def Na__Dev__Load(routes_path: Path) -> tuple:
                 api = module.app
             apps.append({"path": path, "target": target, "entry": r.get("Entry") or "index.html", "api": api,
                          "api_name": api_file.parent.name if api else "",
-                         "gate": Na__Dev__LibraryRegex(r.get("LibraryProtected"))})
+                         "gate": Na__Dev__LibraryRegex(r.get("LibraryProtected")),
+                         "tabs": Na__Dev__AppPathsRegex(path, r.get("AppPaths"))})
         elif r.get("Type") == "link":
             segs = [s for s in str(r["Path"]).strip("/").split("/") if s]
             names = [NA__DEV__VARIABLE.match(s).group(1) for s in segs if NA__DEV__VARIABLE.match(s)]
@@ -176,18 +190,34 @@ def Na__Dev__Load(routes_path: Path) -> tuple:
 # REGION | Serving
 # -----------------------------------------------------------------------------
 
+# HELPER FUNCTION | Windows Extended-Length Path (\\?\) Above 230 Chars
+# ------------------------------------------------------------
+def Na__Dev__FsPath(path: Path) -> Path:
+    raw = str(path)
+    if os.name != "nt" or raw.startswith("\\\\?\\"):
+        return path
+    abs_str = os.path.abspath(raw)
+    if len(abs_str) < 230:
+        return Path(abs_str)
+    if abs_str.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + abs_str[2:])
+    return Path("\\\\?\\" + abs_str)
+# ---------------------------------------------------------------
+
 # HELPER FUNCTION | Serve One File (or the entry page of a folder)
 # ------------------------------------------------------------
 def Na__Dev__File(path: Path, entry: str = "index.html", environ: dict | None = None) -> Response:
-    if path.is_dir():
+    fp = Na__Dev__FsPath(path)
+    if fp.is_dir():
         path = path / entry
-    if not path.is_file():
+        fp = Na__Dev__FsPath(path)
+    if not fp.is_file():
         return Response("Not Found", 404, mimetype="text/plain")
     mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     if environ is not None:                                                     # <-- Streamed, Range-aware (206), like nginx
-        resp = send_file(str(path), environ, mimetype=mime, conditional=True, max_age=0)
+        resp = send_file(str(fp), environ, mimetype=mime, conditional=True, max_age=0)
     else:
-        resp = Response(path.read_bytes(), 200, mimetype=mime)
+        resp = Response(fp.read_bytes(), 200, mimetype=mime)
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 # ---------------------------------------------------------------
@@ -205,8 +235,10 @@ def Na__Dev__DataFile(rel: str) -> Path | None:
     sandbox = Path(os.environ.get("VALE_ROOT") or NA__DEV__ROOT).resolve()
     if sandbox != NA__DEV__ROOT.resolve():
         alt = Na__Dev__Under(sandbox, rel)
-        if alt and alt.is_file() and alt.stat().st_size > 0:
-            return alt
+        if alt:
+            alt_fs = Na__Dev__FsPath(alt)
+            if alt_fs.is_file() and alt_fs.stat().st_size > 0:
+                return alt
     return Na__Dev__Under(NA__DEV__ROOT, rel)
 # ---------------------------------------------------------------
 
@@ -261,6 +293,8 @@ class Na__Dev__Server:
             if path == a["path"]:
                 return Response("", 301, headers={"Location": a["path"] + "/" + ("?" + query if query else "")})
             if path.startswith(a["path"] + "/"):
+                if a.get("tabs") is not None and a["tabs"].match(clean):        # <-- AppPaths: the entry page, the address kept
+                    return Na__Dev__File(a["target"] / a["entry"], a["entry"], req.environ)
                 target = Na__Dev__Under(a["target"], path[len(a["path"]) + 1:])
                 return Na__Dev__File(target, a["entry"], req.environ) if target else Response("Not Found", 404)
         target = Na__Dev__DataFile(path) if path.startswith(NA__DEV__LIBRARY) else Na__Dev__Under(NA__DEV__ROOT, path)

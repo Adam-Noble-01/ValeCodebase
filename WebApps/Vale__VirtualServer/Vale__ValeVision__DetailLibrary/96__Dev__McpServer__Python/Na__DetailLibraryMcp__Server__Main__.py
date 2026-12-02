@@ -29,6 +29,7 @@ import Na__DetailLibraryMcp__Server__Core__ as Na__Core              # noqa: E40
 import Na__DetailLibraryMcp__Server__Protocol__ as Na__Protocol      # noqa: E402
 import Na__DetailLibraryMcp__Tools__LiveApp__ as Na__LiveApp         # noqa: E402
 import Na__DetailLibraryMcp__Tools__LibraryAndSu__                   # noqa: E402,F401
+import Na__DetailLibraryMcp__Tools__Annotations__                    # noqa: E402,F401  (02-Dec-2026: interactive annotation tools)
 
 NA_SERVER_VERSION = '1.0.0'
 NA_SERVER_INFO = {

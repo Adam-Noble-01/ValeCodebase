@@ -5,25 +5,25 @@
         "Meta__Module"      : "Published Schema - The Shared Contract",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
         "Meta__Purpose"     : "Every folder name, file name, element kind and raster tier the publishing system and the published reader both have to agree about",
-        "Meta__Version"     : "1.0.0",
+        "Meta__Version"     : "1.0.1",
         "Meta__Created"     : "23-Sep-2026",
-        "Meta__SchemaRef"   : "WebApps/ValeVision3D/80__Testing__PrototypeEnvironment/TestEnv__ExampleProjects/2026/0000__ExampleProjectStructure/06__Layout__PublishedDocuments",
-        "Meta__SchemaRefNote": "THE READABLE SCHEMA, and it lives in this app's test folder, not beside this file. A change to any name or key in this file is not finished until that folder matches it. See README__PublishedSchema__.md.",
-        "Meta__PortedFrom"  : "TrueVision3D 02__Src__AppModules/53__Data__Layout__PublishedSchema/Na__PublishedSchema__.json 1.0.0, schema 1, as TrueVision3D v2.166.0 shipped it (29-Sep-2026; read at HEAD b2aa9151), ported 02-Oct-2026 (parity package W4-01). Every key, folder name, file name, element kind, mark, tier and state is TrueVision's, so a document either app publishes is one the other can read. This app's own values: Meta__SchemaRef (its example folder), Version__MinReader (the ValeVision release that ships the reader), and the wording of Folders__Description, Folders__ArchiveNote and Folders__DocumentNote (the project folder is the content root, DR-29 (A); document ids are {project}_{drawing} until Vale's phases exist, DR-11)."
+        "Meta__SchemaRef"   : "02__Src__AppModules/53__Data__Layout__PublishedSchema",
+        "Meta__SchemaRefNote": "THE SCHEMA IS THIS FOLDER: this file, the paths module and the version gate beside it. The worked example folder the parity port named (80__Testing__PrototypeEnvironment/TestEnv__ExampleProjects) left the live tree with the testing folder; TrueVision3D keeps the readable example of the same schema in its own project portal. A change to any name or key here is not finished until the publisher (51__System__LayoutEditor/65__Feature__DocumentPublishing) and the reader (52__System__Layout__PublishedDocuments) agree with it. See README__PublishedSchema__.md.",
+        "Meta__PortedFrom"  : "TrueVision3D 02__Src__AppModules/53__Data__Layout__PublishedSchema/Na__PublishedSchema__.json, schema 1: first as TrueVision3D v2.166.0 shipped it (29-Sep-2026, read at b2aa9151), ported 02-Oct-2026 (parity package W4-01); brought level with TrueVision3D at HEAD c25c01f3 (its point cloud picture names, v2.176.0) on 02-Dec-2026 for ValeVision3D v2.99.25, when ValeVision took the publisher and the reader. Every key, folder name, file name, element kind, mark, tier and state is TrueVision's, so a document either app publishes is one the other can read. This app's own values: Meta__SchemaRef (this folder), Version__MinReader (the ValeVision release that ships the reader), and the wording of Folders__Description, Folders__ArchiveNote and Folders__DocumentNote (the published root sits in the project's ValeVision3D drawings folder on the Vale server; document ids are {project}_{drawing} until Vale's phases exist, DR-11)."
     },
 
     "PublishedSchema__Version": {
         "Version__Schema"       : 1,
         "Version__SchemaNote"   : "A reader refuses a schema it does not know rather than half-reading it. Bumping this means every published document in the bucket must be re-published, because a reader that understands schema 2 has no obligation to understand schema 1. The example folder's PublishedDocuments__Publish.Publish__SchemaVersion must carry the same number.",
-        "Version__MinReader"    : "v2.71.6",
+        "Version__MinReader"    : "v2.99.25",
         "Version__WriterNote"   : "The publisher stamps Publish__ByAppVersion from the app version, never from here."
     },
 
     "PublishedSchema__Folders": {
-        "Folders__Description"  : "Where published documents live. The root sits beside 05__Layout__DrawingDocs__Images inside a project's own folder, because a published drawing is project content exactly as a sheet picture is.",
+        "Folders__Description"  : "Where published documents live. The root sits beside 05__Layout__DrawingDocs__Images inside a project's ValeVision3D/UserData__UserGeneratedContent__Drawings folder on the Vale server, because a published drawing is project content exactly as a sheet picture is. Only the publishing API (Server__Api/Api__ValeVision3D/ValeVision3D__Api__Published__.py) writes it, and every read comes through it too: nginx never serves a UserData folder by URL.",
         "Folders__Root"         : "06__Layout__PublishedDocuments",
         "Folders__Archive"      : "00__Archive__Revisions",
-        "Folders__ArchiveNote"  : "Local only. A folder whose name starts with 00__ never leaves the authoring machine, which is the whole mechanism keeping archives off the live copy. TrueVision's R2 sync skips every 00__ folder (SKIP_FOLDER_PREFIXES); TODO(OVH-MIGRATION): ValeVision's Flask service on the VPS keeps the same rule when it takes over publishing.",
+        "Folders__ArchiveNote"  : "Written only by the publishing API's archive route, never by a publish's own files, and never read by a reader: the read route refuses every path under it. It is user data like the rest of the folder, so a Collect brings it to the PC, where an issued revision is kept whole.",
         "Folders__Shared"       : "01__Shared__Patterns",
         "Folders__SharedNote"   : "Assets shared by every document of the project - hatch pattern tiles so far. A path beginning with a slash in any published file is relative to Folders__Root, and that is the only shape a shared reference takes.",
         "Folders__SharedImages" : "02__Shared__Images",
@@ -167,6 +167,8 @@
         ],
         "RasterTiers__MaskSuffix"   : "FogMask",
         "RasterTiers__MaskNote"     : "On paper the depth fog is painted OVER the projected lines - fading far lines is the whole of what it is for - so it cannot simply be flattened into the picture underneath them. A viewport with fog publishes the fog composited into its picture AND an opaque greyscale mask of it at each screen tier, <viewport>__FogMask__<tier>__<name>__<hash>.webp, which the reader applies to the linework: white keeps a line, darker fades it. Neither image carries an alpha channel.",
+        "RasterTiers__PointCloudSuffix" : "PointCloud",
+        "RasterTiers__PointCloudNote"   : "A POINT CLOUD VIEWPORT (TrueVision v2.176.0) publishes a SECOND opaque picture at each screen tier, <viewport>__PointCloud__<tier>__<name>__<hash>.webp: the viewport's picture with the SketchUp point cloud laid into it at FULL strength, in the place the drawing stacks it (under the linework with Linework On Top, otherwise over it, with the linework drawn into the picture). The reader lays it over the plain picture at the viewport's own opacity, Viewport__PointCloud.PointCloud__Opacity, which is exactly the drawing as printed, because compositing is linear in that opacity. A client's point cloud slider only moves that opacity on screen; the baked PDF keeps the drawing's own. No Print tier: the PDF is baked at publish. Neither picture carries an alpha channel.",
         "RasterTiers__VectorSuffix" : "Linework",
         "RasterTiers__VectorNote"   : "One paint-ready SVG per viewport: about five <path> elements with stroke colour, width, opacity and dash already resolved, in paper millimetres inside the viewport's own frame. 41,000 segments is still five DOM nodes, which is the property that makes vector linework safe on a phone."
     },

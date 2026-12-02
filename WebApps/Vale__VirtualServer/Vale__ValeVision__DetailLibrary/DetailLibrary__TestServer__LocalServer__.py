@@ -13,6 +13,18 @@ PURPOSE    : Run ValeVision Detail Library on this PC identically to
              overlay on port 8033 (or 8046+ for agent MCP sandboxes).
 CREATED    : 01-Dec-2026
 
+DEVELOPMENT LOG:
+02-Dec-2026 - Version 1.0.2
+- The status page reads the worker's cache name again after the app's own-PWA
+  worker (Detail Library v0.7.2) moved it to NA__DL_SW__VERSION: it shows
+  valedetaillibrary-shell-<version>, and still reads the old NA__DL_SW__CACHE
+  line. It had shown "unreadable" (found by the sign-in WORKER).
+
+02-Dec-2026 - Version 1.0.1
+- The app's tab paths (/detail-library/details, /components, /products,
+  /resources, /client-demo/<demo>: the routes file's AppPaths, served by
+  ValeDev__LocalServer__.py 1.2.1) get the overlay, as the app's own folder does.
+
 =============================================================================
 """
 
@@ -48,7 +60,7 @@ sys.dont_write_bytecode = True
 # REGION | Constants
 # -----------------------------------------------------------------------------
 
-NA__TESTSERVER__VERSION        = "1.0.0"
+NA__TESTSERVER__VERSION        = "1.0.2"
 NA__TESTSERVER__APP_ROOT       = Path(__file__).resolve().parent
 NA__TESTSERVER__ROOT           = NA__TESTSERVER__APP_ROOT.parent
 NA__TESTSERVER__MANAGER        = NA__TESTSERVER__ROOT.parent / "Vale__VirtualServerManager"
@@ -178,8 +190,12 @@ def Na__Sandbox__WriteRegister(cfg: dict, root: Path) -> dict:
 
 
 def Na__Sandbox__FsPath(p: Path) -> str:
-    s = str(p.resolve())
-    if os.name == "nt" and not s.startswith("\\\\?\\"):
+    s = os.path.abspath(str(p))
+    if os.name == "nt":
+        if s.startswith("\\\\?\\"):
+            return s
+        if s.startswith("\\\\"):
+            return "\\\\?\\UNC\\" + s[2:]
         return "\\\\?\\" + s
     return s
 
@@ -187,24 +203,29 @@ def Na__Sandbox__FsPath(p: Path) -> str:
 def Na__Sandbox__SyncObjectLibrary(root: Path) -> bool:
     src = NA__TESTSERVER__APP_ROOT / NA__TESTSERVER__OBJ_LIBRARY
     dst = root / NA__TESTSERVER__APP_ROOT.name / NA__TESTSERVER__OBJ_LIBRARY
-    if not src.is_dir():
+    if not Path(Na__Sandbox__FsPath(src)).is_dir():
         return False
     src_idx = src / "ObjectLibrary__MasterIndex__.json"
     dst_idx = dst / "ObjectLibrary__MasterIndex__.json"
-    needs_sync = not dst_idx.is_file()
-    if not needs_sync and src_idx.is_file():
+    fs_src_idx = Path(Na__Sandbox__FsPath(src_idx))
+    fs_dst_idx = Path(Na__Sandbox__FsPath(dst_idx))
+    needs_sync = not fs_dst_idx.is_file()
+    if not needs_sync and fs_src_idx.is_file():
         try:
-            st_src = src_idx.stat()
-            st_dst = dst_idx.stat()
-            needs_sync = (st_src.st_mtime_ns > st_dst.st_mtime_ns) or (st_src.st_size != st_dst.st_size)
+            st_src = fs_src_idx.stat()
+            st_dst = fs_dst_idx.stat()
+            needs_sync = st_src.st_mtime_ns > (st_dst.st_mtime_ns + 1_000_000)
         except OSError:
             needs_sync = True
     if not needs_sync:
         return False
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.exists():
+    Path(Na__Sandbox__FsPath(dst.parent)).mkdir(parents=True, exist_ok=True)
+    if Path(Na__Sandbox__FsPath(dst)).exists():
         shutil.rmtree(Na__Sandbox__FsPath(dst))
     shutil.copytree(Na__Sandbox__FsPath(src), Na__Sandbox__FsPath(dst))
+    if fs_dst_idx.is_file():
+        now_s = time.time()
+        os.utime(Na__Sandbox__FsPath(dst_idx), (now_s, now_s))
     print(f"[TestServer] Synced ObjectLibrary from real mirror -> {dst}", flush=True)
     return True
 
@@ -215,7 +236,7 @@ def Na__Sandbox__Prepare(cfg: dict, reset: bool, override: str | None = None) ->
     if reset and root.exists():
         if not marker.is_file():
             raise RuntimeError(f"{root} has no {NA__TESTSERVER__MARKER}: refusing to delete")
-        shutil.rmtree(root)
+        shutil.rmtree(Na__Sandbox__FsPath(root))
         print(f"[TestServer] Sandbox reset: {root}")
     if not marker.is_file():
         if root.exists() and any(root.iterdir()):
@@ -341,6 +362,10 @@ class Na__TestServer__App:
     def Na__TestServer__IsApi(self, path: str) -> bool:
         return any(a["api"] is not None and path.startswith(a["path"] + "/api/") for a in self.inner.apps)
 
+    def Na__TestServer__IsTab(self, path: str) -> bool:
+        """One of an app's AppPaths tabs (/detail-library/components): its page, the overlay included (1.0.1)."""
+        return any(a.get("tabs") is not None and a["tabs"].match(path) for a in self.inner.apps)
+
     def Na__TestServer__LocalFile(self, path: str) -> Path | None:
         for a in self.inner.apps:
             if path.startswith(a["path"] + "/"):
@@ -376,11 +401,13 @@ class Na__TestServer__App:
                 rel = path[len(self.route):]
                 sb_app = Path(self.sandbox["Root"]) / NA__TESTSERVER__APP_ROOT.name
                 sb_file = self.dev.Na__Dev__Under(sb_app, rel)
-                if sb_file and sb_file.is_file() and sb_file.stat().st_size > 0:
-                    mime = mimetypes.guess_type(sb_file.name)[0] or "application/octet-stream"
-                    resp = send_file(str(sb_file), environ, mimetype=mime, conditional=False, max_age=0)
-                    resp.headers["Cache-Control"] = "no-store"
-                    return resp(environ, start_response)
+                if sb_file:
+                    sb_fs = Path(Na__Sandbox__FsPath(sb_file))
+                    if sb_fs.is_file() and sb_fs.stat().st_size > 0:
+                        mime = mimetypes.guess_type(sb_file.name)[0] or "application/octet-stream"
+                        resp = send_file(str(sb_fs), environ, mimetype=mime, conditional=False, max_age=0)
+                        resp.headers["Cache-Control"] = "no-store"
+                        return resp(environ, start_response)
 
         if not is_api and method in ("GET", "HEAD") and self.deploy is not None:
             local = self.Na__TestServer__LocalFile(path)
@@ -390,7 +417,7 @@ class Na__TestServer__App:
                     print(f"[TestServer] NOT DEPLOYED  {path}  ({why})", flush=True)
                 return Response(f"Not Found on server ({why}).\n", 404, mimetype="text/plain")(environ, start_response)
 
-        if method == "GET" and path in (self.route, self.route + "index.html"):
+        if method == "GET" and (path in (self.route, self.route + "index.html") or self.Na__TestServer__IsTab(path)):
             return self.Na__TestServer__Page(environ)(environ, start_response)
 
         def capture(status, headers, exc_info=None):
@@ -450,7 +477,12 @@ class Na__TestServer__App:
         except Exception:
             version = "0.1.0"
         try:
-            sw = re.search(r"NA__DL_SW__CACHE\s*=\s*'([^']*)'", NA__TESTSERVER__SW.read_text(encoding="utf-8")).group(1)
+            sw_text = NA__TESTSERVER__SW.read_text(encoding="utf-8")
+            found = re.search(r"NA__DL_SW__VERSION\s*=\s*'([^']*)'", sw_text)              # <-- v0.7.2 on: one version, one place
+            if found:
+                sw = "valedetaillibrary-shell-" + found.group(1)
+            else:
+                sw = re.search(r"NA__DL_SW__CACHE\s*=\s*'([^']*)'", sw_text).group(1)      # <-- Before v0.7.2
         except Exception:
             sw = "unreadable"
         with self.lock:

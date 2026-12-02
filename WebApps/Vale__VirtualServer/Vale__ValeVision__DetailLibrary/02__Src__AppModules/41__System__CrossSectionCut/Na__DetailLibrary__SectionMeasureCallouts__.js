@@ -12,6 +12,18 @@
 //              callout pins for both Staff and Client views
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 02-Dec-2026 - Detail Library v0.7.4 (Interactive Annotations)
+// - Callout drawing hands over to a registered renderer
+//   (Na__DlTools3d__State.calloutRenderer, set by
+//   42__Feature__InteractiveAnnotations): RebuildCalloutDom calls its
+//   rebuild(sceneCtx), and RedrawOverlays skips the old pins. Without one,
+//   the old read-only pins draw as before. Section Cut and Measure unchanged.
+//   Adam, 02-Dec-2026: "make a more interactive annotation adding and
+//   editing system".
+//
 // =============================================================================
 
 import * as THREE from 'three';
@@ -48,7 +60,8 @@ import {
         // Callouts
         calloutsVisible   : true,
         activeCalloutId   : null,
-        pickPointCallback : null                                                // <-- Used by Authoring Studio to place new callout pin
+        pickPointCallback : null,                                               // <-- Used by Authoring Studio to place new callout pin
+        calloutRenderer   : null                                                // <-- { rebuild(sceneCtx) } from 42__Feature__InteractiveAnnotations
     };
 
 // endregion -------------------------------------------------------------------
@@ -282,6 +295,7 @@ import {
         });
 
         // 2. Update 3D Callout Leader Lines & Pin Positions
+        if (st.calloutRenderer) return;                                         // <-- The interactive annotation editor draws its own leaders
         if (!st.calloutsHost) return;
         const pins = st.calloutsHost.querySelectorAll('[data-callout-id]');
         pins.forEach((pinEl) => {
@@ -299,15 +313,23 @@ import {
                 pinEl.hidden = true;
                 return;
             }
-            pinEl.hidden     = false;
-            pinEl.style.left = pinScr.x + 'px';
-            pinEl.style.top  = pinScr.y + 'px';
+            pinEl.hidden = false;
+
+            const cw     = (Na__DlEngine__State.canvas && Na__DlEngine__State.canvas.clientWidth) || 800;
+            const ch     = (Na__DlEngine__State.canvas && Na__DlEngine__State.canvas.clientHeight) || 600;
+            const halfW  = Math.min(cw * 0.46, Math.max(90, (pinEl.offsetWidth || 180) * 0.5 + 10));
+            const halfH  = Math.max(20, (pinEl.offsetHeight || 28) * 0.5 + 8);
+            const clampX = Math.max(halfW, Math.min(cw - halfW, pinScr.x));
+            const clampY = Math.max(halfH, Math.min(ch - halfH, pinScr.y));
+
+            pinEl.style.left = clampX + 'px';
+            pinEl.style.top  = clampY + 'px';
 
             const leader = document.createElementNS(ns, 'line');
             leader.setAttribute('x1', String(anchorScr.x));
             leader.setAttribute('y1', String(anchorScr.y));
-            leader.setAttribute('x2', String(pinScr.x));
-            leader.setAttribute('y2', String(pinScr.y));
+            leader.setAttribute('x2', String(clampX));
+            leader.setAttribute('y2', String(clampY));
             leader.setAttribute('stroke', '#172b3a');
             leader.setAttribute('stroke-width', '1.5');
             leader.setAttribute('stroke-dasharray', '4 3');
@@ -328,6 +350,13 @@ import {
     // ------------------------------------------------------------
     function Na__DlTools3d__RebuildCalloutDom() {
         const st = Na__DlTools3d__State;
+        if (st.calloutRenderer && typeof st.calloutRenderer.rebuild === 'function') {
+            if (st.calloutsHost) st.calloutsHost.innerHTML = '';                // <-- No old pins under the new bubbles
+            if (st.calloutCardEl) st.calloutCardEl.hidden = true;
+            st.calloutRenderer.rebuild(st.sceneCtx);
+            Na__DlEngine__RequestRender();
+            return;
+        }
         if (!st.calloutsHost) return;
         st.calloutsHost.innerHTML = '';
         if (st.calloutCardEl) st.calloutCardEl.hidden = true;

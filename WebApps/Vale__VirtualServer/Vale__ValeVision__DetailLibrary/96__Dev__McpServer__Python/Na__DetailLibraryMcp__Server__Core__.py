@@ -36,7 +36,7 @@ NA_BUILD_UTIL_FILE   = NA_APP_DIR / '60__Dev__WebBuildUtils' / 'DetailLibrary__B
 NA_TEST_SERVER_FILE  = NA_APP_DIR / 'DetailLibrary__TestServer__LocalServer__.py'
 NA_DEVLOG_FILE       = NA_APP_DIR / 'DetailLibrary__DEVLOG__.md'
 NA_ENGINE_FILE       = NA_MIRROR_DIR.parent / 'Vale__VirtualServerManager' / 'VirtualServerManager__SyncEngine__.py'
-NA_AGENTS_DIR        = Path(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')) / 'DetailLibrary__TestServer' / 'Agents'
+NA_AGENTS_DIR        = Path(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')) / 'VVDL_SB'
 NA_SU_PLUGINS_2027   = Path(os.environ.get('APPDATA') or '') / 'SketchUp' / 'SketchUp 2027' / 'SketchUp' / 'Plugins'
 NA_SU_CONN_DIR       = NA_SU_PLUGINS_2027 / 'Na__SketchUpMcp__Modules__' / '91__UserConfig__LocalOnly' / 'Connections'
 
@@ -180,6 +180,18 @@ def _load_api_core():
 _API_CORE = None
 
 
+def Na__FsPath(path: Path | str) -> Path:
+    global _API_CORE
+    if _API_CORE is None:
+        _API_CORE = _load_api_core()
+    return _API_CORE.fs_path(path)
+
+
+def Na__ReadJson(path: Path) -> dict:
+    fp = Na__FsPath(path)
+    return json.loads(fp.read_text(encoding='utf-8'))
+
+
 def Na__WriteHouseJson(path: Path, data: dict) -> None:
     global _API_CORE
     if _API_CORE is None:
@@ -247,6 +259,15 @@ def Na__SketchUp__ListWindows() -> list[dict]:
     return live
 
 
+def Na__SketchUp__BuildRubyRequest(token: str, ruby_code: str, transaction: bool = False) -> dict:
+    return {
+        'id'      : str(uuid.uuid4()),
+        'token'   : token,
+        'command' : 'ruby_eval',
+        'params'  : {'code': ruby_code, 'transaction': bool(transaction)}
+    }
+
+
 def Na__SketchUp__CallRuby(ruby_code: str, pid: int | None = None, timeout_s: float = 60.0, transaction: bool = False) -> dict:
     windows = Na__SketchUp__ListWindows()
     if not windows:
@@ -254,13 +275,17 @@ def Na__SketchUp__CallRuby(ruby_code: str, pid: int | None = None, timeout_s: fl
             'No running SketchUp 2027 window with Na SketchUp MCP bridge was found.',
             'Open SketchUp 2027 (with Na Noble3d Modelling Tools and Na SketchUp MCP loaded) and try again.'
         )
-    chosen = next((w for w in windows if pid and w['pid'] == int(pid)), windows[-1])
-    req = {
-        'id'      : str(uuid.uuid4()),
-        'token'   : chosen['token'],
-        'command' : 'ruby_eval',
-        'params'  : {'code': ruby_code, 'transaction': bool(transaction)}
-    }
+    if pid is not None:
+        chosen = next((w for w in windows if w['pid'] == int(pid)), None)
+        if chosen is None:
+            avail = ', '.join(str(w['pid']) for w in windows)
+            raise Na__ToolError(
+                f'SketchUp window with pid {pid} was not found among live bridge windows ({avail}).',
+                'Call vvdl_status to inspect live SketchUp PIDs and pass a running pid.'
+            )
+    else:
+        chosen = windows[-1]
+    req = Na__SketchUp__BuildRubyRequest(chosen['token'], ruby_code, transaction=transaction)
     payload = (json.dumps(req, ensure_ascii=True) + '\n').encode('utf-8')
     with socket.create_connection(('127.0.0.1', chosen['port']), timeout=3.0) as sock:
         sock.settimeout(timeout_s)

@@ -1,0 +1,308 @@
+/* =============================================================================
+   VALEVISION DETAIL LIBRARY - UI ICONS, ICON BUTTONS, HOVER TIPS AND THE (i)
+   =============================================================================
+   FILE       : Na__DetailLibrary__Styles__UiIcons__.css
+   NAMESPACE  : ValeVisionDetailLibrary
+   AUTHOR     : Adam Noble - Noble Architecture
+   PURPOSE    : The icon (a CSS mask over currentColor), square icon buttons,
+                icons leading a header's or a list's words, the segmented
+                control, the one hover tip and the section (i)
+   CREATED    : 02-Dec-2026
+
+   NOTES:
+   - Linked by 02__Src__AppModules/03__AppUtils/Na__DetailLibrary__UiIcons__.js
+     on first use: not in the stylesheet index, so it loads with the first icon.
+   - Ported from ValeVision 3D's Na__LayoutEditor__Styles__ToolIcons__.css
+     (0.0.3), the tip's look IdeaSpace's (.ids-tooltip, v0.0.44), in the Vale
+     tokens of Na__DetailLibrary__Styles__ShellAndGallery__.css.
+   - Two-class selectors on purpose: they win over the buttons' own one-class
+     rules whichever sheet loaded last.
+
+   DEVELOPMENT LOG:
+   02-Dec-2026 - Version 0.0.2 (Detail Library v0.5.1)
+   - The lead icon (na-dl-icon--lead): 16 px in front of a header's, tab's or
+     main action's words, hidden while its file is missing. The gallery's
+     ShellHeader uses it.
+   - The segmented control is also lit by na-dl-btn--active, the class the
+     pose sync toggles.
+   - The configurator's 24 px steppers are left out of the 32 px icon-button
+     rule; the viewer sheet sizes them.
+
+   02-Dec-2026 - Version 0.0.1 (Detail Library v0.5.1)
+   - Initial port.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   REGION | The Icon
+   ----------------------------------------------------------------------------- */
+
+.na-dl-icon {
+    display                            : inline-block;
+    flex                               : 0 0 auto;
+    width                              : 18px;
+    height                             : 18px;
+    background-color                   : currentColor;
+    -webkit-mask                       : var(--na-dl-icon-url) center / contain no-repeat;
+    mask                               : var(--na-dl-icon-url) center / contain no-repeat;
+    pointer-events                     : none;
+}
+
+/* AN ICON WHOSE FILE IS NOT ON DISK YET shows the first letters of its word,
+   so a button is never blank; an icon leading words shows nothing. */
+
+.na-dl-icon.na-dl-icon--missing {
+    width                              : auto;
+    height                             : auto;
+    background-color                   : transparent;
+    -webkit-mask                       : none;
+    mask                               : none;
+    font-size                          : 0.66rem;
+    font-weight                        : 600;
+    line-height                        : 1;
+}
+
+.na-dl-icon.na-dl-icon--missing::after {
+    content                            : attr(data-na-dl-icon-fallback);
+}
+
+.na-dl-icon.na-dl-icon--lead.na-dl-icon--missing {
+    display                            : none;
+}
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+   REGION | Icon Buttons
+   ----------------------------------------------------------------------------- */
+
+/* A 32 PX SQUARE round an 18 px glyph. The button keeps its own border, fill,
+   lit (na-dl-btn--active, is-active) and primary states: only its size and
+   padding change. */
+
+.na-dl-btn.na-dl-icon-button,
+.na-dl-scene-btn.na-dl-icon-button {
+    width                              : 32px;
+    min-width                          : 32px;
+    height                             : 32px;
+    padding                            : 0;
+    gap                                : 0;
+    flex                               : 0 0 auto;
+}
+
+/* A COUNT ON AN ICON BUTTON (the measurements to clear): a small navy disc on
+   its top right. */
+
+.na-dl-icon-button {
+    position                           : relative;
+}
+
+.na-dl-btn__badge {
+    position                           : absolute;
+    top                                : -5px;
+    right                              : -5px;
+    min-width                          : 16px;
+    height                             : 16px;
+    padding                            : 0 4px;
+    border-radius                      : 8px;
+    background                         : var(--Vale_PrimaryBrand, #172b3a);
+    color                              : #ffffff;
+    font                               : 700 10px/16px var(--Vale_FontFamily, inherit);
+    text-align                         : center;
+    pointer-events                     : none;
+}
+
+/* A ROW OF ICON BUTTONS, 6 px apart, wrapping in a narrow dock. */
+
+.na-dl-icon-row {
+    display                            : flex;
+    flex-wrap                          : wrap;
+    align-items                        : center;
+    gap                                : 6px;
+}
+
+.na-dl-icon-row__rule {
+    flex                               : 0 0 1px;
+    align-self                         : stretch;
+    margin                             : 4px 2px;
+    background                         : var(--Vale_BorderColour, #dce3ec);
+}
+
+/* AN ICON IN FRONT OF WORDS: a header, a tab, a main action. */
+
+.na-dl-icon.na-dl-icon--lead {
+    width                              : 16px;
+    height                             : 16px;
+}
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+   REGION | The Segmented Control (Peg Positions, Cut Axes)
+   ----------------------------------------------------------------------------- */
+
+/* One rounded bar of equal segments, the lit one filled navy: a choice of one,
+   read at a glance, in place of a row of loose buttons. */
+
+.na-dl-segmented {
+    display                            : flex;
+    align-items                        : stretch;
+    width                              : 100%;
+    padding                            : 2px;
+    gap                                : 2px;
+    border                             : 1px solid var(--Vale_BorderColour, #dce3ec);
+    border-radius                      : 9px;
+    background                         : var(--Vale_BackgroundPage, #f5f7fa);
+}
+
+.na-dl-segmented__btn {
+    flex                               : 1 1 0;
+    display                            : inline-flex;
+    flex-direction                     : column;
+    align-items                        : center;
+    justify-content                    : center;
+    gap                                : 2px;
+    min-width                          : 0;
+    height                             : 44px;
+    padding                            : 2px 4px;
+    border                             : none;
+    border-radius                      : 7px;
+    background                         : transparent;
+    color                              : var(--Vale_TextSecondary, #475569);
+    font                               : 600 10.5px/1.1 var(--Vale_FontFamily, inherit);
+    cursor                             : pointer;
+}
+
+.na-dl-segmented__btn:hover {
+    background                         : #ffffff;
+    color                              : var(--Vale_PrimaryBrand, #172b3a);
+}
+
+.na-dl-segmented__btn.is-active,
+.na-dl-segmented__btn.na-dl-btn--active {                                    /* <-- The pose sync lights a segment with na-dl-btn--active */
+    background                         : var(--Vale_PrimaryBrand, #172b3a);
+    color                              : #ffffff;
+    box-shadow                         : 0 1px 2px rgba(23, 43, 58, 0.18);
+}
+
+.na-dl-segmented__btn .na-dl-icon.na-dl-icon--missing {
+    display                            : none;
+}
+
+.na-dl-segmented__btn:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue, #2b7de9);
+    outline-offset                     : 1px;
+}
+
+.na-dl-segmented__label {
+    white-space                        : nowrap;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    max-width                          : 100%;
+}
+
+.na-dl-segmented--compact .na-dl-segmented__btn {
+    height                             : 30px;
+    flex-direction                     : row;
+    gap                                : 5px;
+    font-size                          : 11.5px;
+}
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+   REGION | The Tip
+   ----------------------------------------------------------------------------- */
+
+.na-dl-tip {
+    position                           : fixed;
+    left                               : 0;
+    top                                : 0;
+    max-width                          : 260px;
+    padding                            : 6px 9px 7px;
+    border-radius                      : 8px;
+    background                         : rgba(23, 43, 58, 0.94);
+    color                              : #ffffff;
+    font-family                        : var(--Vale_FontFamily, 'Open Sans', sans-serif);
+    font-size                          : 12px;
+    font-weight                        : 400;
+    line-height                        : 1.4;
+    box-shadow                         : 0 2px 8px rgba(23, 43, 58, 0.18);
+    pointer-events                     : none;
+    opacity                            : 0;
+    transform                          : translateY(2px);
+    transition                         : opacity 120ms ease-out, transform 120ms ease-out;
+    z-index                            : 10000;                              /* <-- Above the dock, drawers and modals */
+}
+
+.na-dl-tip.na-dl-tip--shown {
+    opacity                            : 1;
+    transform                          : none;
+}
+
+.na-dl-tip__head {
+    display                            : flex;
+    align-items                        : baseline;
+    gap                                : 8px;
+}
+
+.na-dl-tip__name {
+    font-weight                        : 600;
+}
+
+.na-dl-tip__key {
+    margin-left                        : auto;
+    padding                            : 0 5px;
+    border-radius                      : 4px;
+    background                         : rgba(255, 255, 255, 0.14);
+    font-size                          : 11px;
+    white-space                        : nowrap;
+}
+
+.na-dl-tip__help {
+    margin-top                         : 2px;
+    color                              : rgba(255, 255, 255, 0.82);
+}
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+   REGION | The (i)
+   ----------------------------------------------------------------------------- */
+
+.na-dl-info {
+    display                            : inline-flex;
+    align-items                        : center;
+    justify-content                    : center;
+    flex                               : 0 0 auto;
+    width                              : 22px;
+    height                             : 22px;
+    margin-left                        : auto;
+    padding                            : 0;
+    border                             : none;
+    border-radius                      : 11px;
+    background                         : transparent;
+    color                              : var(--Vale_PrimaryBrand, #172b3a);
+    opacity                            : 0.7;
+    cursor                             : help;
+}
+
+.na-dl-info:hover,
+.na-dl-info:focus-visible {
+    opacity                            : 1;
+    background                         : rgba(23, 43, 58, 0.06);
+}
+
+.na-dl-info[hidden] {
+    display                            : none;
+}
+
+.na-dl-info .na-dl-icon {
+    width                              : 16px;
+    height                             : 16px;
+}
+
+/* endregion ------------------------------------------------------------------- */

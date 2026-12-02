@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -141,11 +142,65 @@ def format_house_json(data: Any, indent: int = 0, is_root: bool = True) -> str:
     return json.dumps(data, ensure_ascii=False)
 
 
+def fs_path(path: Path | str) -> Path:
+    raw = str(path)
+    if os.name != 'nt':
+        return Path(raw)
+    if raw.startswith('\\\\?\\'):
+        return Path(raw)
+    abs_str = os.path.abspath(raw)
+    if len(abs_str) < 230:
+        return Path(abs_str)
+    if abs_str.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + abs_str[2:])
+    return Path('\\\\?\\' + abs_str)
+
+
+def strip_long_prefix(path: Path | str) -> Path:
+    raw = str(path)
+    if os.name == 'nt':
+        if raw.startswith('\\\\?\\UNC\\'):
+            return Path('\\\\' + raw[8:])
+        if raw.startswith('\\\\?\\'):
+            return Path(raw[4:])
+    return Path(raw)
+
+
+def walk_matching(root: Path, suffix: str) -> list[Path]:
+    if not fs_path(root).is_dir():
+        return []
+    walk_root = os.path.abspath(str(strip_long_prefix(root)))
+    if os.name == 'nt' and not walk_root.startswith('\\\\?\\'):
+        walk_root = ('\\\\?\\UNC\\' + walk_root[2:]) if walk_root.startswith('\\\\') else ('\\\\?\\' + walk_root)
+    hits: list[Path] = []
+    for dirpath, _dirnames, filenames in os.walk(walk_root):
+        for fn in filenames:
+            if fn.endswith(suffix):
+                hits.append(strip_long_prefix(os.path.join(dirpath, fn)))
+    return sorted(hits)
+
+
+def list_dir_matching(dir_path: Path, exts: tuple[str, ...]) -> list[Path]:
+    fp = fs_path(dir_path)
+    if not fp.is_dir():
+        return []
+    base = strip_long_prefix(dir_path)
+    lowered = tuple(e.lower() for e in exts)
+    hits: list[Path] = []
+    for entry in os.listdir(str(fp)):
+        if entry.lower().endswith(lowered):
+            cand = base / entry
+            if fs_path(cand).is_file():
+                hits.append(cand)
+    return sorted(hits)
+
+
 def write_house_json(path: Path, doc: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    fp = fs_path(path)
+    fp.parent.mkdir(parents=True, exist_ok=True)
     text = format_house_json(doc, indent=0, is_root=True) + '\n'
     json.loads(text)                                                            # <-- Always prove valid JSON before touching disk
-    path.write_text(text, encoding='utf-8', newline='\n')
+    fp.write_text(text, encoding='utf-8', newline='\n')
 
 # endregion -------------------------------------------------------------------
 
@@ -1179,38 +1234,7 @@ def seed_window_assemblies_and_family() -> None:
                 }
             ]
         },
-        'DetailAssembly__Record__Callouts': [
-            {
-                'Callout__Id'            : 'CAL-SH-01',
-                'Callout__Number'        : 1,
-                'Callout__Title'         : '100mm Solid Brass Butt Hinges',
-                'Callout__Body'          : 'Pair of washer-knuckle solid brass hinges housing the vertical outward pivot line.',
-                'Callout__AnchorSuMm'    : [55.0, -8.0, 990.0],
-                'Callout__OffsetSuMm'    : [-210.0, -120.0, 80.0],
-                'Callout__TargetNodeUid' : 'PRD-HINGE-TOP',
-                'Callout__ClientVisible' : True
-            },
-            {
-                'Callout__Id'            : 'CAL-SH-02',
-                'Callout__Number'        : 2,
-                'Callout__Title'         : 'Weathered European Oak Cill',
-                'Callout__Body'          : '145x72mm seasoned European Oak cill with anti-capillary throating and 40mm horns.',
-                'Callout__AnchorSuMm'    : [450.0, -48.0, 24.0],
-                'Callout__OffsetSuMm'    : [220.0, -210.0, -90.0],
-                'Callout__TargetNodeUid' : 'CMP-CILL-01',
-                'Callout__ClientVisible' : True
-            },
-            {
-                'Callout__Id'            : 'CAL-SH-03',
-                'Callout__Number'        : 3,
-                'Callout__Title'         : '24mm Argon Low-E Sealed Unit & EPDM Rebate Seal',
-                'Callout__Body'          : '4-16-4 toughened Low-E unit retained by mitred ovolo beads against a continuous EPDM gasket.',
-                'Callout__AnchorSuMm'    : [450.0, 20.0, 620.0],
-                'Callout__OffsetSuMm'    : [340.0, -190.0, 120.0],
-                'Callout__TargetNodeUid' : 'CMP-DGU-01',
-                'Callout__ClientVisible' : True
-            }
-        ],
+        'DetailAssembly__Record__Callouts': [],   # <-- 02-Dec-2026, Adam: "Remove all of the annotations from both the remaning"; authored in the app now
         'DetailAssembly__Record__Scenes': [
             {
                 'Scene__Id'         : 'SCN-EXT-34',
@@ -1362,28 +1386,7 @@ def seed_window_assemblies_and_family() -> None:
                 }
             ]
         },
-        'DetailAssembly__Record__Callouts': [
-            {
-                'Callout__Id'            : 'CAL-TH-01',
-                'Callout__Number'        : 1,
-                'Callout__Title'         : 'Top-Rail 100mm Solid Brass Hinges',
-                'Callout__Body'          : 'Twin top-rail brass butt hinges swinging the casement outward clear of weather.',
-                'Callout__AnchorSuMm'    : [210.0, -8.0, 1158.0],
-                'Callout__OffsetSuMm'    : [-180.0, -140.0, 110.0],
-                'Callout__TargetNodeUid' : 'PRD-TOP-HINGE-LEFT',
-                'Callout__ClientVisible' : True
-            },
-            {
-                'Callout__Id'            : 'CAL-TH-02',
-                'Callout__Number'        : 2,
-                'Callout__Title'         : 'Centre Solid Brass Casement Stay',
-                'Callout__Body'          : '250mm solid brass stay bar with dual cill pins holding trickle and full ventilation angles.',
-                'Callout__AnchorSuMm'    : [430.0, 62.0, 80.0],
-                'Callout__OffsetSuMm'    : [240.0, 180.0, -60.0],
-                'Callout__TargetNodeUid' : 'PRD-STAY-CENTRE',
-                'Callout__ClientVisible' : True
-            }
-        ],
+        'DetailAssembly__Record__Callouts': [],   # <-- 02-Dec-2026, Adam: "Remove all of the annotations from both the remaning"; authored in the app now
         'DetailAssembly__Record__Scenes': [
             {
                 'Scene__Id'         : 'SCN-TH-EXT',
@@ -1421,34 +1424,10 @@ def seed_window_assemblies_and_family() -> None:
     write_house_json(top_dir / '21_1002__WindowCasement__TopHungArrangement__AssemblyData__.json', top_doc)
 
     # -------------------------------------------------------------------------
-    # FAMILY 22_1001: Traditional Flush Casement Window System
+    # FAMILY 22_1001 (Traditional Flush Casement Window Family): REMOVED 02-Dec-2026.
+    # Adam, 02-Dec-2026: "Remove this assembly its no longer required". The generator
+    # no longer writes it; its folder is archived outside the library.
     # -------------------------------------------------------------------------
-    fam_dir = FAM_DIR / '22_1000__WindowFamilies' / '22_1001__TraditionalCasementWindowSystem'
-    fam_dir.mkdir(parents=True, exist_ok=True)
-    write_house_json(fam_dir / '22_1001__TraditionalCasementWindowSystem__FamilyData__.json', {
-        'DetailFamily__Record__Meta': {
-            'Meta__FileName'      : '22_1001__TraditionalCasementWindowSystem__FamilyData__.json',
-            'Meta__SchemaVersion' : 1,
-            'Meta__Version'       : '0.0.1',
-            'Meta__Created'       : '01-Dec-2026',
-            'Meta__Author'        : 'Adam Noble - Noble Architecture'
-        },
-        'DetailFamily__Record__Identity': {
-            'Identity__ValeId'     : '22_1001',
-            'Identity__Tier'       : 'family',
-            'Identity__Name'       : 'Traditional Flush Casement Window Family',
-            'Identity__Subtitle'   : 'Complete rebated Accoya & Oak casement window suite (Side-Hung & Top-Hung arrangements)',
-            'Identity__Shelf'      : 'Openings',
-            'Identity__Collection' : 'Doors and Windows',
-            'Identity__Status'     : 'Approved Standard',
-            'Identity__ApprovedBy' : 'USR00000001',
-            'Identity__ApprovedOn' : '01-Dec-2026'
-        },
-        'DetailFamily__Record__Assemblies': [
-            {'Assembly__RefValeId': '21_1001', 'Assembly__Role': 'Primary Side-Hung Opening Casement'},
-            {'Assembly__RefValeId': '21_1002', 'Assembly__Role': 'Top-Hung Ventilation Casement'}
-        ]
-    })
 
 # endregion -------------------------------------------------------------------
 
@@ -1457,34 +1436,54 @@ def seed_window_assemblies_and_family() -> None:
 # REGION | Master Index Builder & Validator
 # -----------------------------------------------------------------------------
 
-def build_master_index() -> dict:
-    register = json.loads(REGISTER_PATH.read_text(encoding='utf-8'))
-    res_doc = json.loads((RES_DIR / 'ObjectLibrary__Resources__CoreCatalogue__.json').read_text(encoding='utf-8'))
+def _pick_card_thumbnail_rel(thumb_dir: Path, root: Path, vale_id: str = '') -> str | None:
+    """Pick the main 4:3 card thumbnail, preferring <ValeId>__Thumbnail__.webp and excluding *__Scene__*."""
+    candidates = [
+        t for t in (
+            list_dir_matching(thumb_dir, ('.webp',))
+            + list_dir_matching(thumb_dir, ('.png',))
+            + list_dir_matching(thumb_dir, ('.svg',))
+        )
+        if '__Scene__' not in t.name
+    ]
+    if not candidates:
+        return None
+    preferred = [
+        t for t in candidates
+        if (vale_id and t.name == f'{vale_id}__Thumbnail__.webp') or t.name.endswith('__Thumbnail__.webp')
+    ]
+    chosen = preferred[0] if preferred else candidates[0]
+    return chosen.relative_to(root).as_posix()
+
+
+def build_master_index(lib_root: Path | None = None) -> dict:
+    root = strip_long_prefix(lib_root).resolve() if lib_root is not None else LIB_ROOT
+    reg_path = root / 'ObjectLibrary__Register__SeriesAndShelves__.json'
+    res_path = root / '01__Resources' / 'ObjectLibrary__Resources__CoreCatalogue__.json'
+    idx_path = root / 'ObjectLibrary__MasterIndex__.json'
+    register = json.loads(fs_path(reg_path).read_text(encoding='utf-8')) if fs_path(reg_path).is_file() else {}
+    res_doc = json.loads(fs_path(res_path).read_text(encoding='utf-8')) if fs_path(res_path).is_file() else {}
     resources = res_doc.get('ObjectLibrary__Resources__Items') or []
 
     items: list[dict] = []
 
     # Scan Components & Products
-    for tier_root, suffix in ((CMP_DIR, '*__ComponentData__.json'), (PRD_DIR, '*__ProductData__.json')):
-        if not tier_root.exists():
-            continue
-        for json_file in sorted(tier_root.rglob(suffix)):
-            doc = json.loads(json_file.read_text(encoding='utf-8'))
+    for tier_root, suffix in ((root / '02__Components', '__ComponentData__.json'), (root / '03__Products', '__ProductData__.json')):
+        for json_file in walk_matching(tier_root, suffix):
+            doc = json.loads(fs_path(json_file).read_text(encoding='utf-8'))
             ident = doc.get('DetailAsset__Record__Identity') or {}
             spec = doc.get('DetailAsset__Record__Specification') or {}
-            rel_json = json_file.relative_to(LIB_ROOT).as_posix()
-            thumb_rel = None
+            rel_json = json_file.relative_to(root).as_posix()
+            vid = str(ident.get('Identity__ValeId') or '')
             thumb_dir = json_file.parent / 'Content__Thumbnails'
-            if thumb_dir.exists():
-                thumbs = sorted(thumb_dir.glob('*.webp')) + sorted(thumb_dir.glob('*.svg'))
-                if thumbs:
-                    thumb_rel = thumbs[0].relative_to(LIB_ROOT).as_posix()
-            elif ident.get('Identity__ThumbnailUrl'):
-                thumb_rel = (json_file.parent / ident['Identity__ThumbnailUrl']).relative_to(LIB_ROOT).as_posix()
+            thumb_rel = _pick_card_thumbnail_rel(thumb_dir, root, vid)
+            if not thumb_rel and ident.get('Identity__ThumbnailUrl'):
+                raw_tu = str(ident['Identity__ThumbnailUrl'])
+                thumb_rel = raw_tu if raw_tu.startswith(('02__', '03__', '04__', '05__')) else (json_file.parent / raw_tu).relative_to(root).as_posix()
 
             src_dir = json_file.parent / 'ServerData__SourceCadFiles'
-            has_skp = any(src_dir.glob('*.skp')) if src_dir.exists() else False
-            has_cad = any(src_dir.glob('*.dxf')) or any(src_dir.glob('*.dwg')) if src_dir.exists() else False
+            has_skp = bool(list_dir_matching(src_dir, ('.skp',)))
+            has_cad = bool(list_dir_matching(src_dir, ('.dxf', '.dwg')))
 
             items.append({
                 'Item__ValeId'       : ident.get('Identity__ValeId'),
@@ -1502,90 +1501,89 @@ def build_master_index() -> dict:
                 'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
                 'Item__PartCount'    : 1,
                 'Item__JointCount'   : 0,
+                'Item__IsSubPart'    : bool(ident.get('Identity__IsSubPart')),
                 'Item__HasSkpSource' : has_skp,
                 'Item__HasCadSource' : has_cad,
                 'Item__Keywords'     : [ident.get('Identity__ValeId', '').lower(), ident.get('Identity__Name', '').lower(), ident.get('Identity__Collection', '').lower()]
             })
 
     # Scan Assemblies
-    if ASM_DIR.exists():
-        for json_file in sorted(ASM_DIR.rglob('*__AssemblyData__.json')):
-            doc = json.loads(json_file.read_text(encoding='utf-8'))
-            ident = doc.get('DetailAssembly__Record__Identity') or {}
-            nodes = doc.get('DetailAssembly__Record__Nodes') or []
-            kin = doc.get('DetailAssembly__Record__Kinematics') or {}
-            joints = kin.get('Kinematics__Joints') or []
-            rel_json = json_file.relative_to(LIB_ROOT).as_posix()
+    for json_file in walk_matching(root / '04__Assemblies', '__AssemblyData__.json'):
+        doc = json.loads(fs_path(json_file).read_text(encoding='utf-8'))
+        ident = doc.get('DetailAssembly__Record__Identity') or {}
+        nodes = doc.get('DetailAssembly__Record__Nodes') or []
+        kin = doc.get('DetailAssembly__Record__Kinematics') or {}
+        joints = kin.get('Kinematics__Joints') or []
+        rel_json = json_file.relative_to(root).as_posix()
 
-            thumb_rel = None
-            thumb_dir = json_file.parent / 'Content__Thumbnails'
-            if thumb_dir.exists():
-                thumbs = sorted(thumb_dir.glob('*.webp')) + sorted(thumb_dir.glob('*.svg'))
-                if thumbs:
-                    thumb_rel = thumbs[0].relative_to(LIB_ROOT).as_posix()
+        vid = str(ident.get('Identity__ValeId') or '')
+        thumb_dir = json_file.parent / 'Content__Thumbnails'
+        thumb_rel = _pick_card_thumbnail_rel(thumb_dir, root, vid)
 
-            src_dir = json_file.parent / 'ServerData__SourceCadFiles'
-            has_skp = any(src_dir.glob('*.skp')) if src_dir.exists() else False
-            has_cad = any(src_dir.glob('*.dxf')) or any(src_dir.glob('*.dwg')) if src_dir.exists() else False
+        src_dir = json_file.parent / 'ServerData__SourceCadFiles'
+        has_skp = bool(list_dir_matching(src_dir, ('.skp',)))
+        has_cad = bool(list_dir_matching(src_dir, ('.dxf', '.dwg')))
 
-            part_nodes = [n for n in nodes if n.get('Node__RefValeId')]
-            cfg_blk = doc.get('DetailAssembly__Record__Configurator') or {}
-            cfg_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
-            items.append({
-                'Item__ValeId'          : ident.get('Identity__ValeId'),
-                'Item__Tier'            : 'assembly',
-                'Item__Name'            : ident.get('Identity__Name'),
-                'Item__Subtitle'        : ident.get('Identity__Subtitle', ''),
-                'Item__Shelf'           : ident.get('Identity__Shelf', 'Openings'),
-                'Item__Collection'      : ident.get('Identity__Collection', 'Doors and Windows'),
-                'Item__Range'           : ident.get('Identity__Range', ''),
-                'Item__Departments'     : ident.get('Identity__Departments') or [],
-                'Item__Status'          : ident.get('Identity__Status', 'Draft'),
-                'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn'),
-                'Item__DataPath'        : rel_json,
-                'Item__ThumbnailUrl'    : thumb_rel,
-                'Item__PartCount'       : sum(int(n.get('Node__Quantity') or 1) for n in part_nodes),
-                'Item__UniqueRefs'      : sorted({n['Node__RefValeId'] for n in part_nodes} | set(cfg_refs)),
-                'Item__JointCount'      : len(joints),
-                'Item__HasExplode'      : bool(kin.get('Kinematics__ExplodeEnabled')),
-                'Item__HasConfigurator' : bool(cfg_blk.get('Configurator__Enabled')),
-                'Item__HasSkpSource'    : has_skp,
-                'Item__HasCadSource'    : has_cad,
-                'Item__Keywords'        : ident.get('Identity__Keywords') or []
-            })
+        part_nodes = [n for n in nodes if n.get('Node__RefValeId')]
+        cfg_blk = doc.get('DetailAssembly__Record__Configurator') or {}
+        cfg_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
+        cfg_refs.extend([r for r in (cfg_blk.get('Configurator__ExtraAssetRefs') or []) if isinstance(r, str) and r])
+        items.append({
+            'Item__ValeId'          : ident.get('Identity__ValeId'),
+            'Item__Tier'            : 'assembly',
+            'Item__Name'            : ident.get('Identity__Name'),
+            'Item__Subtitle'        : ident.get('Identity__Subtitle', ''),
+            'Item__Shelf'           : ident.get('Identity__Shelf', 'Openings'),
+            'Item__Collection'      : ident.get('Identity__Collection', 'Doors and Windows'),
+            'Item__Range'           : ident.get('Identity__Range', ''),
+            'Item__Departments'     : ident.get('Identity__Departments') or [],
+            'Item__Status'          : ident.get('Identity__Status', 'Draft'),
+            'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn'),
+            'Item__DataPath'        : rel_json,
+            'Item__ThumbnailUrl'    : thumb_rel,
+            'Item__PartCount'       : sum(int(n.get('Node__Quantity') or 1) for n in part_nodes),
+            'Item__UniqueRefs'      : sorted({n['Node__RefValeId'] for n in part_nodes} | set(cfg_refs)),
+            'Item__JointCount'      : len(joints),
+            'Item__HasExplode'      : bool(kin.get('Kinematics__ExplodeEnabled')),
+            'Item__HasConfigurator' : bool(cfg_blk.get('Configurator__Enabled')),
+            'Item__HasSkpSource'    : has_skp,
+            'Item__HasCadSource'    : has_cad,
+            'Item__Keywords'        : ident.get('Identity__Keywords') or []
+        })
 
     # Scan Families
-    if FAM_DIR.exists():
-        for json_file in sorted(FAM_DIR.rglob('*__FamilyData__.json')):
-            doc = json.loads(json_file.read_text(encoding='utf-8'))
-            ident = doc.get('DetailFamily__Record__Identity') or {}
-            asms = doc.get('DetailFamily__Record__Assemblies') or []
-            rel_json = json_file.relative_to(LIB_ROOT).as_posix()
-            fam_thumb = None
-            fam_thumb_dir = json_file.parent / 'Content__Thumbnails'
-            if fam_thumb_dir.exists():
-                fthumbs = sorted(fam_thumb_dir.glob('*.webp')) + sorted(fam_thumb_dir.glob('*.svg'))
-                if fthumbs:
-                    fam_thumb = fthumbs[0].relative_to(LIB_ROOT).as_posix()
-            items.append({
-                'Item__ValeId'       : ident.get('Identity__ValeId'),
-                'Item__Tier'         : 'family',
-                'Item__Name'         : ident.get('Identity__Name'),
-                'Item__Subtitle'     : ident.get('Identity__Subtitle', ''),
-                'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
-                'Item__Collection'   : ident.get('Identity__Collection', 'Doors and Windows'),
-                'Item__Range'        : '',
-                'Item__Status'       : ident.get('Identity__Status', 'Draft'),
-                'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
-                'Item__DataPath'     : rel_json,
-                'Item__ThumbnailUrl' : fam_thumb,
-                'Item__PartCount'    : len(asms),
-                'Item__UniqueRefs'   : [a.get('Assembly__RefValeId') for a in asms if a.get('Assembly__RefValeId')],
-                'Item__JointCount'   : 0,
-                'Item__HasSkpSource' : False,
-                'Item__HasCadSource' : False,
-                'Item__Keywords'     : ['family', 'window']
-            })
+    for json_file in walk_matching(root / '05__Families', '__FamilyData__.json'):
+        doc = json.loads(fs_path(json_file).read_text(encoding='utf-8'))
+        ident = doc.get('DetailFamily__Record__Identity') or {}
+        asms = doc.get('DetailFamily__Record__Assemblies') or []
+        rel_json = json_file.relative_to(root).as_posix()
+        fam_thumb = None
+        fam_thumb_dir = json_file.parent / 'Content__Thumbnails'
+        fthumbs = (
+            list_dir_matching(fam_thumb_dir, ('.webp',))
+            + list_dir_matching(fam_thumb_dir, ('.svg',))
+        )
+        if fthumbs:
+            fam_thumb = fthumbs[0].relative_to(root).as_posix()
+        items.append({
+            'Item__ValeId'       : ident.get('Identity__ValeId'),
+            'Item__Tier'         : 'family',
+            'Item__Name'         : ident.get('Identity__Name'),
+            'Item__Subtitle'     : ident.get('Identity__Subtitle', ''),
+            'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
+            'Item__Collection'   : ident.get('Identity__Collection', 'Doors and Windows'),
+            'Item__Range'        : '',
+            'Item__Status'       : ident.get('Identity__Status', 'Draft'),
+            'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
+            'Item__DataPath'     : rel_json,
+            'Item__ThumbnailUrl' : fam_thumb,
+            'Item__PartCount'    : len(asms),
+            'Item__UniqueRefs'   : [a.get('Assembly__RefValeId') for a in asms if a.get('Assembly__RefValeId')],
+            'Item__JointCount'   : 0,
+            'Item__HasSkpSource' : False,
+            'Item__HasCadSource' : False,
+            'Item__Keywords'     : ['family', 'window']
+        })
 
     index_doc = {
         'ObjectLibrary__MasterIndex__Meta': {
@@ -1598,22 +1596,24 @@ def build_master_index() -> dict:
         'ObjectLibrary__MasterIndex__Resources' : resources,
         'ObjectLibrary__MasterIndex__Items'     : items
     }
-    write_house_json(INDEX_PATH, index_doc)
+    write_house_json(idx_path, index_doc)
     return index_doc
 
 
-def validate_object_library() -> tuple[bool, list[str]]:
+def validate_object_library(lib_root: Path | None = None) -> tuple[bool, list[str]]:
+    root = strip_long_prefix(lib_root).resolve() if lib_root is not None else LIB_ROOT
+    idx_path = root / 'ObjectLibrary__MasterIndex__.json'
     errors: list[str] = []
-    if not INDEX_PATH.is_file():
+    if not fs_path(idx_path).is_file():
         return False, ['ObjectLibrary__MasterIndex__.json is missing.']
 
-    index_doc = json.loads(INDEX_PATH.read_text(encoding='utf-8'))
+    index_doc = json.loads(fs_path(idx_path).read_text(encoding='utf-8'))
     res_ids = {r['Resource__Id'] for r in index_doc.get('ObjectLibrary__MasterIndex__Resources') or []}
     items_by_id = {it['Item__ValeId']: it for it in index_doc.get('ObjectLibrary__MasterIndex__Items') or []}
 
     for vale_id, item in items_by_id.items():
-        data_file = LIB_ROOT / item['Item__DataPath']
-        if not data_file.is_file():
+        data_file = root / item['Item__DataPath']
+        if not fs_path(data_file).is_file():
             errors.append(f'{vale_id}: missing data file {item["Item__DataPath"]}')
             continue
         for r_id in item.get('Item__ResourceIds') or []:
@@ -1635,7 +1635,9 @@ def validate_object_library() -> tuple[bool, list[str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description='Seed, index, and validate ValeVision Detail Library Object Library 2.1.')
     parser.add_argument('command', choices=['seed', 'index', 'validate'], nargs='?', default='index')
+    parser.add_argument('--root', dest='root', default=None, help='Optional Object Library root directory (e.g. a sandbox copy).')
     args = parser.parse_args()
+    target_root = Path(args.root).resolve() if args.root else None
 
     if args.command == 'seed':
         seed_schemas_and_register()
@@ -1650,11 +1652,11 @@ def main() -> int:
         return 0 if ok else 1
 
     if args.command == 'index':
-        idx = build_master_index()
+        idx = build_master_index(target_root)
         print(f'Indexed {len(idx["ObjectLibrary__MasterIndex__Items"])} items.')
         return 0
 
-    ok, errs = validate_object_library()
+    ok, errs = validate_object_library(target_root)
     print(f'Validation: ok={ok} ({len(errs)} issues)')
     for e in errs:
         print('  ERROR:', e)

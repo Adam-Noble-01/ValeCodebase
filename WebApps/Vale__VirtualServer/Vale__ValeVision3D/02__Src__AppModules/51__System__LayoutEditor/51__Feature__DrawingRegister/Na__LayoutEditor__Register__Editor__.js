@@ -31,13 +31,14 @@
 // - Parity        : adapted
 // - Divergences   :
 //   - Banner reads ValeVision3D. (No console output in this file.)
-//   - NO PUBLISH DRAWINGS AND NO SHARE. TrueVision's register Share and Publish drawings buttons are
-//     not taken: they open TrueVision's 65__Feature__DocumentPublishing and 66__Feature__DocumentSharing,
-//     which this app never took (Adam, 04-Nov-2026: Publishing "Leave off, on disk"), so their two imports
-//     and two buttons are left out. From v2.99.9 this app has its own 51__System__LayoutEditor/
-//     66__Feature__DocumentSharing: a staff link to one drawing (?project=<folder>&open=<sheet id>), from
-//     Share on the toolbar and in the viewer's dock. It is not TrueVision's module, and there is no public
-//     resolver and no share link record. Show still takes { view : 'read' }.
+//   - PUBLISH DRAWINGS, SINCE v2.99.25, AND NO SHARE. Publish drawings... is TrueVision's button, in its
+//     place after Download entire pack, for those who author (Adam, 02-Dec-2026: "for the viewer implement
+//     a baked system similar to how we did it in truevision"); its panel (65__Feature__DocumentPublishing)
+//     is imported on the first press, not at load, so a reader's device never downloads the publisher.
+//     TrueVision's register Share is still not taken: this app's own 51__System__LayoutEditor/
+//     66__Feature__DocumentSharing (v2.99.9) is a staff link to one drawing (?project=<folder>&open=<sheet
+//     id>), from Share on the toolbar and in the viewer's dock, with no public resolver and no share link
+//     record. Show still takes { view : 'read' }.
 //   - ONE STORE (DIV-4). The notes save to and load from the server, the one record both of TrueVision's
 //     stores are here (Na__LeReg__Save and Na__LeReg__Load already say so), so the four buttons are two,
 //     Save to the server and Load from the server, and the status line and Ctrl+S say "the server" where
@@ -47,6 +48,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.3.2 (ValeVision3D v2.99.25)
+// - Publish drawings... on the bar after Download entire pack, for those who author, as TrueVision's
+//   register has it: the Publish Drawings panel (65__Feature__DocumentPublishing), imported on the first
+//   press.
+//
+// 02-Dec-2026 - Version 1.3.1 (TrueVision3D v2.190.12, ValeVision3D v2.99.24)
+// - Alt + Up / Down on a row's grip are the document tabs' file's
+//   Doc__MoveItemUp / Down control keys (Na__LeDocKeys__IsControlKey). Same keys.
+//
 // 26-Nov-2026 - ValeVision3D v2.99.6 (ported)
 // - Taken whole from TrueVision3D 1.3.0 at b2aa9151, then the seams in the PORT NOTE: no
 //   Publish drawings, no Share, and the notes saved to and loaded from the server.
@@ -116,7 +126,7 @@
     // ------------------------------------------------------------
     // @delegate: ../31__System__DocumentKeys/Na__LayoutEditor__DocumentKeys__.js
     // ------------------------------------------------------------
-    import { Na__LeDocKeys__Register, Na__LeDocKeys__KeyLabel } from '../31__System__DocumentKeys/Na__LayoutEditor__DocumentKeys__.js';
+    import { Na__LeDocKeys__Register, Na__LeDocKeys__KeyLabel, Na__LeDocKeys__IsControlKey } from '../31__System__DocumentKeys/Na__LayoutEditor__DocumentKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -279,9 +289,10 @@
             tr.classList.remove('na-le-register__drop');
         });
         handle.addEventListener('keydown', async (event) => {
-            if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            const up = Na__LeDocKeys__IsControlKey(event, 'Doc__MoveItemUp');                 // <-- Alt + Up, from the document tabs' file
+            if (!up && !Na__LeDocKeys__IsControlKey(event, 'Doc__MoveItemDown')) return;      // <-- Alt + Down
             event.preventDefault();
-            await Na__LeRegEdit__Move(row.id, index + (event.key === 'ArrowUp' ? -1 : 1));
+            await Na__LeRegEdit__Move(row.id, index + (up ? -1 : 1));
             Na__LeRegEd__Render();
         });
         tr.addEventListener('dragover', (event) => {
@@ -547,6 +558,20 @@
         bar.appendChild(Na__LeRegEd__Button('Export all drawings', () => Na__LeRegExport__Run(false, Na__LeRegEd__Detailed, Na__LeRegEd__Options.navigation, Na__LeRegEd__Options.showToast)));
         bar.appendChild(Na__LeRegEd__Button('Download entire pack', () => Na__LeRegExport__Run(true, Na__LeRegEd__Detailed, Na__LeRegEd__Options.navigation, Na__LeRegEd__Options.showToast)));
         if (Na__LeRegEd__Options.editable) {
+            // PUBLISH DRAWINGS | Authoring only: bakes each drawing into the files
+            // the drawing viewer shows, so a reader's iPad renders nothing. The
+            // panel and the publisher behind it are fetched on the first press.
+            const publish = Na__LeRegEd__Button('Publish drawings...', async () => {
+                try {
+                    const panel = await import('../65__Feature__DocumentPublishing/Na__LayoutEditor__Publish__Panel__.js');
+                    await panel.Na__LePubPanel__Open({ showToast : Na__LeRegEd__Options.showToast });
+                } catch (error) {
+                    console.error('[ValeVision3D LayoutEditor] Publish Drawings could not open:', error);
+                    if (Na__LeRegEd__Options.showToast) Na__LeRegEd__Options.showToast('Publish Drawings could not open - see the console.', true);
+                }
+            });
+            publish.title = 'Bake the drawings the viewer, tablets, phones and client links show, and file them on the Vale server';
+            bar.appendChild(publish);
             const save = Na__LeRegEd__El('details', 'na-le-register__save');
             save.appendChild(Na__LeRegEd__El('summary', '', 'Save / Load notes'));
             const actions = Na__LeRegEd__El('div');

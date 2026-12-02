@@ -1,6 +1,47 @@
 # Vale Virtual Server Manager: DEVLOG
 
 
+## Version 0.17.3, 02-Dec-2026: ValeVision Detail Library in User Activity and User Analytics
+
+**Asked:** Adam, 02-Dec-2026: "Add server support for vale detail library and report users key actions when using the
+app." The Detail Library v0.6.3 reports its key actions (`Na__DetailLibrary__ActivityLog__.js`); these tabs now read them.
+
+**Changes:**
+- **Tab 05 (`Ui__Activity__.js`):** `/detail-library/` names the app for a copied link; `source.download` (a CAD file the
+  Detail Library hands out) is a Download, not a Save; Insights also counts Used a tool (`tool.use`), Searched
+  (`search.use`), Downloaded a CAD file (`source.download`) and Saved a client demo (`demo.save`), for every app.
+- **The Detail Library's client links:** the ledger holds only the first 8 characters of their token, never the whole key
+  (its API records 8, and its page sends 8: `ValeShared__ActivityLog__.js` 1.2.1 `data-link-prefix`, `ValeShared__Activity__.py`
+  1.2.4). A link's creation, opens, refusals and what its visitors did still join in one row in Generated links; with only
+  8 characters known, no address is shown.
+- **Tab 06 (`Ui__Analytics__.js`):** the cards titled ValeVision 3D (how fast 3D models load, the median load, how long a
+  visit lasts and how active) count only ValeVision 3D's `model.open` and `visit.summary`, now that the Detail Library
+  sends both. A new card, Client journey in ValeVision Detail Library: visited, saw a 3D detail, chose a saved view, used
+  a 3D tool, explored for a minute. The client-link and exploring tiles' tips name it.
+- Version in the page and the local server: a manager still running 0.17.2 shows the restart note.
+
+
+## Version 0.17.2, 02-Dec-2026: App Paths, a Link Straight Into an App's Tab
+
+**Asked:** Adam, 02-Dec-2026, for the Detail Library: "add url support to take you to detail-library/details,
+detail-library/components, detail-library/products, detail-library/client-demo/thenthedemoquery,
+detail-library/resources / So you can get straight into a tab".
+
+**Changes:**
+- An app route may carry `AppPaths`, names under its path that open its entry page while the address stays
+  (`01__AppData/VirtualServerManager__UrlRoutes__.json`; edited in the file, as the library lists are). Each route's
+  names render as one regex location, `location ~ ^/detail-library/(?:details|components|...)(?:/[^/]*)?/?$ { rewrite ^
+  /detail-library/index.html last; }`: one more segment is allowed (`/client-demo/DMO-64135-A1B2`), and the rewrite
+  lands in the route's own alias, so nginx sends the page as `text/html`. The deny rules come first in the body, so they
+  still win. The app reads the path itself.
+- Validated as lowercase names (letters, digits, hyphens), never `api`, none twice. An apply probes and records each.
+- `Server__DeveloperTools/ValeDev__LocalServer__.py` 1.2.1 serves the same paths on the PC (8030), and the Detail
+  Library testing server 1.0.1 (8033, 8046+) injects its overlay there too.
+- The detaillibrary route names details, components, products, resources, client-demo and client-demos.
+- Version only in the page and the local server: a manager started before this renders the old body (it loads the engine
+  once), so its version note asks for a restart before tab 03's Apply.
+
+
 ## Version 0.17.1, 26-Nov-2026: The Layout Editor Viewport Cache Is Never Synced
 
 **Asked:** ValeVision 3D v2.99.10's viewport cache: "a layout editor cache folder on the actual server" for what one machine

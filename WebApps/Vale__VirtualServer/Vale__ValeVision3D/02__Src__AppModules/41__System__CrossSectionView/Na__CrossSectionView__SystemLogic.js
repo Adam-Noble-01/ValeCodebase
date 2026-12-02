@@ -37,6 +37,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.24)
+// - Escape (stop picking a face) is the 3D Model tab file's Cancel tool key
+//   (Na__AppUtils__ModelTabKeys__). Same key.
+//
 // 13-Nov-2026 - ValeVision3D v2.98.5
 // - Cap outlines take the 3D view's own size and follow na-viewport-size-changed:
 //   the view now stops under the top bar, not at the window's edges.
@@ -107,6 +111,8 @@
         Na__SectGizmo__Create,
         Na__SectGizmo__Dispose
     } from './Na__CrossSectionView__PlaneGizmo.js';
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (the tool keys, from the 3D Model tab's hotkey file)
+    import { Na__ModelKeys__TOOL, Na__ModelKeys__Matches } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -1204,7 +1210,7 @@
     // SUB FUNCTION | Selection Key Down (Escape Cancels)
     // ------------------------------------------------------------
     function Na__Sect__SelectionKeyDown(event) {
-        if (event.key === 'Escape') Na__CrossSection__CancelFaceSelection();
+        if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Cancel)) Na__CrossSection__CancelFaceSelection();   // <-- Escape, from the 3D Model tab's hotkey file
     }
     // ------------------------------------------------------------
 

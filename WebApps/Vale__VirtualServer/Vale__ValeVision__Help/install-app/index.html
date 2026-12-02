@@ -12,7 +12,8 @@
      DESCRIPTION:
      - Served at https://app.valegardenhouses.com/help/install-app/
        (route /help/ -> Vale__ValeVision__Help, Server Manager tab 03).
-     - ?app=valevision (default) | valevision3d | lanterndesigner   which app, its name and link
+     - ?app=valevision (default) | valevision3d | lanterndesigner | distoimagemapper | detaillibrary
+       which app, its name and link
        ?device=windows | ios | android | mac       which steps; detected if absent
        The apps' install card (ValeShared__AppInstall__) links here with both.
      - Pictures: Help__Snippets/HelpSnippet__<app>__<Step>__.webp, made by
@@ -217,7 +218,9 @@
             valevision   : { name: 'ValeVision',    url: 'https://app.valegardenhouses.com/project-gallery/', icon: '/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png' },
             valevision3d : { name: 'ValeVision 3D', url: 'https://app.valegardenhouses.com/project-gallery/', icon:'/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png' },
             lanterndesigner : { name: 'Lantern Designer', url: 'https://app.valegardenhouses.com/lantern-designer/', icon: '/lantern-designer/01__AppAssets__VghLantern/Na__VghLanternApp__Icon__192x192.png' },
-            distoimagemapper : { name: 'Disto Image Mapper', url: 'https://app.valegardenhouses.com/disto-app/', icon: '/disto-app/01__AppAssets/DistoImageMapper__AppIcon__192x192.png', snips: false }
+            distoimagemapper : { name: 'Disto Image Mapper', url: 'https://app.valegardenhouses.com/disto-app/', icon: '/disto-app/01__AppAssets/DistoImageMapper__AppIcon__192x192.png', snips: false },
+            //   Its own app (02-Dec-2026): without this entry its install card's "Show me how" fell back to ValeVision
+            detaillibrary : { name: 'ValeVision Detail Library', url: 'https://app.valegardenhouses.com/detail-library/', icon: '/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__192x192.png', snips: false }
             //   A new app before its pictures exist: snips: false shows its steps without them. Make them with
             //   Server__DeveloperTools/50__Help__InstallSnippets (node HelpSnippets__Capture__.mjs <app key>), then drop the flag
         };

@@ -2,6 +2,291 @@
 
 ---
 
+## ValeVision Detail Library v0.7.5 - 02-Dec-2026
+
+### Updated Main Gallery Thumbnails (Regular Slightly-Open Windows, Zero Exploded Views) & MCP Batch Baker
+Adam: "Excellent work now we just need to update the main gallery thumbnails as they reflect the pre change versions / using mcp do this, build additional tools as required if required to complete this task" and "the exploded views are ugly dont use that just the regular with the windows open slightly".
+
+1. **Fixed `Item__ThumbnailUrl` alphabetical collision across all indexers (`DetailLibrary__BuildUtil__ObjectLibrary__.py`, `DetailLibrary__Api__Library__.py`, `Na__DetailLibraryMcp__Tools__LibraryAndSu__.py`):**
+   - `build_master_index()` previously scanned `Content__Thumbnails/` alphabetically without excluding `*__Scene__*`, causing `21_1001__Scene__SCN-EXPLODED__.webp` (`'S' < 'T'`) to overwrite `21_1001__Thumbnail__.webp` when `ObjectLibrary__.py index` ran.
+   - All indexers now strictly prefer `<ValeId>__Thumbnail__.webp` and exclude `*__Scene__*`.
+   - Removed the `SCN-EXPLODED` preset from `DetailAssembly__Record__Scenes` on `21_1001` and `21_1002` and deleted legacy `*__Scene__SCN-EXPLODED__.webp` files so exploded thumbnails never appear on Gallery cards or in the View Carousel (staff retain the manual `Explode Assembly` slider in `Actions -> Opening & Explode`).
+2. **Perspective `4:3` studio frustum framing (`Na__DetailLibrary__EngineHost__.js`, `Na__DetailLibrary__AuthoringStudio__.js`, `Na__DetailLibrary__Main__.js`):**
+   - Added `Na__DlEngine__FrameForCardThumbnail` to fit visible 3D mesh bounds perspectively dead-centre into the exact `4:3` Gallery crop (`1200 x 900` WebP), exposed on `window.__Na__DetailLibrary__McpBridge`.
+3. **Upgraded `vvdl_thumbnail_bake` and added `vvdl_thumbnail_bake_batch` (`96__Dev__McpServer__Python/Na__DetailLibraryMcp__Tools__LiveApp__.py`):**
+   - `vvdl_thumbnail_bake` now enforces `explode_factor = 0.0` by default, poses window arrangements slightly open (`22 deg` Side-Hung, `14 deg` Top-Hung with `JNT-FASTENER-LATCH = 90 deg`), supports `joint_poses`, `camera_dir`, `camera_position_mm`, `camera_target_mm`, `padding`, `width_px` (`1200`), and `include_scenes`, and promotes `.webp` files + `MasterIndex` via Win32 `\\?\` extended-length paths.
+   - New `vvdl_thumbnail_bake_batch` bakes all `58` Object Library items (plus `16:10` View Carousel scene thumbnails on assemblies) in a single warm headless Edge session without reloading `MaxEngine`.
+   - Also updated `vvdl_open` (`view` supports `details`, `demos`, `components`, `products`, `resources`) and `vvdl_ui_read` / `vvdl_select_node` / `vvdl_demo_list` for `v0.6.0+` full-height side panels.
+4. **Re-baked all `58` Gallery thumbnails (`21_1001`, `21_1002`, `20_1001..20_1018`, `30_1001..30_1076`):**
+   - Verified visually in headless Edge across `Details`, `Components`, `Products`, and the `21_1001` 3D Viewer (`0` browser errors).
+
+---
+
+## ValeVision Detail Library v0.7.4 - 02-Dec-2026
+
+### Interactive Annotations: Click a Part, Drag, Edit in Place, Undo, Save
+Adam: "Improve the annotation system they are unforgving and ytou cant interact with them once created, so make a more
+interactive annotation adding and editing system. ensure full mcp support and test and visually validate it looks good
+and feels intutive too making it easy for people to add annotatrion leaders and to edit exiting".
+
+1. **New module `02__Src__AppModules/42__Feature__InteractiveAnnotations/` (0.0.1):**
+   - `Na__DetailLibrary__AnnotationModel__.js` (`Na__DlAnnoModel`): the rules, with no three.js and no DOM. Numbers
+     always 1..n in list order, ids `CAL-<n>` never reused in a session, 0.1 mm rounding, validation, drags as live
+     previews committed as one undo step, undo and redo, replace-all for a recovered draft, and the screen maths
+     (where a leader meets the bubble's border, candidate spots for a new bubble).
+   - `Na__DetailLibrary__AnnotationEditor__.js` (`Na__DlAnno`): the person's side. It draws the numbered bubbles, the
+     anchor dots and the leaders over the stage, and its own panel at the stage's top-right: the annotation bar (Add,
+     Undo, Redo, status, Save Annotations, Done) over the selected annotation's card.
+   - `03__Style__AppStylesheets/Na__DetailLibrary__Styles__Annotations__.css` (0.0.1), loaded by the editor's own
+     `<link>` from `import.meta.url`.
+2. **What a person does** (Management and AppAdmin on a standard; everyone else reads):
+   - **Add:** press N or Place Callout. A gold ghost dot follows the surface and a chip names the part; a click drops
+     the anchor on that part and opens the title in the bubble with the part's name selected. Enter keeps it, Esc
+     leaves nothing behind. An orbit drag never places, and the casement does not swing while the tool is armed.
+   - **Select:** click a bubble or its anchor: the number turns gold, the anchor shows a ring handle, and the card shows
+     the title, the note, the part it is on, client visibility, number down and up, and Delete. Empty space deselects.
+   - **Move:** drag the bubble (it slides on a plane facing the camera). Drag the anchor onto another part: it snaps to
+     the surface under the pointer, turns gold over a part and re-targets `Callout__TargetNodeUid`, while the bubble
+     stays where it is. Dropped on nothing, it goes back.
+   - **Words:** double-click a bubble (or Enter while selected) to edit the title in place; the card edits the note.
+   - **Keys:** N, Esc, Delete or Backspace, Enter, Tab (next annotation), Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z), Ctrl+S.
+3. **Feel:** leaders end on the bubble's border, never through it, with a white halo. Anchors ride their part: a leader
+   follows the swinging casement, the exploded view and a configured width. New bubbles start up and outward, inside
+   the free stage between the side panels, clear of the view carousel, the panel and their own anchor. Staff-only
+   annotations have a dashed bubble and an eye-off mark. Tips through `Na__DlTip`, icons through `Na__DlIcon` (Undo and
+   Redo icons added by the UI team).
+4. **Saving is deliberate (MANAGER ruling: these are Approved standards):** Save Annotations (primary while there are
+   unsaved changes, or Ctrl+S) reads the record fresh, replaces only `DetailAssembly__Record__Callouts` and posts it
+   through the existing `POST api/library/item/<id>` (Management and up, house JSON). Save Standard and Save View save
+   them too and clear the unsaved state. Unsaved edits are kept as a recovery draft in the browser, offered back with
+   Restore or Discard when the detail reopens, and leaving the page with unsaved changes asks first.
+5. **Data:** the existing `Callout__*` keys in SketchUp Z-up mm, stored in the assembly's rest pose; no new key. Client
+   links still get only `Callout__ClientVisible: true` from the API.
+6. **Hooks in shared files:** `Main.js` (one import, `Na__DlAnno__Initialize` after the section tools, and the key
+   handler now ignores keys held with Ctrl, Cmd or Alt, so Ctrl+S no longer toggles the stays, nor Ctrl+C Configure,
+   Ctrl+F Fit or Ctrl+L the fastener); `41__System__CrossSectionCut` (callout drawing hands over to the editor);
+   `70__Feature__AuthoringStudio` (Place Callout arms the editor in place of two `window.prompt`s, and its saves tell
+   the editor what they wrote).
+7. **MCP (`96__Dev__McpServer__Python/Na__DetailLibraryMcp__Tools__Annotations__.py`, 0.0.1):**
+   `vvdl_annotation_list`, `vvdl_annotation_add`, `vvdl_annotation_edit`, `vvdl_annotation_delete` (sandbox by
+   default, real only with `confirm_real_data`), and `vvdl_annotation_live`, which presses the real editor with
+   Playwright's mouse and keys (add, select, drags, words, visibility, renumber, delete, undo, redo, save, keys, draft,
+   reload). The selftest runs an annotation round trip and the Node tests; the MCP README lists the tools.
+8. **Checked:**
+   - `node --test 81__Testing__NodeUnitTests/Na__DetailLibrary__AnnotationModel__Test__.mjs`: 29 pass.
+   - MCP selftest passes; the data tools round-trip a record back to byte-identical.
+   - On agent sandbox 8048, in headless Edge, with real pointer events and 0 browser errors: every action above.
+     Save writes only the callouts (a key-by-key diff against real), the file equals the screen after Save and after a
+     reload, an anchor on the casement moves with it while frame anchors stay put, Ctrl+S saves and leaves the stays
+     alone, an unsaved drag comes back as a draft after a reload, an Employee reads all and edits nothing, and a
+     client link shows only the client-visible annotations, read-only.
+   - Shots: `D:\99_Temp__TempFiles\Na__AgentJobs\2026-12-02__DetailLibrary__UiUpgrade\04__Captures\Annotations\`.
+   - `vvdl_check.py` passes. Nothing written to real (both assemblies' annotations are still empty), nothing committed
+     or pushed.
+9. **Try this** (signed in as Management or AppAdmin, on 21_1001 or 21_1002):
+   1. Press N, hover the headbeam (the chip names it), click, type a title, press Enter.
+   2. Drag that bubble somewhere clear; press Ctrl+Z and watch it go back, then Ctrl+Y.
+   3. Select it and drag its anchor ring onto the cill: the leader re-points and the card says "On ... Cill".
+   4. Double-click the bubble and change its words; add a note in the card.
+   5. Click Client links in the card to make it Staff only (the bubble turns dashed), then open a client link: it is
+      not there.
+   6. Add a second annotation, use the card's number down to make it number 1, then Delete it and Ctrl+Z it back.
+   7. Open the casement from Actions: a leader on the casement follows it.
+   8. Make a change and reload without saving: the bar offers the draft; Restore, then Save Annotations.
+
+---
+
+## ValeVision Detail Library v0.7.3 - 02-Dec-2026
+
+### What People Do in the App Reaches the Server's Activity Ledger
+Adam: "Add server support for vale detail library and report users key actions when using the app."
+
+1. **`03__AppUtils/Na__DetailLibrary__ActivityLog__.js` 0.0.1 (new):** reports the key actions through the shared
+   `ValeShared__ActivityLog__.js` (`window.ValeActivity`) to `POST /detail-library/api/activity`. It only listens:
+   clicks and changes in the capture phase, read a moment later so a toggle's new state shows, and the open detail
+   read from Main.js's state through one getter. Every call is wrapped, so it can never fail the app.
+2. **What is reported** (actions the server already takes, so no API restart for them):
+   - `model.open`: a detail on screen (Project its ValeId, Target its name; Detail `LoadSeconds`, `Demo`, `ClientLink`);
+   - `view.open`: a gallery tab or shelf, the Custom Configurator, the Assembly Outliner, the Share Link box, Client
+     Demonstrations, the Configure tab, the 2D views;
+   - `search.use`: the gallery search once typing stops (Target the words, Detail `Results`);
+   - `scene.view`: a saved view picked on the carousel;
+   - `tool.use`: Section Cut, 3D Measure, Flip Cut, Open / Shut, Stays, Fastener and Night-Vent, the exploded and
+     casement sliders once let go (Detail `On`, `Percent`, `Value`);
+   - `settings.change`: render mode, Ground Grid, Callouts, and the configurator's changes summed up 2.5 s after the last;
+   - `view.reset`: Fit View; `visit.summary`: time on screen, time active, turns, zooms and slides on the model.
+   The shared script already reports `app.open`, `project.open`, `link.copy` and `file.download`; the API reports the
+   client links, `demo.save`, `detail.save`, `detail.thumbnail` and `source.download`.
+3. **A client link is known by 8 characters only:** `index.html`'s activity script carries `data-link-prefix="8"`
+   (shared script 1.2.1), so the page sends the token's first 8 characters, the same 8 the API records, and the ledger
+   never holds a link's whole key. `Server__Api/Api__Shared/ValeShared__Activity__.py` 1.2.4 takes the 8 and cuts every
+   Detail Library report to 8 whatever a page sends; until `vale@ValeVision__DetailLibrary` restarts, the live server
+   drops the 8 (safe, just not joined).
+4. **`Na__DetailLibrary__Main__.js`:** the import and one `Na__DlActivity__Initialize({ getState })` line in `Start`.
+5. **The Server Manager 0.17.3** names the app in tabs 05 and 06, counts a CAD file as a Download, adds tools,
+   searches, CAD files and demos to Insights, joins a link's events by its 8 characters, and has a Client journey in
+   ValeVision Detail Library card; its ValeVision 3D cards count ValeVision 3D only (its DEVLOG).
+6. **Checked:** `vvdl_check.py` OK; ESLint no-undef clean on the module, Main.js and the two Server Manager tabs. On an
+   agent sandbox (8052), real presses in headless Edge as an Employee and then on a client link with no sign-in: every
+   action above reached the sandbox ledger (model.open 1.5 s, the client's 1.1 s; visit 27 s), the client link's lines
+   carry exactly 8 characters, 0 page errors. The 2D Views button was not on the panel, so it is untested.
+7. **Versions:** AppConfig `Meta__Version` and the service worker's cache still read 0.7.2 (the service worker is the
+   MANAGER's file); the MANAGER steps them with the release.
+
+---
+
+## ValeVision Detail Library v0.7.2 - 02-Dec-2026
+
+### Its Own Installed App: Its Own Worker, Its Own Cache, Its Own Install Guide
+Adam: "We need to make this app a proper PWA though with its own cache and install. as installing makes it fight with
+ValeVision 3D when this needs to be its own app".
+
+1. **Why it fought ValeVision:**
+   - The install card's "Show me how" asked the guide for `?app=detaillibrary`, a key the guide did not know, so it fell
+     back to ValeVision and taught installing ValeVision (which the guide also calls ValeVision 3D).
+   - The manifest did not name itself in `related_applications`, so the card could not see an installed copy and kept
+     offering to install it.
+   - The installed ValeVision app's scope is `/`, the whole site, so `/detail-library/` sits inside it as well as being
+     its own app. ValeVision's scope is unchanged (it is ValeVision's design, so ValeVision 3D opens inside its window).
+2. **Manifest (`DetailLibrary__Pwa__Manifest__.webmanifest`):**
+   - `id`, `scope` and `start_url` are written in full as `/detail-library/`. The `id` is unchanged, so a copy already
+     installed carries on.
+   - Its name and icon are unchanged, so installed copies get no "review name update" prompt.
+   - The 512 px icon is added (maskable).
+   - `related_applications` names this manifest, so the install card knows when it is installed.
+   - `launch_handler` `navigate-existing` reuses an open window, and `handle_links` `preferred` takes its own links.
+   - Four shortcuts open the tab paths: Details, Components, Products and Client Demos.
+3. **Service worker (`DetailLibrary__Pwa__ServiceWorker__.js`, was network-only), with its own caches:**
+   - **Caches:** `valedetaillibrary-shell-v0.7.2` holds the app's files, the shared Vale assets and the MaxEngine
+     modules it loads from `/valevision/`. `valedetaillibrary-vendor-v1` holds the version-locked libraries.
+   - **Pages:** network first, with the app's own page offline, so every tab path, client demo path and detail link
+     opens offline.
+   - **App files:** network first, with the cached copy offline.
+   - **Vendor files:** cache first.
+   - **Never cached:** the API (sign-in, records, saves, share links, CAD downloads), `ServerData__` CAD masters, the
+     deploy stamp and anything other than a GET.
+   - **Clearing:** activate deletes only its own older `valedetaillibrary-` caches, and lookups read only its own caches.
+   - A `NA__DL_SW__Info` message reports its version and caches.
+4. **`index.html`:** the worker registers with `updateViaCache: 'none'`, so the browser always checks it against the
+   server.
+5. **Install guide (`Vale__ValeVision__Help/install-app/index.html`):** `detaillibrary` is in its app list, with
+   `snips: false` until its pictures are made, so "Show me how" now teaches installing the Detail Library.
+6. **Versions:** AppConfig `Meta__Version` 0.7.2; the worker's `NA__DL_SW__VERSION` v0.7.2.
+7. **Checked on agent sandbox 8054, in headless Edge:**
+   - **Worker:** it runs at `/detail-library/` and controls the page; ValeVision 3D keeps its own at `/valevision/`.
+   - **Its own caches:** 32 of the app's files, 17 engine modules and 18 vendor files, with no API, private CAD or
+     stamp entries.
+   - **Clearing:** a planted old `valedetaillibrary-` cache was deleted. A planted `valevision3d-` cache, another app's
+     cache and ValeVision 3D's own cache all survived.
+   - **Offline:** the page, `/details`, `/client-demo/DMO-TEST` and `?detail=21_1001` each returned 200 from the worker.
+   - **Install:** in a normal browser profile, `Page.getInstallabilityErrors` and the manifest errors are both empty,
+     and the app id is `/detail-library/`.
+   - **Signed in:** detail 21_1001 opens as AppAdmin with 37 meshes, the carousel and no browser errors.
+   - `vvdl_check.py` passes.
+
+---
+
+## ValeVision Detail Library v0.7.1 - 02-Dec-2026
+
+### Full-Bleed 3D Canvas & True Translucent Panel Surface Fade
+1. **Full-Bleed `#renderCanvas` Behind Overlay Side Panels (`Na__DetailLibrary__Styles__SidePanels__.css`):** Changed `#naDlStageCentre` (`#renderCanvas`) to run full-bleed (`inset: 0`) behind the Left (`365 px`) and Right (`408 px`) side columns so the 3D window and studio grid never clip against opaque side walls, while keeping `#naDlViewCarousel`, `#naDlOutlinerDrawer`, and `#naDlCalloutCard` centred inside the open safe area (`--Na_Dl_SafeLeft` / `--Na_Dl_SafeRight`).
+2. **True Panel Surface Fade (`Na__DetailLibrary__Styles__SidePanels__.css`):** Idle panels now fade the panel container, top tab strip, and accordion headers themselves to see-through translucency (`rgba(255, 255, 255, 0.34)` at `opacity: 0.45`) over the live 3D canvas, materialising smoothly (`0.3s ease`) to frosted `rgba(255, 255, 255, 0.97)` (`backdrop-filter: blur(8px)`) on hover, focus, active `(i)` tooltip, or resize drag.
+
+---
+
+## ValeVision Detail Library v0.7.0 - 02-Dec-2026
+
+### ValeVision 3D View Thumbnail Carousel, Idle 50% Menu Fade, 20% Wider Readable Panels & 26 mm Sole Standard
+1. **ValeVision 3D Presentation View Thumbnail Carousel (`index.html`, `Na__DetailLibrary__ViewCarousel__.js`, `Na__DetailLibrary__EngineHost__.js`, `Na__DetailLibrary__Kinematics__.js` & `DetailLibrary__Api__Library__.py`):** Replaced the `Saved Views` / `Camera Views` accordion section in `Right -> Actions` with a bottom-centred Presentation View Thumbnail Carousel (`#naDlViewCarousel`) matching `ValeVision 3D`'s exact layout, Prev/Next wrap cycling (`‹` / `›` and `PageUp` / `PageDown`), `#1a7fc4` active ring, card-pop scale animation (`@keyframes na-dl-carousel-card-pop`), smooth `easeInOutCubic` camera + casement joint + explode transitions, and `50%` idle opacity fade (`3600 ms` initial reveal hold, `2600 ms` flight hold). Baked static `16:10` (`420 x 270`) WebP scene thumbnails (`Content__Thumbnails/<ValeId>__Scene__<SceneId>__.webp`) across all `10` saved views on `21_1001` and `21_1002` (`POST /api/library/<vale_id>/scene-thumbnail/<scene_id>`), with automatic live WebP regeneration when Custom Configurator finishes/glaze bars change and synthesized studio views on standalone Components and Products.
+2. **Idle 50% Menu Fade Matching `ValeVision 3D` (`Na__DetailLibrary__Styles__SidePanels__.css` & `Na__DetailLibrary__UiPrimitives__.js`):** Left (`Settings & Tools`) and Right (`Actions` | `Configure`) full-height panels and folded edge tabs rest at `opacity: 0.5` (`transition: opacity 0.3s ease`) when not in use, waking immediately to `opacity: 1` on `:hover`, `:focus-within`, active `(i)` info card, resize drag, or keyboard hotkey pulse (`Na__DlUi__WakePanel`).
+3. **20% Wider Initial Side Panels, Larger Headings & Generous Spacing (`Na__DetailLibrary__UiPrimitives__.js` & `Na__DetailLibrary__Styles__SidePanels__.css`):** Increased default side panel widths by `+20%` (`304 -> 365 px` Left, `340 -> 408 px` Right; `width-v2-*` storage keys clearing stale v1 widths), enlarged panel titles, tabs, and accordion section headings to `14..14.5 px` (`18 px` lead icons), expanded accordion headers (`50 px` tall) and section bodies (`16..20 px` padding, `16 px` vertical gaps, `1.48..1.5` line height), and scaled field labels (`13 px`), selects/inputs (`36 px`), and numeric boxes (`32 px`).
+4. **`26 mm` Vale Ovolo Sole Astragal Standard (`DetailLibrary__BuildUtil__EnrichSketchUpAssemblies__.py`, `Na__DetailLibrary__ParametricBuilder__.js` & `Na__DetailLibrary__CustomConfigurator__.js`):** Removed `Astragal Bar Width` (`GlazeBarWidthMm` `18 / 22 / 26 mm`) from the Configurator UI, presets, and assembly schemas (`21_1001` and `21_1002`), locking `26 mm` Standard Vale Ovolo across all Georgian, Mullion, and Regency Marginal divisions.
+
+---
+
+## ValeVision Detail Library v0.6.2 - 02-Dec-2026
+
+### Head, Cill, Windowboard and Low Wall Stop 100 mm Past the Frame
+Adam, on a marked-up shot of 21_1001: "amend these frame, windowboard, cill, low-wall overshoots / the overshoots should be only 100mm past the frame upright each side / using your MCP tooling ensure the sketchup side assets are maintained too so both appside and source assets are in lock step"
+
+1. **Components (each Meta__Version 0.0.1 to 0.0.2):** 20_1001 Headbeam, 20_1002 Hardwood Cill, 20_1012 MDF Windowboard and 20_1013 Low Wall, Packers and Floor Mass trimmed from 2030 mm to 1259 mm (971 opening + 2 x 44 uprights + 2 x 100 overshoot). All four were straight extrusions along X, so only the far-end vertices moved: vertices, edges, the Front Elevation and Top Plan 2D views, bounds, `Spec__WidthMm` and the far-end UVs (scaled to the new run; the end caps keep theirs). The master index's `Item__SizeMm` follows.
+2. **Assemblies:** in 21_1001 and 21_1002 the four nodes move from X 0 to X 385.5, so each part runs 385.5 to 1644.5 against uprights at 485.5 to 1544.5. Both assemblies share these components, so the top-hung follows.
+3. **Configurator (`Na__DetailLibrary__ParametricBuilder__.js`):** `stageWidth` is 1259 with a new `stageOvershoot` of 100. A new width now STRETCHES the four parts about their middle (`Na__DlParametric__StretchLinearAsset`) at scale 1, where it used to scale the whole 2030 stage (which grew the overshoot with the window).
+4. **SketchUp masters (two-way parity):** `vvdl_sketchup_build_from_library` in a blank scratch window rebuilt and saved the `.skp` in `ServerData__SourceCadFiles` for all four components and both assemblies. Adam's open models were not touched.
+5. **Checked:**
+   - **SketchUp:** both assemblies measure 385.5 to 1644.5 for all four parts. The open-edge counts (cill 6, board 3, wall 9) are the same as the untrimmed originals rebuilt from their backups.
+   - **Configurator (Node, real records):** 100.0 mm each side at widths 650, 971, 1100 and 1350 on both assemblies.
+   - **App:** `vvdl_validate` 0 issues; `vvdl_check` OK; on agent sandbox 8049 both details open with no browser errors, and the width changes to 1350.
+6. **Versions:** AppConfig `Meta__Version` 0.6.2; service worker cache `valedetaillibrary-shell-v0.6.2`.
+
+---
+
+## ValeVision Detail Library v0.6.1 - 02-Dec-2026
+
+### A Link Straight Into a Tab, and the Sign-In Answering on the Server
+Adam: "the fix web login to the Vale Details it fails currently / then secondly add url support to take you to detail-library/details, detail-library/components, detail-library/products, detail-library/client-demo/thenthedemoquery, detail-library/resources / So you can get straight into a tab"
+
+1. **Sign-in (a server fix, no app change):** "The sign-in service is not reachable (HTTP 502)" was the API never started on the server. `vale@ValeVision__DetailLibrary` enabled on 127.0.0.1:8007 at 10:52 UTC (venv, env file, group `vale`): `/detail-library/api/health` 200, `accounts/me` 401 signed out. The server skill's changelog has it.
+2. **Tab paths (`01__AppCore/Na__DetailLibrary__PathRoutes__.js` 0.0.1, new):** `/detail-library/details`, `/components`, `/products`, `/resources` and `/client-demo` (also `/client-demos`) open the gallery on that tab. `/client-demo/DMO-...` opens that demonstration in 3D (its base detail from `api/demos/<id>`); any other text after a tab's name goes into the search box (`/client-demo/holt`, `/products/hinge`). A tab click writes its path (the old `?view=demos` still opens Client Demos); opening a detail keeps the path and adds `?detail=`; Back returns to the tab in the address.
+3. **`index.html`:** `Na__Boot__PathRouteBase` sets a `<base>` before the first relative address when the path is deeper than the app's folder (`/client-demo/<id>`, a trailing slash), so every file loads from the app's folder.
+4. **`Na__DetailLibrary__Main__.js`:** the import, `Start`'s gallery branch (`Na__DlRoute__Start`), `ShowGallery`'s address and tab, `onTabChange` and `popstate`. Client share links are unchanged (`?detail=&demo=&share=`).
+5. **Outside the app:** the routes file's `AppPaths` for this route (Server Manager 0.17.2) render one nginx rewrite to `index.html`; `ValeDev__LocalServer__.py` 1.2.1 and the testing server 1.0.1 serve the same on the PC. `nginx -t` on the server passed (body hash `d215fb2e1483`). **Not applied and not pushed:** both wait for Adam.
+6. **Versions:** AppConfig `Meta__Version` 0.6.1; the service worker's cache `valedetaillibrary-shell-v0.6.1` (its fetch stays network-only, so a tab path always gets the server's page).
+7. **Checked:** `vvdl_check.py` OK (21 ES modules); ESLint no-undef clean on the new module, `Main.js` and the inline script (a fresh ESLint 8.57.1: the shared temp install is missing `@eslint/eslintrc/dist/eslintrc.cjs`, so it does not run). Agent sandbox 8048, fake Management user, headless Edge: all 14 address cases (each tab, a trailing slash, two searches, a demonstration by id in either case, an unknown id, the app root, `?view=demos`, `?detail=`) and all 7 writing cases (five tab clicks, Back from a component and from a demonstration, browser back twice) pass. Raw requests: every tab path 200 `text/html`, `/components/a/b` and `/nonsense` 404.
+8. **Known:** a path deeper than the app's folder makes the browser's look-ahead ask for three files against it before the `<base>` applies: three harmless 404s per such load (the testing overlay counts them). Single-level tab paths have none.
+
+---
+
+## ValeVision Detail Library v0.6.0 - 02-Dec-2026
+
+### Full-Height Drag-Resizable Side Panels, Nested Single-Open Accordions, Lantern `(i)` Tooltips & Ironmongery Finishes
+1. **ValeVision 3D Layout-Editor-Style Full-Height Side Panels (`index.html`, `Na__DetailLibrary__Styles__SidePanels__.css` & `Na__DetailLibrary__UiPrimitives__.js`):** Replaced the floating dock and clunky bottom bar with a 3-column CSS Grid viewer shell housing full-height drag-resizable Left (`Settings & Tools`) and Right (`Actions` | `Configure`) side panels (`col-resize` inner grips, double-click width reset, whole-column fold/reopen handles, and automatic `ResizeObserver` viewport resizing).
+2. **Swapped Panel Roles & Conditional `Configure` Tab (`Na__DetailLibrary__Main__.js` & `Na__DetailLibrary__CustomConfigurator__.js`):** Moved `Stage & Display`, `Section Cut & Measure`, `Assembly Outliner`, `Element Inspector`, `CAD & SketchUp Masters`, and `Standards Authoring` to the Left panel, while the Right panel provides `Actions` (Saved Views, Opening & Explode, Casement Stays, Casement Fastener) plus a conditional `Configure` tab shown only when parametric configurations exist on the loaded assembly.
+3. **Nest Complexity Until Needed (`Na__DlUi__CreateAccordionSection`):** Every menu and tab organises its controls into nested accordion sections that always start folded upon initialisation and detail load (never persisted to `localStorage`), and unfolding any section automatically folds the previously open section in that menu or tab.
+4. **Full `MAT612..MAT617` Ironmongery Finishes in Configurator (`Na__DetailLibrary__ParametricBuilder__.js`, `Na__DetailLibrary__CustomConfigurator__.js` & `DetailLibrary__BuildUtil__EnrichSketchUpAssemblies__.py`):** Added a graphical Ironmongery Suite Swatch Grid (`Suite Default`, `Aged Bronze`, `Unlacquered Brass`, `Satin Nickel`, `Polished Chrome`, `Brushed Steel`, `Satin Chrome`) that updates hinges, stays, wedge keep, and fastener together, alongside independent `Hinge Finish` and `Stays & Fastener Finish` (`Match Hinge Finish` or explicit `MAT612..MAT617`) selectors. Also fixed virtual fastener-latch joint guard during parametric geometry rebuilds on `21_1001` and `21_1002`.
+5. **Lantern-Designer `(i)` Tooltips & Precision Slider + Number Inputs (`Na__DlUi__InfoBubble` & `Na__DlUi__CreateSliderRow`):** Replaced verbose menu descriptions with subtle `15px` `(i)` info bubbles opening viewport-clamped Vale-branded tooltip cards, and paired every `<input type="range">` slider across `Actions`, `Configure`, and `Settings & Tools` with a synchronised typable `<input type="number">` box.
+
+---
+
+## ValeVision Detail Library v0.5.1 - 02-Dec-2026
+
+### Icon Tools With Hover Tips, Icon Headings, a Crafted Gallery and Tidy Panels Across the App
+Adam: "Good work. Next shift efforts to the Vale Detail Library App , this app is visually absoltely poor, let create a bunch of good graphical icons and ui elements for this app and upgrade it"
+
+1. **Icon and tip helpers (new, `03__AppUtils`):** `Na__DetailLibrary__UiIcons__.js` (`Na__DlIcon`, one literal path per icon, 78 icons in the Vale tool-strip family in `01__AppAssets__DetailLibrary/UiIcons__MenuIcons__DetailLibrary/`, drawn as a CSS mask in the button's own colour, the old word's letters while a file is missing) and `Na__DetailLibrary__UiTip__.js` (`Na__DlTip`: one navy hover tip, the name and key after a short rest and the help after 650 ms more, as ValeVision's Layout Editor and IdeaSpace do; the (i) for standing notes), with `Na__DetailLibrary__Styles__UiIcons__.css`. Ported from ValeVision 3D's Layout Editor, never imported across.
+2. **Right dock:** every tool and toggle is an icon button lit while on (Fit View, Render Mode, Grid, Callouts, Stays S, Fastener L, the fastener action, Night-Vent, Section Cut, Measure, Clear, Flip, Ghost Others, Isolate Part, 2D Views, Download .DXF and .SKP, Save Thumbnail, Save View, Place Callout); each section heading has its icon in front of its words and an (i) where it has standing notes; the stay, fastener and governance lists keep their words with their icon in front; the peg positions and the cut directions are segmented controls; Save Standard keeps its words, larger, on the right; the inspector's empty state is one line, the rest in its (i).
+3. **Bottom bar:** the view presets are one pill group, each with its icon; each slider has its icon, words, a styled track and a reading chip; Night-Vent and the client link's Stays and Fastener are icon buttons.
+4. **Assembly Outliner:** title and SSOT audit chip with their icons, Show All and Hide as icon buttons, tier badges as the Object Library glyphs in their colours, the envelope line with its icon.
+5. **Custom Configurator, Client Demonstrations and the Share box:** icon steppers and bar buttons, icon headings, styled sliders; each demo card's Configure, Share (with its count), Duplicate, Archive or Restore and Delete as icon buttons, Open 3D and Confirm Delete keeping their words; the share box's Close, Copy Link and Revoke as icons, its tabs and main actions with their icons in front.
+6. **Header:** Back, Custom Configurator (C), Assembly Outliner (O) and Share Link are icon buttons with hover tips (`Na__DetailLibrary__ShellHeader__.js`, new, reading what `index.html` declares on each button); Client Demos is its icon, its words and a count chip; a thin rule sets the viewer's tools apart; the Assembly Outliner toggle is now lit while its drawer is open, as the configurator's is (`Na__DlMain__SyncHeaderControls`).
+7. **Gallery (`Na__DetailLibrary__GalleryView__.js` 1.0.1, `Na__DetailLibrary__Styles__ShellAndGallery__.css` 1.0.1):** the tier tabs carry the Object Library glyphs, their words and counts as chips; each shelf chip has its glyph; a results line names what is shown ("Approved Details · 3 shown"); a card reads its code, tier glyph and collection, title and a summary clamped to three lines (whole on hover), its counts as small icon chips (parts or size, Animated), Customise and Share as icon tools with tips on the left and Open 3D with icon and words on the right; the Configurable and Approved SSOT chips have their icons; the empty state is its glyph and two lines; on a wide screen the cards share the whole row (no empty columns, no card over 560 px) and the search box fills the toolbar.
+8. **Service worker:** `DetailLibrary__Pwa__ServiceWorker__.js` names its cache `valedetaillibrary-shell-v0.5.1`, so a warm client drops the v0.5.0 cache on activate and never pairs the new modules (UiIcons, UiTip, ShellHeader) with old ones.
+9. **Unchanged:** every key (F, C, O, S, L, /, Escape), id, data attribute, handler and MCP hook; each icon button's old word is its `aria-label`.
+10. **Checked:** `vvdl_check.py` OK; ESLint no-undef clean on every changed module; headless Edge on the agent sandbox (port 8046, fake AppAdmin, 21_1002): every dock, bar, outliner, configurator, demo-card and share-box control has its icon (none missing) and no title attribute; the tips read right; S, Grid, a peg, O, C, Increase, the share box's Close and the demo list all work.
+   The gallery and header on the second agent sandbox (port 8047, fake AppAdmin, 1920, 1280 and 768 px): every icon present, no console errors, `/` still focuses the search, the tabs, search and empty state work, the header's ids and handlers unchanged; the Components tab (18 cards) and 21_1001's header by eye.
+11. **Not checked:** a real mouse and screen, touch, Safari's mask rendering, a client share link's view by eye, 21_1001 by eye. Found, not caused by this work: on 21_1002 any configurator change that rebuilds the casement throws in `Na__DlParametric__ApplyToBundle` (`Joint__AxisSuVector` missing on the virtual fastener-latch joint), reported to the MANAGER.
+
+---
+
+## ValeVision Detail Library v0.5.0 - 02-Dec-2026
+
+### Interactive Casement Stays & Fasteners, Closed-Loop 3D Linkages & Toggles
+1. **Production Casement Stays, Fasteners & Articulated Sub-Products (`30_1003..30_1018`, `30_1061..30_1076`):** Exported all `8` CAD-verified standalone Vale ironmongery products (`30_1004` / `30_1013` `10"` & `12"` Traditional Spoon-End Peg Stays, `30_1014` / `30_1015` `10"` & `12"` Screw-Down Sliding Stays, `30_1003` / `30_1016` LH & RH Traditional Spoon Fasteners, `30_1017` Jamb Wedge Keep, and `30_1018` Showroom Chrome Locking Double-Night-Vent Fastener) plus `16` articulated sub-part definitions (`30_1061..30_1076`, `Identity__IsSubPart: true`) with exact `[0, 0, 0]` mechanical pivot datums.
+2. **Closed-Loop 3D Stay Linkages & Sequenced Fastener Kinematics (`Na__DetailLibrary__Kinematics__.js`):** Added analytical `atan2` 3D dual-axis tracking so Peg Stays (`MCH-PEGSTAY-*`) pivot and pitch accurately onto their stationary staff-bead pins with realistic inter-hole lift/drop arcs, Screw-Down Sliding Stays (`MCH-SLIDESTAY-*`) glide smoothly through a swivelling tunnel saddle while spinning and raising the `M5` thumbwheel screw, and Casement Fasteners (`MCH-FASTENER-*`) lift `0..90 deg` before casement swing, drop shut after closing, and lock into `Slot 2` trickle ventilation on the Night-Vent pattern.
+3. **One-Click Stays & Fasteners Toggles, Pattern Selectors & Notch Controls (`Na__DetailLibrary__Main__.js`, `Na__DetailLibrary__ParametricBuilder__.js` & `Na__DetailLibrary__CustomConfigurator__.js`):** Added `Stays: On/Off (S)` and `Fastener: On/Off (L)` toggles, live `10"/12" Peg vs Sliding` and `Spoon vs Night-Vent` selectors, interactive `Shut / Peg 1..4 / Full Peg` and `Night-Vent (Slot 2)` buttons, `Stays & Fastener` interior studio camera preset (`SCN-INT-STAYS`), Client Link toggles, and extended `vvdl_animate` MCP actions (`peg_stop`, `fastener_action`, `choreographed`).
+
+---
+
+## ValeVision Detail Library v0.4.0 - 01-Dec-2026
+
+### Articulated 2-Leaf Casement Hinges, Modular Window Panel & Seamless Sash Joinery
+1. **Articulated 2-Leaf Surveyed Casement Hinges (`30_1051..30_1054`):** Split the physically surveyed `104 x 100 x 4 mm` flush-back bronze casement hinges (`30_1012` Vertical & `30_1002` Horizontal) into coaxial stationary Frame Leaves (`30_1051` / `30_1053`: 3-knuckle `K1, K3, K5` + `4x` thrust washers mounted in `OuterFrame`) and rotating Casement Leaves (`30_1052` / `30_1054`: 2-knuckle `K2, K4` + `65-deg` bevel root seated inside the casement's double-let mortise pocket), verified at `0.0 mm3` solid Boolean clearance across `0..85 deg` (Side-Hung) and `0..45 deg` (Top-Hung).
+2. **Modular Casement Panel Decomposition (`20_1004..20_1018`):** Separated the `10 x 15 mm` DXF Exterior Ovolo Moulding into a reusable 1-pane `45-deg` mitred frame component (`20_1018`) paired with `20_1006` (Interior Bead), `20_1007` (DGU), and `20_1008` (Seals), leaving structural rails (`20_1005`, `20_1015`, `20_1016`, `861 mm`), stiles (`20_1004`, `20_1014`, `52 mm`), and glazebar spines (`20_1017`, `20_1010`, `6 mm`) completely free of baked glazebar V-notches.
+3. **Seamless Painted Sash Faces (Zero Corner Join Lines):** Split `20_1004` / `20_1014` inner `X = 52 mm` edges at the top and bottom rebate shoulders (`Z = 58.0` and `981.07 mm`) and hid coplanar rail/spine mating seam edges (`Edge__IsHidden: true`) across `D = 9.0` (Front) and `D = 65.0` (Back) so painted casement corners and glazebar junctions render without ugly butt-joint lines.
+4. **9-Slice Parametric Configurator & Live `8033` Auto-Sync (`Na__DetailLibrary__ParametricBuilder__.js` & `DetailLibrary__TestServer__LocalServer__.py`):** Upgraded Custom Configurator Mode to 9-slice vertex-stretch `20_1018`, `20_1006`, `20_1007`, `20_1008`, and perimeter frame parts without distorting `45-deg` corner mitres, `5 mm` DGU spacers, or `100 mm` double-let hinge pockets, kept native `FrontSide` winding via Three.js `r184`'s automatic `frontFaceCW`, and added live `8033` sandbox auto-sync.
+
+---
+
 ## ValeVision Detail Library v0.3.0 - 01-Dec-2026
 
 ### Production VG03 SketchUp Asset Ingestion, Two-Way Parity & Studio Rendering Polish

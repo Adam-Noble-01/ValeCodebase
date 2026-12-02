@@ -43,6 +43,13 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   02-Dec-2026 - Version 0.17.3
+   - ValeVision Detail Library reports model.open and visit.summary too (its
+     v0.6.3), so the cards titled ValeVision 3D (how fast 3D models load, how
+     long a visit lasts, the median load) count ValeVision 3D's events only.
+   - Client journey in ValeVision Detail Library: visited, saw a 3D detail,
+     chose a saved view, used a 3D tool, explored for a minute.
+
    18-Nov-2026 - Version 0.17.0
    - Initial build (manager 0.17.0).
 
@@ -106,6 +113,14 @@
         ['Watched half a video', function(e) { return e.Action === 'video.watch' && Number(e.Detail && e.Detail.Percent) >= 50; }],
         ['Watched one to the end', function(e) { return e.Action === 'video.watch' && !!(e.Detail && e.Detail.Finished === true); }]
     ];
+    var Vsm__JourneyDetail = [                                                 // <-- ValeVision Detail Library (0.17.3)
+        ['Visited ValeVision Detail Library', function() { return true; }],
+        ['Saw a 3D detail', function(e) { return e.Action === 'model.open'; }],
+        ['Chose a saved view', function(e) { return e.Action === 'scene.view'; }],
+        ['Used a 3D tool', function(e) { return e.Action === 'tool.use'; }],
+        ['Explored for a minute', function(e) { return e.Action === 'visit.summary' && Number(e.Detail && e.Detail.Seconds) >= 60; }]
+    ];
+    var Vsm__Model3dApp = 'ValeVision 3D';                                     // <-- The load and visit cards are this app's (0.17.3)
     var Vsm__Regions = (function() { try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }); } catch (err) { return null; } })();
     // ------------------------------------------------------------
 
@@ -344,7 +359,7 @@
     function Vsm__Loads(list, aud) {                                           // <-- model.open LoadSeconds, sorted
         var out = [];
         list.forEach(function(e) {
-            if (e.Action !== 'model.open' || (aud === 's' && !e.User) || (aud === 'c' && e.User)) return;
+            if (e.Action !== 'model.open' || e.App !== Vsm__Model3dApp || (aud === 's' && !e.User) || (aud === 'c' && e.User)) return;
             var v = Number(e.Detail && e.Detail.LoadSeconds);
             if (isFinite(v) && v >= 0) out.push(v);
         });
@@ -356,7 +371,7 @@
     function Vsm__Visits(list, aud) {                                          // <-- visit.summary seconds, sorted
         var out = [];
         list.forEach(function(e) {
-            if (e.Action !== 'visit.summary' || (aud === 's' && !e.User) || (aud === 'c' && e.User)) return;
+            if (e.Action !== 'visit.summary' || e.App !== Vsm__Model3dApp || (aud === 's' && !e.User) || (aud === 'c' && e.User)) return;
             out.push(Vsm__Secs(e));
         });
         return out.sort(d3.ascending);
@@ -390,11 +405,11 @@
         { id: 'opens', label: 'Client link opens', up: 'good', fmt: Charts.Num,
           calc: function(l) { return l.reduce(function(n, e) { return n + (!e.User && e.Action === 'link.open' ? 1 : 0); }, 0); },
           sub: function(m) { return Vsm__N(m.linksUsed, 'link') + ' used'; },
-          tip: 'Client links opened (once per browser session), ValeVision 3D and ValeVision Theia' },
+          tip: 'Client links opened (once per browser session), ValeVision 3D, ValeVision Theia and ValeVision Detail Library' },
         { id: 'explore', label: 'Clients exploring', up: 'good', fmt: Charts.Dur,
           calc: function(l) { return d3.sum(l, function(e) { return !e.User && e.Action === 'visit.summary' ? Vsm__Secs(e) : 0; }); },
           sub: function(m) { return m.visitMedianC != null ? 'median visit ' + Charts.Dur(m.visitMedianC) : 'in ValeVision 3D'; },
-          tip: 'Time ValeVision 3D was on a client’s screen after the model showed (its visit summaries)' },
+          tip: 'Time a 3D model (ValeVision 3D) or a 3D detail (ValeVision Detail Library) was on a client’s screen after it showed (their visit summaries)' },
         { id: 'video', label: 'Video watched by clients', up: 'good', fmt: Charts.Dur,
           calc: function(l) { return d3.sum(l, function(e) { return !e.User && e.Action === 'video.watch' ? Vsm__Secs(e) : 0; }); },
           sub: function(m) { return Vsm__N(m.videoFinishedC, 'video') + ' to the end'; },
@@ -937,7 +952,7 @@
         draw: function(el, m) {
             el.textContent = '';
             if (!m.visitsC.length && !m.visitsS.length) { Charts.Empty(el, 'No ValeVision 3D visit summaries in this period (reported since 28-Oct-2026).'); return; }
-            var activeC = d3.sum(m.cur, function(e) { return !e.User && e.Action === 'visit.summary' ? Number(e.Detail && e.Detail.ActiveSeconds) || 0 : 0; });
+            var activeC = d3.sum(m.cur, function(e) { return !e.User && e.Action === 'visit.summary' && e.App === Vsm__Model3dApp ? Number(e.Detail && e.Detail.ActiveSeconds) || 0 : 0; });
             var totalC = d3.sum(m.visitsC);
             var figs = d3.select(el).append('div').attr('class', 'Vsm__AnaFigs');
             [['Median client visit', m.visitsC.length ? Charts.Dur(Vsm__Q(m.visitsC, 0.5)) : '—', Vsm__N(m.visitsC.length, 'visit')],
@@ -1453,6 +1468,7 @@
         { id: 'clients', nav: 'Clients', title: 'Clients and guests', cards: [
             Vsm__JourneyCard('journey3d', 'ValeVision 3D', Vsm__Journey3d, 'Client journey in ValeVision 3D'),
             Vsm__JourneyCard('journeyVideo', 'ValeVision Theia', Vsm__JourneyVideo, 'Client journey in ValeVision Theia'),
+            Vsm__JourneyCard('journeyDetail', 'ValeVision Detail Library', Vsm__JourneyDetail, 'Client journey in ValeVision Detail Library'),
             Vsm__CardVisits, Vsm__CardReturning, Vsm__CardLinks] },
         { id: 'projects', nav: 'Projects', title: 'Projects', cards: [Vsm__CardProjects] },
         { id: 'features', nav: 'What people do', title: 'What people do', cards: [Vsm__CardFeatures] },

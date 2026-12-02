@@ -46,11 +46,9 @@ def _rebuild_master_index_inline() -> dict:
 
     items: list[dict] = []
 
-    for sub, suffix in (('02__Components', '*__ComponentData__.json'), ('03__Products', '*__ProductData__.json')):
+    for sub, suffix in (('02__Components', '__ComponentData__.json'), ('03__Products', '__ProductData__.json')):
         tier_dir = lib_root / sub
-        if not tier_dir.exists():
-            continue
-        for jf in sorted(tier_dir.rglob(suffix)):
+        for jf in dl_core.walk_matching(tier_dir, suffix):
             doc = dl_core.read_json_file(jf) or {}
             ident = doc.get('DetailAsset__Record__Identity') or {}
             spec = doc.get('DetailAsset__Record__Specification') or {}
@@ -58,14 +56,20 @@ def _rebuild_master_index_inline() -> dict:
 
             thumb_rel = None
             thumb_dir = jf.parent / 'Content__Thumbnails'
-            if thumb_dir.exists():
-                thumbs = sorted(thumb_dir.glob('*.webp')) + sorted(thumb_dir.glob('*.png')) + sorted(thumb_dir.glob('*.svg'))
-                if thumbs:
-                    thumb_rel = thumbs[0].relative_to(lib_root).as_posix()
+            thumbs = [
+                t for t in (
+                    dl_core.list_dir_matching(thumb_dir, ('.webp',))
+                    + dl_core.list_dir_matching(thumb_dir, ('.png',))
+                    + dl_core.list_dir_matching(thumb_dir, ('.svg',))
+                )
+                if '__Scene__' not in t.name
+            ]
+            if thumbs:
+                thumb_rel = thumbs[0].relative_to(lib_root).as_posix()
 
             src_dir = jf.parent / 'ServerData__SourceCadFiles'
-            has_skp = any(src_dir.glob('*.skp')) if src_dir.exists() else False
-            has_cad = (any(src_dir.glob('*.dxf')) or any(src_dir.glob('*.dwg'))) if src_dir.exists() else False
+            has_skp = bool(dl_core.list_dir_matching(src_dir, ('.skp',)))
+            has_cad = bool(dl_core.list_dir_matching(src_dir, ('.dxf', '.dwg')))
 
             items.append({
                 'Item__ValeId'       : ident.get('Identity__ValeId'),
@@ -83,90 +87,100 @@ def _rebuild_master_index_inline() -> dict:
                 'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
                 'Item__PartCount'    : 1,
                 'Item__JointCount'   : 0,
+                'Item__IsSubPart'    : bool(ident.get('Identity__IsSubPart')),
                 'Item__HasSkpSource' : has_skp,
                 'Item__HasCadSource' : has_cad,
                 'Item__Keywords'     : [str(ident.get('Identity__ValeId', '')).lower(), str(ident.get('Identity__Name', '')).lower()]
             })
 
     asm_dir = lib_root / '04__Assemblies'
-    if asm_dir.exists():
-        for jf in sorted(asm_dir.rglob('*__AssemblyData__.json')):
-            doc = dl_core.read_json_file(jf) or {}
-            ident = doc.get('DetailAssembly__Record__Identity') or {}
-            nodes = doc.get('DetailAssembly__Record__Nodes') or []
-            kin = doc.get('DetailAssembly__Record__Kinematics') or {}
-            joints = kin.get('Kinematics__Joints') or []
-            rel_json = jf.relative_to(lib_root).as_posix()
+    for jf in dl_core.walk_matching(asm_dir, '__AssemblyData__.json'):
+        doc = dl_core.read_json_file(jf) or {}
+        ident = doc.get('DetailAssembly__Record__Identity') or {}
+        nodes = doc.get('DetailAssembly__Record__Nodes') or []
+        kin = doc.get('DetailAssembly__Record__Kinematics') or {}
+        joints = [j for j in (kin.get('Kinematics__Joints') or []) if not j.get('Joint__IsVirtual')]
+        rel_json = jf.relative_to(lib_root).as_posix()
 
-            thumb_rel = None
-            thumb_dir = jf.parent / 'Content__Thumbnails'
-            if thumb_dir.exists():
-                thumbs = sorted(thumb_dir.glob('*.webp')) + sorted(thumb_dir.glob('*.png')) + sorted(thumb_dir.glob('*.svg'))
-                if thumbs:
-                    thumb_rel = thumbs[0].relative_to(lib_root).as_posix()
+        thumb_rel = None
+        thumb_dir = jf.parent / 'Content__Thumbnails'
+        thumbs = [
+            t for t in (
+                dl_core.list_dir_matching(thumb_dir, ('.webp',))
+                + dl_core.list_dir_matching(thumb_dir, ('.png',))
+                + dl_core.list_dir_matching(thumb_dir, ('.svg',))
+            )
+            if '__Scene__' not in t.name
+        ]
+        if thumbs:
+            vid = str(ident.get('Identity__ValeId') or '')
+            pref = [t for t in thumbs if (vid and t.name == f'{vid}__Thumbnail__.webp') or t.name.endswith('__Thumbnail__.webp')]
+            thumb_rel = (pref[0] if pref else thumbs[0]).relative_to(lib_root).as_posix()
 
-            src_dir = jf.parent / 'ServerData__SourceCadFiles'
-            has_skp = any(src_dir.glob('*.skp')) if src_dir.exists() else False
-            has_cad = (any(src_dir.glob('*.dxf')) or any(src_dir.glob('*.dwg'))) if src_dir.exists() else False
-            part_nodes = [n for n in nodes if n.get('Node__RefValeId')]
-            cfg_blk = doc.get('DetailAssembly__Record__Configurator') or {}
-            cfg_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
+        src_dir = jf.parent / 'ServerData__SourceCadFiles'
+        has_skp = bool(dl_core.list_dir_matching(src_dir, ('.skp',)))
+        has_cad = bool(dl_core.list_dir_matching(src_dir, ('.dxf', '.dwg')))
+        part_nodes = [n for n in nodes if n.get('Node__RefValeId')]
+        cfg_blk = doc.get('DetailAssembly__Record__Configurator') or {}
+        cfg_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
+        cfg_refs.extend([r for r in (cfg_blk.get('Configurator__ExtraAssetRefs') or []) if isinstance(r, str) and r])
 
-            items.append({
-                'Item__ValeId'          : ident.get('Identity__ValeId'),
-                'Item__Tier'            : 'assembly',
-                'Item__Name'            : ident.get('Identity__Name'),
-                'Item__Subtitle'        : ident.get('Identity__Subtitle', ''),
-                'Item__Shelf'           : ident.get('Identity__Shelf', 'Openings'),
-                'Item__Collection'      : ident.get('Identity__Collection', 'Doors and Windows'),
-                'Item__Range'           : ident.get('Identity__Range', ''),
-                'Item__Departments'     : ident.get('Identity__Departments') or [],
-                'Item__Status'          : ident.get('Identity__Status', 'Draft'),
-                'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn'),
-                'Item__DataPath'        : rel_json,
-                'Item__ThumbnailUrl'    : thumb_rel,
-                'Item__PartCount'       : sum(int(n.get('Node__Quantity') or 1) for n in part_nodes),
-                'Item__UniqueRefs'      : sorted({n['Node__RefValeId'] for n in part_nodes} | set(cfg_refs)),
-                'Item__JointCount'      : len(joints),
-                'Item__HasExplode'      : bool(kin.get('Kinematics__ExplodeEnabled')),
-                'Item__HasConfigurator' : bool(cfg_blk.get('Configurator__Enabled')),
-                'Item__HasSkpSource'    : has_skp,
-                'Item__HasCadSource'    : has_cad,
-                'Item__Keywords'        : ident.get('Identity__Keywords') or []
-            })
+        items.append({
+            'Item__ValeId'          : ident.get('Identity__ValeId'),
+            'Item__Tier'            : 'assembly',
+            'Item__Name'            : ident.get('Identity__Name'),
+            'Item__Subtitle'        : ident.get('Identity__Subtitle', ''),
+            'Item__Shelf'           : ident.get('Identity__Shelf', 'Openings'),
+            'Item__Collection'      : ident.get('Identity__Collection', 'Doors and Windows'),
+            'Item__Range'           : ident.get('Identity__Range', ''),
+            'Item__Departments'     : ident.get('Identity__Departments') or [],
+            'Item__Status'          : ident.get('Identity__Status', 'Draft'),
+            'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn'),
+            'Item__DataPath'        : rel_json,
+            'Item__ThumbnailUrl'    : thumb_rel,
+            'Item__PartCount'       : sum(int(n.get('Node__Quantity') or 1) for n in part_nodes),
+            'Item__UniqueRefs'      : sorted({n['Node__RefValeId'] for n in part_nodes} | set(cfg_refs)),
+            'Item__JointCount'      : len(joints),
+            'Item__HasExplode'      : bool(kin.get('Kinematics__ExplodeEnabled')),
+            'Item__HasConfigurator' : bool(cfg_blk.get('Configurator__Enabled')),
+            'Item__HasSkpSource'    : has_skp,
+            'Item__HasCadSource'    : has_cad,
+            'Item__Keywords'        : ident.get('Identity__Keywords') or []
+        })
 
     fam_dir = lib_root / '05__Families'
-    if fam_dir.exists():
-        for jf in sorted(fam_dir.rglob('*__FamilyData__.json')):
-            doc = dl_core.read_json_file(jf) or {}
-            ident = doc.get('DetailFamily__Record__Identity') or {}
-            asms = doc.get('DetailFamily__Record__Assemblies') or []
-            rel_json = jf.relative_to(lib_root).as_posix()
-            fam_thumb = None
-            fam_thumb_dir = jf.parent / 'Content__Thumbnails'
-            if fam_thumb_dir.exists():
-                fthumbs = sorted(fam_thumb_dir.glob('*.webp')) + sorted(fam_thumb_dir.glob('*.svg'))
-                if fthumbs:
-                    fam_thumb = fthumbs[0].relative_to(lib_root).as_posix()
-            items.append({
-                'Item__ValeId'       : ident.get('Identity__ValeId'),
-                'Item__Tier'         : 'family',
-                'Item__Name'         : ident.get('Identity__Name'),
-                'Item__Subtitle'     : ident.get('Identity__Subtitle', ''),
-                'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
-                'Item__Collection'   : ident.get('Identity__Collection', 'Doors and Windows'),
-                'Item__Range'        : '',
-                'Item__Status'       : ident.get('Identity__Status', 'Draft'),
-                'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
-                'Item__DataPath'     : rel_json,
-                'Item__ThumbnailUrl' : fam_thumb,
-                'Item__PartCount'    : len(asms),
-                'Item__UniqueRefs'   : [a.get('Assembly__RefValeId') for a in asms if a.get('Assembly__RefValeId')],
-                'Item__JointCount'   : 0,
-                'Item__HasSkpSource' : False,
-                'Item__HasCadSource' : False,
-                'Item__Keywords'     : ['family']
-            })
+    for jf in dl_core.walk_matching(fam_dir, '__FamilyData__.json'):
+        doc = dl_core.read_json_file(jf) or {}
+        ident = doc.get('DetailFamily__Record__Identity') or {}
+        asms = doc.get('DetailFamily__Record__Assemblies') or []
+        rel_json = jf.relative_to(lib_root).as_posix()
+        fam_thumb = None
+        fam_thumb_dir = jf.parent / 'Content__Thumbnails'
+        fthumbs = (
+            dl_core.list_dir_matching(fam_thumb_dir, ('.webp',))
+            + dl_core.list_dir_matching(fam_thumb_dir, ('.svg',))
+        )
+        if fthumbs:
+            fam_thumb = fthumbs[0].relative_to(lib_root).as_posix()
+        items.append({
+            'Item__ValeId'       : ident.get('Identity__ValeId'),
+            'Item__Tier'         : 'family',
+            'Item__Name'         : ident.get('Identity__Name'),
+            'Item__Subtitle'     : ident.get('Identity__Subtitle', ''),
+            'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
+            'Item__Collection'   : ident.get('Identity__Collection', 'Doors and Windows'),
+            'Item__Range'        : '',
+            'Item__Status'       : ident.get('Identity__Status', 'Draft'),
+            'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
+            'Item__DataPath'     : rel_json,
+            'Item__ThumbnailUrl' : fam_thumb,
+            'Item__PartCount'    : len(asms),
+            'Item__UniqueRefs'   : [a.get('Assembly__RefValeId') for a in asms if a.get('Assembly__RefValeId')],
+            'Item__JointCount'   : 0,
+            'Item__HasSkpSource' : False,
+            'Item__HasCadSource' : False,
+            'Item__Keywords'     : ['family']
+        })
 
     index_doc = {
         'ObjectLibrary__MasterIndex__Meta': {
@@ -366,9 +380,12 @@ def get_detail_bundle(vale_id: str):
     if tier in ('component', 'product'):
         assets[vale_id] = record
     elif tier == 'assembly':
+        nodes = record.get('DetailAssembly__Record__Nodes') or []
+        node_refs = [n.get('Node__RefValeId') for n in nodes if isinstance(n, dict) and n.get('Node__RefValeId')]
         cfg_blk = record.get('DetailAssembly__Record__Configurator') or {}
         extra_refs = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
-        for ref_id in sorted(set(item.get('Item__UniqueRefs') or []) | set(extra_refs)):
+        extra_refs.extend([r for r in (cfg_blk.get('Configurator__ExtraAssetRefs') or []) if isinstance(r, str) and r])
+        for ref_id in sorted(set(item.get('Item__UniqueRefs') or []) | set(node_refs) | set(extra_refs)):
             ref_entry = items_by_id.get(ref_id)
             if ref_entry:
                 ref_doc = dl_core.read_json_file(lib_root / ref_entry['Item__DataPath'])
@@ -383,7 +400,11 @@ def get_detail_bundle(vale_id: str):
                 child_doc = dl_core.read_json_file(lib_root / ref_entry['Item__DataPath'])
                 if child_doc:
                     child_asms[ref_id] = child_doc
-                    for sub_ref in ref_entry.get('Item__UniqueRefs') or []:
+                    child_nodes = child_doc.get('DetailAssembly__Record__Nodes') or []
+                    child_node_refs = [n.get('Node__RefValeId') for n in child_nodes if isinstance(n, dict) and n.get('Node__RefValeId')]
+                    child_cfg = child_doc.get('DetailAssembly__Record__Configurator') or {}
+                    child_extra = [r for r in (child_cfg.get('Configurator__ExtraAssetRefs') or []) if isinstance(r, str) and r]
+                    for sub_ref in sorted(set(ref_entry.get('Item__UniqueRefs') or []) | set(child_node_refs) | set(child_extra)):
                         sub_entry = items_by_id.get(sub_ref)
                         if sub_entry and sub_ref not in assets:
                             sub_doc = dl_core.read_json_file(lib_root / sub_entry['Item__DataPath'])
@@ -394,14 +415,13 @@ def get_detail_bundle(vale_id: str):
     # Collect listed source files on disk (for staff UI badges)
     source_files = []
     src_dir = data_file.parent / 'ServerData__SourceCadFiles'
-    if not is_client and src_dir.is_dir():
-        for sf in sorted(src_dir.iterdir()):
-            if sf.is_file() and sf.suffix.lower() in ('.skp', '.dxf', '.dwg', '.pdf'):
-                source_files.append({
-                    'fileName' : sf.name,
-                    'ext'      : sf.suffix.lower().lstrip('.'),
-                    'bytes'    : sf.stat().st_size
-                })
+    if not is_client:
+        for sf in dl_core.list_dir_matching(src_dir, ('.skp', '.dxf', '.dwg', '.pdf')):
+            source_files.append({
+                'fileName' : sf.name,
+                'ext'      : sf.suffix.lower().lstrip('.'),
+                'bytes'    : dl_core.fs_path(sf).stat().st_size
+            })
 
     bundle = {
         'ok'          : True,
@@ -520,6 +540,60 @@ def save_detail_thumbnail(vale_id: str):
     })
 
 
+@detail_library_api.post('/api/library/<vale_id>/scene-thumbnail/<scene_id>')
+@Na__Auth__Require(dl_core.AUTHOR_LEVEL)
+def save_scene_thumbnail(vale_id: str, scene_id: str):
+    """Saves a 16:10 WebP View Carousel thumbnail for one saved scene on an Assembly."""
+    if not dl_core.VALE_ID_PATTERN.match(vale_id) or not dl_core.SAFE_FILE_PATTERN.match(scene_id):
+        return jsonify({'ok': False, 'error': 'invalid Vale__Id or Scene__Id'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    item = next((x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    if not item:
+        return jsonify({'ok': False, 'error': f'Item {vale_id} not found'}), 404
+
+    body = request.get_json(silent=True) or {}
+    data_url = str(body.get('dataUrl') or '')
+    if not data_url.startswith('data:image/'):
+        return jsonify({'ok': False, 'error': 'expected data:image/webp;base64,... or png'}), 400
+
+    header, b64 = data_url.split(',', 1)
+    ext = 'webp' if 'webp' in header else 'png'
+    raw_bytes = base64.b64decode(b64)
+    if len(raw_bytes) > 4 * 1024 * 1024:
+        return jsonify({'ok': False, 'error': 'scene thumbnail exceeds 4 MB limit'}), 413
+
+    data_file = lib_root / item['Item__DataPath']
+    thumb_dir = data_file.parent / 'Content__Thumbnails'
+    thumb_file = thumb_dir / f'{vale_id}__Scene__{scene_id}__.{ext}'
+    if not dl_core.is_inside(thumb_file, lib_root):
+        return jsonify({'ok': False, 'error': 'unsafe scene thumbnail path'}), 400
+
+    dl_core.write_bytes_atomic(thumb_file, raw_bytes)
+    rel_lib = thumb_file.relative_to(lib_root).as_posix()
+
+    doc = dl_core.read_json_file(data_file) or {}
+    scenes = doc.get('DetailAssembly__Record__Scenes') or []
+    matched = False
+    for sc in scenes:
+        if isinstance(sc, dict) and sc.get('Scene__Id') == scene_id:
+            sc['Scene__ThumbnailUrl'] = rel_lib
+            matched = True
+            break
+
+    if matched:
+        dl_core.write_json_atomic(data_file, doc, house_style=True)
+
+    return jsonify({
+        'ok'           : True,
+        'detailId'     : vale_id,
+        'sceneId'      : scene_id,
+        'matchedScene' : matched,
+        'thumbnailUrl' : rel_lib
+    })
+
+
 @detail_library_api.get('/api/library/<vale_id>/source-download/<filename>')
 @Na__Auth__Require('Employee')
 def download_source_cad_file(vale_id: str, filename: str):
@@ -535,7 +609,7 @@ def download_source_cad_file(vale_id: str, filename: str):
 
     data_file = lib_root / item['Item__DataPath']
     target = data_file.parent / 'ServerData__SourceCadFiles' / filename
-    if not dl_core.is_inside(target, data_file.parent / 'ServerData__SourceCadFiles') or not target.is_file():
+    if not dl_core.is_inside(target, data_file.parent / 'ServerData__SourceCadFiles') or not dl_core.fs_path(target).is_file():
         return jsonify({'ok': False, 'error': 'source file not yet uploaded for this item'}), 404
 
     try:

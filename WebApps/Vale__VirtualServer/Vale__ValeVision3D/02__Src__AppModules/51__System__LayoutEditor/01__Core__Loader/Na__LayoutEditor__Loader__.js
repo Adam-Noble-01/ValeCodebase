@@ -149,6 +149,21 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.1.13 (ValeVision3D v2.99.25)
+// - A CLIENT LINK READS PUBLISHED DRAWINGS (Adam, 02-Dec-2026, asked who a published-drawing link
+//   opens for: "Clients too"). On a client link the editor is offered - as the read-only viewer, which
+//   shows published drawings only - once the project's published index lists at least one published
+//   drawing: Na__LeLoad__ClientHasPublished asks once (the reader's own index loader, imported only on a
+//   client link, so nobody else's start-up carries it) and announces the answer. A project with
+//   nothing published still shows a client the 3D model alone, as since v1.1.9. Load and WithEditor no
+//   longer refuse a client link outright; they refuse one whose project has nothing published.
+// - The facade handed to the shared link leaf gains whenOffered, so a client link's open= waits for
+//   that answer before it is judged.
+// - A client link has the drawings and nothing else: HasFeature answers false for every document
+//   but the sheets (the Project Specification and the Document Register read staff-only routes).
+// - The viewer's measuring stylesheet (80__Feature__WebViewer/Na__LayoutEditor__Styles__WebViewer__Measure__.css)
+//   loads with the editor, before the viewer's own.
+//
 // 26-Nov-2026 - Version 1.1.12 (ValeVision3D v2.99.11)
 // - Asks Na__DevGate__IsDrawingsAuthoringEnabled, not the AppAdmin gate: managers use every Layout
 //   Editor tool (Adam, 26-Nov-2026).
@@ -403,6 +418,7 @@
         new URL('../50__Feature__Specification/Na__LayoutEditor__Styles__Specification__Notes__.css', import.meta.url).href,
         new URL('../50__Feature__Specification/Na__LayoutEditor__Styles__Specification__Read__.css', import.meta.url).href,
         new URL('../54__Feature__SheetImages/Na__LayoutEditor__Styles__SheetImages__.css', import.meta.url).href,   // <-- Sheet Images: the drop look, a picture's corner grips, the crop overlay and the Images panel
+        new URL('../80__Feature__WebViewer/Na__LayoutEditor__Styles__WebViewer__Measure__.css', import.meta.url).href,   // <-- The viewer's measuring tools (v2.99.25): their menu, panel and marks, every rule under the viewer's own classes
         new URL('../80__Feature__WebViewer/Na__LayoutEditor__Styles__WebViewer__.css', import.meta.url).href   // <-- LAST: it reshapes the shell and the specification page for the read-only web viewer
     ];
     // ------------------------------------------------------------
@@ -430,6 +446,8 @@
     let Na__LeLoad__DevImport  = null;    // <-- The Dev section import, started the first time the section is opened
     let Na__LeLoad__Offered    = null;    // <-- The last announced answer to IsAvailable
     let Na__LeLoad__ReadyWait  = null;    // <-- { promise, settle }: Ready asked before the editor started, settled by the load
+    let Na__LeLoad__ClientPublished = null;   // <-- A client link only: null until asked, then whether its project has a published drawing
+    let Na__LeLoad__ClientAsking    = null;   // <-- The one question in flight (a promise of the answer)
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -664,7 +682,8 @@
     // ------------------------------------------------------------
     function Na__LeLoad__Load() {
         if (Na__LeLoad__Editor)   return Promise.resolve(Na__LeLoad__Editor);
-        if (Na__LeLoad__Disabled || Na__DevGate__IsClientLink()) return Promise.resolve(null);   // <-- Never fetched on a client link
+        if (Na__LeLoad__Disabled) return Promise.resolve(null);
+        if (Na__DevGate__IsClientLink() && !Na__LeLoad__IsAvailable()) return Promise.resolve(null);   // <-- A client link: only once its project has a published drawing (the viewer, read-only)
         if (!Na__LeLoad__Loading) {
             Na__LeLoad__Loading = Na__LeLoad__Run()
                 .then((editor) => { Na__LeLoad__SettleReady(!!editor); return editor; },
@@ -702,7 +721,7 @@
     // ------------------------------------------------------------
     async function Na__LeLoad__WithEditor(action, quiet, enters) {
         if (Na__LeLoad__Editor) return action(Na__LeLoad__Editor);
-        if (Na__DevGate__IsClientLink()) return null;                            // <-- A client link: no screen, no load, nothing opened
+        if (Na__DevGate__IsClientLink() && !Na__LeLoad__IsAvailable()) return null;   // <-- A client link with nothing published: no screen, no load, nothing opened
         const early = !quiet && enters === true && Na__LeLoad__IsAvailable();   // <-- Only a press that will open the editor: never a quiet load or a Dev action
         if (early) Na__LeLoad__SetEditorClass(true);
         if (!quiet) Na__LeLoadScreen__Show();
@@ -845,6 +864,7 @@
     // vanishes as the editor finishes loading.
     // ------------------------------------------------------------
     function Na__LeLoad__HasFeature(view) {
+        if (Na__DevGate__IsClientLink() && view !== Na__LeLoad__VIEW_SHEET) return false;   // <-- A client link reads its project's published DRAWINGS and nothing else (v2.99.25)
         return Object.prototype.hasOwnProperty.call(Na__LeLoad__FEATURES, view) && Na__LeLoad__FEATURES[view] === true;
     }
     // ------------------------------------------------------------
@@ -870,14 +890,63 @@
     // FUNCTION | Is the Editor Offered (tab strip shown, sheets can open)
     // ------------------------------------------------------------
     // The mode controller's rule once it has loaded; the same rule read from
-    // the raw block before that: Layout Mode on AND at least one sheet. Never
-    // on a client link (the sheet tabs are hidden from clients).
+    // the raw block before that: Layout Mode on AND at least one sheet. On a
+    // client link, also a published drawing to show (v2.99.25): a client reads
+    // published drawings only, in the read-only viewer, and a project that has
+    // published none shows them the 3D model alone, as before.
     // ------------------------------------------------------------
     function Na__LeLoad__IsAvailable() {
-        if (Na__DevGate__IsClientLink()) return false;
-        if (Na__LeLoad__Editor)   return Na__LeLoad__Editor.mode.Na__LeMode__IsAvailable();
-        if (Na__LeLoad__Disabled) return false;
-        return Na__DrawData__GetLayoutModeEnabled() && Na__LeLoad__RawRecords().length > 0;
+        let offered;
+        if (Na__LeLoad__Editor)        offered = Na__LeLoad__Editor.mode.Na__LeMode__IsAvailable();
+        else if (Na__LeLoad__Disabled) offered = false;
+        else                           offered = Na__DrawData__GetLayoutModeEnabled() && Na__LeLoad__RawRecords().length > 0;
+        if (!offered || !Na__DevGate__IsClientLink()) return offered;
+        return Na__LeLoad__ClientHasPublished();
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Has This Client Link's Project a Published Drawing? (asked once)
+    // ------------------------------------------------------------
+    // The reader's own index loader answers it, through the reader's own route
+    // (52__System__Layout__PublishedDocuments): one small JSON file, read the
+    // way the viewer will read it. Imported here only on a client link, and
+    // only once Layout Mode is on with a sheet, so no other start-up carries
+    // the reader. False until the answer lands; the answer is then announced,
+    // so the tab strip comes in. Any failure is a no: the 3D model alone.
+    // ------------------------------------------------------------
+    function Na__LeLoad__ClientHasPublished() {
+        if (Na__LeLoad__ClientPublished !== null) return Na__LeLoad__ClientPublished;
+        if (!Na__LeLoad__ClientAsking) {
+            Na__LeLoad__ClientAsking = Promise.all([
+                import('../../52__System__Layout__PublishedDocuments/Na__PubDoc__Urls__.js'),
+                import('../../52__System__Layout__PublishedDocuments/Na__PubDoc__Document__.js'),
+                import('../../53__Data__Layout__PublishedSchema/Na__PublishedSchema__Paths__.js')
+            ]).then(async ([urls, reader, schema]) => {
+                urls.Na__PubDoc__Urls__FromPage();                               // <-- This page's project and the link's own token
+                const index = await reader.Na__PubDoc__LoadIndex();
+                const published = schema.Na__PubSchema__States().published;
+                return !!(index && index.Ok && (index.Documents || []).some((row) => row && row['Document__State'] === published));
+            }).catch((error) => {
+                console.warn('[ValeVision3D] The published drawings of this client link could not be checked, so only the 3D model is shown:', error);
+                return false;
+            }).then((answer) => {
+                Na__LeLoad__ClientPublished = answer === true;
+                Na__LeLoad__SyncOffer(true);                                     // <-- The tab strip comes in (or stays away) now
+                return Na__LeLoad__ClientPublished;
+            });
+        }
+        return false;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Settles When Whether the Editor Is Offered Is Known (a client link's question answered)
+    // ------------------------------------------------------------
+    function Na__LeLoad__WhenOffered() {
+        const now = Na__LeLoad__IsAvailable();                                   // <-- Starts a client link's question, where there is one to ask
+        if (!Na__DevGate__IsClientLink() || !Na__LeLoad__ClientAsking) return Promise.resolve(now);
+        return Na__LeLoad__ClientAsking.then(() => Na__LeLoad__IsAvailable());
     }
     // ------------------------------------------------------------
 
@@ -1126,9 +1195,11 @@
         Na__LeLoad__SyncOffer(true);                                             // <-- A block that landed before this ran
 
         // A SHARED DRAWING LINK (?open=Sheet_004, Share on the toolbar and the
-        // viewer's dock) opens its drawing once the drawings and the model are
-        // in. The leaf imports nothing, so it is handed this facade's own
-        // functions: the same rules a press on a drawing tab meets.
+        // viewer's dock, or a client link with the same key) opens its drawing
+        // once the drawings and the model are in, and on a client link once
+        // its project's published drawings are known. The leaf imports
+        // nothing, so it is handed this facade's own functions: the same rules
+        // a press on a drawing tab meets.
         // ------------------------------------
         Na__LeShareLink__OpenOnStart({
             isClientLink     : Na__DevGate__IsClientLink,
@@ -1136,6 +1207,7 @@
             drawingsEvent    : Na__DrawData__CHANGED_EVENT,
             isLayoutModeOn   : Na__LeLoad__IsLayoutModeOn,
             isAvailable      : Na__LeLoad__IsAvailable,
+            whenOffered      : Na__LeLoad__WhenOffered,                         // <-- A client link's published drawings answered before its open= is judged
             isActive         : Na__LeLoad__IsActive,
             getSheets        : Na__LeLoad__GetSheets,
             codeOf           : Na__LeLoad__GetShortCode,

@@ -7,8 +7,8 @@
 // MODULE     : Published Schema - Version Gate
 // AUTHOR     : Adam Noble - Noble Architecture
 // PURPOSE    : Decide what a reader will and will not read, and say why in words a person can act on
-// SCHEMA REF : WebApps/ValeVision3D/80__Testing__PrototypeEnvironment/TestEnv__ExampleProjects/
-//              2026/0000__ExampleProjectStructure/06__Layout__PublishedDocuments
+// SCHEMA REF : 02__Src__AppModules/53__Data__Layout__PublishedSchema
+//              (this folder: the schema JSON, the paths module and this gate)
 //              ^ The readable schema. CHANGE A KEY HERE, CHANGE IT THERE.
 // CREATED    : 23-Sep-2026
 //
@@ -45,7 +45,7 @@
 // - Parity        : adapted
 // - Divergences   :
 //   - Banner reads ValeVision3D. (No console output in this file.)
-//   - SCHEMA REF names this app's example folder (as Na__PublishedSchema__Paths__.js).
+//   - SCHEMA REF names this folder (as Na__PublishedSchema__Paths__.js, since v2.99.25).
 //   - The refusal reasons name ValeVision ("a newer/older version of ValeVision") and
 //     the publish stamp writes Publish__ByApp 'ValeVision3D Layout Editor': both
 //     reach a Vale reader (the grey mask) and Vale's published files.

@@ -58,13 +58,102 @@ NA_STATE = Na__Core.Na__Keep('liveapp', {
 # REGION | Sandbox Helpers
 # -----------------------------------------------------------------------------
 
+def _fs_path(path: Path) -> Path:
+    fn = getattr(Na__Core, 'Na__FsPath', None)
+    if callable(fn):
+        return fn(path)
+    raw = os.path.abspath(str(path))
+    if os.name == 'nt' and not raw.startswith('\\\\?\\'):
+        return Path('\\\\?\\' + raw)
+    return Path(raw)
+
+
+def _rel_lib_url(raw_url: str) -> str:
+    cleaned = str(raw_url or '').split('?', 1)[0].replace('\\', '/')
+    if '10__ObjectLibrary__ValeStandards/' in cleaned:
+        cleaned = cleaned.split('10__ObjectLibrary__ValeStandards/', 1)[-1]
+    return cleaned.lstrip('/')
+
+
+def _promote_baked_thumbnails_to_real(baked_rows: list[dict]) -> list[str]:
+    """Copy baked WebP card & scene thumbnails from sandbox to real Object Library (Win32 long-path safe)."""
+    if not baked_rows:
+        return []
+
+    sb_lib   = Na__Sandbox__ObjectLibraryDir()
+    real_lib = Na__Core.NA_OBJ_LIB_DIR
+    idx_path = real_lib / 'ObjectLibrary__MasterIndex__.json'
+    idx_doc  = json.loads(_fs_path(idx_path).read_text(encoding='utf-8'))
+    items_by_id = {
+        str(it.get('Item__ValeId') or ''): it
+        for it in (idx_doc.get('ObjectLibrary__MasterIndex__Items') or [])
+    }
+
+    promoted_paths: list[str] = []
+    for row in baked_rows:
+        vid        = str(row.get('vale_id') or '').strip()
+        thumb_url  = row.get('thumbnailUrl')
+        scene_urls = row.get('sceneUrls') or {}
+        if not vid or not thumb_url:
+            continue
+
+        rel_sub  = _rel_lib_url(thumb_url)
+        sb_webp  = sb_lib / rel_sub
+        dst_webp = real_lib / rel_sub
+        if not _fs_path(sb_webp).is_file():
+            raise Na__ToolError(f'Baked WebP not found in sandbox at {sb_webp}.')
+
+        _fs_path(dst_webp.parent).mkdir(parents=True, exist_ok=True)
+        _fs_path(dst_webp).write_bytes(_fs_path(sb_webp).read_bytes())
+        promoted_paths.append(str(dst_webp))
+
+        # Copy any baked 16:10 carousel scene thumbnails too
+        norm_scene_urls: dict[str, str] = {}
+        for sid, surl in scene_urls.items():
+            srel  = _rel_lib_url(surl)
+            s_src = sb_lib / srel
+            s_dst = real_lib / srel
+            if _fs_path(s_src).is_file():
+                _fs_path(s_dst.parent).mkdir(parents=True, exist_ok=True)
+                _fs_path(s_dst).write_bytes(_fs_path(s_src).read_bytes())
+                norm_scene_urls[sid] = srel
+
+        # Remove any legacy exploded scene thumbnail in real Content__Thumbnails
+        legacy_exp = dst_webp.parent / f'{vid}__Scene__SCN-EXPLODED__.webp'
+        if _fs_path(legacy_exp).is_file():
+            _fs_path(legacy_exp).unlink()
+
+        it = items_by_id.get(vid)
+        if it:
+            it['Item__ThumbnailUrl'] = rel_sub
+            rel_dp   = it.get('Item__DataPath') or it.get('Item__RecordPath')
+            rec_path = real_lib / rel_dp if rel_dp else None
+            if rec_path and _fs_path(rec_path).is_file():
+                rdoc = json.loads(_fs_path(rec_path).read_text(encoding='utf-8'))
+                local_thumb = f'Content__Thumbnails/{Path(rel_sub).name}'
+                for k in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+                    if isinstance(rdoc.get(k), dict):
+                        rdoc[k]['Identity__ThumbnailUrl'] = local_thumb
+                if norm_scene_urls and isinstance(rdoc.get('DetailAssembly__Record__Scenes'), list):
+                    for sc in rdoc['DetailAssembly__Record__Scenes']:
+                        if isinstance(sc, dict) and sc.get('Scene__Id') in norm_scene_urls:
+                            sc['Scene__ThumbnailUrl'] = norm_scene_urls[sc['Scene__Id']]
+                Na__Core.Na__WriteHouseJson(rec_path, rdoc)
+
+    Na__Core.Na__WriteHouseJson(idx_path, idx_doc)
+    return promoted_paths
+
+
 def Na__Sandbox__Dir(port: int) -> Path:
-    return Na__Core.NA_AGENTS_DIR / f'port_{port}'
+    return Na__Core.NA_AGENTS_DIR / f'p{port}'
 
 
 def Na__Sandbox__ObjectLibraryDir() -> Path:
     port = NA_STATE['port'] or Na__Core.NA_DEFAULT_PORT
-    return Na__Sandbox__Dir(port) / 'Sandbox' / Na__Core.NA_APP_DIR.name / '10__ObjectLibrary__ValeStandards'
+    st = Na__Sandbox__Status(port)
+    if st and isinstance(st.get('Sandbox'), dict) and st['Sandbox'].get('Root'):
+        return Path(st['Sandbox']['Root']) / Na__Core.NA_APP_DIR.name / '10__ObjectLibrary__ValeStandards'
+    return Na__Sandbox__Dir(port) / 'S' / Na__Core.NA_APP_DIR.name / '10__ObjectLibrary__ValeStandards'
 
 
 def Na__Sandbox__Status(port: int | None) -> dict | None:
@@ -148,7 +237,7 @@ def _ensure_page(gpu: bool = True, width: int = 1440, height: int = 960):
         if msg.type != 'error':
             return
         loc_url = (msg.location or {}).get('url') or ''
-        if loc_url.endswith('/ValeApps__DeployStamp__.json'):
+        if loc_url.endswith('/ValeApps__DeployStamp__.json') or loc_url.endswith('/api/accounts/me'):
             return
         NA_STATE['errors'].append(msg.text)
 
@@ -213,7 +302,7 @@ def Na__Tool__SandboxStart(args: dict) -> dict:
     cmd = [
         sys.executable, '-B', str(Na__Core.NA_TEST_SERVER_FILE),
         '--port', str(port), '--no-browser', '--no-reload',
-        '--sandbox-root', str(work / 'Sandbox')
+        '--sandbox-root', str(work / 'S')
     ]
     if args.get('reset'):
         cmd.append('--reset-sandbox')
@@ -264,8 +353,8 @@ def Na__Tool__SandboxStop(_args: dict) -> dict:
     {
         'vale_id'   : {'type': 'string', 'description': 'Optional detail Vale__Id (e.g. 21_1001). Omit to open the Gallery.'},
         'demo_id'   : {'type': 'string', 'description': 'Optional saved Custom Demonstration ID (e.g. DMO-64616-...).'},
-        'configure' : {'type': 'boolean', 'description': 'Open Custom Configurator Mode drawer immediately on 3D detail.'},
-        'view'      : {'type': 'string', 'enum': ['details', 'demos'], 'description': 'Gallery tab when vale_id is omitted.'},
+        'configure' : {'type': 'boolean', 'description': 'Open Custom Configurator Mode tab immediately on 3D detail.'},
+        'view'      : {'type': 'string', 'enum': ['details', 'demos', 'components', 'products', 'resources'], 'description': 'Gallery tab when vale_id is omitted.'},
         'level'     : {'type': 'string', 'enum': ['AppAdmin', 'Management', 'Employee', 'Affiliate', 'Client']},
         'gpu'       : {'type': 'boolean', 'description': 'Default true (D3D11 ANGLE); false uses SwiftShader.'},
         'width'     : {'type': 'integer'},
@@ -316,7 +405,9 @@ def Na__Tool__Open(args: dict) -> dict:
                 parts.append('configure=1')
             q = '?' + '&'.join(parts)
         elif view_tab == 'demos':
-            q = '?view=demos'
+            q = 'client-demo'
+        elif view_tab in ('details', 'components', 'products', 'resources'):
+            q = view_tab
         else:
             q = ''
         url = f'http://localhost:{port}{NA_ROUTE}{q}'
@@ -359,12 +450,15 @@ def Na__Tool__Close(_args: dict) -> dict:
 
 @Na__Tool(
     'vvdl_animate',
-    'Set Casement Joint Angle or Exploded View',
-    'Drives casement hinge/slide joints and/or the Exploded View factor on the open 3D detail.',
+    'Set Casement Joint Angle, Peg Notch, Fastener Latch or Exploded View',
+    'Drives casement hinge/slide joints, Peg Stay notches, Fastener handle latch / Night-Vent trickle pose, and/or the Exploded View factor on the open 3D detail.',
     {
-        'joint_id'       : {'type': 'string', 'description': 'e.g. JNT-SIDE-CASEMENT or JNT-TOP-CASEMENT'},
-        'angle_deg'      : {'type': 'number'},
-        'explode_factor' : {'type': 'number', 'description': '0.0 (assembled) to 1.0 (fully exploded)'}
+        'joint_id'        : {'type': 'string', 'description': 'e.g. JNT-SIDE-CASEMENT, JNT-TOP-CASEMENT, or JNT-FASTENER-LATCH'},
+        'angle_deg'       : {'type': 'number'},
+        'peg_stop'        : {'type': 'integer', 'description': '0 (Shut) or 1..N to move smoothly to that Peg Stay notch'},
+        'fastener_action' : {'type': 'string', 'enum': ['toggle', 'latch', 'unlatch', 'night_vent'], 'description': 'Operate the casement fastener or Night-Vent Slot 2'},
+        'choreographed'   : {'type': 'boolean', 'description': 'Run full multi-stage fastener/stay choreography when setting angle_deg'},
+        'explode_factor'  : {'type': 'number', 'description': '0.0 (assembled) to 1.0 (fully exploded)'}
     }
 )
 def Na__Tool__Animate(args: dict) -> dict:
@@ -372,17 +466,40 @@ def Na__Tool__Animate(args: dict) -> dict:
     if page is None:
         raise Na__ToolError('No detail page is open.', 'Call vvdl_open first.')
 
-    state = page.evaluate(
-        """([jid, deg, exp]) => {
+    needs_settle = bool(args.get('choreographed') or (args.get('peg_stop') is not None) or args.get('fastener_action'))
+
+    page.evaluate(
+        """([jid, deg, pegStop, fastAct, choreo, exp]) => {
             const b = window.__Na__DetailLibrary__McpBridge;
             if (!b) throw new Error('MCP bridge not mounted');
-            if (jid && typeof deg === 'number') b.setJointValue(jid, deg);
+            if (typeof pegStop === 'number') {
+                b.stepPegHole(pegStop);
+            } else if (fastAct === 'night_vent') {
+                b.triggerNightVent();
+            } else if (fastAct === 'toggle') {
+                b.toggleFastenerLatch();
+            } else if (fastAct === 'unlatch') {
+                b.setJointValue('JNT-FASTENER-LATCH', 90);
+            } else if (fastAct === 'latch') {
+                b.setJointValue('JNT-FASTENER-LATCH', 0);
+            }
+            if (jid && typeof deg === 'number') {
+                if (choreo) b.choreographCasement(jid, deg, 420);
+                else b.setJointValue(jid, deg);
+            }
             if (typeof exp === 'number') b.setExplode(exp);
-            return b.getState();
         }""",
-        [args.get('joint_id'), args.get('angle_deg'), args.get('explode_factor')]
+        [
+            args.get('joint_id'),
+            args.get('angle_deg'),
+            args.get('peg_stop'),
+            args.get('fastener_action'),
+            bool(args.get('choreographed')),
+            args.get('explode_factor')
+        ]
     )
-    time.sleep(0.25)
+    time.sleep(1.05 if needs_settle else 0.25)
+    state = page.evaluate("() => window.__Na__DetailLibrary__McpBridge.getState()")
     return Na__Result__Data({'state': state})
 
 
@@ -441,16 +558,109 @@ def Na__Tool__Screenshot(args: dict) -> dict:
     return Na__Result__Data({'savedPath': save_path, 'byteCount': len(png_bytes), 'errors': list(NA_STATE['errors'])}, images=images)
 
 
+def _pose_and_bake_on_open_page(page, vale_id: str, tier: str, opts: dict) -> dict:
+    """Pose joints (always explode=0 unless overridden), fit 4:3 studio frustum, and bake WebP thumbnail(s)."""
+    width_px       = int(opts.get('width_px') or 1200)
+    include_scenes = bool(opts.get('include_scenes')) and tier == 'assembly'
+    explode_val    = float(opts['explode_factor']) if opts.get('explode_factor') is not None else 0.0
+    side_open_deg  = float(opts.get('side_hung_open_deg') if opts.get('side_hung_open_deg') is not None else 21.0)
+    top_open_deg   = float(opts.get('top_hung_open_deg') if opts.get('top_hung_open_deg') is not None else 13.5)
+
+    res = page.evaluate(
+        """async ([vid, tier, cfg, widthPx, includeScenes, explodeVal, sideDeg, topDeg]) => {
+            const b = window.__Na__DetailLibrary__McpBridge;
+            if (!b) throw new Error('MCP bridge not mounted');
+
+            // 1. Always force assembled view (explode = 0.0) unless caller explicitly requested otherwise
+            b.setExplode(explodeVal);
+
+            // 2. Apply explicit joint poses or clean slightly-open default pose for window assemblies
+            if (cfg.joint_poses && typeof cfg.joint_poses === 'object') {
+                for (const [jid, deg] of Object.entries(cfg.joint_poses)) {
+                    b.setJointValue(jid, Number(deg));
+                }
+            } else if (cfg.joint_id && cfg.angle_deg !== undefined && cfg.angle_deg !== null) {
+                b.setJointValue(cfg.joint_id, Number(cfg.angle_deg));
+            } else if (tier === 'assembly') {
+                const st = b.getState();
+                const joints = (st.kinematics && st.kinematics.joints) || [];
+                const sideJ  = joints.find((j) => j.id === 'JNT-SIDE-CASEMENT');
+                const topJ   = joints.find((j) => j.id === 'JNT-TOP-CASEMENT');
+                const latchJ = joints.find((j) => j.id === 'JNT-FASTENER-LATCH');
+                if (latchJ) b.setJointValue('JNT-FASTENER-LATCH', 90.0);
+                if (sideJ) b.setJointValue('JNT-SIDE-CASEMENT', sideDeg);
+                else if (topJ) b.setJointValue('JNT-TOP-CASEMENT', topDeg);
+            }
+
+            // 3. Apply studio camera framing (explicit camera pose, curated window-arrangement framing, or exact 4:3 frustum fit)
+            if (Array.isArray(cfg.camera_position_mm) || Array.isArray(cfg.camera_target_mm)) {
+                b.applyCameraScene({
+                    Scene__PositionMm : cfg.camera_position_mm,
+                    Scene__TargetMm   : cfg.camera_target_mm,
+                    Scene__FovDeg     : Number.isFinite(cfg.fov_deg) ? cfg.fov_deg : 31.0
+                });
+            } else if (tier === 'assembly' && /^21_100[12]$/.test(vid) && !Array.isArray(cfg.camera_dir) && !Number.isFinite(cfg.padding)) {
+                b.applyCameraScene({
+                    Scene__PositionMm : [-290, 1340, 2720],
+                    Scene__TargetMm   : [1015, 935, 10],
+                    Scene__FovDeg     : Number.isFinite(cfg.fov_deg) ? cfg.fov_deg : 31.0
+                });
+            } else if (typeof b.frameForCardThumbnail === 'function') {
+                const defaultDir = tier === 'assembly' ? [-0.46, 0.24, 0.855] : [-0.56, 0.48, 0.76];
+                const defaultFov = tier === 'assembly' ? 30.0 : 28.0;
+                const defaultPad = tier === 'assembly' ? 1.25 : 1.18;
+                b.frameForCardThumbnail({
+                    dir     : Array.isArray(cfg.camera_dir) ? cfg.camera_dir : defaultDir,
+                    fovDeg  : Number.isFinite(cfg.fov_deg) ? cfg.fov_deg : defaultFov,
+                    padding : Number.isFinite(cfg.padding) ? cfg.padding : defaultPad
+                });
+            } else {
+                b.zoomExtents();
+            }
+
+            // Let PBR maps, HDRI environment & post-processing settle over two animation frames
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise((r) => setTimeout(r, 160));
+
+            const thumbUrl = await b.bakeThumbnail(vid, widthPx);
+            let sceneRes = null;
+            if (includeScenes && typeof b.bakeSceneThumbnails === 'function') {
+                sceneRes = await b.bakeSceneThumbnails(420);
+            }
+            return {
+                thumbnailUrl : thumbUrl,
+                sceneUrls    : (sceneRes && sceneRes.urls) ? sceneRes.urls : {}
+            };
+        }""",
+        [vale_id, tier, opts, width_px, include_scenes, explode_val, side_open_deg, top_open_deg]
+    )
+    return {
+        'vale_id'      : vale_id,
+        'tier'         : tier,
+        'thumbnailUrl' : res.get('thumbnailUrl'),
+        'sceneUrls'    : res.get('sceneUrls') or {}
+    }
+
+
 @Na__Tool(
     'vvdl_thumbnail_bake',
     'Bake 4:3 Studio WebP Thumbnail for Detail',
-    'Opens vale_id in MaxEngine 3D Studio, poses joints/explode if requested, bakes the 4:3 WebP card thumbnail, and optionally promotes it to the real library.',
+    'Opens vale_id in MaxEngine 3D Studio, poses joints cleanly (defaulting to regular assembled view with casements open slightly and explode=0), fits the 4:3 studio frustum, bakes a 1200x900 WebP card thumbnail (plus optional 16:10 scene thumbnails), and optionally promotes to the real library.',
     {
-        'vale_id'           : {'type': 'string'},
-        'joint_id'          : {'type': 'string'},
-        'angle_deg'         : {'type': 'number'},
-        'promote_to_real'   : {'type': 'boolean', 'description': 'Copy baked WebP + ThumbnailUrl to real mirror (requires confirm_real_data: true).'},
-        'confirm_real_data' : {'type': 'boolean'}
+        'vale_id'            : {'type': 'string'},
+        'joint_id'           : {'type': 'string'},
+        'angle_deg'          : {'type': 'number'},
+        'joint_poses'        : {'type': 'object', 'description': 'Optional map of {joint_id: deg}, e.g. {"JNT-SIDE-CASEMENT": 21, "JNT-FASTENER-LATCH": 90}.'},
+        'explode_factor'     : {'type': 'number', 'description': 'Defaults to 0.0 (regular assembled view).'},
+        'camera_dir'         : {'type': 'array', 'items': {'type': 'number'}, 'description': 'Optional 3D studio camera direction [dx, dy, dz] for auto 4:3 framing.'},
+        'camera_position_mm' : {'type': 'array', 'items': {'type': 'number'}, 'description': 'Optional explicit Three.js mm camera position.'},
+        'camera_target_mm'   : {'type': 'array', 'items': {'type': 'number'}, 'description': 'Optional explicit Three.js mm target.'},
+        'fov_deg'            : {'type': 'number'},
+        'padding'            : {'type': 'number', 'description': '4:3 frustum padding factor (default 1.15 assembly, 1.18 part).'},
+        'width_px'           : {'type': 'integer', 'description': 'Output WebP width in px (default 1200 -> 1200x900 4:3).'},
+        'include_scenes'     : {'type': 'boolean', 'description': 'Also bake 16:10 View Carousel scene thumbnails when vale_id is an assembly.'},
+        'promote_to_real'    : {'type': 'boolean', 'description': 'Copy baked WebP + ThumbnailUrl to real mirror (requires confirm_real_data: true).'},
+        'confirm_real_data'  : {'type': 'boolean'}
     },
     required=['vale_id']
 )
@@ -460,46 +670,137 @@ def Na__Tool__ThumbnailBake(args: dict) -> dict:
     if promote and not args.get('confirm_real_data'):
         raise Na__ToolError('promote_to_real requires confirm_real_data: true.')
 
-    Na__Tool__Open({'vale_id': vale_id, 'level': 'AppAdmin', 'width': 1280, 'height': 960})
+    Na__Tool__Open({'vale_id': vale_id, 'level': 'AppAdmin', 'width': 1440, 'height': 1080})
     page = NA_STATE['page']
-    if args.get('joint_id') and args.get('angle_deg') is not None:
-        page.evaluate("([j, d]) => window.__Na__DetailLibrary__McpBridge.setJointValue(j, d)", [args['joint_id'], args['angle_deg']])
-    time.sleep(0.35)
 
-    thumb_url = page.evaluate("(id) => window.__Na__DetailLibrary__McpBridge.bakeThumbnail(id)", vale_id)
-    if not thumb_url:
+    sb_lib   = Na__Sandbox__ObjectLibraryDir()
+    idx_file = sb_lib / 'ObjectLibrary__MasterIndex__.json'
+    tier     = 'assembly' if vale_id.startswith('21_') else ('product' if vale_id.startswith('30_') else 'component')
+    if _fs_path(idx_file).is_file():
+        idx_doc = json.loads(_fs_path(idx_file).read_text(encoding='utf-8'))
+        hit = next((it for it in (idx_doc.get('ObjectLibrary__MasterIndex__Items') or []) if it.get('Item__ValeId') == vale_id), None)
+        if hit and hit.get('Item__Tier'):
+            tier = str(hit['Item__Tier']).lower()
+
+    baked = _pose_and_bake_on_open_page(page, vale_id, tier, args)
+    if not baked.get('thumbnailUrl'):
         raise Na__ToolError(f'Thumbnail bake returned empty URL for {vale_id}.')
 
-    promoted_path = None
-    if promote:
-        sb_lib   = Na__Sandbox__ObjectLibraryDir()
-        rel_sub  = thumb_url.split('10__ObjectLibrary__ValeStandards/', 1)[-1].split('?', 1)[0]
-        sb_webp  = sb_lib / rel_sub
-        real_lib = Na__Core.NA_OBJ_LIB_DIR
-        dst_webp = real_lib / rel_sub
-        if not sb_webp.is_file():
-            raise Na__ToolError(f'Baked WebP not found in sandbox at {sb_webp}.')
-        dst_webp.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(sb_webp, dst_webp)
-        promoted_path = str(dst_webp)
+    promoted = _promote_baked_thumbnails_to_real([baked]) if promote else []
+    return Na__Result__Data({
+        'ok'             : True,
+        'vale_id'        : vale_id,
+        'thumbnailUrl'   : baked['thumbnailUrl'],
+        'sceneUrls'      : baked['sceneUrls'],
+        'promotedPath'   : promoted[0] if promoted else None
+    })
 
-        # Update ThumbnailUrl in real record + real MasterIndex
-        idx_path = real_lib / 'ObjectLibrary__MasterIndex__.json'
-        idx_doc  = json.loads(idx_path.read_text(encoding='utf-8'))
-        for it in (idx_doc.get('ObjectLibrary__MasterIndex__Items') or []):
-            if it.get('Item__ValeId') == vale_id:
-                it['Item__ThumbnailUrl'] = thumb_url
-                rel_dp = it.get('Item__DataPath') or it.get('Item__RecordPath')
-                rec_path = real_lib / rel_dp
-                if rec_path.is_file():
-                    rdoc = json.loads(rec_path.read_text(encoding='utf-8'))
-                    for k in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity'):
-                        if isinstance(rdoc.get(k), dict):
-                            rdoc[k]['Identity__ThumbnailUrl'] = thumb_url
-                    Na__Core.Na__WriteHouseJson(rec_path, rdoc)
-        Na__Core.Na__WriteHouseJson(idx_path, idx_doc)
 
-    return Na__Result__Data({'ok': True, 'vale_id': vale_id, 'thumbnailUrl': thumb_url, 'promotedPath': promoted_path})
+@Na__Tool(
+    'vvdl_thumbnail_bake_batch',
+    'Bake Gallery & Carousel Thumbnails in Batch',
+    'Bakes crisp 1200x900 (4:3) MaxEngine studio WebP thumbnails across multiple or all Gallery items in a single warm headless Edge session (regular assembled views with casement windows open slightly, zero exploded views), optionally baking 16:10 View Carousel scene thumbnails and promoting to the real library.',
+    {
+        'tier'               : {'type': 'string', 'enum': ['all', 'assembly', 'component', 'product'], 'description': 'Tier filter when vale_ids is omitted (default all).'},
+        'vale_ids'           : {'type': 'array', 'items': {'type': 'string'}, 'description': 'Optional explicit list of Vale__Ids to bake.'},
+        'include_subparts'   : {'type': 'boolean', 'description': 'Include hidden sub-part components/products (default false).'},
+        'include_scenes'     : {'type': 'boolean', 'description': 'Also bake 16:10 View Carousel scene thumbnails on assemblies (default true).'},
+        'side_hung_open_deg' : {'type': 'number', 'description': 'Default slight open angle for side-hung casements (default 21.0 deg).'},
+        'top_hung_open_deg'  : {'type': 'number', 'description': 'Default slight open angle for top-hung casements (default 13.5 deg).'},
+        'width_px'           : {'type': 'integer', 'description': 'Output WebP width in px (default 1200 -> 1200x900 4:3).'},
+        'promote_to_real'    : {'type': 'boolean', 'description': 'Promote all baked WebP files + MasterIndex to the real Object Library (requires confirm_real_data: true).'},
+        'confirm_real_data'  : {'type': 'boolean'}
+    }
+)
+def Na__Tool__ThumbnailBakeBatch(args: dict) -> dict:
+    promote = bool(args.get('promote_to_real'))
+    if promote and not args.get('confirm_real_data'):
+        raise Na__ToolError('promote_to_real requires confirm_real_data: true.')
+
+    Na__Sandbox__RequireRunning()
+    sb_lib   = Na__Sandbox__ObjectLibraryDir()
+    idx_file = sb_lib / 'ObjectLibrary__MasterIndex__.json'
+    if not _fs_path(idx_file).is_file():
+        raise Na__ToolError(f'MasterIndex missing in sandbox: {idx_file}')
+
+    idx_doc  = json.loads(_fs_path(idx_file).read_text(encoding='utf-8'))
+    all_rows = idx_doc.get('ObjectLibrary__MasterIndex__Items') or []
+
+    explicit_ids = [str(x).strip() for x in (args.get('vale_ids') or []) if str(x).strip()]
+    tier_flt     = str(args.get('tier') or 'all').strip().lower()
+    inc_subparts = bool(args.get('include_subparts', False))
+
+    targets: list[tuple[str, str]] = []
+    if explicit_ids:
+        by_id = {str(it.get('Item__ValeId') or ''): it for it in all_rows}
+        for vid in explicit_ids:
+            it = by_id.get(vid)
+            if not it:
+                raise Na__ToolError(f'Item {vid} not found in ObjectLibrary__MasterIndex__.json.')
+            targets.append((vid, str(it.get('Item__Tier') or 'component').lower()))
+    else:
+        for it in all_rows:
+            vid  = str(it.get('Item__ValeId') or '').strip()
+            tier = str(it.get('Item__Tier') or '').strip().lower()
+            if not vid or tier == 'family':
+                continue
+            if tier_flt != 'all' and tier != tier_flt:
+                continue
+            if not inc_subparts and bool(it.get('Item__IsSubPart')):
+                continue
+            targets.append((vid, tier))
+
+    if not targets:
+        return Na__Result__Data({'ok': True, 'bakedCount': 0, 'items': [], 'promotedCount': 0})
+
+    # Boot warm studio viewer on first item, then switch details in-page without reloading MaxEngine
+    first_vid, _ = targets[0]
+    Na__Tool__Open({'vale_id': first_vid, 'level': 'AppAdmin', 'width': 1440, 'height': 1080})
+    page = NA_STATE['page']
+
+    opts = dict(args)
+    if 'include_scenes' not in opts:
+        opts['include_scenes'] = True
+
+    baked_rows: list[dict] = []
+    for idx_i, (vid, tier) in enumerate(targets):
+        if idx_i > 0:
+            page.evaluate(
+                """async (targetId) => {
+                    const b = window.__Na__DetailLibrary__McpBridge;
+                    await b.openDetail(targetId, '', false);
+                }""",
+                vid
+            )
+            deadline = time.time() + 30.0
+            while time.time() < deadline:
+                st = page.evaluate("() => window.__Na__DetailLibrary__McpBridge ? window.__Na__DetailLibrary__McpBridge.getState() : null")
+                if st and st.get('activeValeId') == vid and (st.get('meshCount') or 0) > 0:
+                    break
+                time.sleep(0.15)
+            time.sleep(0.15)
+
+        row = _pose_and_bake_on_open_page(page, vid, tier, opts)
+        if not row.get('thumbnailUrl'):
+            raise Na__ToolError(f'Batch thumbnail bake returned empty URL for {vid}.')
+        baked_rows.append(row)
+
+    promoted = _promote_baked_thumbnails_to_real(baked_rows) if promote else []
+    return Na__Result__Data({
+        'ok'            : True,
+        'bakedCount'    : len(baked_rows),
+        'promotedCount' : len(promoted),
+        'items'         : [
+            {
+                'vale_id'      : r['vale_id'],
+                'tier'         : r['tier'],
+                'thumbnailUrl' : r['thumbnailUrl'],
+                'sceneCount'   : len(r.get('sceneUrls') or {})
+            }
+            for r in baked_rows
+        ],
+        'browserErrors' : list(NA_STATE['errors'])
+    })
 
 
 @Na__Tool(
@@ -521,7 +822,12 @@ def Na__Tool__SelectNode(args: dict) -> dict:
         """([target, mode, openOut]) => {
             const b = window.__Na__DetailLibrary__McpBridge;
             if (!b) throw new Error('MCP bridge not mounted');
-            if (openOut) document.getElementById('naDlOutlinerDrawer').hidden = false;
+            if (openOut) {
+                const legacyDrawer = document.getElementById('naDlOutlinerDrawer');
+                if (legacyDrawer) legacyDrawer.hidden = false;
+                const accHdr = document.querySelector('.na-dl-acc-section[data-acc-id="left_outliner"] .na-dl-acc__header');
+                if (accHdr && accHdr.getAttribute('aria-expanded') !== 'true') accHdr.click();
+            }
             return b.selectNode(target || null, mode || null);
         }""",
         [args['node_or_vale_id'], args.get('focus_mode'), bool(args.get('open_outliner'))]
@@ -549,11 +855,8 @@ def Na__Tool__Configure(args: dict) -> dict:
         """async ([patchObj, openDrawer]) => {
             const b = window.__Na__DetailLibrary__McpBridge;
             if (!b) throw new Error('MCP bridge not mounted');
-            if (openDrawer) {
-                const drw = document.getElementById('naDlConfiguratorDrawer');
-                const out = document.getElementById('naDlOutlinerDrawer');
-                if (drw) drw.hidden = false;
-                if (out) out.hidden = true;
+            if (openDrawer && typeof b.setRightTab === 'function') {
+                b.setRightTab('configure');
             }
             const cfg = await b.configure(patchObj || {});
             return { configurator: cfg, state: b.getState() };
@@ -660,12 +963,11 @@ def Na__Tool__DemoList(args: dict) -> dict:
     if target == 'real':
         demos_dir = Na__Core.NA_APP_DIR / '50__UserData__DetailLibrary' / 'UserData__CustomDemos'
     else:
-        port = NA_STATE['port'] or Na__Core.NA_DEFAULT_PORT
-        demos_dir = Na__Sandbox__Dir(port) / 'Sandbox' / Na__Core.NA_APP_DIR.name / '50__UserData__DetailLibrary' / 'UserData__CustomDemos'
+        demos_dir = Na__Sandbox__ObjectLibraryDir().parent / '50__UserData__DetailLibrary' / 'UserData__CustomDemos'
 
     items = []
-    if demos_dir.is_dir():
-        for jf in sorted(demos_dir.glob('DMO-*__CustomDemo__.json')):
+    if _fs_path(demos_dir).is_dir():
+        for jf in sorted(_fs_path(demos_dir).glob('DMO-*__CustomDemo__.json')):
             doc = json.loads(jf.read_text(encoding='utf-8'))
             st = str(doc.get('CustomDemo__Record__Status') or 'Active')
             if st_flt != 'all' and st.lower() != st_flt:
@@ -725,18 +1027,25 @@ def Na__Tool__UiRead(_args: dict) -> dict:
     if page is None:
         raise Na__ToolError('No page is open.', 'Call vvdl_open first.')
     dom_info = page.evaluate(
-        """() => ({
-            url              : location.href,
-            galleryVisible   : !document.getElementById('naDlGalleryRoot').hidden,
-            viewerVisible    : !document.getElementById('naDlViewerRoot').hidden,
-            cardCount        : document.querySelectorAll('.na-dl-card').length,
-            demoCards        : document.querySelectorAll('[data-demo-id]').length,
-            configuratorOpen : !document.getElementById('naDlConfiguratorDrawer').hidden,
-            outlinerOpen     : !document.getElementById('naDlOutlinerDrawer').hidden,
-            outlinerCols     : document.querySelectorAll('.na-dl-outliner__col').length,
-            calloutPins      : document.querySelectorAll('.na-dl-callout-pin').length,
-            bridge           : window.__Na__DetailLibrary__McpBridge ? window.__Na__DetailLibrary__McpBridge.getState() : null
-        })"""
+        """() => {
+            const b  = window.__Na__DetailLibrary__McpBridge ? window.__Na__DetailLibrary__McpBridge.getState() : null;
+            const gr = document.getElementById('naDlGalleryRoot');
+            const vr = document.getElementById('naDlViewerRoot');
+            const cd = document.getElementById('naDlConfiguratorDrawer');
+            const od = document.getElementById('naDlOutlinerDrawer');
+            return {
+                url              : location.href,
+                galleryVisible   : gr ? !gr.hidden : false,
+                viewerVisible    : vr ? !vr.hidden : false,
+                cardCount        : document.querySelectorAll('.na-dl-card').length,
+                demoCards        : document.querySelectorAll('[data-demo-id]').length,
+                configuratorOpen : cd ? !cd.hidden : Boolean(b && b.activeRightTab === 'configure' && !b.rightFolded),
+                outlinerOpen     : od ? !od.hidden : Boolean(b && b.openAccordions && b.openAccordions.left === 'left_outliner'),
+                outlinerCols     : document.querySelectorAll('.na-dl-outliner__col').length,
+                calloutPins      : document.querySelectorAll('.na-dl-callout-pin').length,
+                bridge           : b
+            };
+        }"""
     )
     dom_info['browserErrors'] = list(NA_STATE['errors'])
     return Na__Result__Data(dom_info)

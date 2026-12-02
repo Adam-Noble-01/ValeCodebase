@@ -96,6 +96,14 @@
 //   panel's keyframe refresh and the path it has open, which registers
 //   Presentation Scene To Keyframe with the Presentation Scenes editor.
 //
+// 02-Dec-2026 - Version 1.5.1 (ValeVision3D v2.99.24)
+// - THE KEYS COME FROM THE 3D MODEL TAB'S HOTKEY FILE (Adam, 02-Dec-2026):
+//   undo and redo, Delete / Backspace, Space (play or pause, Orbit only) and
+//   K (capture a waypoint, with or without Shift) are its Undo, Redo, Delete,
+//   PlayPreview and CaptureKeyframe tool keys (Na__AppUtils__ModelTabKeys__);
+//   the last two are ValeVision's own, in its file alone. Same keys. The arrow
+//   step of a number box stays here (a field's key).
+//
 // =============================================================================
 
 
@@ -361,6 +369,8 @@
         Na__VsTheia__PublishVideo,
         Na__VsTheia__SyncPayload
     } from './Na__VideoStudio__Publish__Theia.js';
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (the tool keys, from the 3D Model tab's hotkey file)
+    import { Na__ModelKeys__TOOL, Na__ModelKeys__Matches } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -411,8 +421,8 @@
     // Space additionally requires Orbit mode: Fly binds Space to Ascend, and
     // flying around with the panel open to stamp waypoints is the core
     // workflow, so stealing it there would break the main use of the tool.
-    const Na__VsDev__CAPTURE_HOTKEY = 'k';   // <-- Capture keyframe (with or without Shift)
-    const Na__VsDev__PLAY_HOTKEY    = ' ';   // <-- Play / pause preview, Orbit only
+    // The keys themselves are tool keys of the 3D Model tab's hotkey file:
+    // CaptureKeyframe (K, with or without Shift) and PlayPreview (Space).
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -2348,14 +2358,14 @@
         // UNDO AND REDO | Ctrl+Z, Ctrl+Y, and Ctrl+Shift+Z as the usual alias.
         // Handled ahead of the plain hotkeys because those exclude Ctrl.
         if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-            const chord = event.key.toLowerCase();
+            const redo = Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Redo);                       // <-- The 3D Model tab file's Redo keys
 
-            if (chord === 'z' && !event.shiftKey) {
+            if (!redo && Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Undo)) {
                 event.preventDefault();
                 Na__VsDev__StepHistory(false);
                 return;
             }
-            if (chord === 'y' || (chord === 'z' && event.shiftKey)) {
+            if (redo) {
                 event.preventDefault();
                 Na__VsDev__StepHistory(true);
                 return;
@@ -2368,7 +2378,7 @@
 
         // DELETE | Remove the selected waypoint. Backspace too, because half
         // the world reaches for that instead on a laptop.
-        if (event.key === 'Delete' || event.key === 'Backspace') {
+        if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Delete)) {
             event.preventDefault();
             Na__VsDev__DeleteSelectedKeyframe();
             return;
@@ -2377,7 +2387,7 @@
         // SPACE | Play or pause the preview. Blocked outside Orbit because Fly
         // uses Space to ascend, and a button that already has focus will be
         // activated by the browser, which would otherwise toggle twice.
-        if (event.key === Na__VsDev__PLAY_HOTKEY) {
+        if (Na__ModelKeys__Matches(event, 'PlayPreview')) {                                // <-- Space, ValeVision's own tool key
             if (target && target.tagName === 'BUTTON') return;
             if (Na__NavigationModes__GetActiveMode() !== 'orbit') return;
 
@@ -2386,7 +2396,7 @@
             return;
         }
 
-        if (event.key.toLowerCase() !== Na__VsDev__CAPTURE_HOTKEY) return;
+        if (!Na__ModelKeys__Matches(event, 'CaptureKeyframe')) return;                      // <-- K or Shift + K, ValeVision's own tool key
 
         event.preventDefault();
         Na__VsDev__CaptureKeyframe();

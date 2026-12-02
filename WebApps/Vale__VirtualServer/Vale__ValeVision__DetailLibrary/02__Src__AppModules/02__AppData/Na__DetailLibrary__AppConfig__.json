@@ -2,8 +2,8 @@
     "DetailLibrary__AppConfig__Meta": {
         "Meta__FileName"    : "Na__DetailLibrary__AppConfig__.json",
         "Meta__Description" : "Master runtime configuration for ValeVision Detail Library (Maquette Studio Stage, shared ValeVision 3D MaxEngine post-processing, kinematics, cross-section caps, and UI defaults).",
-        "Meta__Version"     : "0.3.0",
-        "Meta__Created"     : "01-Dec-2026",
+        "Meta__Version"     : "0.7.5",
+        "Meta__Created"     : "02-Dec-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture"
     },
 
@@ -15,12 +15,12 @@
         "Stage__GridDivisions"       : 36,
         "Stage__PrimaryHdriUrl"      : "/lantern-designer/01__AppAssets__VghLantern/05__AppAssets__SkyDomes/HdriSkydome__PureSky-01__SunnyDay__OptimisedVersion__1024p__.hdr",
         "Stage__FallbackHdriUrl"     : "/valevision/01__AppAssets__ValeVision/05__AppAssets__SkyDomes/HdriSkydome__RuralLandscape__AutumnField__SunnyDay__OptimisedVersion__1024p__.hdr",
-        "Stage__EnvIntensity"        : 0.35,
-        "Stage__AmbientIntensity"    : 1.75,
+        "Stage__EnvIntensity"        : 0.44,
+        "Stage__AmbientIntensity"    : 1.72,
         "Stage__KeyLightIntensity"   : 0.82,
         "Stage__KeyLightPositionMm"  : [2800, 4200, 3200],
-        "Stage__FillLightIntensity"  : 0.24,
-        "Stage__FillLightPositionMm" : [-2600, 1800, -2200],
+        "Stage__FillLightIntensity"  : 0.48,
+        "Stage__FillLightPositionMm" : [1800, 2600, -2800],
         "Stage__BounceIntensity"     : 0.14
     },
 

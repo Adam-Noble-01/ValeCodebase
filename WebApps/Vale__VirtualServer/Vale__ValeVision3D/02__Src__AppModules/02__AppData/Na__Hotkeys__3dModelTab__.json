@@ -1,4 +1,6 @@
 {
+    "Na__Hotkeys__Description" : "The 3D Model tab's hotkeys, and nothing else: one of the app's three hotkey files, one per kind of tab - this one, the drawing tabs' (Na__Hotkeys__DrawingTabs__.json, 51__System__LayoutEditor/03__Core__Config) and the document tabs' (Na__Hotkeys__DocumentTabs__.json, 51__System__LayoutEditor/31__System__DocumentKeys) - of which only the one for the tab on screen is live (Na__AppUtils__KeyScope__). Every key the 3D Model tab answers is here, in three live lists: Na__ValeVision__HotkeysDictionary, the one-press shortcuts, read by Na__AppUtils__ValeVision__HotkeyHandler__ and listed by the help panel (a row with no callback is a help row: the app pages' Alt + Backspace / Alt + arrows are read from their rows by Na__AppPages__Navigation__, and a row naming Na__Hotkey__ToolKey shows that tool key's keys); Na__ValeVision__HeldKeysDictionary, the keys held to move in Orbit, Walk and Fly; and Na__ValeVision__ToolKeysDictionary, the keys a tool, panel or plan markup editor answers while it is up, both read by Na__AppUtils__ModelTabKeys__. Dialog and slider keys stay in their modules and are listed in Na__Hotkeys__Ui__Reference for reference only.",
+
     "Na__ValeVision__HotkeysDictionary": [
 
         {
@@ -39,6 +41,39 @@
             "Na__Hotkey__Key"         : "Y",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Advanced"    : false,
+            "Na__Hotkey__Action"      : "ValeVision__NavMode__SetFlyMode",
+            "Na__Hotkey__Description" : "Switch to fly navigation mode"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "navmode_set_orbit_shift_1",
+            "Na__Hotkey__Key"         : "1",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : true,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Advanced"    : false,
+            "Na__Hotkey__Action"      : "ValeVision__NavMode__SetOrbitMode",
+            "Na__Hotkey__Description" : "Switch to orbit navigation mode"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "navmode_set_walk_shift_2",
+            "Na__Hotkey__Key"         : "2",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : true,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Advanced"    : false,
+            "Na__Hotkey__Action"      : "ValeVision__NavMode__SetWalkMode",
+            "Na__Hotkey__Description" : "Switch to walk (travel) navigation mode"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "navmode_set_fly_shift_3",
+            "Na__Hotkey__Key"         : "3",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : true,
             "Na__Hotkey__CtrlKey"     : false,
             "Na__Hotkey__Advanced"    : false,
             "Na__Hotkey__Action"      : "ValeVision__NavMode__SetFlyMode",
@@ -223,7 +258,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_place_dimension",
-            "Na__Hotkey__Key"         : "D",
+            "Na__Hotkey__ToolKey" : "PlaceDimension",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -234,7 +269,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_ortho_toggle",
-            "Na__Hotkey__Key"         : "O",
+            "Na__Hotkey__ToolKey" : "OrthoToggle",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -245,7 +280,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_axis_lock",
-            "Na__Hotkey__Key"         : "Arrows",
+            "Na__Hotkey__ToolKey" : "AxisLockAcross, AxisLockUp",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -256,7 +291,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_free_axis",
-            "Na__Hotkey__Key"         : "Alt",
+            "Na__Hotkey__ToolKey" : "AxisFreeHold",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -267,7 +302,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_constrain",
-            "Na__Hotkey__Key"         : "Shift",
+            "Na__Hotkey__ToolKey" : "AxisConstrainHold",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -278,7 +313,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_undo",
-            "Na__Hotkey__Key"         : "Ctrl+Z",
+            "Na__Hotkey__ToolKey" : "Undo",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -289,7 +324,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_redo",
-            "Na__Hotkey__Key"         : "Ctrl+Y",
+            "Na__Hotkey__ToolKey" : "Redo",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -300,7 +335,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_copy_paste",
-            "Na__Hotkey__Key"         : "Ctrl+C / Ctrl+V",
+            "Na__Hotkey__ToolKey" : "Copy, Paste",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -311,7 +346,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_delete",
-            "Na__Hotkey__Key"         : "Delete",
+            "Na__Hotkey__ToolKey" : "Delete",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -322,7 +357,7 @@
 
         {
             "Na__Hotkey__Id"          : "drawing_markup_escape",
-            "Na__Hotkey__Key"         : "Escape",
+            "Na__Hotkey__ToolKey" : "Cancel",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -333,7 +368,7 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_tool_finish",
-            "Na__Hotkey__Key"         : "Enter",
+            "Na__Hotkey__ToolKey" : "Finish",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -344,7 +379,7 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_tool_cancel",
-            "Na__Hotkey__Key"         : "Escape",
+            "Na__Hotkey__ToolKey" : "Cancel",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -355,7 +390,7 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_tool_delete",
-            "Na__Hotkey__Key"         : "Delete",
+            "Na__Hotkey__ToolKey" : "Delete",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -366,7 +401,7 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_tool_erase",
-            "Na__Hotkey__Key"         : "Alt",
+            "Na__Hotkey__ToolKey" : "EraseHold",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -377,7 +412,7 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_undo",
-            "Na__Hotkey__Key"         : "Ctrl+Z",
+            "Na__Hotkey__ToolKey" : "Undo",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -388,7 +423,7 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_redo",
-            "Na__Hotkey__Key"         : "Ctrl+Y",
+            "Na__Hotkey__ToolKey" : "Redo",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
@@ -397,5 +432,468 @@
             "Na__Hotkey__Description" : "Vegetation: redo, while a vegetation panel is open"
         }
 
-    ]
+    ],
+
+    "Na__ValeVision__HeldKeysDictionary" : [
+
+        {
+            "Na__HeldKey__Id"          : "orbit_forward",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Forward",
+            "Na__HeldKey__Keys"        : ["W", "ArrowUp"],
+            "Na__HeldKey__Description" : "Move forward (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_backward",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Backward",
+            "Na__HeldKey__Keys"        : ["S", "ArrowDown"],
+            "Na__HeldKey__Description" : "Move backward (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_left",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Left",
+            "Na__HeldKey__Keys"        : ["A", "ArrowLeft"],
+            "Na__HeldKey__Description" : "Move left (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_right",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Right",
+            "Na__HeldKey__Keys"        : ["D", "ArrowRight"],
+            "Na__HeldKey__Description" : "Move right (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_up",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Up",
+            "Na__HeldKey__Keys"        : ["E"],
+            "Na__HeldKey__Description" : "Move straight up (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_down",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Down",
+            "Na__HeldKey__Keys"        : ["Q"],
+            "Na__HeldKey__Description" : "Move straight down (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_fine",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Fine",
+            "Na__HeldKey__Keys"        : ["Alt"],
+            "Na__HeldKey__Description" : "Hold with a move key for fine steps, a fifth of the speed (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "orbit_dolly",
+            "Na__HeldKey__Mode"        : "Orbit",
+            "Na__HeldKey__Motion"      : "Dolly",
+            "Na__HeldKey__Keys"        : ["Shift"],
+            "Na__HeldKey__Description" : "Hold with a move key to carry the orbit pivot along, so the view keeps its direction (Orbit, while its WASD option is on)"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "walk_forward",
+            "Na__HeldKey__Mode"        : "Walk",
+            "Na__HeldKey__Motion"      : "Forward",
+            "Na__HeldKey__Keys"        : ["W", "ArrowUp"],
+            "Na__HeldKey__Description" : "Walk forward"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "walk_backward",
+            "Na__HeldKey__Mode"        : "Walk",
+            "Na__HeldKey__Motion"      : "Backward",
+            "Na__HeldKey__Keys"        : ["S", "ArrowDown"],
+            "Na__HeldKey__Description" : "Walk backward"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "walk_left",
+            "Na__HeldKey__Mode"        : "Walk",
+            "Na__HeldKey__Motion"      : "Left",
+            "Na__HeldKey__Keys"        : ["A", "ArrowLeft"],
+            "Na__HeldKey__Description" : "Step left"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "walk_right",
+            "Na__HeldKey__Mode"        : "Walk",
+            "Na__HeldKey__Motion"      : "Right",
+            "Na__HeldKey__Keys"        : ["D", "ArrowRight"],
+            "Na__HeldKey__Description" : "Step right"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "walk_sprint",
+            "Na__HeldKey__Mode"        : "Walk",
+            "Na__HeldKey__Motion"      : "Sprint",
+            "Na__HeldKey__Keys"        : ["Shift"],
+            "Na__HeldKey__Description" : "Hold to walk faster"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_forward",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Forward",
+            "Na__HeldKey__Keys"        : ["W", "ArrowUp"],
+            "Na__HeldKey__Description" : "Fly forward"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_backward",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Backward",
+            "Na__HeldKey__Keys"        : ["S", "ArrowDown"],
+            "Na__HeldKey__Description" : "Fly backward"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_left",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Left",
+            "Na__HeldKey__Keys"        : ["A", "ArrowLeft"],
+            "Na__HeldKey__Description" : "Fly left"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_right",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Right",
+            "Na__HeldKey__Keys"        : ["D", "ArrowRight"],
+            "Na__HeldKey__Description" : "Fly right"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_ascend",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Ascend",
+            "Na__HeldKey__Keys"        : ["E", "PageUp", "Space"],
+            "Na__HeldKey__Description" : "Move straight up"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_descend",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Descend",
+            "Na__HeldKey__Keys"        : ["Q", "PageDown", "C"],
+            "Na__HeldKey__Description" : "Move straight down"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_boost",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Boost",
+            "Na__HeldKey__Keys"        : ["Shift"],
+            "Na__HeldKey__Description" : "Hold to fly faster"
+        },
+
+        {
+            "Na__HeldKey__Id"          : "fly_slow",
+            "Na__HeldKey__Mode"        : "Fly",
+            "Na__HeldKey__Motion"      : "Slow",
+            "Na__HeldKey__Keys"        : ["Alt"],
+            "Na__HeldKey__Description" : "Hold to fly slowly, for fine framing"
+        }
+
+    ],
+
+    "Na__ValeVision__ToolKeysDictionary" : [
+
+        {
+            "Na__Hotkey__Id"          : "tool_cancel",
+            "Na__Hotkey__Key"         : "Escape",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Cancel",
+            "Na__Hotkey__Description" : "Stop or step back out of the tool in use: stop placing or brushing plants, put a person or a piece of furniture down, cancel the path being drawn, clear a selection, end a face, north, drawing-plane or cross-section pick, drop a Video Studio waypoint being dragged, or unwind one step of a plan dimension"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_finish",
+            "Na__Hotkey__Key"         : "Enter",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Finish",
+            "Na__Hotkey__Description" : "Finish the path being drawn (Vegetation Line Tool)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_remove_last_point",
+            "Na__Hotkey__Key"         : "Backspace",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__RemoveLastPoint",
+            "Na__Hotkey__Description" : "Take the last point off the path being drawn (Vegetation Line Tool)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_delete",
+            "Na__Hotkey__Key"         : "Delete",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Delete",
+            "Na__Hotkey__Description" : "Remove the selected plant, path point, person, piece of furniture, plan label, plan dimension or Video Studio waypoint"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_delete_backspace",
+            "Na__Hotkey__Key"         : "Backspace",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Delete",
+            "Na__Hotkey__Description" : "Remove the selected item (as Delete)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_undo",
+            "Na__Hotkey__Key"         : "Z",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : true,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Undo",
+            "Na__Hotkey__Description" : "Undo, while a Vegetation, People or Furnishings panel, plan markup, the Video Studio or the Drawing Editor is open (Cmd works as Ctrl)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_redo",
+            "Na__Hotkey__Key"         : "Y",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : true,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Redo",
+            "Na__Hotkey__Description" : "Redo (as Undo)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_redo_shift_z",
+            "Na__Hotkey__Key"         : "Z",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : true,
+            "Na__Hotkey__CtrlKey"     : true,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Redo",
+            "Na__Hotkey__Description" : "Redo (as Undo)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_copy",
+            "Na__Hotkey__Key"         : "C",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : true,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Copy",
+            "Na__Hotkey__Description" : "Copy the selected plan label"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_paste",
+            "Na__Hotkey__Key"         : "V",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : true,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Paste",
+            "Na__Hotkey__Description" : "Paste the copied plan label"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_duplicate",
+            "Na__Hotkey__Key"         : "D",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : true,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Duplicate",
+            "Na__Hotkey__Description" : "Copy the selected person or piece of furniture"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_move",
+            "Na__Hotkey__Key"         : "M",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Move",
+            "Na__Hotkey__Description" : "Pick up the selected person or piece of furniture to move it"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_erase_hold",
+            "Na__Hotkey__Key"         : "Alt",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__EraseHold",
+            "Na__Hotkey__Description" : "Hold to erase with the Bush Tool"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_place_dimension",
+            "Na__Hotkey__Key"         : "D",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__PlaceDimension",
+            "Na__Hotkey__Description" : "Start a new plan dimension"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_ortho_toggle",
+            "Na__Hotkey__Key"         : "O",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__OrthoToggle",
+            "Na__Hotkey__Description" : "Ortho on or off for plan dimensions"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_axis_lock_left",
+            "Na__Hotkey__Key"         : "ArrowLeft",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__AxisLockAcross",
+            "Na__Hotkey__Description" : "Lock a plan dimension across the sheet; press again to release"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_axis_lock_right",
+            "Na__Hotkey__Key"         : "ArrowRight",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__AxisLockAcross",
+            "Na__Hotkey__Description" : "Lock a plan dimension across the sheet; press again to release"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_axis_lock_up",
+            "Na__Hotkey__Key"         : "ArrowUp",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__AxisLockUp",
+            "Na__Hotkey__Description" : "Lock a plan dimension up the sheet; press again to release"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_axis_lock_down",
+            "Na__Hotkey__Key"         : "ArrowDown",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__AxisLockUp",
+            "Na__Hotkey__Description" : "Lock a plan dimension up the sheet; press again to release"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_axis_constrain_hold",
+            "Na__Hotkey__Key"         : "Shift",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__AxisConstrainHold",
+            "Na__Hotkey__Description" : "Hold to keep a plan dimension square to the way the drag runs"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_axis_free_hold",
+            "Na__Hotkey__Key"         : "Alt",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__AxisFreeHold",
+            "Na__Hotkey__Description" : "Hold for a true aligned plan dimension, at any angle"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_turn",
+            "Na__Hotkey__Key"         : "R",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Turn",
+            "Na__Hotkey__Description" : "Turn the selected piece of furniture by its turn step (Furnishings)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_turn_back",
+            "Na__Hotkey__Key"         : "R",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : true,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__TurnBack",
+            "Na__Hotkey__Description" : "Turn it the other way (Furnishings)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_capture_keyframe",
+            "Na__Hotkey__Key"         : "K",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__CaptureKeyframe",
+            "Na__Hotkey__Description" : "Video Studio: capture a waypoint where the camera is"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_capture_keyframe_shift",
+            "Na__Hotkey__Key"         : "K",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : true,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__CaptureKeyframe",
+            "Na__Hotkey__Description" : "Video Studio: capture a waypoint (Shift + K does the same)"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "tool_play_preview",
+            "Na__Hotkey__Key"         : "Space",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Action"      : "ValeVision__ToolKeys__PlayPreview",
+            "Na__Hotkey__Description" : "Video Studio: play or pause the preview (in Orbit only: Fly ascends on Space)"
+        }
+
+    ],
+
+    "Na__Hotkeys__Ui__Reference" : {
+
+        "Na__Hotkeys__Ui__Reference__Description" : "Dialog, menu and slider keys. They stay in their own modules by Adam's choice (02-Dec-2026) and are listed here for reference only: editing them here changes nothing.",
+        "Na__Hotkeys__Ui__CloseOverlay"           : "Escape (the help panel, the instructions, the scene group list, the install and fullscreen prompts, a Dev menu dialog)",
+        "Na__Hotkeys__Ui__ReleasePointerLock"     : "Escape",
+        "Na__Hotkeys__Ui__ExitFullscreen"         : "Escape",
+        "Na__Hotkeys__Ui__ConfirmDialog"          : "Enter confirms, Escape cancels",
+        "Na__Hotkeys__Ui__DoorHint"               : "Escape hides the door hint",
+        "Na__Hotkeys__Ui__SliderKeys"             : "Enter in the cross-section depth box applies it",
+        "Na__Hotkeys__Ui__LabelEditor"            : "Enter keeps a plan label being typed, Escape abandons it",
+        "Na__Hotkeys__Ui__MetresSuffix"           : "m typed after a number in a millimetre box (Depth Fog) reads it as metres",
+        "Na__Hotkeys__Ui__NumberBoxSteps"         : "Up / Down arrows step a Video Studio number box by its own step",
+        "Na__Hotkeys__Ui__SideMenuResize"         : "Left / Right arrows (Shift for four times the step) resize the Drawing Editor's side menu while its edge has the focus",
+        "Na__Hotkeys__Ui__DrawingEditor"          : "Enter keeps a composition guide or a saved layout's name; Enter and Escape answer the export and unsaved-changes dialogs",
+        "Na__Hotkeys__Ui__ClientTour"             : "Right / Left arrows step through the client tour and Escape skips it; Tab, Enter and Space are the focused button's own",
+        "Na__Hotkeys__Ui__EmailFields"            : "Comma, semicolon or Enter in an address field takes the address; Left / Right move between the sharing form's two tabs; Escape and Tab answer the send check",
+        "Na__Hotkeys__Ui__TimelineMenu"           : "Enter picks and Escape closes the Video Studio timeline's right-click menu"
+
+    },
+
+    "Na__Hotkeys__Pointer__Reference" : {
+
+        "Na__Hotkeys__Pointer__Reference__Description" : "Modifiers held through a drag, read off the pointer as it moves. They stay in their modules and are listed here for reference only.",
+        "Na__Hotkeys__Pointer__KeyframeDrag"           : "Video Studio waypoint drag: Ctrl locks it to an axis, Shift moves it up and down, Ctrl + Shift turns it"
+
+    }
 }

@@ -44,6 +44,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.0.1 (TrueVision3D v2.190.12, ValeVision3D v2.99.24)
+// - The keyboard keys left the config this reads: they are tool keys of
+//   the 3D Model tab's hotkey file now (Na__AppUtils__ModelTabKeys__), so
+//   the setups no longer carry copyKey, undoKey, deleteKeys, axisOverrideKey
+//   or the rest, and their fallbacks went with them.
+//
 // 09-Sep-2026 - ValeVision3D v2.18.0 (port Phase 2)
 // - Ported from TrueVision3D for port Phase 2; logic unchanged, imports repointed.
 //
@@ -103,11 +109,6 @@
         maxRenderedPx   : 400,
         fadeMs          : 220,
         dragThresholdPx : 3,
-        copyKey         : 'c',
-        pasteKey        : 'v',
-        undoKey         : 'z',
-        redoKey         : 'y',
-        deleteKeys      : ['Delete', 'Backspace'],
         undoDepth       : 50,
         pasteOffsetMm   : 300
     });
@@ -241,14 +242,8 @@
     // them silently doing nothing.
     // ------------------------------------------------------------
     function Na__PlanAnno__GetHotkeySetup() {
-        const deleteKeys = Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__DeleteKeys', Na__PlanAnno__FALLBACKS.deleteKeys);
         return {
             enabled          : Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__Enabled', true) !== false,
-            copyKey          : String(Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__CopyKey',  Na__PlanAnno__FALLBACKS.copyKey)).toLowerCase(),
-            pasteKey         : String(Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__PasteKey', Na__PlanAnno__FALLBACKS.pasteKey)).toLowerCase(),
-            undoKey          : String(Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__UndoKey',  Na__PlanAnno__FALLBACKS.undoKey)).toLowerCase(),
-            redoKey          : String(Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__RedoKey',  Na__PlanAnno__FALLBACKS.redoKey)).toLowerCase(),
-            deleteKeys       : (Array.isArray(deleteKeys) ? deleteKeys : Na__PlanAnno__FALLBACKS.deleteKeys).map((k) => String(k).toLowerCase()),
             undoDepth        : Math.max(1, Na__PlanAnno__Num(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__UndoDepth', Na__PlanAnno__FALLBACKS.undoDepth)),
             pasteOffsetMm    : Na__PlanAnno__Num(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__PasteOffsetMm', Na__PlanAnno__FALLBACKS.pasteOffsetMm),
             cascadeRepeats   : Na__PlanAnno__Val(Na__PlanAnno__KEYS_BLOCK, 'PlanAnnotations__Hotkeys__PasteOffsetsEachRepeat', true) !== false

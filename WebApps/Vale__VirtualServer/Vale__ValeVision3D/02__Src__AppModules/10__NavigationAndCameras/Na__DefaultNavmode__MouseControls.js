@@ -53,6 +53,14 @@
 //   the Layout Editor's drawing and document tabs they still arrive here, as
 //   before.
 //
+// 02-Dec-2026 - Version 1.2.2 (ValeVision3D v2.99.24, with TrueVision3D v2.190.12)
+// - THE KEYS COME FROM THE 3D MODEL TAB'S HOTKEY FILE (Adam, 02-Dec-2026):
+//   the move keys are Orbit's held keys (Na__ValeVision__HeldKeysDictionary,
+//   through Na__AppUtils__ModelTabKeys__), and the Alt fine steps and the
+//   Shift dolly are its Fine and Dolly holds, read off each key event's own
+//   flags (IsMotionModifierDown). Same keys. Until the file lands, Fine and
+//   Dolly, which only ValeVision binds, are off.
+//
 // =============================================================================
 
 
@@ -66,6 +74,8 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { Na__Math__ConvertMmToUnits } from '../04__MathUtils/Na__Math__Units.js';
     import { Na__Navmode__ApplyOrbitControlsDamping } from './Na__Navmode__OrbitControls__Damping.js';
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (Orbit's held keys, from the 3D Model tab's hotkey file, 02-Dec-2026)
+    import { Na__ModelKeys__MODE_ORBIT, Na__ModelKeys__HeldKeyName, Na__ModelKeys__IsHeldKey, Na__ModelKeys__IsHeld, Na__ModelKeys__AnyHeld, Na__ModelKeys__IsModifierKeyName, Na__ModelKeys__IsMotionModifierDown } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     import {
         Na__RenderLoop__RequestActiveRender,
         Na__RenderLoop__StopActiveRender
@@ -94,18 +104,10 @@
 
     // MODULE VARIABLES | WASD and Arrow Keyboard State
     // ------------------------------------------------------------
-    const Na__DefaultNavmode__KeyState = {
-        w         : false,                                             // <-- Forward
-        a         : false,                                             // <-- Strafe left
-        s         : false,                                             // <-- Backward
-        d         : false,                                             // <-- Strafe right
-        q         : false,                                             // <-- Descend
-        e         : false,                                             // <-- Ascend
-        arrowup   : false,                                             // <-- Forward (arrow)
-        arrowleft : false,                                             // <-- Strafe left (arrow)
-        arrowdown : false,                                             // <-- Backward (arrow)
-        arrowright: false                                              // <-- Strafe right (arrow)
-    };
+    // Lower-case event.key names, true while held. Only the move keys the 3D
+    // Model tab's hotkey file binds to Orbit are recorded (Alt and Shift, the
+    // Fine and Dolly holds, are read off each event's own flags).
+    const Na__DefaultNavmode__KeyState = {};
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -196,7 +198,7 @@
     // HELPER FUNCTION | Check if Any Movement Key is Currently Held
     // ------------------------------------------------------------
     function Na__DefaultNavmode__AnyMovementKeyHeld() {
-        return Object.values(Na__DefaultNavmode__KeyState).some(Boolean);
+        return Na__ModelKeys__AnyHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT);
     }
     // ------------------------------------------------------------
 
@@ -205,14 +207,14 @@
     // ------------------------------------------------------------
     function Na__DefaultNavmode__BindWASDListeners() {
         const Na__DefaultNavmode__OnKeyDown = (event) => {
-            Na__DefaultNavmode__ModifierState.alt   = event.altKey;    // <-- Sync modifiers on every key event
-            Na__DefaultNavmode__ModifierState.shift = event.shiftKey;
+            Na__DefaultNavmode__ModifierState.alt   = Na__ModelKeys__IsMotionModifierDown(event, Na__ModelKeys__MODE_ORBIT, 'Fine');    // <-- Sync the holds on every key event
+            Na__DefaultNavmode__ModifierState.shift = Na__ModelKeys__IsMotionModifierDown(event, Na__ModelKeys__MODE_ORBIT, 'Dolly');
             if (Na__DefaultNavmode__IsInputFocused()) return;          // <-- Ignore keys while typing in UI inputs
             if (event.key === 'Alt' && Na__DefaultNavmode__AnyMovementKeyHeld()) {
                 event.preventDefault();                                // <-- Stop Alt focusing the browser menu mid-move
             }
-            const key = event.key.toLowerCase();                       // <-- Normalise key name
-            if (Na__DefaultNavmode__KeyState.hasOwnProperty(key)) {
+            const key = Na__ModelKeys__HeldKeyName(event);             // <-- Normalise key name
+            if (Na__ModelKeys__IsHeldKey(Na__ModelKeys__MODE_ORBIT, key) && !Na__ModelKeys__IsModifierKeyName(key)) {   // <-- A move key of the hotkey file's
                 if (key.startsWith('arrow')) event.preventDefault();   // <-- Stop arrow scroll + Alt+arrow history nav
                 Na__DefaultNavmode__KeyState[key] = true;
                 Na__RenderLoop__RequestActiveRender('orbit-keys');     // <-- Keep frames ticking while keys held
@@ -220,10 +222,10 @@
         };
 
         const Na__DefaultNavmode__OnKeyUp = (event) => {
-            Na__DefaultNavmode__ModifierState.alt   = event.altKey;    // <-- Sync modifiers on every key event
-            Na__DefaultNavmode__ModifierState.shift = event.shiftKey;
-            const key = event.key.toLowerCase();                       // <-- Normalise key name
-            if (Na__DefaultNavmode__KeyState.hasOwnProperty(key)) {
+            Na__DefaultNavmode__ModifierState.alt   = Na__ModelKeys__IsMotionModifierDown(event, Na__ModelKeys__MODE_ORBIT, 'Fine');    // <-- Sync the holds on every key event
+            Na__DefaultNavmode__ModifierState.shift = Na__ModelKeys__IsMotionModifierDown(event, Na__ModelKeys__MODE_ORBIT, 'Dolly');
+            const key = Na__ModelKeys__HeldKeyName(event);             // <-- Normalise key name
+            if (Na__DefaultNavmode__KeyState.hasOwnProperty(key)) {    // <-- Any key once recorded, so a key the file dropped mid-hold still lets go
                 Na__DefaultNavmode__KeyState[key] = false;
                 if (!Na__DefaultNavmode__AnyMovementKeyHeld()) {
                     Na__RenderLoop__StopActiveRender('orbit-keys');    // <-- Idle the loop once all keys released
@@ -279,10 +281,7 @@
     // SUB HELPER FUNCTION | Apply WASD and Arrow Key Camera Movement
     // ---------------------------------------------------------------
     function Na__DefaultNavmode__ApplyWASDMovement(camera, controls, movementSpeedUnits, elevationSpeedUnits) {
-        if (!Na__DefaultNavmode__KeyState.w && !Na__DefaultNavmode__KeyState.a && !Na__DefaultNavmode__KeyState.s &&
-            !Na__DefaultNavmode__KeyState.d && !Na__DefaultNavmode__KeyState.q && !Na__DefaultNavmode__KeyState.e &&
-            !Na__DefaultNavmode__KeyState.arrowup && !Na__DefaultNavmode__KeyState.arrowleft &&
-            !Na__DefaultNavmode__KeyState.arrowdown && !Na__DefaultNavmode__KeyState.arrowright) {
+        if (!Na__ModelKeys__AnyHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT)) {
             return false;                                              // <-- No movement keys held
         }
 
@@ -300,22 +299,22 @@
         const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
         const displacement = new THREE.Vector3();
 
-        if (Na__DefaultNavmode__KeyState.w || Na__DefaultNavmode__KeyState.arrowup) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Forward')) {
             displacement.add(forward.clone().multiplyScalar(moveStep));
         }
-        if (Na__DefaultNavmode__KeyState.s || Na__DefaultNavmode__KeyState.arrowdown) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Backward')) {
             displacement.sub(forward.clone().multiplyScalar(moveStep));
         }
-        if (Na__DefaultNavmode__KeyState.d || Na__DefaultNavmode__KeyState.arrowright) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Right')) {
             displacement.add(right.clone().multiplyScalar(moveStep));
         }
-        if (Na__DefaultNavmode__KeyState.a || Na__DefaultNavmode__KeyState.arrowleft) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Left')) {
             displacement.sub(right.clone().multiplyScalar(moveStep));
         }
-        if (Na__DefaultNavmode__KeyState.e) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Up')) {
             displacement.y += elevStep;
         }
-        if (Na__DefaultNavmode__KeyState.q) {
+        if (Na__ModelKeys__IsHeld(Na__DefaultNavmode__KeyState, Na__ModelKeys__MODE_ORBIT, 'Down')) {
             displacement.y -= elevStep;
         }
 

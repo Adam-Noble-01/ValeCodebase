@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -29,20 +30,47 @@ from Na__DetailLibraryMcp__Server__Core__ import Na__Result__Data, Na__Tool, Na_
 # REGION | Helpers
 # -----------------------------------------------------------------------------
 
+def _fs_path(path: Path | str) -> Path:
+    fn = getattr(Na__Core, 'Na__FsPath', None)
+    if callable(fn):
+        return fn(path)
+    raw = str(path)
+    if os.name != 'nt' or raw.startswith('\\\\?\\'):
+        return Path(raw)
+    abs_str = os.path.abspath(raw)
+    if len(abs_str) < 230:
+        return Path(abs_str)
+    if abs_str.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + abs_str[2:])
+    return Path('\\\\?\\' + abs_str)
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(_fs_path(path).read_text(encoding='utf-8'))
+
+
 def _library_root_for(target: str) -> Path:
     if target == 'real':
         return Na__Core.NA_OBJ_LIB_DIR
     sb_lib = Na__LiveApp.Na__Sandbox__ObjectLibraryDir()
-    if sb_lib.is_dir():
+    if _fs_path(sb_lib).is_dir():
         return sb_lib
     return Na__Core.NA_OBJ_LIB_DIR
 
 
 def _load_master_index(lib_root: Path) -> dict:
     p = lib_root / 'ObjectLibrary__MasterIndex__.json'
-    if not p.is_file():
+    if not _fs_path(p).is_file():
         raise Na__ToolError(f'ObjectLibrary__MasterIndex__.json not found under {lib_root}.')
-    return json.loads(p.read_text(encoding='utf-8'))
+    return _read_json(p)
+
+
+def _dir_has_ext(dir_path: Path, exts: tuple[str, ...]) -> bool:
+    fp = _fs_path(dir_path)
+    if not fp.is_dir():
+        return False
+    lowered = tuple(e.lower() for e in exts)
+    return any(p.name.lower().endswith(lowered) and p.is_file() for p in fp.iterdir())
 
 
 def _today_uk() -> str:
@@ -115,8 +143,8 @@ def Na__Tool__LibraryList(args: dict) -> dict:
     results = []
     if tier in ('all', 'resource'):
         res_path = lib_root / '01__Resources' / 'ObjectLibrary__Resources__CoreCatalogue__.json'
-        if res_path.is_file():
-            rdoc = json.loads(res_path.read_text(encoding='utf-8'))
+        if _fs_path(res_path).is_file():
+            rdoc = _read_json(res_path)
             for r in (rdoc.get('ObjectLibrary__Resources__Records') or rdoc.get('Resources__Catalogue__Items') or []):
                 hay = f"{r.get('Resource__Id', '')} {r.get('Resource__ValeId', '')} {r.get('Resource__Name', '')} {r.get('Resource__Group', '')}".lower()
                 if query and query not in hay:
@@ -170,13 +198,13 @@ def Na__Tool__LibraryGet(args: dict) -> dict:
         raise Na__ToolError(f'Item {vale_id} not found in ObjectLibrary__MasterIndex__.json.')
     rel_data = hit.get('Item__DataPath') or hit.get('Item__RecordPath')
     rec_file = lib_root / rel_data
-    if not rec_file.is_file():
+    if not _fs_path(rec_file).is_file():
         raise Na__ToolError(f'Record file missing on disk: {rec_file}')
     return Na__Result__Data({
         'vale_id'     : vale_id,
         'index_entry' : hit,
         'record_path' : str(rec_file),
-        'record'      : json.loads(rec_file.read_text(encoding='utf-8'))
+        'record'      : _read_json(rec_file)
     })
 
 
@@ -190,9 +218,14 @@ def Na__Tool__LibraryGet(args: dict) -> dict:
     read_only=True
 )
 def Na__Tool__Validate(args: dict) -> dict:
+    target = args.get('target') or 'real'
+    lib_root = _library_root_for(target)
+    cmd = [sys.executable, '-B', str(Na__Core.NA_BUILD_UTIL_FILE), 'validate']
+    if target == 'sandbox':
+        cmd.extend(['--root', str(lib_root)])
     flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
     proc = subprocess.run(
-        [sys.executable, '-B', str(Na__Core.NA_BUILD_UTIL_FILE), 'validate'],
+        cmd,
         cwd=str(Na__Core.NA_APP_DIR),
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -202,6 +235,8 @@ def Na__Tool__Validate(args: dict) -> dict:
         creationflags=flags
     )
     return Na__Result__Data({
+        'target'   : target,
+        'root'     : str(lib_root),
         'valid'    : proc.returncode == 0,
         'exitCode' : proc.returncode,
         'output'   : ((proc.stdout or '') + (proc.stderr or '')).strip()
@@ -224,7 +259,7 @@ def _require_write_target(args: dict) -> Path:
             )
         return Na__Core.NA_OBJ_LIB_DIR
     sb_lib = Na__LiveApp.Na__Sandbox__ObjectLibraryDir()
-    if not sb_lib.is_dir():
+    if not _fs_path(sb_lib).is_dir():
         raise Na__ToolError('Sandbox Object Library is not prepared yet.', 'Call vvdl_sandbox_start first, or write to real with confirm_real_data: true.')
     return sb_lib
 
@@ -254,7 +289,7 @@ def Na__Tool__AssetUpsert(args: dict) -> dict:
     if existing:
         rel_path = existing.get('Item__DataPath') or existing.get('Item__RecordPath')
         rec_file = lib_root / rel_path
-        cur_doc  = json.loads(rec_file.read_text(encoding='utf-8')) if rec_file.is_file() else {}
+        cur_doc  = _read_json(rec_file) if _fs_path(rec_file).is_file() else {}
         cur_doc.update(args['record'])
         doc = cur_doc
     else:
@@ -271,6 +306,8 @@ def Na__Tool__AssetUpsert(args: dict) -> dict:
     Na__Core.Na__WriteHouseJson(rec_file, doc)
     ident = doc.get('DetailAsset__Record__Identity') or {}
     spec  = doc.get('DetailAsset__Record__Specification') or {}
+    src_dir = rec_file.parent / 'ServerData__SourceCadFiles'
+    thumb_val = ident.get('Identity__ThumbnailUrl') or (existing.get('Item__ThumbnailUrl') if existing else None)
     entry = {
         'Item__ValeId'       : vale_id,
         'Item__Tier'         : ident.get('Identity__Tier') or args.get('tier') or 'component',
@@ -280,10 +317,17 @@ def Na__Tool__AssetUpsert(args: dict) -> dict:
         'Item__Collection'   : ident.get('Identity__Collection') or 'Doors and Windows',
         'Item__Range'        : ident.get('Identity__Range') or 'Casement Window Details',
         'Item__Status'       : ident.get('Identity__Status') or 'Draft',
-        'Item__Keywords'     : [vale_id.lower()],
-        'Item__ThumbnailUrl' : ident.get('Identity__ThumbnailUrl'),
+        'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn') or _today_uk(),
         'Item__DataPath'     : rel_path,
-        'Item__ApprovedOn'   : _today_uk()
+        'Item__ThumbnailUrl' : thumb_val,
+        'Item__SizeMm'       : [spec.get('Spec__WidthMm', 0), spec.get('Spec__DepthMm', 0), spec.get('Spec__HeightMm', 0)],
+        'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
+        'Item__PartCount'    : 1,
+        'Item__JointCount'   : 0,
+        'Item__IsSubPart'    : bool(ident.get('Identity__IsSubPart')),
+        'Item__HasSkpSource' : _dir_has_ext(src_dir, ('.skp',)),
+        'Item__HasCadSource' : _dir_has_ext(src_dir, ('.dxf', '.dwg')),
+        'Item__Keywords'     : [vale_id.lower(), str(ident.get('Identity__Name') or '').lower()]
     }
     if existing:
         existing.update(entry)
@@ -318,7 +362,7 @@ def Na__Tool__AssemblyUpsert(args: dict) -> dict:
     if existing:
         rel_path = existing.get('Item__DataPath') or existing.get('Item__RecordPath')
         rec_file = lib_root / rel_path
-        cur_doc  = json.loads(rec_file.read_text(encoding='utf-8')) if rec_file.is_file() else {}
+        cur_doc  = _read_json(rec_file) if _fs_path(rec_file).is_file() else {}
         cur_doc.update(args['record'])
         doc = cur_doc
     else:
@@ -330,20 +374,37 @@ def Na__Tool__AssemblyUpsert(args: dict) -> dict:
         doc      = args['record']
 
     Na__Core.Na__WriteHouseJson(rec_file, doc)
-    ident = doc.get('DetailAssembly__Record__Identity') or {}
+    ident      = doc.get('DetailAssembly__Record__Identity') or {}
+    nodes      = doc.get('DetailAssembly__Record__Nodes') or []
+    kin        = doc.get('DetailAssembly__Record__Kinematics') or {}
+    joints     = [j for j in (kin.get('Kinematics__Joints') or []) if not j.get('Joint__IsVirtual')]
+    part_nodes = [n for n in nodes if isinstance(n, dict) and n.get('Node__RefValeId')]
+    cfg_blk    = doc.get('DetailAssembly__Record__Configurator') or {}
+    cfg_refs   = [cfg_blk.get(k) for k in ('Configurator__VerticalBarRefId', 'Configurator__HorizontalBarRefId') if cfg_blk.get(k)]
+    cfg_refs.extend([r for r in (cfg_blk.get('Configurator__ExtraAssetRefs') or []) if isinstance(r, str) and r])
+    src_dir    = rec_file.parent / 'ServerData__SourceCadFiles'
+    thumb_val  = ident.get('Identity__ThumbnailUrl') or (existing.get('Item__ThumbnailUrl') if existing else None)
     entry = {
-        'Item__ValeId'       : vale_id,
-        'Item__Tier'         : 'assembly',
-        'Item__Name'         : ident.get('Identity__Name') or vale_id,
-        'Item__Subtitle'     : ident.get('Identity__Subtitle') or '',
-        'Item__Shelf'        : ident.get('Identity__Shelf') or 'Openings',
-        'Item__Collection'   : ident.get('Identity__Collection') or 'Doors and Windows',
-        'Item__Range'        : ident.get('Identity__Range') or 'Casement Window Details',
-        'Item__Status'       : ident.get('Identity__Status') or 'Draft',
-        'Item__Keywords'     : ident.get('Identity__Keywords') or [vale_id.lower()],
-        'Item__ThumbnailUrl' : ident.get('Identity__ThumbnailUrl'),
-        'Item__DataPath'     : rel_path,
-        'Item__ApprovedOn'   : _today_uk()
+        'Item__ValeId'          : vale_id,
+        'Item__Tier'            : 'assembly',
+        'Item__Name'            : ident.get('Identity__Name') or vale_id,
+        'Item__Subtitle'        : ident.get('Identity__Subtitle') or '',
+        'Item__Shelf'           : ident.get('Identity__Shelf') or 'Openings',
+        'Item__Collection'      : ident.get('Identity__Collection') or 'Doors and Windows',
+        'Item__Range'           : ident.get('Identity__Range') or 'Casement Window Details',
+        'Item__Departments'     : ident.get('Identity__Departments') or [],
+        'Item__Status'          : ident.get('Identity__Status') or 'Draft',
+        'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn') or _today_uk(),
+        'Item__DataPath'        : rel_path,
+        'Item__ThumbnailUrl'    : thumb_val,
+        'Item__PartCount'       : sum(int(n.get('Node__Quantity') or 1) for n in part_nodes),
+        'Item__UniqueRefs'      : sorted({n['Node__RefValeId'] for n in part_nodes} | set(cfg_refs)),
+        'Item__JointCount'      : len(joints),
+        'Item__HasExplode'      : bool(kin.get('Kinematics__ExplodeEnabled')),
+        'Item__HasConfigurator' : bool(cfg_blk.get('Configurator__Enabled')),
+        'Item__HasSkpSource'    : _dir_has_ext(src_dir, ('.skp',)),
+        'Item__HasCadSource'    : _dir_has_ext(src_dir, ('.dxf', '.dwg')),
+        'Item__Keywords'        : ident.get('Identity__Keywords') or [vale_id.lower()]
     }
     if existing:
         existing.update(entry)
@@ -487,15 +548,15 @@ def Na__Tool__SketchUpBuildFromLibrary(args: dict) -> dict:
     read_only=True
 )
 def Na__Tool__ServerCompare(_args: dict) -> dict:
-    c1, t1 = Na__Core.Na__Engine__Run(['compare', '--mapping', 'web-detaillibrary'])
-    c2, t2 = Na__Core.Na__Engine__Run(['compare', '--mapping', 'api-detaillibrary'])
+    c1, t1 = Na__Core.Na__Engine__Run(['compare', 'web-detaillibrary'])
+    c2, t2 = Na__Core.Na__Engine__Run(['compare', 'api-detaillibrary'])
     return Na__Result__Data({'webExit': c1, 'webOutput': t1, 'apiExit': c2, 'apiOutput': t2})
 
 
 @Na__Tool(
     'vvdl_server_push',
     'Push Detail Library to Vale Server',
-    'Runs SyncEngine push for web-detaillibrary and/or api-detaillibrary. Defaults to dry_run: true; never deletes or forces.',
+    'Runs SyncEngine push for web-detaillibrary and/or api-detaillibrary. Defaults to dry_run: true (plan only); passes --yes only when dry_run is false.',
     {
         'mapping' : {'type': 'string', 'enum': ['web-detaillibrary', 'api-detaillibrary', 'both']},
         'dry_run' : {'type': 'boolean', 'description': 'Defaults to true. Set false only when Adam explicitly asks to push.'}
@@ -507,9 +568,9 @@ def Na__Tool__ServerPush(args: dict) -> dict:
     mappings = ['web-detaillibrary', 'api-detaillibrary'] if mapping == 'both' else [mapping]
     outputs  = {}
     for m in mappings:
-        cmd = ['push', '--mapping', m]
-        if dry_run:
-            cmd.append('--dry-run')
+        cmd = ['push', m]
+        if not dry_run:
+            cmd.append('--yes')
         code, txt = Na__Core.Na__Engine__Run(cmd, timeout_s=180)
         outputs[m] = {'exitCode': code, 'dryRun': dry_run, 'output': txt}
     return Na__Result__Data(outputs)
@@ -518,16 +579,16 @@ def Na__Tool__ServerPush(args: dict) -> dict:
 @Na__Tool(
     'vvdl_server_collect',
     'Collect Detail Library UserData From Vale Server',
-    'Runs SyncEngine collect for web-detaillibrary (UserData__ShareLinks server to PC). Defaults to dry_run: true.',
+    'Runs SyncEngine collect for web-detaillibrary (UserData__ShareLinks server to PC). Defaults to dry_run: true (plan only); passes --yes only when dry_run is false.',
     {
         'dry_run' : {'type': 'boolean'}
     }
 )
 def Na__Tool__ServerCollect(args: dict) -> dict:
     dry_run = args.get('dry_run', True)
-    cmd = ['collect', '--mapping', 'web-detaillibrary']
-    if dry_run:
-        cmd.append('--dry-run')
+    cmd = ['collect', 'web-detaillibrary']
+    if not dry_run:
+        cmd.append('--yes')
     code, txt = Na__Core.Na__Engine__Run(cmd, timeout_s=180)
     return Na__Result__Data({'exitCode': code, 'dryRun': dry_run, 'output': txt})
 

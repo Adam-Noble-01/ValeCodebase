@@ -13,9 +13,23 @@
 //              instant one-click Revoke
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 02-Dec-2026 - Detail Library v0.5.1 (the UI upgrade)
+// - The share box's Close and each link's Copy Link and Revoke are icon
+//   buttons with tips (their words are their aria-labels); the tabs, Copy
+//   Staff Link, Create Client Link and Save & Share Custom keep their words
+//   with their icons in front; the expiry field and the views line have
+//   their icons. Adam, 02-Dec-2026: "this app is visually absoltely poor,
+//   let create a bunch of good graphical icons and ui elements for this app
+//   and upgrade it".
+//
 // =============================================================================
 
 import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na__DetailLibrary__ApiClient__.js';
+import { Na__DlIcon__Put, Na__DlIcon__Lead } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
+import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -68,7 +82,9 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
         const closeBtn = document.createElement('button');
         closeBtn.type        = 'button';
         closeBtn.className   = 'na-dl-btn';
-        closeBtn.textContent = 'Close';
+        Na__DlIcon__Put(closeBtn, 'Close', 'Close');
+        closeBtn.setAttribute('aria-label', 'Close');
+        Na__DlTip__Attach(closeBtn, { Title : 'Close', Help : 'Close the share box. Links already made keep working.' });
         closeBtn.addEventListener('click', closeModal);
         hdr.append(title, closeBtn);
 
@@ -111,6 +127,7 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
                 svBtn.type        = 'button';
                 svBtn.className   = 'na-dl-btn na-dl-btn--primary';
                 svBtn.textContent = 'Save & Share Custom';
+                Na__DlIcon__Lead(svBtn, 'CreateLink');
                 svBtn.addEventListener('click', () => {
                     backdrop.remove();
                     dCtx.onSaveFirst();
@@ -129,11 +146,13 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
         clientTabBtn.type        = 'button';
         clientTabBtn.className   = 'na-dl-tab is-active';
         clientTabBtn.textContent = 'External Client Sharing (Revocable)';
+        Na__DlIcon__Lead(clientTabBtn, 'ClientLink');
 
         const staffTabBtn = document.createElement('button');
         staffTabBtn.type        = 'button';
         staffTabBtn.className   = 'na-dl-tab';
         staffTabBtn.textContent = 'Internal Vale Staff Link';
+        Na__DlIcon__Lead(staffTabBtn, 'StaffLink');
 
         tabsBar.append(clientTabBtn, staffTabBtn);
 
@@ -166,6 +185,7 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
             copyBtn.type        = 'button';
             copyBtn.className   = 'na-dl-btn na-dl-btn--primary';
             copyBtn.textContent = 'Copy Staff Link';
+            Na__DlIcon__Lead(copyBtn, 'CopyLink');
             copyBtn.addEventListener('click', () => {
                 navigator.clipboard.writeText(inp.value);
                 Na__DlApi__ShowToast('Copied internal staff link to clipboard.');
@@ -206,6 +226,7 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
             expField.className      = 'na-dl-field';
             expField.style.maxWidth = '165px';
             expField.innerHTML      = '<span>Link Expiry</span>';
+            Na__DlIcon__Lead(expField.querySelector('span'), 'Expiry');
             const expSel = document.createElement('select');
             expSel.className = 'na-dl-select';
             [
@@ -227,6 +248,7 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
             genBtn.className    = 'na-dl-btn na-dl-btn--primary';
             genBtn.style.height = '36px';
             genBtn.textContent  = 'Create Client Link';
+            Na__DlIcon__Lead(genBtn, 'CreateLink');
 
             formRow.append(lblField, expField, genBtn);
 
@@ -298,8 +320,9 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
                             const copyB = document.createElement('button');
                             copyB.type         = 'button';
                             copyB.className    = 'na-dl-btn';
-                            copyB.style.height = '30px';
-                            copyB.textContent  = 'Copy Link';
+                            Na__DlIcon__Put(copyB, 'CopyLink', 'Copy Link');
+                            copyB.setAttribute('aria-label', 'Copy Link');
+                            Na__DlTip__Attach(copyB, { Title : 'Copy Link', Help : 'Copy this client link to the clipboard.' });
                             copyB.dataset.shareUrl = fullUrl;
                             copyB.addEventListener('click', () => {
                                 navigator.clipboard.writeText(fullUrl);
@@ -309,8 +332,9 @@ import { Na__DlApi__RequestJson, Na__DlApi__ShowToast } from '../03__AppUtils/Na
                             const revB = document.createElement('button');
                             revB.type         = 'button';
                             revB.className    = 'na-dl-btn na-dl-btn--danger';
-                            revB.style.height = '30px';
-                            revB.textContent  = 'Revoke';
+                            Na__DlIcon__Put(revB, 'Revoke', 'Revoke');
+                            revB.setAttribute('aria-label', 'Revoke');
+                            Na__DlTip__Attach(revB, { Title : 'Revoke', Help : 'Stop this link working, at once.' });
                             revB.addEventListener('click', async () => {
                                 try {
                                     await Na__DlApi__RequestJson(

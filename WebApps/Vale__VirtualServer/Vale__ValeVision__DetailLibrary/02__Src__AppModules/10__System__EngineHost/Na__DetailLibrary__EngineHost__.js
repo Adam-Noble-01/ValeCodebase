@@ -80,6 +80,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         gridSuppressedBy : new Set(),
         rafId            : 0,
         needsRender      : false,
+        cameraFlight     : null,
         frameCallbacks   : new Set(),
         afterDrawHooks   : new Set()
     };
@@ -96,7 +97,8 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
     async function Na__DlEngine__LoadMaterialsLookup() {
         let rawLib = null;
         try {
-            const localResp = await fetch('api/datalib/materials', { credentials : 'same-origin' });
+            const qs = window.location.search || '';
+            const localResp = await fetch('api/datalib/materials' + qs, { credentials : 'same-origin' });
             if (localResp.ok) {
                 rawLib = await localResp.json();
             }
@@ -110,6 +112,20 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
 
         const map = rawLib ? Na__MaterialsSystem__BuildLookup(rawLib, true) : new Map();
         Na__MaterialsPbr__SeedFallbackLookup(map);
+
+        // Ensure all 6 DataLib v1.15.0 MAT612..MAT617 ironmongery finishes exist in lookup even before GitHub push
+        const ironmongeryFallbacks = {
+            'MAT612__Metal__Ironmongery__Brass'        : { SketchUpName : 'MAT612__Metal__Ironmongery__Brass',        BaseColor : 'rgb(192, 174, 138)', PbrRoughness : 0.35, PbrMetallic : 0.85, EnvMapIntensity : 0.70 },
+            'MAT613__Metal__Ironmongery__Bronze'       : { SketchUpName : 'MAT613__Metal__Ironmongery__Bronze',       BaseColor : 'rgb(67, 61, 55)',    PbrRoughness : 0.50, PbrMetallic : 0.70, EnvMapIntensity : 0.50 },
+            'MAT614__Metal__Ironmongery__SatinNickel'  : { SketchUpName : 'MAT614__Metal__Ironmongery__SatinNickel',  BaseColor : 'rgb(170, 172, 176)', PbrRoughness : 0.45, PbrMetallic : 0.85, EnvMapIntensity : 0.60 },
+            'MAT615__Metal__Ironmongery__Chrome'       : { SketchUpName : 'MAT615__Metal__Ironmongery__Chrome',       BaseColor : 'rgb(205, 210, 214)', PbrRoughness : 0.10, PbrMetallic : 1.00, EnvMapIntensity : 1.00 },
+            'MAT616__Metal__Ironmongery__BrushedSteel' : { SketchUpName : 'MAT616__Metal__Ironmongery__BrushedSteel', BaseColor : 'rgb(176, 181, 186)', PbrRoughness : 0.60, PbrMetallic : 0.85, EnvMapIntensity : 0.50 },
+            'MAT617__Metal__Ironmongery__SatinChrome'  : { SketchUpName : 'MAT617__Metal__Ironmongery__SatinChrome',  BaseColor : 'rgb(214, 218, 222)', PbrRoughness : 0.35, PbrMetallic : 0.50, EnvMapIntensity : 0.30 }
+        };
+        Object.keys(ironmongeryFallbacks).forEach((matKey) => {
+            if (!map.has(matKey)) map.set(matKey, ironmongeryFallbacks[matKey]);
+        });
+
         Na__DlEngine__State.materialsLookup = map;
         return map;
     }
@@ -194,6 +210,9 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         controls.maxDistance     = camCfg.Camera__MaxDistanceM || 22.0;
         controls.maxPolarAngle   = (camCfg.Camera__AllowBelowFloor === false) ? (Math.PI * 0.495) : Math.PI; // <-- Full below-horizon soffit/cill orbit
         controls.target.copy(Na__DlEngine__State.orbitTarget);
+        controls.addEventListener('start', () => {
+            Na__DlEngine__CancelCameraTransition();
+        });
         controls.addEventListener('change', () => {
             Na__DlEngine__State.orbitTarget.copy(controls.target);
             Na__DlEngine__RequestRender();
@@ -312,7 +331,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
 
     // HELPER FUNCTION | Execute One MaxEngine Frame
     // ------------------------------------------------------------
-    function Na__DlEngine__RenderFrameNow() {
+    function Na__DlEngine__RenderFrameNow(skipOverlays) {
         const st = Na__DlEngine__State;
         if (!st.initialized || !st.pipeline) return;
 
@@ -321,9 +340,11 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         if (st.pipeline.renderProfileNormals) st.pipeline.renderProfileNormals();
         st.pipeline.composer.render();
 
-        st.afterDrawHooks.forEach((fn) => {
-            try { fn(st); } catch (error) { /* isolated overlay hook */ }
-        });
+        if (!skipOverlays) {
+            st.afterDrawHooks.forEach((fn) => {
+                try { fn(st); } catch (error) { /* isolated overlay hook */ }
+            });
+        }
     }
     // ------------------------------------------------------------
 
@@ -339,17 +360,46 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
             prevTime = now;
 
             let animated = false;
+            const flight = Na__DlEngine__State.cameraFlight;
+            if (flight) {
+                flight.elapsedMs += dtMs;
+                const rawT = Math.min(1.0, flight.elapsedMs / Math.max(120, flight.durationMs));
+                const k    = rawT < 0.5
+                    ? 4 * rawT * rawT * rawT
+                    : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+                Na__DlEngine__State.camera.position.lerpVectors(flight.startPos, flight.endPos, k);
+                Na__DlEngine__State.controls.target.lerpVectors(flight.startTarget, flight.endTarget, k);
+                Na__DlEngine__State.orbitTarget.copy(Na__DlEngine__State.controls.target);
+
+                const nextFov = flight.startFov + (flight.endFov - flight.startFov) * k;
+                if (Math.abs(nextFov - Na__DlEngine__State.camera.fov) > 0.005) {
+                    Na__DlEngine__State.camera.fov = nextFov;
+                    Na__DlEngine__State.camera.updateProjectionMatrix();
+                }
+                Na__DlEngine__State.controls.update();
+                animated = true;
+
+                if (rawT >= 1.0) {
+                    const doneCb = flight.onComplete;
+                    Na__DlEngine__State.cameraFlight = null;
+                    if (typeof doneCb === 'function') {
+                        try { doneCb(); } catch (e) { /* ignore */ }
+                    }
+                }
+            }
+
             Na__DlEngine__State.frameCallbacks.forEach((fn) => {
                 if (fn(dtMs, now) === true) animated = true;
             });
 
-            if (Na__DlEngine__State.controls && Na__DlEngine__State.controls.enableDamping) {
+            if (!Na__DlEngine__State.cameraFlight && Na__DlEngine__State.controls && Na__DlEngine__State.controls.enableDamping) {
                 if (Na__DlEngine__State.controls.update() === true) animated = true;
             }
 
             if (animated || Na__DlEngine__State.needsRender) {
                 Na__DlEngine__State.needsRender = false;
-                Na__DlEngine__RenderFrameNow();
+                Na__DlEngine__RenderFrameNow(false);
             }
         }
 
@@ -479,11 +529,21 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Apply Saved Camera Scene ({ Scene__PositionMm, Scene__TargetMm, Scene__FovDeg })
+    // FUNCTION | Cancel Any Active Smooth Camera Transition
+    // ------------------------------------------------------------
+    function Na__DlEngine__CancelCameraTransition() {
+        Na__DlEngine__State.cameraFlight = null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Apply Saved Camera Scene Immediately ({ Scene__PositionMm, Scene__TargetMm, Scene__FovDeg })
     // ------------------------------------------------------------
     function Na__DlEngine__ApplyCameraScene(sceneRec) {
         const st = Na__DlEngine__State;
         if (!st.initialized || !sceneRec) return;
+
+        Na__DlEngine__CancelCameraTransition();
 
         if (Array.isArray(sceneRec.Scene__PositionMm)) {
             st.camera.position.copy(Na__DlCoords__ThreeMmToMetres(sceneRec.Scene__PositionMm));
@@ -503,22 +563,56 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Capture Clean 4:3 WebP Thumbnail DataURL (Hiding Grid & Overlays)
+    // FUNCTION | Smoothly Fly Camera to Saved Scene (Matches VV3D Presentation SceneTransition)
     // ------------------------------------------------------------
-    function Na__DlEngine__CaptureCardThumbnailWebp(targetWidthPx) {
+    function Na__DlEngine__AnimateCameraToScene(sceneRec, durationMs, onComplete) {
+        const st = Na__DlEngine__State;
+        if (!st.initialized || !sceneRec) return;
+
+        const endPos = Array.isArray(sceneRec.Scene__PositionMm)
+            ? Na__DlCoords__ThreeMmToMetres(sceneRec.Scene__PositionMm)
+            : st.camera.position.clone();
+        const endTarget = Array.isArray(sceneRec.Scene__TargetMm)
+            ? Na__DlCoords__ThreeMmToMetres(sceneRec.Scene__TargetMm)
+            : st.controls.target.clone();
+        const endFov = Number.isFinite(sceneRec.Scene__FovDeg) ? sceneRec.Scene__FovDeg : st.camera.fov;
+
+        const distSq = st.camera.position.distanceToSquared(endPos) + st.controls.target.distanceToSquared(endTarget);
+        if (distSq < 1e-6 && Math.abs(st.camera.fov - endFov) < 0.05) {
+            Na__DlEngine__ApplyCameraScene(sceneRec);
+            if (typeof onComplete === 'function') onComplete();
+            return;
+        }
+
+        st.cameraFlight = {
+            startPos    : st.camera.position.clone(),
+            endPos      : endPos,
+            startTarget : st.controls.target.clone(),
+            endTarget   : endTarget,
+            startFov    : st.camera.fov,
+            endFov      : endFov,
+            durationMs  : Number.isFinite(durationMs) ? Math.max(180, durationMs) : 1050,
+            elapsedMs   : 0,
+            onComplete  : onComplete || null
+        };
+        Na__DlEngine__RequestRender();
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Centre-Crop Canvas Into Target Aspect Ratio WebP DataURL
+    // ------------------------------------------------------------
+    function Na__DlEngine__CaptureAspectWebp(outW, outH, quality, skipOverlays) {
         const st = Na__DlEngine__State;
         if (!st.initialized || !st.canvas) return null;
 
-        const outW = targetWidthPx || 960;
-        const outH = Math.round(outW * 0.75);                                   // <-- Strict 4:3 Gallery card aspect
-
         Na__DlEngine__SetGridSuppressed('thumbnail', true);
         if (st.pipeline && st.pipeline.holdAoForExport) st.pipeline.holdAoForExport();
-        Na__DlEngine__RenderFrameNow();
+        Na__DlEngine__RenderFrameNow(Boolean(skipOverlays));
 
         const srcW = st.canvas.width;
         const srcH = st.canvas.height;
-        const targetAspect = 4 / 3;
+        const targetAspect = outW / Math.max(1, outH);
         const srcAspect    = srcW / Math.max(1, srcH);
 
         let cropW = srcW;
@@ -545,11 +639,209 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         if (st.pipeline && st.pipeline.releaseAoForExport) st.pipeline.releaseAoForExport();
         Na__DlEngine__SetGridSuppressed('thumbnail', false);
 
-        let dataUrl = offCanvas.toDataURL('image/webp', 0.90);
+        let dataUrl = offCanvas.toDataURL('image/webp', Number.isFinite(quality) ? quality : 0.88);
         if (!dataUrl.startsWith('data:image/webp')) {
             dataUrl = offCanvas.toDataURL('image/png');
         }
         return dataUrl;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Perspectively Centre & Fit Current 3D Model Into Exact 4:3 Card Crop
+    // ------------------------------------------------------------
+    function Na__DlEngine__FrameForCardThumbnail(opts) {
+        const st = Na__DlEngine__State;
+        if (!st.initialized || !st.modelRoot || !st.canvas) return null;
+
+        const cfg = opts || {};
+        Na__DlEngine__CancelCameraTransition();
+        st.modelRoot.updateMatrixWorld(true);
+
+        const pts      = [];
+        const localBox = new THREE.Box3();
+        const corner   = new THREE.Vector3();
+
+        st.modelRoot.traverse((obj) => {
+            if (!obj.visible || !obj.isMesh || !obj.geometry) return;
+            if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+            const bb = obj.geometry.boundingBox;
+            if (!bb || bb.isEmpty()) return;
+            localBox.copy(bb);
+            for (let ix = 0; ix < 2; ix++) {
+                for (let iy = 0; iy < 2; iy++) {
+                    for (let iz = 0; iz < 2; iz++) {
+                        corner.set(
+                            ix ? localBox.max.x : localBox.min.x,
+                            iy ? localBox.max.y : localBox.min.y,
+                            iz ? localBox.max.z : localBox.min.z
+                        ).applyMatrix4(obj.matrixWorld);
+                        pts.push(corner.clone());
+                    }
+                }
+            }
+        });
+
+        if (!pts.length) {
+            Na__DlEngine__ZoomExtents();
+            return null;
+        }
+
+        const fovDeg = Number.isFinite(cfg.fovDeg) ? cfg.fovDeg : 30.0;
+        st.camera.fov = fovDeg;
+        st.camera.updateProjectionMatrix();
+
+        const dirArr = Array.isArray(cfg.dir) && cfg.dir.length === 3 ? cfg.dir : [-0.54, 0.44, 0.78];
+        const dirVec = new THREE.Vector3(Number(dirArr[0]) || -0.54, Number(dirArr[1]) || 0.44, Number(dirArr[2]) || 0.78);
+        if (dirVec.lengthSq() < 1e-6) dirVec.set(-0.54, 0.44, 0.78);
+        dirVec.normalize();
+
+        const fwd     = dirVec.clone().negate();
+        const refUp   = Math.abs(fwd.y) > 0.97 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+        const right   = new THREE.Vector3().crossVectors(fwd, refUp).normalize();
+        const camUp   = new THREE.Vector3().crossVectors(right, fwd).normalize();
+
+        const srcAspect    = st.canvas.width / Math.max(1, st.canvas.height);
+        const targetAspect = 4 / 3;
+        const tanCanvasY   = Math.tan(THREE.MathUtils.degToRad(fovDeg) * 0.5);
+        const tanCropY     = srcAspect >= targetAspect ? tanCanvasY : (tanCanvasY * srcAspect) / targetAspect;
+        const tanCropX     = tanCropY * targetAspect;
+
+        const pad     = Number.isFinite(cfg.padding) ? Math.max(1.02, cfg.padding) : 1.18;
+        const effTanX = tanCropX / pad;
+        const effTanY = tanCropY / pad;
+
+        let minR = Infinity, maxR = -Infinity;
+        let minU = Infinity, maxU = -Infinity;
+        let minD = Infinity, maxD = -Infinity;
+        for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            const r = p.dot(right);
+            const u = p.dot(camUp);
+            const d = p.dot(dirVec);
+            if (r < minR) minR = r; if (r > maxR) maxR = r;
+            if (u < minU) minU = u; if (u > maxU) maxU = u;
+            if (d < minD) minD = d; if (d > maxD) maxD = d;
+        }
+
+        const center = new THREE.Vector3()
+            .addScaledVector(right, (minR + maxR) * 0.5)
+            .addScaledVector(camUp, (minU + maxU) * 0.5)
+            .addScaledVector(dirVec, (minD + maxD) * 0.5);
+
+        const computeDist = (tgt) => {
+            let need = 0.12;
+            const rel = new THREE.Vector3();
+            for (let i = 0; i < pts.length; i++) {
+                rel.subVectors(pts[i], tgt);
+                const rx = Math.abs(rel.dot(right));
+                const ry = Math.abs(rel.dot(camUp));
+                const rz = rel.dot(dirVec);
+                const dReq = rz + Math.max(rx / effTanX, ry / effTanY);
+                if (dReq > need) need = dReq;
+            }
+            return need;
+        };
+
+        let dist = computeDist(center);
+
+        // Perspective screen-space centring refinement pass
+        let minSx = Infinity, maxSx = -Infinity;
+        let minSy = Infinity, maxSy = -Infinity;
+        const relTmp = new THREE.Vector3();
+        for (let i = 0; i < pts.length; i++) {
+            relTmp.subVectors(pts[i], center);
+            const depth = Math.max(0.04, dist - relTmp.dot(dirVec));
+            const sx    = relTmp.dot(right) / (depth * tanCropX);
+            const sy    = relTmp.dot(camUp) / (depth * tanCropY);
+            if (sx < minSx) minSx = sx; if (sx > maxSx) maxSx = sx;
+            if (sy < minSy) minSy = sy; if (sy > maxSy) maxSy = sy;
+        }
+        const shiftX = ((minSx + maxSx) * 0.5) * dist * tanCropX * 0.85;
+        const shiftY = ((minSy + maxSy) * 0.5) * dist * tanCropY * 0.85;
+        center.addScaledVector(right, shiftX).addScaledVector(camUp, shiftY);
+        dist = computeDist(center);
+
+        st.controls.target.copy(center);
+        st.orbitTarget.copy(center);
+        st.camera.position.copy(center).addScaledVector(dirVec, dist);
+        st.controls.update();
+        Na__DlEngine__RenderFrameNow(true);
+
+        return {
+            distanceMetres : Number(dist.toFixed(4)),
+            fovDeg         : fovDeg
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Capture Clean 4:3 WebP Gallery Card Thumbnail DataURL
+    // ------------------------------------------------------------
+    function Na__DlEngine__CaptureCardThumbnailWebp(targetWidthPx) {
+        const outW = targetWidthPx || 1200;
+        const outH = Math.round(outW * 0.75);                                   // <-- Strict 4:3 Gallery card aspect
+        return Na__DlEngine__CaptureAspectWebp(outW, outH, 0.90, true);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Capture Clean 16:10 WebP View Carousel Thumbnail DataURL
+    // ------------------------------------------------------------
+    function Na__DlEngine__CaptureSceneThumbnailWebp(targetWidthPx) {
+        const outW = targetWidthPx || 336;
+        const outH = Math.round((outW * 54) / 84);                              // <-- Matches 84x54 carousel thumb card aspect
+        return Na__DlEngine__CaptureAspectWebp(outW, outH, 0.86, true);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Synchronously Render Missing or Live-Customised Carousel Scene Thumbnails
+    // ------------------------------------------------------------
+    function Na__DlEngine__RenderSceneThumbnailsBatch(scenes, applyPoseFn, restoreLivePoseFn, targetWidthPx) {
+        const st  = Na__DlEngine__State;
+        const out = {};
+        if (!st.initialized || !st.canvas || !Array.isArray(scenes) || !scenes.length) return out;
+
+        const savedPos    = st.camera.position.clone();
+        const savedTarget = st.controls.target.clone();
+        const savedFov    = st.camera.fov;
+        const savedFlight = st.cameraFlight;
+        st.cameraFlight   = null;
+
+        try {
+            for (let i = 0; i < scenes.length; i++) {
+                const sc = scenes[i];
+                if (!sc || !sc.Scene__Id) continue;
+                if (typeof applyPoseFn === 'function') applyPoseFn(sc);
+                if (Array.isArray(sc.Scene__PositionMm)) {
+                    st.camera.position.copy(Na__DlCoords__ThreeMmToMetres(sc.Scene__PositionMm));
+                }
+                if (Array.isArray(sc.Scene__TargetMm)) {
+                    const tgt = Na__DlCoords__ThreeMmToMetres(sc.Scene__TargetMm);
+                    st.controls.target.copy(tgt);
+                    st.orbitTarget.copy(tgt);
+                }
+                if (Number.isFinite(sc.Scene__FovDeg)) {
+                    st.camera.fov = sc.Scene__FovDeg;
+                    st.camera.updateProjectionMatrix();
+                }
+                st.controls.update();
+                out[sc.Scene__Id] = Na__DlEngine__CaptureSceneThumbnailWebp(targetWidthPx || 336);
+            }
+        } finally {
+            if (typeof restoreLivePoseFn === 'function') restoreLivePoseFn();
+            st.camera.position.copy(savedPos);
+            st.controls.target.copy(savedTarget);
+            st.orbitTarget.copy(savedTarget);
+            st.camera.fov = savedFov;
+            st.camera.updateProjectionMatrix();
+            st.controls.update();
+            st.cameraFlight = savedFlight;
+            Na__DlEngine__RenderFrameNow(false);
+        }
+
+        return out;
     }
     // ------------------------------------------------------------
 
@@ -571,8 +863,13 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         Na__DlEngine__SetGridVisible,
         Na__DlEngine__SetWhitecardMode,
         Na__DlEngine__ZoomExtents,
+        Na__DlEngine__FrameForCardThumbnail,
+        Na__DlEngine__CancelCameraTransition,
         Na__DlEngine__ApplyCameraScene,
-        Na__DlEngine__CaptureCardThumbnailWebp
+        Na__DlEngine__AnimateCameraToScene,
+        Na__DlEngine__CaptureCardThumbnailWebp,
+        Na__DlEngine__CaptureSceneThumbnailWebp,
+        Na__DlEngine__RenderSceneThumbnailsBatch
     };
 
 // endregion -------------------------------------------------------------------

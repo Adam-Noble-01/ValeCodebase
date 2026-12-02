@@ -34,6 +34,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 02-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.24)
+// - Ctrl + Z, Ctrl + Y and Ctrl + Shift + Z (Cmd on a Mac) are the 3D Model
+//   tab file's Undo and Redo tool keys (Na__AppUtils__ModelTabKeys__). The
+//   Drawing Editor's page reads the file itself when its keys are bound. Same keys.
+//
 // 11-Nov-2026 - Version 1.1.0 (ValeVision3D v2.94.0)
 // - An older version or a recovery copy opened (layout opened with matchesSaved
 //   false) is a fresh start that is NOT the saved drawing: undoing back to it
@@ -52,6 +57,8 @@
     // MODULE IMPORTS | Page Events
     // ------------------------------------------------------------
     import { Na__PageLayout__Emit, Na__PageLayout__On } from './Na__PageLayoutSystem__UiNotify__.js';
+    // @delegate: ../03__AppUtils/Na__AppUtils__ModelTabKeys__.js (the tool keys, from the 3D Model tab's hotkey file)
+    import { Na__ModelKeys__TOOL, Na__ModelKeys__Matches, Na__ModelKeys__GetSource, Na__ModelKeys__Load } from '../03__AppUtils/Na__AppUtils__ModelTabKeys__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -338,11 +345,12 @@
 
         // Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z (Cmd on a Mac)
         // ------------------------------------------------------------
+        if (Na__ModelKeys__GetSource() !== 'file') {
+            Na__ModelKeys__Load(new URL('../02__AppData/Na__Hotkeys__3dModelTab__.json', import.meta.url));   // <-- The Drawing Editor's own page: read the keys once
+        }
         document.addEventListener('keydown', (event) => {
-            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-            const key    = String(event.key || '').toLowerCase();
-            const isUndo = key === 'z' && !event.shiftKey;
-            const isRedo = key === 'y' || (key === 'z' && event.shiftKey);
+            const isRedo = Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Redo);                       // <-- The 3D Model tab file's keys
+            const isUndo = !isRedo && Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Undo);
             if (!isUndo && !isRedo) return;
             if (Na__PageLayout__Undo__IsTextBox(event.target)) return;       // <-- The box's own text undo
             const dialog = document.getElementById(Na__PageLayout__Undo__IDS.dialog);

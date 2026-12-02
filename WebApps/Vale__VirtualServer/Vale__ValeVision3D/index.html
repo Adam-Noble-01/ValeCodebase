@@ -1537,7 +1537,7 @@
                     </div>
                 </div>
 
-                <!-- UI SECTION | Interactive Features: shown once the model has doors (v2.99.19, from TrueVision3D v2.190.6); the Walk / Fly rows only where those modes are on -->
+                <!-- UI SECTION | Interactive Features: shown once the model has doors or openable cupboards (v2.99.19 and v2.99.23, from TrueVision3D v2.190.6 and v2.190.11); the Walk / Fly rows only where those modes are on, the door rows only with doors, the cupboard rows only with cupboards -->
                 <!-- @delegate: ./02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__NavigationHelpPanel__Controls.js -->
                 <div class="na-nav-help__section na-nav-help__section--collapsed" id="naNavHelpInteractiveSection" style="display:none;">
                     <button class="na-nav-help__section-header" type="button" aria-expanded="false" data-nav-help-section>
@@ -1554,10 +1554,11 @@
                                 <span class="na-nav-help__section-arrow" aria-hidden="true">▾</span>
                             </button>
                             <div class="na-nav-help__subsection-body">
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Hover Over a Door</span><span class="na-nav-help__desc">It lights up and shows how to open or close it</span></div>
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Click a Door</span><span class="na-nav-help__desc">Open or close it in Orbit mode</span></div>
-                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">Double-Click a Door</span><span class="na-nav-help__desc">Open or close it in Walk or Fly mode; it then stays that way as you pass</span></div>
-                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">Walking Past</span><span class="na-nav-help__desc">Doors open as you approach and close behind you, unless you have set them</span></div>
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Hover Over a Door or Cupboard</span><span class="na-nav-help__desc">It lights up and shows how to open or close it</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-doors><span class="na-nav-help__key">Click a Door</span><span class="na-nav-help__desc">Open or close it in Orbit mode</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode data-na-nav-help-doors><span class="na-nav-help__key">Double-Click a Door</span><span class="na-nav-help__desc">Open or close it in Walk or Fly mode; it then stays that way as you pass</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode data-na-nav-help-doors><span class="na-nav-help__key">Walking Past</span><span class="na-nav-help__desc">Doors open as you approach and close behind you, unless you have set them</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-fixtures style="display:none;"><span class="na-nav-help__key">Cupboards and Drawers</span><span class="na-nav-help__desc">Click in Orbit mode, or double-click in Walk or Fly mode, to open or close one; they never open as you walk past</span></div>
                             </div>
                         </div>
 
@@ -1568,10 +1569,11 @@
                                 <span class="na-nav-help__section-arrow" aria-hidden="true">▾</span>
                             </button>
                             <div class="na-nav-help__subsection-body">
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Tap a Door</span><span class="na-nav-help__desc">It lights up and shows how to open or close it</span></div>
-                                <div class="na-nav-help__row"><span class="na-nav-help__key">Double-Tap a Door</span><span class="na-nav-help__desc">Open or close it</span></div>
-                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">In Walk or Fly Mode</span><span class="na-nav-help__desc">A door you open or close stays that way as you pass</span></div>
-                                <div class="na-nav-help__row" data-na-nav-help-freemode><span class="na-nav-help__key">Walking Past</span><span class="na-nav-help__desc">Doors open as you approach and close behind you, unless you have set them</span></div>
+                                <div class="na-nav-help__row"><span class="na-nav-help__key">Tap a Door or Cupboard</span><span class="na-nav-help__desc">It lights up and shows how to open or close it</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-doors><span class="na-nav-help__key">Double-Tap a Door</span><span class="na-nav-help__desc">Open or close it</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode data-na-nav-help-doors><span class="na-nav-help__key">In Walk or Fly Mode</span><span class="na-nav-help__desc">A door you open or close stays that way as you pass</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-freemode data-na-nav-help-doors><span class="na-nav-help__key">Walking Past</span><span class="na-nav-help__desc">Doors open as you approach and close behind you, unless you have set them</span></div>
+                                <div class="na-nav-help__row" data-na-nav-help-fixtures style="display:none;"><span class="na-nav-help__key">Double-Tap a Cupboard</span><span class="na-nav-help__desc">Open or close a cupboard door or a drawer; they never open as you walk past</span></div>
                             </div>
                         </div>
 

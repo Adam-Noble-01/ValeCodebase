@@ -95,6 +95,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 01-Dec-2026 - ValeVision3D v2.99.23
+// - Hands the door system the fixtures categories (Na__DoorAnimation__CollectFixtureCategories), where
+//   cupboard doors and drawers made openable in Element Assembly Studio Pro live, and starts it when a
+//   project has fixtures but no doors, as TrueVision 1.7.5 (v2.190.11) does. Every model is loaded before
+//   the door system starts here, so TrueVision's per-stage RefreshFixtures is not needed.
+//
 // 30-Nov-2026 - ValeVision3D v2.99.19
 // - Starts the door hints (Na__DoorHints__Initialize: the tip on a door, the light-up, the first prompt)
 //   beside the door animation, as TrueVision 1.7.3 (v2.190.6) does. Once; later calls do nothing.
@@ -402,6 +408,7 @@
     // ------------------------------------------------------------
     import {
         Na__DoorAnimation__Initialize,
+        Na__DoorAnimation__CollectFixtureCategories,
         Na__DoorAnimation__Update,
         Na__DoorAnimation__HasActiveAnimations
     } from '../25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
@@ -1372,17 +1379,23 @@
 
                 const { doorMeshGroups, doorLineworkGroups } = Na__CollectDoorModelGroups(Na__LoadedModelGroups);
 
-                if (doorMeshGroups.length > 0 || doorLineworkGroups.length > 0) {
+                // v2.99.23 (TrueVision v2.190.11): the fixtures categories, where cupboard doors and
+                // drawers made openable in Element Assembly Studio Pro live. Every model is loaded by
+                // now, so the door system reads them once; a project with fixtures and no doors starts it too.
+                const doorFixtureCategories = Na__DoorAnimation__CollectFixtureCategories(Na__LoadedModelGroups, Na__Config__DoorAnimation);
+
+                if (doorMeshGroups.length > 0 || doorLineworkGroups.length > 0 || doorFixtureCategories.length > 0) {
                     Na__DoorAnimation__Initialize(
                         Na__Scene__Main,                                     // <-- Scene reference
                         Na__Camera__Main,                                    // <-- Camera reference
                         Na__Renderer__Main.domElement,                       // <-- Canvas DOM element
                         doorMeshGroups,                                      // <-- Mesh model groups (array)
                         doorLineworkGroups,                                  // <-- Linework model groups (array)
-                        Na__Config__DoorAnimation                            // <-- Door animation config
+                        Na__Config__DoorAnimation,                           // <-- Door animation config
+                        doorFixtureCategories                                // <-- Fixtures category groups (cupboards and drawers)
                     );
                     Na__DoorHints__Initialize(Na__Camera__Main, Na__Renderer__Main.domElement, Na__Config__DoorAnimation); // <-- Once; later calls do nothing
-                    console.log(`[ValeVision3D] Door animation initialized (${doorMeshGroups.length} mesh group(s), ${doorLineworkGroups.length} linework group(s))`);
+                    console.log(`[ValeVision3D] Door animation initialized (${doorMeshGroups.length} mesh group(s), ${doorLineworkGroups.length} linework group(s), ${doorFixtureCategories.length} fixtures categor${doorFixtureCategories.length === 1 ? 'y' : 'ies'})`);
                 } else {
                     console.log('[ValeVision3D] Door animation enabled but no door model groups found');
                 }

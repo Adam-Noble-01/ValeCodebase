@@ -16,7 +16,7 @@
         "Identity__Collection"   : "Doors and Windows",
         "Identity__Range"        : "Casement Window Details",
         "Identity__Departments"  : ["Concept", "Technical", "Production", "Sales"],
-        "Identity__Status"       : "Approved Standard",
+        "Identity__Status"       : "Under Review",
         "Identity__ApprovedBy"   : "USR00000001",
         "Identity__ApprovedOn"   : "01-Dec-2026",
         "Identity__Keywords"     : [

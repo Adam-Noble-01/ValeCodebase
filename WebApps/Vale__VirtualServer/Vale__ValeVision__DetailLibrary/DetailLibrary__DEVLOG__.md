@@ -2,6 +2,17 @@
 
 ---
 
+## ValeVision Detail Library v0.7.8 - 03-Dec-2026
+
+### Every Record Set to Under Review; Employees Still See Under Review
+Adam, 03-Dec-2026: "Update on the server all items instead of approved to under review, nothing in there components products or details is yet approved".
+
+1. **Object Library (`10__ObjectLibrary__ValeStandards`):** all 79 records (38 components, 38 products, 3 assemblies) moved from `Approved Standard` to `Under Review`: `Identity__Status` in each record and `Item__Status` in `ObjectLibrary__MasterIndex__.json`, written with `write_json_atomic(..., house_style=True)`; nothing else changed. `Identity__ApprovedBy` and `Identity__ApprovedOn` were left in place.
+2. **API (`DetailLibrary__Api__Library__.py`):** new `_statuses_visible_to(user)`. Employee and up now see `Under Review` as well as `Approved Standard` in `/api/library/index` and `/api/library/bundle/<id>`; Affiliates see only `Approved Standard`; Draft and Superseded stay Management and up. Clients (share links) still need `Approved Standard`, so client links and new share links refuse every item until it is approved again (Adam's choice "A").
+3. **Checked:** `vvdl_validate` 0 issues, `vvdl_check` OK, Flask gate test (AppAdmin, Management, Employee 79 items and bundle 200; Affiliate and signed out 0 and 403; every client 403), pushed (`detaillibrary` stamp `20261203-100831`, `server-api` `20261203-100842`), `vale@ValeVision__DetailLibrary` restarted, live master index reads 79 `Under Review`.
+
+---
+
 ## ValeVision Detail Library v0.7.7 - 02-Dec-2026
 
 ### Cast Aluminium Rainwater Catalogue (`52_1001..52_1020`) & Smart Configurable Rainwater Assembly (`53_1001`)

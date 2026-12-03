@@ -211,6 +211,13 @@ def _user_is_employee_or_up(user: dict | None) -> bool:
     return ranks.get(user.get('level'), 99) <= ranks.get('Employee', 3)
 
 
+def _statuses_visible_to(user: dict | None) -> tuple:
+    """Governance states a non-Manager may see (Adam, 03-Dec-2026: nothing is approved yet, all Under Review)."""
+    if _user_is_employee_or_up(user):
+        return ('Approved Standard', 'Under Review')
+    return ('Approved Standard',)
+
+
 def _count_active_demos() -> int:
     ddir = dl_core.demos_dir()
     if not ddir.is_dir():
@@ -307,7 +314,8 @@ def get_library_index():
 
     items = idx.get('ObjectLibrary__MasterIndex__Items') or []
     if not can_see_drafts:
-        items = [it for it in items if it.get('Item__Status') == 'Approved Standard']
+        visible = _statuses_visible_to(user)
+        items = [it for it in items if it.get('Item__Status') in visible]
 
     return jsonify({
         'ok'           : True,
@@ -336,7 +344,8 @@ def get_detail_bundle(vale_id: str):
     is_client = getattr(g, 'na_detail_access', '') == 'client'
     user = Na__Auth__CurrentUser()
     if item.get('Item__Status') != 'Approved Standard':
-        if is_client or not _user_is_manager_or_up(user):
+        # Clients see only Approved Standard; staff see what their level allows (Under Review from Employee up).
+        if is_client or (not _user_is_manager_or_up(user) and item.get('Item__Status') not in _statuses_visible_to(user)):
             return jsonify({'ok': False, 'error': 'This detail is not yet approved for viewing.'}), 403
 
     # Optional project-specific Custom Demonstration (?demo=DMO-...)

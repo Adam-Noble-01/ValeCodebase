@@ -50,6 +50,7 @@ CMP_DIR      = LIB_ROOT / '02__Components'
 PRD_DIR      = LIB_ROOT / '03__Products'
 ASM_DIR      = LIB_ROOT / '04__Assemblies'
 FAM_DIR      = LIB_ROOT / '05__Families'
+PRF_DIR      = LIB_ROOT / '06__Profiles'
 INDEX_PATH   = LIB_ROOT / 'ObjectLibrary__MasterIndex__.json'
 REGISTER_PATH = LIB_ROOT / 'ObjectLibrary__Register__SeriesAndShelves__.json'
 
@@ -1467,44 +1468,64 @@ def build_master_index(lib_root: Path | None = None) -> dict:
 
     items: list[dict] = []
 
-    # Scan Components & Products
-    for tier_root, suffix in ((root / '02__Components', '__ComponentData__.json'), (root / '03__Products', '__ProductData__.json')):
+    # Scan Components, Products & 2D Profiles
+    for tier_root, suffix in (
+        (root / '02__Components', '__ComponentData__.json'),
+        (root / '03__Products',   '__ProductData__.json'),
+        (root / '06__Profiles',   '__ProfileData__.json'),
+    ):
+        is_profile = (suffix == '__ProfileData__.json')
         for json_file in walk_matching(tier_root, suffix):
             doc = json.loads(fs_path(json_file).read_text(encoding='utf-8'))
             ident = doc.get('DetailAsset__Record__Identity') or {}
             spec = doc.get('DetailAsset__Record__Specification') or {}
+            prof = doc.get('DetailAsset__Record__Profile2d') or {}
+            pbounds = prof.get('Profile__BoundsMm') or {}
             rel_json = json_file.relative_to(root).as_posix()
             vid = str(ident.get('Identity__ValeId') or '')
             thumb_dir = json_file.parent / 'Content__Thumbnails'
             thumb_rel = _pick_card_thumbnail_rel(thumb_dir, root, vid)
             if not thumb_rel and ident.get('Identity__ThumbnailUrl'):
                 raw_tu = str(ident['Identity__ThumbnailUrl'])
-                thumb_rel = raw_tu if raw_tu.startswith(('02__', '03__', '04__', '05__')) else (json_file.parent / raw_tu).relative_to(root).as_posix()
+                thumb_rel = raw_tu if raw_tu.startswith(('02__', '03__', '04__', '05__', '06__')) else (json_file.parent / raw_tu).relative_to(root).as_posix()
 
             src_dir = json_file.parent / 'ServerData__SourceCadFiles'
             has_skp = bool(list_dir_matching(src_dir, ('.skp',)))
             has_cad = bool(list_dir_matching(src_dir, ('.dxf', '.dwg')))
 
+            if is_profile:
+                w_mm = spec.get('Spec__WidthMm', pbounds.get('WidthAcrossMm', 0))
+                d_mm = spec.get('Spec__DepthMm', pbounds.get('DepthOutwardMm', 0))
+                h_mm = spec.get('Spec__HeightMm', prof.get('Profile__ReferenceStubLengthMm', 300.0))
+            else:
+                w_mm = spec.get('Spec__WidthMm', 0)
+                d_mm = spec.get('Spec__DepthMm', 0)
+                h_mm = spec.get('Spec__HeightMm', 0)
+
+            kw_list = ident.get('Identity__Keywords')
+            if not isinstance(kw_list, list) or not kw_list:
+                kw_list = [ident.get('Identity__ValeId', '').lower(), ident.get('Identity__Name', '').lower(), ident.get('Identity__Collection', '').lower()]
+
             items.append({
                 'Item__ValeId'       : ident.get('Identity__ValeId'),
-                'Item__Tier'         : ident.get('Identity__Tier'),
+                'Item__Tier'         : ident.get('Identity__Tier') or ('profile' if is_profile else ('product' if suffix == '__ProductData__.json' else 'component')),
                 'Item__Name'         : ident.get('Identity__Name'),
-                'Item__Subtitle'     : spec.get('Spec__Summary', ''),
-                'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
-                'Item__Collection'   : ident.get('Identity__Collection', 'Other'),
+                'Item__Subtitle'     : spec.get('Spec__Summary') or ident.get('Identity__Summary', ''),
+                'Item__Shelf'        : ident.get('Identity__Shelf', 'Roof' if is_profile else 'Openings'),
+                'Item__Collection'   : ident.get('Identity__Collection', 'Roof Lantern' if is_profile else 'Other'),
                 'Item__Range'        : ident.get('Identity__Range', ''),
-                'Item__Status'       : ident.get('Identity__Status', 'Draft'),
+                'Item__Status'       : ident.get('Identity__Status', 'Under Review'),
                 'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
                 'Item__DataPath'     : rel_json,
                 'Item__ThumbnailUrl' : thumb_rel,
-                'Item__SizeMm'       : [spec.get('Spec__WidthMm', 0), spec.get('Spec__DepthMm', 0), spec.get('Spec__HeightMm', 0)],
+                'Item__SizeMm'       : [w_mm, d_mm, h_mm],
                 'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
                 'Item__PartCount'    : 1,
                 'Item__JointCount'   : 0,
                 'Item__IsSubPart'    : bool(ident.get('Identity__IsSubPart')),
                 'Item__HasSkpSource' : has_skp,
                 'Item__HasCadSource' : has_cad,
-                'Item__Keywords'     : [ident.get('Identity__ValeId', '').lower(), ident.get('Identity__Name', '').lower(), ident.get('Identity__Collection', '').lower()]
+                'Item__Keywords'     : kw_list
             })
 
     # Scan Assemblies
@@ -1611,6 +1632,10 @@ def validate_object_library(lib_root: Path | None = None) -> tuple[bool, list[st
     res_ids = {r['Resource__Id'] for r in index_doc.get('ObjectLibrary__MasterIndex__Resources') or []}
     items_by_id = {it['Item__ValeId']: it for it in index_doc.get('ObjectLibrary__MasterIndex__Items') or []}
 
+    valid_node_kinds = {'SubAssemblyGroup', 'AnimatedSubAssembly', 'ComponentInstance', 'ProductInstance', 'ProfileSweepInstance'}
+    valid_mech_types = {'PegStayLinkage', 'FastenerLatch', 'EtrChainActuatorLinkage', 'ManualScrewjackLinkage'}
+    valid_cfg_types  = {'CasementWindowParametric', 'RainwaterSystemParametric', 'RoofVentParametric'}
+
     for vale_id, item in items_by_id.items():
         data_file = root / item['Item__DataPath']
         if not fs_path(data_file).is_file():
@@ -1622,6 +1647,95 @@ def validate_object_library(lib_root: Path | None = None) -> tuple[bool, list[st
         for ref_id in item.get('Item__UniqueRefs') or []:
             if ref_id not in items_by_id:
                 errors.append(f'{vale_id}: broken child Vale__Id reference {ref_id}')
+
+        tier = str(item.get('Item__Tier') or '').lower()
+        if tier == 'profile':
+            pdoc = json.loads(fs_path(data_file).read_text(encoding='utf-8'))
+            prof = pdoc.get('DetailAsset__Record__Profile2d')
+            if not isinstance(prof, dict):
+                errors.append(f'{vale_id}: profile record missing DetailAsset__Record__Profile2d')
+            else:
+                regions = prof.get('Profile__Regions')
+                if not isinstance(regions, list) or len(regions) == 0:
+                    errors.append(f'{vale_id}: Profile2d must contain at least one Profile__Regions entry')
+                else:
+                    for r_idx, reg in enumerate(regions):
+                        outer = reg.get('Region__OuterRingMm') if isinstance(reg, dict) else None
+                        verts = reg.get('Region__VerticesMm') if isinstance(reg, dict) else None
+                        tris  = reg.get('Region__Triangles') if isinstance(reg, dict) else None
+                        if not isinstance(outer, list) or len(outer) < 3:
+                            errors.append(f'{vale_id} region[{r_idx}]: Region__OuterRingMm needs >= 3 points')
+                        if not isinstance(verts, list) or len(verts) < 3:
+                            errors.append(f'{vale_id} region[{r_idx}]: Region__VerticesMm needs >= 3 points')
+                        if not isinstance(tris, list) or len(tris) < 3 or len(tris) % 3 != 0:
+                            errors.append(f'{vale_id} region[{r_idx}]: Region__Triangles must be a non-empty multiple of 3')
+            g3d = pdoc.get('DetailAsset__Record__Geometry3d') or {}
+            if not (g3d.get('Geometry__VerticesMm') or []):
+                errors.append(f'{vale_id}: profile record missing reference 300mm Geometry3d vertices')
+
+        elif tier == 'assembly':
+            adoc = json.loads(fs_path(data_file).read_text(encoding='utf-8'))
+            nodes = adoc.get('DetailAssembly__Record__Nodes') or []
+            uid_set = {n.get('Node__Uid') for n in nodes if isinstance(n, dict) and n.get('Node__Uid')}
+            for n in nodes:
+                if not isinstance(n, dict):
+                    continue
+                nkind = n.get('Node__Kind')
+                nuid  = n.get('Node__Uid') or '?'
+                if nkind and nkind not in valid_node_kinds:
+                    errors.append(f'{vale_id} ({nuid}): unsupported Node__Kind "{nkind}"')
+                if nkind == 'ProfileSweepInstance':
+                    ref = n.get('Node__RefValeId')
+                    if not ref or ref not in items_by_id or items_by_id[ref].get('Item__Tier') != 'profile':
+                        errors.append(f'{vale_id} ({nuid}): ProfileSweepInstance Node__RefValeId "{ref}" must resolve to a profile item')
+                    swp = n.get('Node__Sweep')
+                    if not isinstance(swp, dict):
+                        errors.append(f'{vale_id} ({nuid}): ProfileSweepInstance missing Node__Sweep object')
+                    else:
+                        s_pt = swp.get('Sweep__StartSuMm')
+                        e_pt = swp.get('Sweep__EndSuMm')
+                        if not (isinstance(s_pt, list) and len(s_pt) == 3 and isinstance(e_pt, list) and len(e_pt) == 3):
+                            errors.append(f'{vale_id} ({nuid}): Sweep__StartSuMm and Sweep__EndSuMm must be 3-element arrays')
+                        else:
+                            dx, dy, dz = float(e_pt[0]) - float(s_pt[0]), float(e_pt[1]) - float(s_pt[1]), float(e_pt[2]) - float(s_pt[2])
+                            slen = math.sqrt(dx * dx + dy * dy + dz * dz)
+                            if slen < 0.5:
+                                errors.append(f'{vale_id} ({nuid}): degenerate sweep length {slen:.3f} mm (< 0.5 mm)')
+                            else:
+                                ax, ay, az = dx / slen, dy / slen, dz / slen
+                                for pkey in ('Sweep__StartCutPlane', 'Sweep__EndCutPlane'):
+                                    pl = swp.get(pkey)
+                                    if isinstance(pl, dict):
+                                        nv = pl.get('NormalSuVector')
+                                        pt = pl.get('PointSuMm')
+                                        if not (isinstance(pt, list) and len(pt) == 3 and isinstance(nv, list) and len(nv) == 3):
+                                            errors.append(f'{vale_id} ({nuid}): {pkey} requires 3D PointSuMm and NormalSuVector')
+                                        else:
+                                            nlen = math.sqrt(float(nv[0]) ** 2 + float(nv[1]) ** 2 + float(nv[2]) ** 2)
+                                            if nlen < 1e-6 or abs((ax * float(nv[0]) + ay * float(nv[1]) + az * float(nv[2])) / nlen) < 0.05:
+                                                errors.append(f'{vale_id} ({nuid}): {pkey} normal is zero or nearly parallel to sweep axis (|denom| < 0.05)')
+
+            mechs = ((adoc.get('DetailAssembly__Record__Kinematics') or {}).get('Kinematics__Mechanisms')) or []
+            for m in mechs:
+                if not isinstance(m, dict):
+                    continue
+                mtype = m.get('Mech__Type')
+                mid   = m.get('Mech__Id') or mtype or '?'
+                if mtype and mtype not in valid_mech_types:
+                    errors.append(f'{vale_id} ({mid}): unsupported Mech__Type "{mtype}"')
+                for ukey in ('Mech__MotorBodyNodeUid', 'Mech__SashBracketNodeUid', 'Mech__BaseGimbalNodeUid',
+                             'Mech__SashClevisNodeUid', 'Mech__OuterBarrelNodeUid', 'Mech__ThreadedSpindleNodeUid'):
+                    ref_uid = m.get(ukey)
+                    if ref_uid and ref_uid not in uid_set:
+                        errors.append(f'{vale_id} ({mid}): {ukey} "{ref_uid}" not found in Nodes')
+                for link_uid in (m.get('Mech__ChainLinkNodeUids') or []):
+                    if link_uid and link_uid not in uid_set:
+                        errors.append(f'{vale_id} ({mid}): chain link uid "{link_uid}" not found in Nodes')
+
+            cfg_blk = adoc.get('DetailAssembly__Record__Configurator') or {}
+            etype   = cfg_blk.get('Configurator__EngineType')
+            if etype and etype not in valid_cfg_types:
+                errors.append(f'{vale_id}: unsupported Configurator__EngineType "{etype}"')
 
     return len(errors) == 0, errors
 

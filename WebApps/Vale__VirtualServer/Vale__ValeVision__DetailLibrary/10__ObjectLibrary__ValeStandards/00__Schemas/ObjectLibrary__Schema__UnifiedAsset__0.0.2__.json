@@ -1,0 +1,52 @@
+{
+    "DetailSchema__UnifiedAsset__Meta": {
+        "Meta__FileName"    : "ObjectLibrary__Schema__UnifiedAsset__0.0.2__.json",
+        "Meta__Description" : "Schema contract for Component, Product, and 2D Cross-Section Profile unified JSON records exported from SketchUp Component Editor Tools or authored via MCP.",
+        "Meta__Version"     : "0.0.2",
+        "Meta__Created"     : "04-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailSchema__UnifiedAsset__SupportedTiers": ["component", "product", "profile"],
+
+    "DetailSchema__UnifiedAsset__RequiredBlocks": [
+        "DetailAsset__Record__Meta",
+        "DetailAsset__Record__Identity",
+        "DetailAsset__Record__Specification",
+        "DetailAsset__Record__OriginAndBounds",
+        "DetailAsset__Record__Views2d",
+        "DetailAsset__Record__Geometry3d",
+        "DetailAsset__Record__SourceFiles"
+    ],
+
+    "DetailSchema__UnifiedAsset__ProfileTierRequiredBlocks": ["DetailAsset__Record__Profile2d"],
+
+    "DetailSchema__UnifiedAsset__Profile2dContract": {
+        "Profile__SectionFrame"          : "AcrossX_OutwardY_DatumOrigin",
+        "Profile__Units"                 : "mm",
+        "Profile__OriginPointMm"         : [0.0, 0.0],
+        "Profile__ReferenceStubLengthMm" : 300.0,
+        "Profile__BoundsKeys"            : ["MinMm", "MaxMm", "WidthAcrossMm", "DepthOutwardMm"],
+        "Profile__RegionKeys"            : [
+            "Region__Id",
+            "Region__Material",
+            "Region__SlotTag",
+            "Region__OuterRingMm",
+            "Region__HoleRingsMm",
+            "Region__VerticesMm",
+            "Region__Triangles",
+            "Region__AreaSqMm"
+        ],
+        "Profile__PerimeterEdgeKeys"     : [
+            "Edge__StartMm",
+            "Edge__EndMm",
+            "Edge__Material",
+            "Edge__ColourHex",
+            "Edge__IsDisplayed",
+            "Edge__IsSoft",
+            "Edge__IsSmooth",
+            "Edge__IsHidden"
+        ],
+        "Profile__LanternCompatKey"      : "LanternCompat__Plan2dPaths"
+    }
+}

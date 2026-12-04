@@ -21,6 +21,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 import { Na__DlCoords__SuMmToThreeMetres } from '../04__MathUtils/Na__DetailLibrary__Coords__.js';
+import { Na__DlProfileSweep__BuildGeometry3dFromSweep } from '../04__MathUtils/Na__DetailLibrary__ProfileSweep__.js';
 import {
     Na__DlParametric__HasConfigurator,
     Na__DlParametric__ApplyToBundle
@@ -275,16 +276,17 @@ import {
             const hydrated = (bundle.record && bundle.record._HydratedAssemblies) || {};
             const firstKey = Object.keys(hydrated)[0];
             if (firstKey) assemblyDoc = hydrated[firstKey];
-        } else if (tier === 'component' || tier === 'product') {
-            // Wrap atomic Component or Product into a synthetic 1-node stage so all viewer tools work identically
+        } else if (tier === 'component' || tier === 'product' || tier === 'profile') {
+            // Wrap atomic Component, Product, or 2D Profile into a synthetic 1-node stage so all viewer tools work identically
             const ident = (bundle.record && bundle.record.DetailAsset__Record__Identity) || {};
+            const atomKind = tier === 'product' ? 'ProductInstance' : 'ComponentInstance';
             assemblyDoc = {
                 DetailAssembly__Record__Identity : ident,
                 DetailAssembly__Record__Nodes    : [
                     {
                         Node__Uid             : 'ATOM-' + bundle.detailId,
                         Node__ParentUid       : null,
-                        Node__Kind            : tier === 'component' ? 'ComponentInstance' : 'ProductInstance',
+                        Node__Kind            : atomKind,
                         Node__RefValeId       : bundle.detailId,
                         Node__Label           : ident.Identity__Name || bundle.detailId,
                         Node__Quantity        : 1,
@@ -355,7 +357,28 @@ import {
             }
 
             if (entry.assetDoc) {
-                const unitMeshGroup = await Na__DlBuilder__BuildAssetUnitGroup(entry.assetDoc, entry);
+                let effectiveAssetDoc = entry.assetDoc;
+                if (entry.kind === 'ProfileSweepInstance' && entry.nodeRec && entry.nodeRec.Node__Sweep) {
+                    const sweptGeom = Na__DlProfileSweep__BuildGeometry3dFromSweep(
+                        entry.assetDoc,
+                        entry.nodeRec.Node__Sweep,
+                        entry.nodeRec.Node__SlotMaterials || null
+                    );
+                    effectiveAssetDoc = Object.assign({}, entry.assetDoc, { DetailAsset__Record__Geometry3d : sweptGeom });
+                } else if (
+                    entry.assetDoc.DetailAsset__Record__Profile2d &&
+                    !(entry.assetDoc.DetailAsset__Record__Geometry3d &&
+                      Array.isArray(entry.assetDoc.DetailAsset__Record__Geometry3d.Geometry__VerticesMm) &&
+                      entry.assetDoc.DetailAsset__Record__Geometry3d.Geometry__VerticesMm.length > 0)
+                ) {
+                    const stubLen = Number(entry.assetDoc.DetailAsset__Record__Profile2d.Profile__ReferenceStubLengthMm) || 300.0;
+                    const stubGeom = Na__DlProfileSweep__BuildGeometry3dFromSweep(entry.assetDoc, {
+                        Sweep__StartSuMm : [0, 0, 0],
+                        Sweep__EndSuMm   : [0, 0, stubLen]
+                    });
+                    effectiveAssetDoc = Object.assign({}, entry.assetDoc, { DetailAsset__Record__Geometry3d : stubGeom });
+                }
+                const unitMeshGroup = await Na__DlBuilder__BuildAssetUnitGroup(effectiveAssetDoc, entry);
                 entry.object3d.add(unitMeshGroup);
                 unitMeshGroup.traverse((m) => {
                     if (m.isMesh && !m.isLineSegments2) meshNodes.push(m);

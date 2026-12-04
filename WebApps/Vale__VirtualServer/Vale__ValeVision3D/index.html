@@ -1299,24 +1299,8 @@
                 <!-- -------------------------------------------------------- -->
                 <!-- -------------------------------------------------------- -->
                 <li class="na-dropdown-menu__item">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naSceneInspectorToggle" aria-expanded="false">
-                        Scene Inspector
-                        <span class="na-dropdown-menu__subarrow">▾</span>
-                    </button>
-                    <div class="na-dropdown-menu__panel" id="naSceneInspectorPanel">
-                        <div class="na-scene-inspector__header">
-                            <div class="na-scene-inspector__stats" id="naSceneInspectorStats">Press Scan to analyse scene.</div>
-                            <input class="na-scene-inspector__filter" id="naSceneInspectorFilter" type="text" placeholder="Filter nodes..." />
-                            <div class="na-scene-inspector__toolbar">
-                                <button class="na-scene-inspector__toolbar-btn" id="naSceneInspectorHideAll">Hide All</button>
-                                <button class="na-scene-inspector__toolbar-btn" id="naSceneInspectorRestoreAll">Restore All</button>
-                                <button class="na-scene-inspector__toolbar-btn na-scene-inspector__toolbar-btn--toggle" id="naSceneInspectorIsolatePair" aria-pressed="false">Isolate Pair</button>
-                                <button class="na-scene-inspector__toolbar-btn" id="naSceneInspectorCopyTree">Copy Tree</button>
-                            </div>
-                            <button class="na-scene-inspector__scan-btn" id="naSceneInspectorScanBtn">Scan Scene</button>
-                        </div>
-                        <div class="na-scene-inspector__tree" id="naSceneInspectorTree" aria-label="Scene node tree"></div>
-                    </div>
+                    <!-- The Scene Inspector opens docked on the right, or in its own window (72__System__SceneInspector) -->
+                    <button class="na-dropdown-menu__button" id="naSceneInspectorToggle" aria-expanded="false">Scene Inspector</button>
                 </li>
                 <li class="na-dev-menu__resize-row" aria-hidden="true">
                     <div class="na-dev-menu__resize-handle" id="naDevMenuResizeHandle"></div>
@@ -2673,7 +2657,14 @@
     Na__ProjLightDev__Initialize({ showToast : Na__UiFeature__ShowToast });
     // ------------------------------------------------------------
 
-    Na__UiFeature__InitializeSceneInspector(Na__Scene__Main);
+    // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__SceneInspector__Controls.js
+    Na__UiFeature__InitializeSceneInspector(Na__Scene__Main, {                    // <-- Authoring pages only; a reader loads nothing
+        camera   : Na__Camera__Main,
+        controls : Na__Controls__Orbit,
+        renderer : Na__Renderer__Main,
+        toast    : Na__UiFeature__ShowToast,
+        modelRoot : Na__ModelGroup__Root                                       // <-- The live model's root, for the inspector's seams
+    });
     Na__UiFeature__InitializeGridLineControls(Na__Scene__Main, Na__UiFeature__ShowToast, Na__AppFlow__PipelineRef);
     Na__UiFeature__InitializeElevationViewControls(Na__Scene__Main, Na__Camera__Main, Na__Renderer__Main, Na__Controls__Orbit, Na__AppFlow__PipelineRef, Na__ModelGroup__Root, Na__Device__UseTouchControls);
 

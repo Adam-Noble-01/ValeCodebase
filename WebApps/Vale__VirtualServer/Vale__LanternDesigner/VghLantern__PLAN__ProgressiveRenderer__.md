@@ -1,6 +1,7 @@
 # Vale Lantern Designer - Three-Stage Progressive Drawing Renderer
 
-Plan for Adam's review, 26-Nov-2026. Nothing has been built yet. It follows the render scheduling report
+Plan for Adam's review, 26-Nov-2026. Approved as written on 04-Dec-2026 (section 2) and being built in the five builds
+in section 6. It follows the render scheduling report
 (`VghLantern__REPORT__RenderScheduling__.md`), which has the trace and the measurements behind every number here.
 
 Adam, 26-Nov-2026: "a 2 or even 3 stage prohgressivce renderer might be preferable and a clear "Drawing" and loading
@@ -87,7 +88,7 @@ The office PC reports 32 hardware threads, and the projection keeps one of them 
   - no new dependency and no localStorage;
   - the dormant full-screen overlay, and `Realtime` false, still work.
 - **Versions in 0.0.1 steps,** one release per build (section 6). The staged geometry does not change, so
-  `MODEL_BUILD_TOKEN` stays as it is.
+  `MODEL_BUILD_TOKEN` stays as it is, apart from one bump in v0.10.7 that clears stale stored drawings (section 5).
 - **Testing** runs on the agent testing server and in headless Edge, never on your 8031.
 
 ---
@@ -96,10 +97,12 @@ The office PC reports 32 hardware threads, and the projection keeps one of them 
 
 1. **Option C, the full three-stage renderer** (Adam, 26-Nov-2026: "Plan option C"), built in stages that each leave
    the app running. Option B (the cut lines off the main thread) is inside it as Build 2.
-2. **Still open, with my recommendations (section 9):**
-   - when stages 2 and 3 start;
-   - when linework is stored;
-   - whether the sheet shows linework before its cut lines arrive.
+2. **Approved as written** (Adam, 04-Dec-2026: "Approve as written"), so the recommendations in section 9 stand:
+   - stage 2 starts 250 ms after the last edit, and stage 3 after 1 s with no input;
+   - linework is stored only when it is complete, and only when you leave the Lantern Editor, save or export;
+   - the sheet shows the exact lines before their cut lines arrive, with the strip saying so, on screen only.
+3. **The version numbers moved up one.** v0.10.5 went to the Cross Section upgrade (01-Dec-2026), so the five builds
+   are v0.10.6 to v0.10.10 (section 6).
 
 ---
 
@@ -164,8 +167,16 @@ what it actually achieved.
   the self-intersections per geometry, and still places the lines with the mesh transforms; only the triangle work
   moves. When the workers cannot start, or `Performance.IntersectionsInWorkers` is false, it runs the vendored routine
   on the main thread exactly as it does now.
-- **`ModelStage__PrimeBoundsTrees` is skipped** for the CPU backend when the worker path is on, since nothing would
-  read the trees. The legacy and WebGPU backends keep it.
+- **`ModelStage__PrimeBoundsTrees` still runs, exactly as before** (corrected 04-Dec-2026). The plan first skipped it
+  for the CPU backend when the worker path is on, since nothing would read the trees. But building them reorders each
+  geometry's index in place, and the clip's hidden-line ties follow that order. Without it, 83 of 105 finished views
+  changed while the cut lines stayed bit for bit (Build 2's M3 check). It costs about 95 ms a lantern on the main
+  thread, in slices, and the workers build their own trees over the index it has ordered.
+- **A fault found while timing it, fixed in the same release** (04-Dec-2026). The Pipeline keyed each job from the
+  live lantern, while the skeleton it drew came from the last `Pipeline__Sync`, which since v0.10.6 waits for the next
+  frame. A render starting in that window cached the previous shape's drawing under the new key, and nothing redrew
+  it. Build 2 captures the key and a lantern snapshot at Sync, and stores linework only when the live key still
+  matches.
 - **The gate before it ships:** the worker path is compared with the vendored path in `DiffHarness`, both the cut
   lines and the finished drawings, with no differences allowed.
 - **Expected result:** the 9.2 s pass leaves the main thread. Spread over eight workers, its elapsed time falls towards
@@ -203,6 +214,25 @@ what it actually achieved.
 - **The lantern's cache key is worked out once per edit.** `StateManager__UpdateCurrentLantern` bumps a revision
   counter, and a debug check compares the remembered key with a fresh one.
 - **`RestoreStored` offers a project's stored block once per shape,** which ends the console line on every slider step.
+- **Agreed at Build 3's design step (04-Dec-2026, checked against the code):**
+  - every document reads the sheet's live frames through Env2d `ToSvgMarkup`, so Bootstrap wraps it to leave partial
+    linework (and the raster preview) out of every serialisation, and the Drawing Editor's Download PDF gains the same
+    render gate the Preview and Send export has (`ForceRender('Pdf')`, never refusing to export);
+  - the revision is bumped by all three StateManager writers (`UpdateCurrentLantern`, `SetCurrentLanternIndex`,
+    `SetCurrentProject`): the Creation Wizard writes lantern 0 in place and only reselects it. The app has no lantern
+    undo or redo, so the key check runs through an edit run, a lantern tab switch, the wizard and a project switch;
+  - the event's detail also carries `IsWaiting`, `Reason` ('Pdf', 'Preview', 'Hotkey', 'Button'), `IsHeld` and
+    `Outcome`, and `WorkingDetail()` returns the last detail for a strip mounted mid-render. `IsWorking` stays true
+    through stage 3's wait, so the chip behaves exactly as now;
+  - the finished drawings are compared as the same bits in any order (the clip pool joins in completion order), with
+    no difference at 0.001 mm, plus one run with the preview switched off, whose small change is reported.
+- **Agreed at Build 3's code step (04-Dec-2026):**
+  - the render button stays enabled while only an automatic render runs, and a press promotes it; it is disabled
+    only while an explicit render runs;
+  - the Drawing Editor's Download PDF, like Preview and Send, shows a hidden projection layer again before it
+    exports, so a PDF never shows less than the model, even after Hide Lines (a question for Adam);
+  - the three outside callers pass their reason: the hotkey 'Hotkey', opening Preview 'Preview', the Preview and
+    Send PDF 'Pdf'.
 
 ### 4.4 The Drawing strip (Build 4)
 
@@ -214,13 +244,50 @@ what it actually achieved.
 - **The chip stays as it is.** The strip gives the detail behind its Busy sweep.
 - **The mock-up comes to you for an OK** while Builds 2 and 3 are being made, so that Build 4 starts from a look you
   have approved.
+- **Approved look** (Adam, 04-Dec-2026: "Approve as recommended", on a mock-up of three looks in six states):
+  - **Look A, hairline and caption.** The 2 px bar runs along the top edge of the drawing, under the tab strip's rule.
+    The words sit in a small white pill (the floating toolbar's panel and shadow) under its left end.
+  - **Where it goes:** the same strip in both editor panes and in every sheet frame. In a sheet frame it goes inside
+    the frame body, never the sheet's chrome, so it can never reach a PDF. It is `pointer-events: none`, under the
+    floating toolbar.
+  - **Colours:**
+    - stage 2 navy (`--Vale_PrimaryBrand`);
+    - the wait for cut lines grey (`--Vale_TextSubtle`);
+    - stage 3 the accent blue (`--VghLantern_AccentBlue`);
+    - up to date green, with a tick for 0.9 s, then a 0.5 s fade;
+    - paused, the toggle's muted red (#ad5a5a);
+    - an explicit render splits the bar 40 to 60 and leads with what asked for it: "For the PDF", "For Preview",
+      "For Send" or "Full render".
+  - **Words:**
+    - "Drawing {view}, {n} of {total}";
+    - "Lines drawn, cut lines to follow";
+    - "Adding cut lines, {done} of {total}";
+    - "Drawings up to date";
+    - "Drawings paused", with "changes will draw when you press play" added once an edit waits.
+  - **Paused:** the strip shows from the moment of pausing and does not fade while paused.
+  - **Tokens and words:** the new tokens go in the Variables stylesheet, the words in `Config__Progress`. The words'
+    flex item needs `min-width: 0`, or a long message pushes the chip off the strip.
+  - **"For Send" has no caller** (04-Dec-2026): no Send path asks for a render of its own, so the strip's leads are
+    "For the PDF", "For Preview" and "Full render" (the hotkey and the button).
+  - **Built in two parts,** in parallel with Build 3 (04-Dec-2026): the strip on its own first, against a fake event;
+    its three mount edits (Bootstrap, the editor panes, the sheet frames) only after Build 3 is released, so Build 3's
+    checks and timing never run on a half-mounted strip.
+  - **Agreed at Build 4's design step (04-Dec-2026, checked against the code):**
+    - the strip is the first child of the editor's `Viewport2dCanvas` and of each sheet `FrameBody`, beside the SVG,
+      which Env2d never wipes and `ToSvgMarkup` never serialises; the offscreen bake stage gets none;
+    - every strip shows the render's overall place, the same in both panes and every frame, because stage 3's cut
+      lines are one search across all views. The approved sheet picture drew a state per frame: that is a question
+      for Adam, and the mount keeps each frame's view so a per-view mode can follow;
+    - a new phrase, "Preparing drawings", covers the preview pass before any view is in hand;
+    - its z-index token is 30: above the drawing, below Env2d's dimension input (40) and the floating toolbar (500).
 
 ### 4.5 Storing and timing (Build 5, the only build that changes an existing output)
 
-- **Linework is stored on the lantern only when it is complete.** If you agree (section 9), it is stored only when you
-  leave the Lantern Editor, save or export, not after every automatic render. Autosaves of slider edits then stop
-  carrying up to 900 KB a lantern.
-- **The start times for stages 2 and 3** that you choose (section 9).
+- **Linework is stored on the lantern only when it is complete,** and, as agreed (section 2), only when you leave the
+  Lantern Editor, save or export, not after every automatic render. Autosaves of slider edits then stop carrying up to
+  900 KB a lantern.
+- **The agreed start times** (section 2): `RealtimeDebounceMs` from 160 to 250 for stage 2; stage 3's 1 s idle wait
+  arrives with Build 3.
 - **The stale Persistence note** in the projection config is corrected: it still says autosave goes through
   localStorage.
 
@@ -249,8 +316,10 @@ Modified files, by build:
 | 5 | `Pipeline` (when linework is stored), the Lantern Editor layout (the hook for leaving the editor), the projection config |
 | Every build | The main config's `AppVersion`, `VGHLANTERN_SW_VERSION`, the DEVLOG, the touched files' DEVELOPMENT LOG lines, and the README where behaviour changes |
 
-Not changed: the geometry, `MODEL_BUILD_TOKEN`, the takeoff, the PDF layout, the SketchUp payload and the vendored
-libraries.
+Not changed: the geometry, the takeoff, the PDF layout, the SketchUp payload and the vendored libraries.
+`MODEL_BUILD_TOKEN` is bumped once, in v0.10.7 (04-Dec-2026). The staged geometry is unchanged, but the bump makes
+every stored drawing render once more on first open. That clears any drawing v0.10.6 stored under the wrong key (the
+fault in section 4.2).
 
 ---
 
@@ -258,11 +327,11 @@ libraries.
 
 | Build | Version | What | Size, and who builds it | Proof |
 |---|---|---|---|---|
-| 1 | v0.10.5 | Stage 1: coalesced redraws, hidden surfaces skip, `Status()` once | Small: a code WORKER at `high` | The timing run before and after; the v0.10.4 pause checks again |
-| 2 | v0.10.6 | The cut lines in the workers (option B) | Large and exacting: a code WORKER at `max` | `DiffHarness`, worker path against vendored path, on every test lantern; the timing run before and after |
-| 3 | v0.10.7 | The three stages: partial cache, idle watcher, per-stage budgets, events | Large: a code WORKER at `max` | Stage 2 plus stage 3 against today's single pass; the four v0.10.2 guarantees and the pause checks re-run; `EnsureRendered` never returns half a drawing |
-| 4 | v0.10.8 | The Drawing strip | Medium: a mock-up, then the build, by a code WORKER at `high` | Your OK on the mock-up; the strip watched through a full edit and an explicit render |
-| 5 | v0.10.9 | Storing and timing | Small: a code WORKER at `high` | Autosave sizes before and after; a project reopened, with its drawings restored |
+| 1 | v0.10.6 | Stage 1: coalesced redraws, hidden surfaces skip, `Status()` once | Small: a code WORKER at `high` | The timing run before and after; the v0.10.4 pause checks again |
+| 2 | v0.10.7 | The cut lines in the workers (option B) | Large and exacting: a code WORKER at `max` | `DiffHarness`, worker path against vendored path, on every test lantern; the timing run before and after |
+| 3 | v0.10.8 | The three stages: partial cache, idle watcher, per-stage budgets, events | Large: a code WORKER at `max` | Stage 2 plus stage 3 against today's single pass; the four v0.10.2 guarantees and the pause checks re-run; `EnsureRendered` never returns half a drawing |
+| 4 | v0.10.9 | The Drawing strip | Medium: a mock-up, then the build, by a code WORKER at `high` | Your OK on the mock-up; the strip watched through a full edit and an explicit render |
+| 5 | v0.10.10 | Storing and timing | Small: a code WORKER at `high` | Autosave sizes before and after; a project reopened, with its drawings restored |
 
 - Builds 1 and 2 touch different files, so they can run side by side. Builds 3, 4 and 5 follow in order, because
   Build 3 rebuilds the pipeline that Build 2 feeds.
@@ -307,7 +376,7 @@ libraries.
 
 ---
 
-## 9. Questions
+## 9. Questions (Answered 04-Dec-2026: "Approve as written")
 
 1. Do you approve this plan and the five builds in section 6?
 2. Stage 2 starts 250 ms after the last edit (today 160 ms), and stage 3 after 1 s with no input. Keep those starting
@@ -318,4 +387,4 @@ libraries.
 4. Should the Drawing Editor's sheet show the exact lines before their cut lines arrive, with the strip saying so?
    Recommended: yes, on screen only. Nothing is exported or stored half drawn.
 
-Approve this and I will build it in the five builds in section 6.
+Approved 04-Dec-2026: being built in the five builds in section 6.

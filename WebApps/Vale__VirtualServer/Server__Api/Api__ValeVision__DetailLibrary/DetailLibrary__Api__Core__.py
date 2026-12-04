@@ -39,8 +39,11 @@ from flask import Response, send_file
 # REGION | Paths and Constants
 # -----------------------------------------------------------------------------
 
+MIRROR_ROOT = Path(__file__).resolve().parents[2].resolve()
+
+
 def vale_root() -> Path:
-    return Path(os.environ.get('VALE_ROOT') or Path(__file__).resolve().parents[2]).resolve()
+    return Path(os.environ.get('VALE_ROOT') or MIRROR_ROOT).resolve()
 
 
 def app_dir() -> Path:
@@ -48,7 +51,10 @@ def app_dir() -> Path:
 
 
 def object_library_dir() -> Path:
-    return app_dir() / '10__ObjectLibrary__ValeStandards'
+    sandbox_ol = app_dir() / '10__ObjectLibrary__ValeStandards'
+    if fs_path(sandbox_ol / 'ObjectLibrary__MasterIndex__.json').is_file():
+        return sandbox_ol
+    return MIRROR_ROOT / 'Vale__ValeVision__DetailLibrary' / '10__ObjectLibrary__ValeStandards'
 
 
 def userdata_dir() -> Path:
@@ -63,7 +69,7 @@ def demos_dir() -> Path:
     return userdata_dir() / 'UserData__CustomDemos'
 
 
-VALE_ID_PATTERN   = re.compile(r'^(?:[0-9]{2}_[0-9]{4}|RES-[A-Z0-9-]+|CMP-[A-Z0-9-]+|PRD-[A-Z0-9-]+|ASM-[A-Z0-9-]+|FAM-[A-Z0-9-]+)$')
+VALE_ID_PATTERN   = re.compile(r'^(?:[0-9]{2}_[0-9]{4}|RES-[A-Z0-9-]+|CMP-[A-Z0-9-]+|PRD-[A-Z0-9-]+|PRF-[A-Z0-9-]+|ASM-[A-Z0-9-]+|FAM-[A-Z0-9-]+)$')
 DEMO_ID_PATTERN   = re.compile(r'^DMO-[A-Z0-9_-]{3,48}$')
 SAFE_FILE_PATTERN = re.compile(r'^[A-Za-z0-9_.\-]{1,180}$')
 
@@ -266,7 +272,7 @@ def read_json_file(path: Path) -> dict | None:
 def send_private_file(file_path: Path, download_name: str | None = None) -> Response:
     root = vale_root()
     fp = fs_path(file_path)
-    if not fp.is_file() or not is_inside(file_path, root):
+    if not fp.is_file() or not (is_inside(file_path, root) or is_inside(file_path, MIRROR_ROOT)):
         return Response(json.dumps({'ok': False, 'error': 'file not found'}), status=404, mimetype='application/json')
 
     if os.environ.get('VALE_ACCEL_REDIRECT') == '1':

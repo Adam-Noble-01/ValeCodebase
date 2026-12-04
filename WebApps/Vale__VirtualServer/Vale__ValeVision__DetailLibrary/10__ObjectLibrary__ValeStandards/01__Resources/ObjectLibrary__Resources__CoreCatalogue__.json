@@ -2,8 +2,9 @@
     "ObjectLibrary__Resources__Meta": {
         "Meta__FileName"    : "ObjectLibrary__Resources__CoreCatalogue__.json",
         "Meta__Description" : "Shared reusable Resource definitions (Materials, Profiles, Paint Finishes, Hardware Finishes, and Specifications).",
-        "Meta__Version"     : "0.0.1",
+        "Meta__Version"     : "0.0.2",
         "Meta__Created"     : "01-Dec-2026",
+        "Meta__Updated"     : "04-Dec-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture"
     },
 
@@ -63,10 +64,19 @@
             "Resource__Data"      : { "PaintSystem": "3-coat waterborne micropore", "SheenPercent": 30 }
         },
         {
+            "Resource__Id"        : "RES-FIN-ANTHRACITE-PPC",
+            "Resource__Group"     : "Paint Finishes",
+            "Resource__Name"      : "Vale Anthracite Grey Polyester Powder Coat",
+            "Resource__Summary"   : "Architectural marine-grade satin polyester powder coat in Vale Anthracite Grey for roof lantern and vent extrusions.",
+            "Resource__MatCode"   : "MAT312__Paint__ValeCard__Anthracite",
+            "Resource__SwatchHex" : "#424850",
+            "Resource__Data"      : { "FinishStandard": "BS EN 12206-1", "SheenPercent": 30, "RalRef": "7016 Render-Tuned" }
+        },
+        {
             "Resource__Id"        : "RES-FIN-BRASS-UNLACQUERED",
             "Resource__Group"     : "Finishes",
             "Resource__Name"      : "Solid Unlacquered Brass",
-            "Resource__Summary"   : "ValeSpec architectural brass finish for butt hinges, casement fasteners, and stays.",
+            "Resource__Summary"   : "ValeSpec architectural brass finish for butt hinges, casement fasteners, stays, and manual screwjack roof winders.",
             "Resource__MatCode"   : "MAT612__Metal__Ironmongery__Brass",
             "Resource__SwatchHex" : "#c0ae8a",
             "Resource__Data"      : { "Source": "ValeSpec Hardware Library", "Code": "MAT612" }
@@ -79,6 +89,24 @@
             "Resource__MatCode"   : "MAT101__Glass__ClearDefault",
             "Resource__SwatchHex" : "#cadbe7",
             "Resource__Data"      : { "OverallThicknessMm": 24, "CentrePaneUValue": 1.1, "SpacerColour": "Warm-edge black" }
+        },
+        {
+            "Resource__Id"        : "RES-SPC-DGU-28MM-ROOF",
+            "Resource__Group"     : "Specifications",
+            "Resource__Name"      : "28mm Toughened Solar-Control Roof Glazing Unit (6-16-6)",
+            "Resource__Summary"   : "6mm toughened solar-control outer pane, 16mm warm-edge argon cavity, and 6mm toughened Low-E inner pane for pitched lantern slopes.",
+            "Resource__MatCode"   : "MAT101__Glass__ClearDefault",
+            "Resource__SwatchHex" : "#cadbe7",
+            "Resource__Data"      : { "OverallThicknessMm": 28, "CentrePaneUValue": 1.0, "SpacerColour": "Warm-edge black" }
+        },
+        {
+            "Resource__Id"        : "RES-SPC-DGU-20MM-STEPPED-VENT",
+            "Resource__Group"     : "Specifications",
+            "Resource__Name"      : "20mm Stepped-Edge Toughened Roof Vent Glazing Unit",
+            "Resource__Summary"   : "Stepped-edge toughened argon Low-E roof vent sash unit with oversailing outer weathering pane over lower sash rail.",
+            "Resource__MatCode"   : "MAT101__Glass__ClearDefault",
+            "Resource__SwatchHex" : "#cadbe7",
+            "Resource__Data"      : { "OverallThicknessMm": 20, "CentrePaneUValue": 1.2, "EdgeType": "Stepped oversail" }
         },
         {
             "Resource__Id"        : "RES-SPC-EPDM-SEAL",
@@ -99,10 +127,28 @@
             "Resource__Data"      : { "Alloy": "BS 1490 LM6", "Finish": "Polyester powder coat in Vale White", "WallThicknessMm": 6.0 }
         },
         {
+            "Resource__Id"        : "RES-MAT-MILL-ALUMINIUM",
+            "Resource__Group"     : "Materials",
+            "Resource__Name"      : "Extruded Structural Mill Aluminium (6063-T6)",
+            "Resource__Summary"   : "Precision architectural 6063-T6 aluminium extrusions for Vale roof lantern glaze bar cores, ridge/hip carriers, and thermally broken vent sections.",
+            "Resource__MatCode"   : "MAT622__Metal__Extrusion__MillAluminium",
+            "Resource__SwatchHex" : "#ced3d8",
+            "Resource__Data"      : { "Alloy": "EN AW-6063 T6", "Finish": "Mill finish / thermal carrier", "Code": "MAT622" }
+        },
+        {
+            "Resource__Id"        : "RES-MAT-LEAD-CODE4",
+            "Resource__Group"     : "Materials",
+            "Resource__Name"      : "Code 4 Rolled Weathered Lead Sheet",
+            "Resource__Summary"   : "BS EN 12588 Code 4 (1.80mm) rolled lead sheet with patination oil finish for roof vent lower aprons, kerb flashings, and abutment weatherings.",
+            "Resource__MatCode"   : "MAT621__Metal__Sheet__WeatheredLead",
+            "Resource__SwatchHex" : "#73787e",
+            "Resource__Data"      : { "Standard": "BS EN 12588 Code 4", "ThicknessMm": 1.8, "Code": "MAT621" }
+        },
+        {
             "Resource__Id"        : "RES-FIN-BRUSHED-STEEL",
             "Resource__Group"     : "Finishes",
             "Resource__Name"      : "A4 Marine Brushed Stainless Steel",
-            "Resource__Summary"   : "Corrosion-resistant brushed stainless steel used for M8 rainwater bracket coach bolts and clamp pins.",
+            "Resource__Summary"   : "Corrosion-resistant brushed stainless steel used for M8 rainwater bracket coach bolts, actuator push-chain links, and clamp pins.",
             "Resource__MatCode"   : "MAT616__Metal__Ironmongery__BrushedSteel",
             "Resource__SwatchHex" : "#c6cace",
             "Resource__Data"      : { "Grade": "A4 / 316 Stainless", "Thread": "M8" }

@@ -34,6 +34,14 @@ import {
     Na__DlRainwater__SummarizeParams,
     Na__DlRainwater__ApplyToBundle
 } from './Na__DetailLibrary__RainwaterBuilder__.js';
+import {
+    Na__DlRoofVent__IsRoofVentAssembly,
+    Na__DlRoofVent__IsRoofVentParams,
+    Na__DlRoofVent__DefaultParams,
+    Na__DlRoofVent__NormaliseParams,
+    Na__DlRoofVent__SummarizeParams,
+    Na__DlRoofVent__ApplyToBundle
+} from './Na__DetailLibrary__RoofVentBuilder__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -161,6 +169,9 @@ import {
     // FUNCTION | Extract Default Parameter Map From Assembly Configurator Schema
     // ------------------------------------------------------------
     function Na__DlParametric__DefaultParams(assemblyDoc) {
+        if (Na__DlRoofVent__IsRoofVentAssembly(assemblyDoc)) {
+            return Na__DlRoofVent__DefaultParams(assemblyDoc);
+        }
         const out  = {};
         const cfg  = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
         const defs = cfg.Configurator__Parameters || [];
@@ -177,7 +188,10 @@ import {
 
     // FUNCTION | Clamp and Normalise User Parameters Against Schema Bounds
     // ------------------------------------------------------------
-    function Na__DlParametric__NormaliseParams(assemblyDoc, rawParams) {
+    function Na__DlParametric__NormaliseParams(assemblyDoc, rawParams, patchHints) {
+        if (Na__DlRoofVent__IsRoofVentAssembly(assemblyDoc)) {
+            return Na__DlRoofVent__NormaliseParams(assemblyDoc, rawParams, patchHints);
+        }
         if (Na__DlRainwater__IsRainwaterAssembly(assemblyDoc)) {
             return Na__DlRainwater__NormaliseParams(assemblyDoc, rawParams);
         }
@@ -223,6 +237,9 @@ import {
     // FUNCTION | Build Concise Human Summary of a Custom Parameter Set
     // ------------------------------------------------------------
     function Na__DlParametric__SummarizeParams(rawParams) {
+        if (Na__DlRoofVent__IsRoofVentParams(rawParams)) {
+            return Na__DlRoofVent__SummarizeParams(rawParams);
+        }
         if (Na__DlRainwater__IsRainwaterParams(rawParams)) {
             return Na__DlRainwater__SummarizeParams(rawParams);
         }
@@ -540,6 +557,9 @@ import {
     function Na__DlParametric__ApplyToBundle(bundle, rawParams) {
         if (!bundle || bundle.tier !== 'assembly' || !Na__DlParametric__HasConfigurator(bundle.record)) {
             return bundle;
+        }
+        if (Na__DlRoofVent__IsRoofVentAssembly(bundle.record)) {
+            return Na__DlRoofVent__ApplyToBundle(bundle, rawParams);
         }
         if (Na__DlRainwater__IsRainwaterAssembly(bundle.record)) {
             return Na__DlRainwater__ApplyToBundle(bundle, rawParams);

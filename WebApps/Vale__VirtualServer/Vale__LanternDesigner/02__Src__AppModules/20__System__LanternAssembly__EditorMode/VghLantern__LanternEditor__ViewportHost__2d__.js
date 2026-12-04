@@ -63,6 +63,12 @@
                  ProjectedEdges hold, the inlined state-driven SVG with its busy
                  sweep, paused dimension clicks stopped with a toast, and resume
                  on entering any mode outside KeepPausedInModes.
+   04-Dec-2026 - Version 0.10.6 - Solves redraw through the frame coalescer: at
+                 most once a frame, never two in flight, none while hidden (Stage
+                 1 of the progressive renderer).
+   04-Dec-2026 - Version 0.10.8 - The working event now carries progress too, so
+                 the toggle's listener repaints only when IsWorking flips; the
+                 sweep behaves exactly as before.
 
    ============================================================================= */
 
@@ -183,6 +189,12 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     let VghLantern__ViewportHost2d__PauseIconNode        =  null;            // <-- The parsed SVG, cloned into each rebuilt strip
     let VghLantern__ViewportHost2d__PauseIconRequest     =  null;            // <-- The one fetch of it, shared by every mount
     let VghLantern__ViewportHost2d__PauseIconFailed      =  false;           // <-- Fetch or parse failed: the button shows its text label instead
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | Frame Coalescing (v0.10.6)
+    // ------------------------------------------------------------
+    let VghLantern__ViewportHost2d__Coalescer           =  null;            // <-- Made on first use; AppUtils loads before this host
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -595,6 +607,11 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     // The event name comes from the ProjectedEdges public handle, which an ES
     // module publishes after the classic scripts have run, so this subscribes on
     // the first mount that finds it rather than at load.
+    //
+    // Since v0.10.8 the event also carries a render's progress (its stage, view,
+    // phase and waits), up to once a frame. The sweep follows IsWorking alone, so
+    // the toggle is repainted only when that flips, exactly as before; the rest of
+    // the detail is for the progress strip, not for this button.
     function VghLantern__ViewportHost2d__EnsureWorkingListener() {
         if (VghLantern__ViewportHost2d__IsWorkingListening) return;
 
@@ -602,7 +619,10 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
         if (!ProjectedEdges || typeof ProjectedEdges.VghLantern__ProjectedEdges__WorkingEventName !== 'string') return;
 
         window.addEventListener(ProjectedEdges.VghLantern__ProjectedEdges__WorkingEventName, function(ev) {
-            VghLantern__ViewportHost2d__IsProjectionWorking  =  !!(ev && ev.detail && ev.detail.IsWorking === true);
+            var isWorking  =  !!(ev && ev.detail && ev.detail.IsWorking === true);
+            if (isWorking === VghLantern__ViewportHost2d__IsProjectionWorking) return;   // <-- Progress only: the sweep is already right
+
+            VghLantern__ViewportHost2d__IsProjectionWorking  =  isWorking;
             VghLantern__ViewportHost2d__ApplyPauseButtonState();
         });
 
@@ -663,18 +683,61 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Whether the Editor's 2D Panes Are On Screen
+    // ------------------------------------------------------------
+    // Hidden means another mode is current or the panel has no size. Nothing is
+    // lost by skipping: Mount redraws both panes on every entry to the editor.
+    function VghLantern__ViewportHost2d__IsOnScreen() {
+        var ModeManager  =  window.VghLantern__AppCore__ModeManager;
+        var host         =  VghLantern__ViewportHost2d__HostElement;
+        if (!host) return false;
+        if (ModeManager && ModeManager.VghLantern__ModeManager__GetCurrentMode() !== 'LanternEditor') return false;
+        return host.offsetWidth > 0 && host.offsetHeight > 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Ask for a Coalesced Redraw of Both Panes
+    // ------------------------------------------------------------
+    // Reference: 02__Src__AppModules/03__AppUtils/VghLantern__AppUtils__FrameCoalescer__.js
+    function VghLantern__ViewportHost2d__RequestRedraw() {
+        var Coalescer  =  window.VghLantern__AppUtils__FrameCoalescer;
+        if (!Coalescer) {
+            void VghLantern__ViewportHost2d__Redraw();                         // <-- Utility missing: the pre-v0.10.6 behaviour
+            return;
+        }
+
+        if (!VghLantern__ViewportHost2d__Coalescer) {
+            VghLantern__ViewportHost2d__Coalescer  =  Coalescer.VghLantern__FrameCoalescer__Create({
+                Name      : 'LanternEditor 2D panes',
+                Redraw    : VghLantern__ViewportHost2d__Redraw,
+                IsVisible : VghLantern__ViewportHost2d__IsOnScreen
+            });
+        }
+
+        Coalescer.VghLantern__FrameCoalescer__Request(VghLantern__ViewportHost2d__Coalescer);
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | React to a Solve
     // ------------------------------------------------------------
     // Live: redraw, exactly as before v0.10.4. Paused: hold the edit back, unless
     // it is a different lantern altogether, which is drawn once.
+    //
+    // v0.10.6: both redraws go through the frame coalescer (Stage 1 of the
+    // progressive renderer), so a slider run redraws the panes at most once a
+    // frame, never twice in flight, and not at all while the editor is hidden.
+    // The coalesced redraw is still Redraw(), so while paused it still draws the
+    // snapshot: the pause behaves exactly as in v0.10.4.
     function VghLantern__ViewportHost2d__OnGeometrySolved() {
         if (!VghLantern__ViewportHost2d__IsDrawingPaused) {
-            void VghLantern__ViewportHost2d__Redraw();
+            VghLantern__ViewportHost2d__RequestRedraw();
             return;
         }
 
         if (VghLantern__ViewportHost2d__RefreshSnapshotIfOtherLantern()) {
-            void VghLantern__ViewportHost2d__Redraw();
+            VghLantern__ViewportHost2d__RequestRedraw();
             return;
         }
 

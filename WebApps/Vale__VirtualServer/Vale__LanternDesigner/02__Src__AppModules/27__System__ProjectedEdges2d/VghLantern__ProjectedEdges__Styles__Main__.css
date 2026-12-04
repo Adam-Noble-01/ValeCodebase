@@ -18,6 +18,9 @@
  *   are what carry the layer through Env2d__RenderPipeline__ToSvgMarkup onto a
  *   drawing sheet and into a PDF, where this stylesheet does not reach.
  *
+ * DEVELOPMENT LOG:
+ * 04-Dec-2026 - Version 0.10.9 - The Drawing strip region (progressive renderer, Build 4)
+ *
  * ============================================================================= */
 
 /* #region ----------------------------------------------------------------------
@@ -187,6 +190,186 @@
         color                             : var(--Vale_TextSubtle);
         letter-spacing                    : 0.5px;
         text-align                        : center;
+    }
+
+/* #endregion ------------------------------------------------------------------- */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Drawing Strip (v0.10.9, Look A: Hairline and Caption)
+ * -----------------------------------------------------------------------------
+ * Adam, 04-Dec-2026, "Approve as recommended". A 2 px bar along the top edge of
+ * the drawing and the words in a small white pill under its left end. Mounted by
+ * ProgressStrip as the first child of the editor's 2D canvas or a sheet frame's
+ * body, beside the drawing's SVG and never inside it, so it never reaches a PDF.
+ * Every colour is a token from the Variables stylesheet. The fade time is set on
+ * each strip from config (Progress.FadeMs). No reduced-motion media query here:
+ * Adam's Windows reports reduced motion and he wants this motion.
+ * ----------------------------------------------------------------------------- */
+
+    /* Never takes a click: every element of the strip, so a dimension under the pill
+       and a pan through the bar both reach the drawing. */
+    .VghLantern__ProjectedEdges__Strip,
+    .VghLantern__ProjectedEdges__Strip * {
+        pointer-events                    : none;
+    }
+
+    /* Above the drawing, below Env2d's floating dimension input (40) and the floating
+       toolbar (500). Height 0: only the bar and the pill show. */
+    .VghLantern__ProjectedEdges__Strip {
+        position                          : absolute;
+        top                               : 0;
+        left                              : 0;
+        right                             : 0;
+        height                            : 0;
+        z-index                           : var(--VghLantern_DrawingStrip_ZIndex);
+        opacity                           : 1;
+        transition                        : opacity var(--VghLantern_DrawingStrip_FadeMs) ease;
+        font-family                       : var(--Vale_FontFamily);
+        font-size                         : var(--Vale_FontSize_Small);
+        line-height                       : 1.5;
+        user-select                       : none;
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="hidden"],
+    .VghLantern__ProjectedEdges__Strip--fading {
+        opacity                           : 0;
+    }
+
+    /* BAR | One segment, or two (40 to 60, a 2 px gap) for an explicit render */
+    .VghLantern__ProjectedEdges__Strip__Bar {
+        position                          : absolute;
+        top                               : 0;
+        left                              : 0;
+        right                             : 0;
+        height                            : 2px;
+        display                           : flex;
+        gap                               : 2px;
+    }
+
+    .VghLantern__ProjectedEdges__Strip__Seg {
+        position                          : relative;
+        flex                              : 1 1 0;
+        height                            : 100%;
+        overflow                          : hidden;
+        background                        : var(--VghLantern_DrawingStrip_Track);
+    }
+
+    .VghLantern__ProjectedEdges__Strip__Seg + .VghLantern__ProjectedEdges__Strip__Seg {
+        display                           : none;
+    }
+
+    .VghLantern__ProjectedEdges__Strip--split .VghLantern__ProjectedEdges__Strip__Seg:first-child {
+        flex                              : 0 0 40%;
+    }
+
+    .VghLantern__ProjectedEdges__Strip--split .VghLantern__ProjectedEdges__Strip__Seg + .VghLantern__ProjectedEdges__Strip__Seg {
+        display                           : block;
+    }
+
+    /* The fill moves by transform alone, so the drawing beneath is never laid out. */
+    .VghLantern__ProjectedEdges__Strip__Fill {
+        position                          : absolute;
+        top                               : 0;
+        left                              : 0;
+        width                             : 100%;
+        height                            : 100%;
+        transform                         : scaleX(0);
+        transform-origin                  : left center;
+        transition                        : transform 120ms linear;
+        background                        : var(--VghLantern_DrawingStrip_Stage2);
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="waiting"] .VghLantern__ProjectedEdges__Strip__Fill {
+        background                        : var(--VghLantern_DrawingStrip_Waiting);
+        opacity                           : 0.45;
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="stage3"] .VghLantern__ProjectedEdges__Strip__Fill,
+    .VghLantern__ProjectedEdges__Strip--split .VghLantern__ProjectedEdges__Strip__Seg + .VghLantern__ProjectedEdges__Strip__Seg .VghLantern__ProjectedEdges__Strip__Fill {
+        background                        : var(--VghLantern_DrawingStrip_Stage3);
+    }
+
+    /* Both segments of a split bar too: this selector outweighs the split's stage 3
+       colour above, so "For the PDF ready" ends all green. */
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="done"] .VghLantern__ProjectedEdges__Strip__Seg .VghLantern__ProjectedEdges__Strip__Fill {
+        background                        : var(--VghLantern_SuccessGreen);
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="paused"] .VghLantern__ProjectedEdges__Strip__Seg,
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="paused"] .VghLantern__ProjectedEdges__Strip__Fill {
+        background                        : var(--VghLantern_DrawingPausedRed);
+    }
+
+    /* CAP | The words, in the floating toolbar's own panel and shadow */
+    .VghLantern__ProjectedEdges__Strip__Cap {
+        position                          : absolute;
+        top                               : calc(2px + var(--Vale_Spacing_Small) / 2);
+        left                              : var(--Vale_Spacing_Small);
+        max-width                         : calc(100% - 2 * var(--Vale_Spacing_Small));
+        box-sizing                        : border-box;
+        display                           : flex;
+        align-items                       : baseline;
+        gap                               : 0.5em;
+        padding                           : 1px var(--Vale_Spacing_Small);
+        background                        : var(--VghLantern_ViewportOverlayPanel);
+        border-radius                     : var(--Vale_BorderRadius);
+        box-shadow                        : var(--VghLantern_ViewportOverlayShadow);
+        color                             : var(--Vale_TextSecondary);
+        white-space                       : nowrap;
+        font-variant-numeric              : tabular-nums;
+    }
+
+    .VghLantern__ProjectedEdges__Strip__Lead {
+        flex                              : 0 0 auto;
+        color                             : var(--Vale_PrimaryBrand);
+        font-weight                       : var(--Vale_FontWeight_SemiBold);
+    }
+
+    /* min-width 0 and overflow hidden, or a long message pushes past the pane
+       (the mock-up's lesson 3): the words shorten with an ellipsis instead. */
+    .VghLantern__ProjectedEdges__Strip__Words {
+        flex                              : 0 1 auto;
+        min-width                         : 0;
+        overflow                          : hidden;
+        text-overflow                     : ellipsis;
+    }
+
+    .VghLantern__ProjectedEdges__Strip__Lead:empty,
+    .VghLantern__ProjectedEdges__Strip__Words:empty {
+        display                           : none;
+    }
+
+    .VghLantern__ProjectedEdges__Strip__Tick {
+        display                           : none;
+        flex                              : 0 0 auto;
+        width                             : 9px;
+        height                            : 9px;
+        align-self                        : center;
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="done"] .VghLantern__ProjectedEdges__Strip__Tick {
+        display                           : block;
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="done"] .VghLantern__ProjectedEdges__Strip__Cap,
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="done"] .VghLantern__ProjectedEdges__Strip__Lead {
+        color                             : var(--VghLantern_SuccessGreen);
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="waiting"] .VghLantern__ProjectedEdges__Strip__Cap {
+        color                             : var(--Vale_TextSubtle);
+    }
+
+    /* Paused: the toggle's own muted red as the pill's ground, white words. */
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="paused"] .VghLantern__ProjectedEdges__Strip__Cap,
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="paused"] .VghLantern__ProjectedEdges__Strip__Lead {
+        background                        : var(--VghLantern_DrawingPausedRed);
+        color                             : var(--Vale_TextLight);
+    }
+
+    .VghLantern__ProjectedEdges__Strip[data-vgh-strip-kind="paused"] .VghLantern__ProjectedEdges__Strip__Lead {
+        background                        : none;
     }
 
 /* #endregion ------------------------------------------------------------------- */

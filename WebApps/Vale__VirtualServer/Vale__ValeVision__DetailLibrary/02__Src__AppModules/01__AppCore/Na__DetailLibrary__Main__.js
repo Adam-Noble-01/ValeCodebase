@@ -619,15 +619,26 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             }
         }
 
-        // Update Opening & Explode header badge live
+        // Update Opening & Explode header badge live (preserving 0.5 deg precision on 17.5 deg / 12.5 deg roof vents)
         const kinBadge = document.querySelector('.na-dl-acc-section[data-acc-id="act_kinematics"] .na-dl-acc__badge');
         if (kinBadge) {
-            const degTxt = primaryJoints.length ? (Math.round(primaryJoints[0].currentValue) + '°') : '';
+            const dVal   = primaryJoints.length ? (Math.round(primaryJoints[0].currentValue * 10) / 10) : 0;
+            const degTxt = primaryJoints.length ? (dVal + '°') : '';
             const expTxt = (!Na__DlMain__State.isClientLink && snap.explodeEnabled && snap.explodeFactor > 0.005)
                 ? (Math.round(snap.explodeFactor * 100) + '% exp')
                 : '';
             kinBadge.textContent = [degTxt, expTxt].filter(Boolean).join(' · ') || '0°';
         }
+
+        // Sync Roof Vent quick-angle preset buttons if mounted
+        document.querySelectorAll('[data-rv-preset-deg]').forEach((btn) => {
+            const jid    = btn.dataset.rvJointId || '';
+            const tgtDeg = Number(btn.dataset.rvPresetDeg);
+            const jObj   = snap.joints.find((j) => j.id === jid) || primaryJoints[0] || null;
+            const isOn   = Boolean(jObj && Number.isFinite(tgtDeg) && Math.abs(jObj.currentValue - tgtDeg) <= 0.25);
+            btn.classList.toggle('na-dl-btn--active', isOn);
+            btn.setAttribute('aria-pressed', String(isOn));
+        });
 
         const mechs    = snap.mechanisms || [];
         const fastMech = mechs.find((m) => m.type === 'FastenerLatch');
@@ -706,30 +717,39 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         const isCasementConfig = hasConfig && cfgEngineType === 'CasementWindowParametric';
         const snap             = Na__DlKinematics__GetSnapshot();
         const mechs            = snap.mechanisms || [];
+        const isRoofVent       = (cfgEngineType === 'RoofVentParametric' || cfgEngineType === 'RoofVentSystemParametric')
+            || mechs.some((m) => m.type === 'EtrChainActuatorLinkage' || m.type === 'ManualScrewjackLinkage');
         const pegMech          = mechs.find((m) => m.type === 'PegStayLinkage');
         const fastMech         = mechs.find((m) => m.type === 'FastenerLatch');
         const primaryJoints    = snap.joints.filter((j) => !j.isVirtual);
         const latchJoint       = snap.joints.find((j) => j.id === 'JNT-FASTENER-LATCH');
 
         // Saved Camera Views now live in the bottom-centred ValeVision 3D View Thumbnail Carousel (#naDlViewCarousel).
-        // 1. Casement Opening & Exploded View (Precision Sliders + Typable Number Inputs)
+        // 1. Opening & Exploded View (Precision Sliders + Typable Number Inputs + Roof Vent Angle Presets)
         if (primaryJoints.length > 0 || (snap.explodeEnabled && !isClient)) {
-            const degBadge = primaryJoints.length ? (Math.round(primaryJoints[0].currentValue) + '°') : '';
-            const expBadge = (!isClient && snap.explodeEnabled && snap.explodeFactor > 0.005)
+            const firstDeg       = primaryJoints.length ? (Math.round(primaryJoints[0].currentValue * 10) / 10) : 0;
+            const degBadge       = primaryJoints.length ? (firstDeg + '°') : '';
+            const canShowExplode = !isClient && snap.explodeEnabled;
+            const expBadge       = (canShowExplode && snap.explodeFactor > 0.005)
                 ? (Math.round(snap.explodeFactor * 100) + '% exp')
                 : '';
 
             const kinTitle = primaryJoints.length > 0
-                ? ((!isClient && snap.explodeEnabled) ? 'Opening & Explode' : 'Casement Opening')
+                ? (canShowExplode ? 'Opening & Explode' : (isRoofVent ? 'Roof Vent Opening' : 'Casement Opening'))
                 : 'Exploded Assembly';
             const kinBadge = primaryJoints.length > 0
                 ? ([degBadge, expBadge].filter(Boolean).join(' · ') || '0°')
                 : (expBadge || 'Assembled');
             const kinInfo  = primaryJoints.length > 0
-                ? [
-                    'Swing casements open on their true hinge pivot axes or separate assembly layers along curated explode vectors.',
-                    'Drag any slider or type an exact degree / percentage value into its number box.'
-                ]
+                ? (isRoofVent
+                    ? [
+                        'Operate the top-hung roof vent sash with coupled ETR chain actuator (0 to 17.5 degrees) or Manual brass screwjack winder (0 to 12.5 degrees), or separate build-up layers.',
+                        'Use the quick angle presets, drag the slider, or type any exact degree value into the number box.'
+                    ]
+                    : [
+                        'Swing casements open on their true hinge pivot axes or separate assembly layers along curated explode vectors.',
+                        'Drag any slider or type an exact degree / percentage value into its number box.'
+                    ])
                 : [
                     'Separate cast hoppers, downpipe barrels, cill offset elbows, brackets, and discharge shoe cleanly along their assembly axes.',
                     'Drag the slider or type an exact percentage value into the number box.'
@@ -749,7 +769,9 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 const quickToggle = Na__DlMain__IconButton({
                     icon    : 'Open3d',
                     word    : 'Open / Shut',
-                    help    : 'Smoothly choreograph casement open or shut with stay and fastener sequencing.',
+                    help    : isRoofVent
+                        ? 'Smoothly animate roof vent sash between closed (0°) and full open (' + j.maxValue + '°).'
+                        : 'Smoothly choreograph casement open or shut with stay and fastener sequencing.',
                     onClick : () => Na__DlKinematics__ToggleJoint(j.id)
                 });
                 quickToggle.style.width     = '26px';
@@ -760,7 +782,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                     label           : j.label,
                     min             : j.minValue,
                     max             : j.maxValue,
-                    rangeStep       : 1,
+                    rangeStep       : (isRoofVent || (j.maxValue % 1 !== 0)) ? 0.5 : 1,
                     numberStep      : 0.5,
                     value           : j.currentValue,
                     unit            : '°',
@@ -771,6 +793,40 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                     onCommit        : (deg) => Na__DlKinematics__SetJointValue(j.id, deg)
                 });
                 kinAcc.bodyEl.appendChild(jSlider.wrap);
+
+                if (isRoofVent) {
+                    const rvPresetBar = document.createElement('div');
+                    rvPresetBar.className = 'na-dl-segmented na-dl-segmented--compact';
+                    rvPresetBar.setAttribute('role', 'group');
+                    rvPresetBar.setAttribute('aria-label', 'Roof Vent Opening Presets');
+
+                    const maxOpenDeg = Math.round(j.maxValue * 10) / 10;
+                    const rvStops = [
+                        { label : 'Closed 0°',  deg : 0.0,                        help : 'Close roof vent sash onto perimeter EPDM flipper seals (0°).' },
+                        { label : 'Trickle 5°', deg : Math.min(maxOpenDeg, 5.0),  help : 'Crack roof vent open to 5° background trickle ventilation.' },
+                        { label : 'Mid 10°',    deg : Math.min(maxOpenDeg, 10.0), help : 'Open roof vent to 10° mid-stroke ventilation.' },
+                        { label : 'Full Open',  deg : maxOpenDeg,                 help : 'Open roof vent to full safe limit (' + maxOpenDeg + '°).' }
+                    ];
+
+                    rvStops.forEach((st) => {
+                        const pb   = document.createElement('button');
+                        const isOn = Math.abs(j.currentValue - st.deg) <= 0.25;
+                        pb.type                  = 'button';
+                        pb.className             = 'na-dl-segmented__btn' + (isOn ? ' na-dl-btn--active' : '');
+                        pb.dataset.rvJointId     = j.id;
+                        pb.dataset.rvPresetDeg   = String(st.deg);
+                        pb.setAttribute('aria-label', st.label);
+                        pb.setAttribute('aria-pressed', String(isOn));
+                        pb.textContent           = st.label;
+                        Na__DlTip__Attach(pb, { Title : st.label + (st.label === 'Full Open' ? (' (' + maxOpenDeg + '°)') : ''), Help : st.help });
+                        pb.addEventListener('click', () => {
+                            Na__DlKinematics__ChoreographCasementTo(j.id, st.deg, 560);
+                        });
+                        rvPresetBar.appendChild(pb);
+                    });
+
+                    kinAcc.bodyEl.appendChild(rvPresetBar);
+                }
             });
 
             if (snap.explodeEnabled && !isClient) {
@@ -1940,11 +1996,19 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 Na__DlKinematics__SetSuspended(Na__DlTools3d__State.measureActive);
                 Na__DlMain__RenderLeftPanel();
             } else if ((ev.key === 's' || ev.key === 'S') && inViewer) {
-                const curP = Na__DlMain__GetActiveParams();
-                Na__DlMain__PatchHardwareParams({ ShowStays : curP.ShowStays === 'off' ? 'on' : 'off' });
+                const rawR = (Na__DlMain__State.sceneCtx && Na__DlMain__State.sceneCtx.rawBundle && Na__DlMain__State.sceneCtx.rawBundle.record) || {};
+                const engT = (rawR.DetailAssembly__Record__Configurator && rawR.DetailAssembly__Record__Configurator.Configurator__EngineType) || 'CasementWindowParametric';
+                if (engT === 'CasementWindowParametric') {
+                    const curP = Na__DlMain__GetActiveParams();
+                    Na__DlMain__PatchHardwareParams({ ShowStays : curP.ShowStays === 'off' ? 'on' : 'off' });
+                }
             } else if ((ev.key === 'l' || ev.key === 'L') && inViewer) {
-                const curP = Na__DlMain__GetActiveParams();
-                Na__DlMain__PatchHardwareParams({ ShowFasteners : curP.ShowFasteners === 'off' ? 'on' : 'off' });
+                const rawR = (Na__DlMain__State.sceneCtx && Na__DlMain__State.sceneCtx.rawBundle && Na__DlMain__State.sceneCtx.rawBundle.record) || {};
+                const engT = (rawR.DetailAssembly__Record__Configurator && rawR.DetailAssembly__Record__Configurator.Configurator__EngineType) || 'CasementWindowParametric';
+                if (engT === 'CasementWindowParametric') {
+                    const curP = Na__DlMain__GetActiveParams();
+                    Na__DlMain__PatchHardwareParams({ ShowFasteners : curP.ShowFasteners === 'off' ? 'on' : 'off' });
+                }
             } else if (ev.key === 'Escape' && inViewer) {
                 Na__DlTools3d__State.measureActive    = false;
                 Na__DlTools3d__State.measurePendingPt = null;

@@ -26,10 +26,23 @@
    also means the heavy 3D stack is only ever paid for once, and only if the user
    opens a 3D surface at all.
 
+   ONE REBUILD A FRAME (v0.10.6):
+   Solves reach the surface through the frame coalescer, so a slider drag rebuilds
+   the model at most once a frame and never starts a second async rebuild over one
+   still running. While the panel is off or the editor is not the current mode the
+   rebuild is skipped; Resize (the layout calls it when the panel is shown) and the
+   next mode change catch up once.
+
    WHY THE PANEL IS OPT-IN:
    Editor config defaults the panel off. A staff member sizing a lantern on the plan
    view should not be paying for a WebGL context and a full material library on a
    laptop; they turn it on when they want to check how it reads in the round.
+
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.6 - Solves rebuild through the frame coalescer; no
+                 rebuild while hidden, one catch-up on Resize or a mode change.
 
    ============================================================================= */
 
@@ -71,6 +84,7 @@ const VghLantern__LanternEditor__ViewportHost__3d = (function() {
     let VghLantern__ViewportHost3d__CanvasElement  =  null;                  // <-- Element the Env3d surface lives in
     let VghLantern__ViewportHost3d__Surface        =  null;                  // <-- Opaque Env3d surface handle
     let VghLantern__ViewportHost3d__IsSubscribed   =  false;                 // <-- Guards duplicate StateManager listeners
+    let VghLantern__ViewportHost3d__Coalescer      =  null;                  // <-- v0.10.6 frame coalescer handle, made on first use
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -268,11 +282,73 @@ const VghLantern__LanternEditor__ViewportHost__3d = (function() {
         var StateManager  =  window.VghLantern__AppCore__StateManager;
         if (!StateManager || VghLantern__ViewportHost3d__IsSubscribed) return;
 
-        StateManager.VghLantern__StateManager__On('geometrySolved', function() {
-            void VghLantern__ViewportHost3d__Redraw();
+        // v0.10.6: coalesced to one rebuild a frame, never two in flight (the
+        // Env3d note's own rule: "do not fire overlapping renders on one surface"),
+        // and none while the panel is hidden. Coming back into view catches up once.
+        StateManager.VghLantern__StateManager__On('geometrySolved', VghLantern__ViewportHost3d__RequestRedraw);
+
+        StateManager.VghLantern__StateManager__On('modeChanged', function() {
+            VghLantern__ViewportHost3d__FlushIfDirty();
         });
 
         VghLantern__ViewportHost3d__IsSubscribed  =  true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Whether the 3D Panel Is On Screen
+    // ------------------------------------------------------------
+    // The Lantern Editor is the current mode, and the panel is shown with a size
+    // (it is display none when switched off).
+    function VghLantern__ViewportHost3d__IsOnScreen() {
+        var ModeManager  =  window.VghLantern__AppCore__ModeManager;
+        var host         =  VghLantern__ViewportHost3d__HostElement;
+        if (!host || !VghLantern__ViewportHost3d__Surface) return false;
+        if (ModeManager && ModeManager.VghLantern__ModeManager__GetCurrentMode() !== 'LanternEditor') return false;
+        return host.offsetWidth > 0 && host.offsetHeight > 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | The Panel's Coalescer, Made on First Use
+    // ------------------------------------------------------------
+    // Reference: 02__Src__AppModules/03__AppUtils/VghLantern__AppUtils__FrameCoalescer__.js
+    function VghLantern__ViewportHost3d__GetCoalescer() {
+        var Coalescer  =  window.VghLantern__AppUtils__FrameCoalescer;
+        if (!Coalescer) return null;
+
+        if (!VghLantern__ViewportHost3d__Coalescer) {
+            VghLantern__ViewportHost3d__Coalescer  =  Coalescer.VghLantern__FrameCoalescer__Create({
+                Name      : 'LanternEditor 3D panel',
+                Redraw    : VghLantern__ViewportHost3d__Redraw,
+                IsVisible : VghLantern__ViewportHost3d__IsOnScreen
+            });
+        }
+        return VghLantern__ViewportHost3d__Coalescer;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Ask for a Coalesced Rebuild
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost3d__RequestRedraw() {
+        var handle  =  VghLantern__ViewportHost3d__GetCoalescer();
+        if (!handle) {
+            void VghLantern__ViewportHost3d__Redraw();                         // <-- Utility missing: the pre-v0.10.6 behaviour
+            return;
+        }
+        window.VghLantern__AppUtils__FrameCoalescer.VghLantern__FrameCoalescer__Request(handle);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Rebuild Once If Edits Arrived While Hidden
+    // ------------------------------------------------------------
+    // Called on every mode change and from Resize, which the editor layout calls
+    // when the panel is shown again and when its share is dragged.
+    function VghLantern__ViewportHost3d__FlushIfDirty() {
+        var handle  =  VghLantern__ViewportHost3d__GetCoalescer();
+        if (handle) window.VghLantern__AppUtils__FrameCoalescer.VghLantern__FrameCoalescer__FlushIfDirty(handle);
     }
     // ------------------------------------------------------------
 
@@ -313,6 +389,7 @@ const VghLantern__LanternEditor__ViewportHost__3d = (function() {
         var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
         if (!pipeline || !VghLantern__ViewportHost3d__Surface) return;
         pipeline.VghLantern__Env3d__RenderPipeline__Resize(VghLantern__ViewportHost3d__Surface);
+        VghLantern__ViewportHost3d__FlushIfDirty();                            // <-- A panel shown again catches up on edits made while it was off
     }
     // ------------------------------------------------------------
 

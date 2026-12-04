@@ -37,6 +37,19 @@
    Config decides via DisposeOnModeExit. Default is to keep it, so returning to the
    3D View is instant; machines short of GPU memory can flip it to dispose.
 
+   KEPT ALIVE, BUT NOT REBUILT WHILE HIDDEN (v0.10.6):
+   Until v0.10.5 the kept surface rebuilt the whole model on every solve made in
+   another mode (every slider step in the Lantern Editor). Solves now reach it
+   through the frame coalescer: at most once a frame, never two in flight, and
+   none while another mode is current. Nothing is lost, because Init redraws the
+   surface on every entry to this mode.
+
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.6 - Solves rebuild through the frame coalescer, and
+                 not at all while this mode is hidden.
+
    ============================================================================= */
 
 // =============================================================================
@@ -80,6 +93,7 @@ const VghLantern__Viewport3d__Layout = (function() {
     let VghLantern__Viewport3dLayout__IsSubscribed  =  false;                 // <-- Guards duplicate StateManager listeners
     let VghLantern__Viewport3dLayout__IsMounting    =  false;                 // <-- Prevents a second mount while the ESM stack resolves
     let VghLantern__Viewport3dLayout__ResizeTimerId =  null;                  // <-- Pending debounced resize handle
+    let VghLantern__Viewport3dLayout__Coalescer     =  null;                  // <-- v0.10.6 frame coalescer handle, made on first use
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -536,6 +550,44 @@ const VghLantern__Viewport3d__Layout = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Whether This Mode's Surface Is On Screen
+    // ------------------------------------------------------------
+    // Hidden whenever another mode is current. A skipped rebuild needs no catch-up
+    // here: Init redraws the kept surface on every entry to the mode.
+    function VghLantern__Viewport3dLayout__IsOnScreen() {
+        var ModeManager  =  window.VghLantern__AppCore__ModeManager;
+        if (!VghLantern__Viewport3dLayout__Surface) return false;
+        if (ModeManager && ModeManager.VghLantern__ModeManager__GetCurrentMode() !== 'Viewport3d') return false;
+
+        var canvasHost  =  document.getElementById(DOM_CANVAS_HOST);
+        return !!canvasHost && canvasHost.offsetWidth > 0 && canvasHost.offsetHeight > 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Ask for a Coalesced Rebuild (v0.10.6)
+    // ------------------------------------------------------------
+    // Reference: 02__Src__AppModules/03__AppUtils/VghLantern__AppUtils__FrameCoalescer__.js
+    function VghLantern__Viewport3dLayout__RequestRedraw() {
+        var Coalescer  =  window.VghLantern__AppUtils__FrameCoalescer;
+        if (!Coalescer) {
+            void VghLantern__Viewport3d__Layout__Redraw();                    // <-- Utility missing: the pre-v0.10.6 behaviour
+            return;
+        }
+
+        if (!VghLantern__Viewport3dLayout__Coalescer) {
+            VghLantern__Viewport3dLayout__Coalescer  =  Coalescer.VghLantern__FrameCoalescer__Create({
+                Name      : 'Viewport3d surface',
+                Redraw    : VghLantern__Viewport3d__Layout__Redraw,
+                IsVisible : VghLantern__Viewport3dLayout__IsOnScreen
+            });
+        }
+
+        Coalescer.VghLantern__FrameCoalescer__Request(VghLantern__Viewport3dLayout__Coalescer);
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | Subscribe to State and Window Events
     // ------------------------------------------------------------
     function VghLantern__Viewport3dLayout__Subscribe() {
@@ -543,9 +595,7 @@ const VghLantern__Viewport3d__Layout = (function() {
         if (VghLantern__Viewport3dLayout__IsSubscribed) return;
 
         if (StateManager) {
-            StateManager.VghLantern__StateManager__On('geometrySolved', function() {
-                void VghLantern__Viewport3d__Layout__Redraw();
-            });
+            StateManager.VghLantern__StateManager__On('geometrySolved', VghLantern__Viewport3dLayout__RequestRedraw);
 
             StateManager.VghLantern__StateManager__On('projectChanged', function() {
                 VghLantern__Viewport3dLayout__RenderOverlay();                // <-- Lantern selector contents follow the project

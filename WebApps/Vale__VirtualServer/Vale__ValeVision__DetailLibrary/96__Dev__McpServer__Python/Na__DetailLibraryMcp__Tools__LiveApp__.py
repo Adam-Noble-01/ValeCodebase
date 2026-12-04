@@ -838,10 +838,10 @@ def Na__Tool__SelectNode(args: dict) -> dict:
 
 @Na__Tool(
     'vvdl_configure',
-    'Configure Parametric Glaze Bars, Sizing & Finishes (Ephemeral Preview)',
-    'Applies Custom Configurator parameters (GlazeBarPattern, VerticalBars, HorizontalBars, MarginalOffsetMm, ShowStays, StayStyle, ShowFasteners, FastenerStyle, StaysFinishMat, HardwareFinishMat, FrameFinishMat, OverallWidthMm, OverallHeightMm) in memory on the open 3D detail. Never modifies the catalogue standard on disk; call vvdl_demo_save or vvdl_demo_update to commit a Client Demonstration.',
+    'Configure Parametric Roof Vent, Casement, Rainwater, Sizing & Finishes (Ephemeral Preview)',
+    'Applies Custom Configurator parameters in memory on the open 3D detail: Roof Vents (VentBays 1/2/3, OverallVentWidthMm 475..1700, BarCentresMm, VentUpSlopeMm, TopRailWidthMm 79/82, OpenerType etr/manual, ShowSensorsAndControl, ExternalFinishMat, InternalFinishMat, HardwareFinishMat on 44_3001), Casement Windows (GlazeBarPattern, VerticalBars, HorizontalBars, MarginalOffsetMm, ShowStays, StayStyle, ShowFasteners, FastenerStyle, StaysFinishMat, HardwareFinishMat, FrameFinishMat, OverallWidthMm, OverallHeightMm on 21_1001/21_1002), or Cast Rainwater Systems (OverallHeightMm, PipeSize, HopperStyle, OffsetStyle, CillHeightMm, BracketStyle, BracketSpacingMm, BottomTermination, PaintFinishMat, BoltFinishMat on 53_1001). Never modifies the catalogue standard on disk; call vvdl_demo_save or vvdl_demo_update to commit a Client Demonstration.',
     {
-        'parameters'  : {'type': 'object', 'description': 'Key-value patch for Configurator__Parameters (26 mm Vale Ovolo is sole standard).'},
+        'parameters'  : {'type': 'object', 'description': 'Key-value patch for Configurator__Parameters (e.g. VentBays, OverallVentWidthMm, BarCentresMm, OpenerType, TopRailWidthMm, ExternalFinishMat, InternalFinishMat, HardwareFinishMat; 26 mm Vale Ovolo is sole casement astragal standard).'},
         'open_drawer' : {'type': 'boolean', 'description': 'Switch the Right full-height panel to the Configure tab.'}
     },
     required=['parameters']
@@ -849,7 +849,7 @@ def Na__Tool__SelectNode(args: dict) -> dict:
 def Na__Tool__Configure(args: dict) -> dict:
     page = NA_STATE.get('page')
     if page is None:
-        raise Na__ToolError('No detail page is open.', 'Call vvdl_open with a configurable vale_id (e.g. 21_1001 or 21_1002) first.')
+        raise Na__ToolError('No detail page is open.', 'Call vvdl_open with a configurable vale_id (e.g. 44_3001, 21_1001, 21_1002, or 53_1001) first.')
 
     snap = page.evaluate(
         """async ([patchObj, openDrawer]) => {

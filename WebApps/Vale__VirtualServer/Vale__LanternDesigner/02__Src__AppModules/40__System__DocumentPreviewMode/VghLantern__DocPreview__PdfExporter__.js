@@ -281,7 +281,7 @@ const VghLantern__DocPreview__PdfExporter = (function() {
         if (!ProjectedEdges || !ProjectedEdges.VghLantern__ProjectedEdges__ForceRender) return false;
 
         try {
-            var outcome  =  await ProjectedEdges.VghLantern__ProjectedEdges__ForceRender();
+            var outcome  =  await ProjectedEdges.VghLantern__ProjectedEdges__ForceRender('Pdf');
             return !!(outcome && outcome.Rendered > 0);
         } catch (renderError) {
             // Not fatal. A pack without projected linework is still a valid pack,

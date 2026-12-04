@@ -200,13 +200,100 @@ def Na__Browser__Close():
                 getattr(item, method)()
             except Exception:                                                  # <-- Already gone: there is nothing to tell
                 pass
-    NA_STATE.update(playwright=None, browser=None, context=None, page=None, open=None)
+    NA_STATE.update(playwright=None, browser=None, context=None, page=None, open=None, popups=[])
 
 
-def Na__Browser__RequirePage():
+def Na__Browser__RequirePage(window=None):
+    """The main page, or with window a page the app opened (window.open): "popup" is the newest, any other words the one whose title holds them."""
     if NA_STATE['page'] is None:
         raise Na__ToolError('No page is open.', 'Call vv3d_open.')
-    return NA_STATE['page']
+    if not window or str(window).strip().lower() == 'main':
+        return NA_STATE['page']
+    return Na__Browser__RequireWindow(window)[0]
+
+
+NA_WINDOW_SCHEMA = {'type': 'string', 'description': 'A window the app opened (a popped-out panel): "popup" for the newest, or words from its title. Leave out for the main page. vv3d_page_state lists the windows.'}
+
+
+def Na__Browser__IsWindow(window):
+    return bool(window) and str(window).strip().lower() != 'main'
+
+
+def Na__Browser__Popups():
+    """The windows the app opened on this page that are still open, oldest first. A closed one is dropped."""
+    popups = [page for page in NA_STATE.setdefault('popups', []) if not page.is_closed()]
+    NA_STATE['popups'] = popups
+    return popups
+
+
+def Na__Browser__Title(page):
+    try:
+        return page.title()
+    except Exception:
+        return ''
+
+
+def Na__Browser__Windows():
+    """Every open window: the main page first, then the popups, each with its title and address."""
+    rows = []
+    if NA_STATE['page'] is not None and not NA_STATE['page'].is_closed():
+        rows.append({'window': 'main', 'title': Na__Browser__Title(NA_STATE['page']), 'url': NA_STATE['page'].url[:200]})
+    for page in Na__Browser__Popups():
+        rows.append({'window': 'popup', 'title': Na__Browser__Title(page), 'url': page.url[:200]})
+    return rows
+
+
+def Na__Browser__OnPopup(page):
+    """A window the app opened: listened to as the main page is, so its script problems show in vv3d_page_state."""
+    NA_STATE.setdefault('popups', []).append(page)
+    tag = lambda: '[window %s] ' % (Na__Browser__Title(page) or 'popup')
+    page.on('pageerror', lambda error: NA_STATE['errors'].append(tag() + 'script error: ' + str(error)[:400]))
+    page.on('console', lambda message: NA_STATE['errors'].append(tag() + 'console.error: ' + message.text[:400]) if message.type == 'error' else None)
+    page.on('response', lambda response: NA_STATE['errors'].append(tag() + 'HTTP %d: %s' % (response.status, response.url[:300])) if response.status >= 400 else None)
+
+
+def Na__Browser__WaitStyled(page, limit_ms=10000):
+    """Wait until every stylesheet link of the window has loaded (and its @imports). Returns the addresses still loading."""
+    probe = """() => {
+        const waiting = [];
+        const walk = (sheet, href) => { let rules = []; try { rules = Array.from(sheet.cssRules || []); } catch (e) { return; }
+            rules.forEach((rule) => { if (rule.type === 3) { if (!rule.styleSheet) waiting.push(rule.href || href); else walk(rule.styleSheet, rule.href); } }); };
+        document.querySelectorAll('link[rel="stylesheet"]').forEach((link) => { if (!link.sheet) waiting.push(link.href); else walk(link.sheet, link.href); });
+        document.querySelectorAll('style').forEach((style) => { if (style.sheet) walk(style.sheet, 'inline style'); });
+        return waiting;
+    }"""
+    deadline = time.time() + limit_ms / 1000.0
+    waiting = []
+    while True:
+        try:
+            waiting = page.evaluate(probe)
+        except Exception as error:
+            return ['the window did not answer: %s' % str(error).splitlines()[0][:200]]
+        if not waiting or time.time() >= deadline:
+            return waiting
+        page.wait_for_timeout(100)
+
+
+def Na__Browser__RequireWindow(window):
+    """(page, about) for a window the app opened. about says which window and whether its stylesheets loaded."""
+    if NA_STATE['page'] is None:
+        raise Na__ToolError('No page is open.', 'Call vv3d_open.')
+    popups = Na__Browser__Popups()
+    words = str(window).strip()
+    if words.lower() == 'popup':
+        found = popups[-1] if popups else None
+    else:
+        found = next((page for page in reversed(popups) if words.lower() in Na__Browser__Title(page).lower()), None)
+    if found is None:
+        open_now = ', '.join('%s "%s"' % (row['window'], row['title']) for row in Na__Browser__Windows()) or 'none'
+        raise Na__ToolError('No open window matches "%s". Open now: %s.' % (words, open_now),
+                            'Pop the panel out first, or leave window out for the main page.')
+    waiting = Na__Browser__WaitStyled(found)
+    about = {'window': 'popup', 'title': Na__Browser__Title(found)}
+    if waiting:
+        about['stylesheetsNotLoaded'] = waiting[:10]
+        about['note'] = 'Some stylesheets had not loaded after 10 s: the window may look unstyled.'
+    return found, about
 
 
 def Na__Browser__Helpers(page):
@@ -215,7 +302,11 @@ def Na__Browser__Helpers(page):
 
 def Na__Browser__Call(expression, *values):
     """Call window.Na__VvMcp from Python. The values reach the page as a JSON string, so nothing needs quoting."""
-    page = Na__Browser__RequirePage()
+    return Na__Browser__CallOn(Na__Browser__RequirePage(), expression, *values)
+
+
+def Na__Browser__CallOn(page, expression, *values):
+    """Na__Browser__Call on a given page: the main one or a window the app opened. Only DOM helpers (uiRead) mean anything in a window."""
     Na__Browser__Helpers(page)
     try:
         return page.evaluate('async ([call, values]) => { const NaCall = new Function("helpers", "values", "return helpers." + call + "(...values);");'
@@ -273,6 +364,8 @@ def Na__Tool__Open(arguments):
     context = browser.new_context(**Na__Browser__ContextOptions(arguments.get('phone') is True, arguments.get('width'), arguments.get('height')))
     NA_STATE.update(playwright=playwright, browser=browser, context=context, errors=[])
     page = context.new_page()
+    NA_STATE['popups'] = []
+    context.on('page', lambda opened: Na__Browser__OnPopup(opened) if opened is not page else None)    # <-- A window the app opens (a popped-out panel): the tools reach it with window
     page.add_init_script(NA_HIDE_INSTALL_CARD)
     page.on('pageerror', lambda error: NA_STATE['errors'].append('script error: ' + str(error)[:400]))
     page.on('console', lambda message: NA_STATE['errors'].append('console.error: ' + message.text[:400]) if message.type == 'error' else None)
@@ -340,10 +433,15 @@ def Na__Tool__View(arguments):
            'selector': {'type': 'string', 'description': 'Only this element, such as #naVegetationAssetsPanel. Implies hide_ui false.'},
            'clip': {'type': 'array', 'items': {'type': 'number'}, 'minItems': 4, 'maxItems': 4, 'description': '[x, y, width, height] in client pixels.'},
            'settle_ms': {'type': 'integer', 'description': 'Default 800.'},
-           'return_image': {'type': 'boolean', 'description': 'Default true.'}})
+           'return_image': {'type': 'boolean', 'description': 'Default true.'},
+           'window': NA_WINDOW_SCHEMA})
 def Na__Tool__Screenshot(arguments):
-    page = Na__Browser__RequirePage()
-    hide = arguments.get('hide_ui') is not False and not arguments.get('selector')
+    about = None
+    if Na__Browser__IsWindow(arguments.get('window')):
+        page, about = Na__Browser__RequireWindow(arguments['window'])           # <-- Waits for the window's stylesheets; a window has no model to hide the panels from
+    else:
+        page = Na__Browser__RequirePage()
+    hide = arguments.get('hide_ui') is not False and not arguments.get('selector') and about is None
     if hide:
         Na__Browser__Call('hideUi', True)
     page.wait_for_timeout(int(arguments.get('settle_ms') or 800))
@@ -365,6 +463,8 @@ def Na__Tool__Screenshot(arguments):
     if arguments.get('return_image') is not False:
         with open(path, 'rb') as handle:
             images = [base64.b64encode(handle.read()).decode('ascii')]
+    if about is not None:                                                       # <-- A window has no camera of its own
+        return Na__Result__Data({'path': path, 'window': about}, images=images)
     return Na__Result__Data({'path': path, 'camera': Na__Browser__Call('getCamera')}, images=images)
 
 
@@ -375,7 +475,8 @@ def Na__Tool__PageState(_arguments):
     Na__Browser__RequirePage()
     return Na__Result__Data({'page': NA_STATE['open'], 'vegetation': Na__Browser__Call('vegetation'), 'entourage': Na__Browser__Call('entourage'),
                              'open': Na__Browser__Call('panels'), 'overlay': Na__Browser__Call('problems'),
-                             'scriptProblems': NA_STATE['errors'][-30:], 'sandbox': Na__Sandbox__Describe()})
+                             'scriptProblems': NA_STATE['errors'][-30:], 'sandbox': Na__Sandbox__Describe(),
+                             'windows': Na__Browser__Windows()})                # <-- The main page and every window the app opened, by title: the words for window
 
 
 @Na__Tool('vv3d_entourage_preview', 'Try people\'s transparency or show on the page',
@@ -411,9 +512,9 @@ def Na__Tool__ProbeSurface(arguments):
 
 @Na__Tool('vv3d_eval', 'Run JavaScript in the page',
           'Runs an expression in the sandbox page and returns its value as JSON (a promise is awaited). The app\'s modules can be reached with await import(new URL("02__Src__AppModules/<path>", document.baseURI).href), which gives the instances the app itself uses. For anything no other tool covers. Only ever a sandbox page: nothing it does reaches real data.',
-          {'expression': {'type': 'string'}}, required=['expression'])
+          {'expression': {'type': 'string'}, 'window': NA_WINDOW_SCHEMA}, required=['expression'])
 def Na__Tool__Eval(arguments):
-    page = Na__Browser__RequirePage()
+    page = Na__Browser__RequirePage(arguments.get('window'))                   # <-- In a window: its document; the app's modules still import (same origin, the opener's base)
     try:
         value = page.evaluate('async (source) => { const NaRun = new (Object.getPrototypeOf(async function () {}).constructor)("return (" + source + ");"); return await NaRun(); }',
                               arguments['expression'])

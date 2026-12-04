@@ -92,6 +92,30 @@ ValeVision and ValeVision 3D.
   `VghLantern__AppCore__InfoTooltip.VghLantern__InfoTooltip__IconMarkup(key, label)` writes the "i"; the words live in
   `02__Src__AppModules\01__AppCore\Na__InfoTooltip__Config.json` (`Title` and short `Paragraphs` per key). First used on
   the three Set Out To cards.
+- **Drawing updates (v0.10.4, v0.10.6):** the small square at the right of the upper Plan / Front Elevation / Side
+  Elevation strip pauses the 2D drawings: both panes hold the drawing as it stood and the 3D linework projection waits,
+  while the sliders and the 3D carry on. It turns muted red with a play triangle; press it to bring the drawings up to
+  date (one projection). It lives in memory only, and leaving for the Drawing Editor or any issued output resumes it
+  first. The 2D panes, the editor's 3D panel and the 3D View redraw at most once a frame, and not at all while hidden;
+  they catch up when shown (`02__Src__AppModules\03__AppUtils\VghLantern__AppUtils__FrameCoalescer__.js`).
+- **Stored drawings (v0.10.7):** each 2D drawing is cached, and stored with the project, under the shape it was drawn
+  from. `Pipeline__Sync` captures the lantern beside the skeleton it belongs to, every render stages that capture, and
+  a drawing is stored only while the live lantern still has the same shape. Changing `MODEL_BUILD_TOKEN`
+  (`02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__LineworkStore__.mjs`) makes every
+  stored drawing render once more, the next time its project is opened.
+- **Cut lines in the workers (v0.10.7):** the cut lines between solids, most of a drawing's time, are found by up to
+  eight intersect workers
+  (`02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__IntersectWorker__.mjs`) instead of on
+  the main thread.
+  - The workers run `VghLantern__ProjectedEdges__IntersectKernel__.mjs`, a port of the vendored routine that gives its
+    lines bit for bit. The main thread plans the pairs and places the lines. It still builds the three-mesh-bvh trees
+    the vendored pass would have, because building one reorders the index the drawing reads: the drawings stay the
+    same bits.
+  - In `Na__ProjectedEdges__Config.json`, `Performance.IntersectionsInWorkers` switches it, and
+    `Performance.IntersectShardsPerWorker` sets how finely the work is cut for each worker.
+  - The main thread pass is the fallback whenever the workers cannot run.
+  - `VghLantern__ProjectedEdges__Debug.CutLines()` compares the two on the lantern last drawn.
+  - `60__Dev__WebBuildUtils\VghLantern__DevCheck__CutLinesInWorkers__.mjs` proves it on every test lantern.
 - **Printed drawing QR codes** still open the General Drawing Terms page at `/t/` on GitHub Pages
   (`Na__Terms__Config.json`, `TermsQrBaseUrl`); it moves when GitHub Pages is retired.
 

@@ -61,6 +61,13 @@
        Deserialise(block, fingerprint)              -> [{ ViewKey, Segments }] or []
        DescribeBlock(block)                         -> one line for logs
 
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.7 - MODEL_BUILD_TOKEN bumped to v8 with no change to
+                 the staged geometry, so every stored drawing renders again once
+                 and any drawing v0.10.6 stored under the wrong key is replaced.
+
    ============================================================================= */
 
 // =============================================================================
@@ -113,7 +120,15 @@
     // outer glazing eaves lines with V-mitred blocking, a 12mm plywood end cap
     // board and a watertight sealed 2mm lead flashing envelope, and dressed 2mm
     // lead apex cowls are staged at every hip apex junction.
-    const MODEL_BUILD_TOKEN  =  '2026-11-26-hip-apex-cowl-v7';
+    // 04-Dec-2026 (v0.10.7): the staged geometry is UNCHANGED. Bumped to clear
+    // stored drawings that may be wrong: v0.10.6 could draw the previous shape
+    // under the new shape's key and store it under the new shape's fingerprint
+    // (see CaptureText in the Pipeline), and a block like that matches its lantern
+    // and would be restored for ever. v0.10.6 had not reached the live server
+    // (04-Dec-2026), so only projects edited on a development PC running it can
+    // hold one. The cost is one render per stored lantern, the first time each
+    // project is opened.
+    const MODEL_BUILD_TOKEN  =  '2026-12-04-stage-key-at-sync-v8';
     // ------------------------------------------------------------
 
 

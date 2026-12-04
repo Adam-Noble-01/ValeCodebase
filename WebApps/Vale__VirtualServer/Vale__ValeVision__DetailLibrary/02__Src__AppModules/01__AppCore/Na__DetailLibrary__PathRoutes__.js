@@ -63,6 +63,7 @@
     const NA__DLROUTE__TABS = Object.freeze({
         'details'      : 'details',
         'components'   : 'component',
+        'profiles'     : 'profile',
         'products'     : 'product',
         'resources'    : 'resource',
         'client-demo'  : 'demos',
@@ -74,6 +75,7 @@
     const NA__DLROUTE__NAME_OF = Object.freeze({
         details   : 'details',
         component : 'components',
+        profile   : 'profiles',
         product   : 'products',
         resource  : 'resources',
         demos     : 'client-demo'

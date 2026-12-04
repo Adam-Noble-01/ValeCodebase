@@ -13,9 +13,10 @@
    - The only file in this folder that touches anything outside it, and it does so
      by wrapping rather than by editing.
    - Env2d__RenderPipeline publishes its API as an object on window. This module
-     replaces two of its function properties with wrappers that call the originals
-     unchanged and then notify this module. Nothing in the 2D environment knows
-     this feature exists.
+     replaces three of its function properties with wrappers that call the
+     originals unchanged: Render and Dispose notify this module, and ToSvgMarkup
+     (v0.10.8) serialises without this module's transient groups. Nothing in the
+     2D environment knows this feature exists.
 
    ---------------------------------------------------------------------------
 
@@ -56,13 +57,40 @@
    26-Nov-2026 - Version 0.10.4 - Public handle gains SetAutoRenderHeld,
                  IsAutoRenderHeld, IsWorking and WorkingEventName, for the
                  Lantern Editor's pause toggle (a classic script).
+   04-Dec-2026 - Version 0.10.7 - Console helper CutLines(quantumMm): the cut
+                 lines of the lantern last drawn, found in the workers and by the
+                 vendored pass on the main thread, compared bit for bit.
+   04-Dec-2026 - Version 0.10.8 - The staged render: ToSvgMarkup is wrapped so no
+                 document carries stage 2's partial lines or the raster preview
+                 (trap 2); ForceRender(reason) names who asked; the public handle
+                 gains WorkingDetail(); the input watch starts at boot. Debug
+                 gains KeyCheck through the Pipeline's helpers.
 
    ============================================================================= */
 
 import {
     VghLantern__ProjectedEdges__ConfigAccess__Ready,
-    VghLantern__ProjectedEdges__ConfigAccess__IsEnabled
+    VghLantern__ProjectedEdges__ConfigAccess__IsEnabled,
+    VghLantern__ProjectedEdges__ConfigAccess__Section
 } from './VghLantern__ProjectedEdges__ConfigAccess__.mjs';
+
+import {
+    VghLantern__ProjectedEdges__ModelStage__Build,
+    VghLantern__ProjectedEdges__ModelStage__PrimeBoundsTrees
+} from './VghLantern__ProjectedEdges__ModelStage__.mjs';
+
+import { VghLantern__ProjectedEdges__StageSampler__Sample } from './VghLantern__ProjectedEdges__StageSampler__.mjs';
+import { VghLantern__ProjectedEdges__Projector__BuildOptions } from './VghLantern__ProjectedEdges__Projector__.mjs';
+
+import {
+    VghLantern__ProjectedEdges__EdgeExtractor__ExtractInWorkers,
+    VghLantern__ProjectedEdges__EdgeExtractor__ExtractOnMainThread
+} from './VghLantern__ProjectedEdges__EdgeExtractor__.mjs';
+
+import {
+    VghLantern__ProjectedEdges__DiffHarness__CompareLines,
+    VghLantern__ProjectedEdges__DiffHarness__LogLinesReport
+} from './VghLantern__ProjectedEdges__DiffHarness__.mjs';
 
 import {
     VghLantern__ProjectedEdges__Pipeline__Sync,
@@ -74,6 +102,7 @@ import {
     VghLantern__ProjectedEdges__Pipeline__SetAutoRenderHeld,
     VghLantern__ProjectedEdges__Pipeline__IsAutoRenderHeld,
     VghLantern__ProjectedEdges__Pipeline__IsRenderWorking,
+    VghLantern__ProjectedEdges__Pipeline__WorkingDetail,
     VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT
 } from './VghLantern__ProjectedEdges__Pipeline__.mjs';
 
@@ -82,6 +111,9 @@ import {
     VghLantern__ProjectedEdges__ToolbarButton__Sync,
     VghLantern__ProjectedEdges__ToolbarButton__ForceRender
 } from './VghLantern__ProjectedEdges__ToolbarButton__.mjs';
+
+import { VghLantern__ProjectedEdges__SvgLayer__DetachTransient } from './VghLantern__ProjectedEdges__SvgLayer__.mjs';
+import { VghLantern__ProjectedEdges__IdleWatch__Start } from './VghLantern__ProjectedEdges__IdleWatch__.mjs';
 
 // =============================================================================
 // REGION | Projected Edges Bootstrap
@@ -96,6 +128,7 @@ import {
     const ENV2D_GLOBAL_NAME  =  'VghLantern__Env2d__RenderPipeline';
     const RENDER_FN_NAME     =  'VghLantern__Env2d__RenderPipeline__Render';
     const DISPOSE_FN_NAME    =  'VghLantern__Env2d__RenderPipeline__Dispose';
+    const MARKUP_FN_NAME     =  'VghLantern__Env2d__RenderPipeline__ToSvgMarkup';
 
     const DEBUG_GLOBAL_NAME   =  'VghLantern__ProjectedEdges__Debug';
     const PUBLIC_GLOBAL_NAME  =  'VghLantern__ProjectedEdges';
@@ -103,6 +136,15 @@ import {
 
     const ATTACH_RETRY_MS    =  50;                                           // <-- Module scripts are deferred and Env2d is a classic script, so it is normally already there
     const ATTACH_MAX_TRIES   =  40;                                           // <-- Two seconds of patience before giving up loudly
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | The Lantern Last Drawn, for the Console Helpers
+    // ------------------------------------------------------------
+    // Held only so CutLines() has something to compare. Overwritten by every
+    // render; a reference, never a copy, so it pins nothing the page does not
+    // already hold.
+    let VghLantern__ProjectedEdges__Bootstrap__LastLantern  =  null;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -123,6 +165,10 @@ import {
 
         env2dPipeline[RENDER_FN_NAME]  =  async function(surface, skeleton, barSet, lantern) {
             const didRender  =  await originalRender(surface, skeleton, barSet, lantern);
+
+            if (didRender && skeleton && lantern) {
+                VghLantern__ProjectedEdges__Bootstrap__LastLantern  =  { Skeleton : skeleton, BarSet : barSet, Lantern : lantern };
+            }
 
             try {
                 VghLantern__ProjectedEdges__Pipeline__Sync(surface, skeleton, barSet, lantern, didRender);
@@ -147,6 +193,46 @@ import {
 
             return originalDispose(surface);
         };
+
+        // ------------------------------------------------------
+        // EVERY DOCUMENT SEES A COMPLETE DRAWING OR NONE (v0.10.8, trap 2).
+        //
+        // Preview and Send, both PDFs and the sheet bake all collect a sheet's
+        // frames through ToSvgMarkup, which clones the surface's whole live root.
+        // Stage 2's partial lines are painted in that root, on screen only (Adam:
+        // "the sheet shows the exact lines before their cut lines arrive, on
+        // screen only"), and so is the raster preview. Both are lifted out for
+        // the serialise and put back in the finally. The original is synchronous,
+        // so nothing can paint in between and the screen never shows them go.
+        //
+        // A fault in the lifting is logged and the markup is made anyway: the
+        // rule of this file is that nothing here takes a drawing down with it.
+        // ------------------------------------------------------
+        const originalMarkup  =  env2dPipeline[MARKUP_FN_NAME];
+
+        if (typeof originalMarkup === 'function') {
+            env2dPipeline[MARKUP_FN_NAME]  =  function(surface) {
+                let restore  =  null;
+
+                try {
+                    restore  =  VghLantern__ProjectedEdges__SvgLayer__DetachTransient(surface ? surface.Instance : null);
+                } catch (liftError) {
+                    console.error('[VghLantern ProjectedEdges] Could not lift the partial lines out of a serialise:', liftError);
+                }
+
+                try {
+                    return originalMarkup(surface);
+                } finally {
+                    if (restore) {
+                        try {
+                            restore();
+                        } catch (restoreError) {
+                            console.error('[VghLantern ProjectedEdges] Could not put the partial lines back after a serialise:', restoreError);
+                        }
+                    }
+                }
+            };
+        }
 
         env2dPipeline[INSTALLED_FLAG]  =  true;
     }
@@ -179,6 +265,67 @@ import {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Cut Line Comparison
+// -----------------------------------------------------------------------------
+
+    // SUB FUNCTION | Find the Last Drawn Lantern's Cut Lines Both Ways and Compare
+    // ------------------------------------------------------------
+    // A fresh stage, primed as a render would prime it, then the worker path and
+    // the vendored pass each with a fresh self cache, so neither borrows the
+    // other's answers. The worker path goes first: it reads each geometry's index
+    // as it stands, and the vendored pass may build trees that reorder it (the
+    // same lines either way; the kernel's header says why). Logs the comparison
+    // and returns it. Nothing on screen changes.
+    async function VghLantern__ProjectedEdges__Bootstrap__CompareCutLines(quantumMm) {
+        await VghLantern__ProjectedEdges__ConfigAccess__Ready();
+
+        const last  =  VghLantern__ProjectedEdges__Bootstrap__LastLantern;
+        if (!last) {
+            console.warn('[VghLantern ProjectedEdges] No lantern drawn yet. Open a drawing first, then call CutLines() again.');
+            return null;
+        }
+
+        const performanceCfg  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Performance');
+        const stage           =  await VghLantern__ProjectedEdges__ModelStage__Build(last.Skeleton, last.BarSet, last.Lantern);
+        await VghLantern__ProjectedEdges__ModelStage__PrimeBoundsTrees(stage, performanceCfg.YieldEveryMs);
+
+        const meshes  =  VghLantern__ProjectedEdges__StageSampler__Sample(stage).Meshes;
+
+        const workersReport  =  {};
+        const workersAt      =  performance.now();
+        const viaWorkers     =  await VghLantern__ProjectedEdges__EdgeExtractor__ExtractInWorkers(meshes, null, workersReport, new WeakMap());
+        const workersMs      =  Math.round(performance.now() - workersAt);
+
+        const mainReport  =  {};
+        const mainAt      =  performance.now();
+        const onMain      =  await VghLantern__ProjectedEdges__EdgeExtractor__ExtractOnMainThread(meshes, null, mainReport, new WeakMap());
+        const mainMs      =  Math.round(performance.now() - mainAt);
+
+        const comparison  =  VghLantern__ProjectedEdges__DiffHarness__CompareLines(
+            'workers', viaWorkers, 'main thread', onMain,
+            { QuantumMm : quantumMm, WorldUnitsPerMm : VghLantern__ProjectedEdges__Projector__BuildOptions().ScaleDivisor }
+        );
+
+        comparison.WorkersMs     =  workersMs;
+        comparison.MainThreadMs  =  mainMs;
+        comparison.SamePairs     =  workersReport.PairsTested  === mainReport.PairsTested &&
+                                    workersReport.PairsSkipped === mainReport.PairsSkipped &&
+                                    workersReport.SelfReused   === mainReport.SelfReused;
+
+        console.log('[VghLantern ProjectedEdges] cut lines for the lantern last drawn: ' + meshes.length + ' meshes; ' +
+                    'workers ' + workersMs + ' ms (' + workersReport.IntersectionWorkers + ' workers, ' + workersReport.IntersectionShards + ' shards), ' +
+                    'main thread ' + mainMs + ' ms; pairs tested ' + workersReport.PairsTested + ' and ' + mainReport.PairsTested +
+                    ', skipped ' + workersReport.PairsSkipped + ' and ' + mainReport.PairsSkipped + '.');
+
+        VghLantern__ProjectedEdges__DiffHarness__LogLinesReport(comparison);
+        return comparison;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Boot
 // -----------------------------------------------------------------------------
 
@@ -190,7 +337,19 @@ import {
     // done twice.
     VghLantern__ProjectedEdges__Bootstrap__Attach(0);
 
+    // The input watch starts with the page (v0.10.8), so the first passive render
+    // already knows when the mouse, keyboard and wheel last moved. RenderAll starts
+    // it too; it is idempotent.
+    VghLantern__ProjectedEdges__IdleWatch__Start();
+
     window[DEBUG_GLOBAL_NAME]  =  VghLantern__ProjectedEdges__Pipeline__BuildDebugApi();
+
+    // The cut lines found both ways for the lantern last drawn (04-Dec-2026).
+    // Here rather than in the Pipeline's helpers because it needs only the last
+    // render's arguments, which pass through this file's wrapper anyway.
+    window[DEBUG_GLOBAL_NAME].CutLines  =  function(quantumMm) {
+        return VghLantern__ProjectedEdges__Bootstrap__CompareCutLines(quantumMm);
+    };
 
     // ------------------------------------------------------
     // The public handle, for the parts of the application that are classic
@@ -207,8 +366,12 @@ import {
         // Render whatever is missing, show the result, and resolve only once the
         // linework exists. Safe to call when everything is already in hand: it
         // returns almost immediately having done nothing.
-        VghLantern__ProjectedEdges__ForceRender : function() {
-            return VghLantern__ProjectedEdges__ToolbarButton__ForceRender();
+        //
+        // reason (v0.10.8) names the caller - 'Hotkey', 'Preview', 'Pdf' - for the
+        // WORKING detail's Reason, which the progress strip words ("For the PDF").
+        // Optional: a caller that passes none is still an explicit render.
+        VghLantern__ProjectedEdges__ForceRender : function(reason) {
+            return VghLantern__ProjectedEdges__ToolbarButton__ForceRender(reason);
         },
 
         // What the caller would need to decide whether a drawing is ready to issue.
@@ -230,7 +393,11 @@ import {
         VghLantern__ProjectedEdges__WorkingEventName  : VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT,
 
         // Whether a render is in progress right now, for a listener that arrives late.
-        VghLantern__ProjectedEdges__IsWorking : VghLantern__ProjectedEdges__Pipeline__IsRenderWorking
+        VghLantern__ProjectedEdges__IsWorking : VghLantern__ProjectedEdges__Pipeline__IsRenderWorking,
+
+        // A copy of the last WORKING detail (v0.10.8): the stage, the view, the
+        // phase, the wait and the hold, for a listener mounted mid-render.
+        VghLantern__ProjectedEdges__WorkingDetail : VghLantern__ProjectedEdges__Pipeline__WorkingDetail
     };
 
     // The toolbar button waits for config, because its labels and its very presence

@@ -69,12 +69,43 @@
 
    ---------------------------------------------------------------------------
 
+   PARTIAL LINEWORK, ON SCREEN ONLY (v0.10.8)
+
+   The staged render draws each view without its cut lines first (stage 2) and adds
+   them once the user's hands are still (stage 3). Stage 2's linework is painted in
+   a group of its own, the partial group, so it can never be mistaken for the
+   finished drawing:
+
+       PaintPartial     draws it, after taking the preview away, in a group placed
+                        just above this module's own group
+       ClearPartial     takes the group out of the root, not merely empties it
+       Remove           takes it too
+       DetachTransient  lifts the partial group and the preview out of a root for
+                        the length of one ToSvgMarkup call (Bootstrap wraps it), so
+                        no document, bake or PDF ever carries either
+
+   The Pipeline paints one or the other for a view, never both: the finished
+   linework when it exists, the partial when only that does.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
        Paint(instance, segments)   draw a Float32Array of [x0,y0,x1,y1, ...]
        PaintPreview(instance, preview)  place the provisional image
        ClearPreview(instance)      take the provisional image away
        Clear(instance)             empty the layer, leaving it in place
        Remove(instance)            take the layer out of the SVG entirely
+       PaintPartial(instance, segments) draw stage 2's linework in the partial group
+       ClearPartial(instance)      take the partial group away
+       DetachTransient(instance)   lift the partial group and the preview out of the
+                                   root; returns the function that puts them back
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.8 - The partial group for the staged render
+                 (PaintPartial, ClearPartial), Remove takes it too, and
+                 DetachTransient for Bootstrap's ToSvgMarkup wrap.
 
    ============================================================================= */
 
@@ -95,8 +126,10 @@ import { VghLantern__ProjectedEdges__ConfigAccess__Section } from './VghLantern_
     const CSS_LAYER       =  'VghLantern__ProjectedEdges__Layer';
     const CSS_PATH        =  'VghLantern__ProjectedEdges__Path';
     const CSS_PREVIEW     =  'VghLantern__ProjectedEdges__Preview';
+    const CSS_PARTIAL     =  'VghLantern__ProjectedEdges__PartialLayer';      // <-- Stage 2's linework, on screen only (v0.10.8)
     const ATTR_LAYER      =  'data-vgh-projected-edges';
     const ATTR_PREVIEW    =  'data-vgh-projected-edges-preview';
+    const ATTR_PARTIAL    =  'data-vgh-projected-edges-partial';
     // ------------------------------------------------------------
 
 
@@ -181,6 +214,58 @@ import { VghLantern__ProjectedEdges__ConfigAccess__Section } from './VghLantern_
         if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
 
         VghLantern__ProjectedEdges__SvgLayer__ClearPreview(instance);         // <-- Switching the feature off must leave nothing of it behind
+        VghLantern__ProjectedEdges__SvgLayer__ClearPartial(instance);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Take the Partial Group Away
+    // ------------------------------------------------------------
+    // Removed from the root rather than emptied, so nothing of stage 2 is left in
+    // the tree for a later clone to find, not even an empty group.
+    export function VghLantern__ProjectedEdges__SvgLayer__ClearPartial(instance) {
+        if (!instance || !instance.Root) return;
+
+        const existing  =  instance.Root.querySelector('.' + CSS_PARTIAL);
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Lift the Partial Group and the Preview Out for One Serialise
+    // ------------------------------------------------------------
+    // Trap 2 of the staged render: partial linework never leaves the screen. Env2d
+    // ToSvgMarkup clones the whole live root, and every document collects a sheet's
+    // frames through it, so Bootstrap wraps it: this lifts the two transient things
+    // out, the original serialises, and the returned function puts them back in a
+    // finally. Serialising is synchronous, so nothing can paint in between and the
+    // user never sees them go.
+    //
+    // Put back in reverse document order, so each node's recorded next sibling is
+    // in the tree again by the time it is needed, even when two were neighbours.
+    export function VghLantern__ProjectedEdges__SvgLayer__DetachTransient(instance) {
+        if (!instance || !instance.Root) return function() {};
+
+        const nodes   =  instance.Root.querySelectorAll('.' + CSS_PARTIAL + ', .' + CSS_PREVIEW);
+        const places  =  [];
+
+        for (let i = 0; i < nodes.length; i++) {
+            places.push({ Node : nodes[i], Parent : nodes[i].parentNode, Next : nodes[i].nextSibling });
+        }
+
+        for (let i = 0; i < places.length; i++) {
+            if (places[i].Parent) places[i].Parent.removeChild(places[i].Node);
+        }
+
+        return function() {
+            for (let i = places.length - 1; i >= 0; i--) {
+                const place  =  places[i];
+                if (!place.Parent || place.Node.parentNode) continue;         // <-- Never lifted, or already back
+
+                const next  =  (place.Next && place.Next.parentNode === place.Parent) ? place.Next : null;
+                place.Parent.insertBefore(place.Node, next);
+            }
+        };
     }
     // ------------------------------------------------------------
 
@@ -242,6 +327,17 @@ import { VghLantern__ProjectedEdges__ConfigAccess__Section } from './VghLantern_
         group.textContent  =  '';
         if (!segments || segments.length < 4) return 0;
 
+        group.appendChild(VghLantern__ProjectedEdges__SvgLayer__BuildPath(segments));
+        return Math.floor(segments.length / 4);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | One Path Element, Dressed as the Linework
+    // ------------------------------------------------------------
+    // Shared by Paint and PaintPartial, so stage 2's lines look exactly like the
+    // finished drawing's: stage 3 then only adds lines and never restyles any.
+    function VghLantern__ProjectedEdges__SvgLayer__BuildPath(segments) {
         const appearance  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Appearance');
         const pathEl      =  document.createElementNS(SVG_NAMESPACE, 'path');
 
@@ -254,7 +350,43 @@ import { VghLantern__ProjectedEdges__ConfigAccess__Section } from './VghLantern_
         pathEl.setAttribute('stroke-linecap', 'round');
         pathEl.setAttribute('stroke-linejoin', 'round');
 
-        group.appendChild(pathEl);
+        return pathEl;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Paint Stage 2's Linework Into the Partial Group
+    // ------------------------------------------------------------
+    // The preview goes first, as in Paint: the lines it stood in for have arrived.
+    // The group sits just above this module's own group, so it is still under every
+    // authored layer, and it takes no pointer events, so nothing on screen can be
+    // picked through it. Returns the number of segments drawn.
+    export function VghLantern__ProjectedEdges__SvgLayer__PaintPartial(instance, segments) {
+        if (!instance || !instance.Root) return 0;
+
+        VghLantern__ProjectedEdges__SvgLayer__ClearPreview(instance);
+
+        const root  =  instance.Root;
+        let   group =  root.querySelector('.' + CSS_PARTIAL);
+
+        if (!group) {
+            group  =  document.createElementNS(SVG_NAMESPACE, 'g');
+            group.setAttribute('class', CSS_PARTIAL);
+            group.setAttribute(ATTR_PARTIAL, instance.ViewKey || '');
+            group.setAttribute('pointer-events', 'none');
+
+            const main  =  root.querySelector('.' + CSS_LAYER);
+            if (main && main.parentNode === root) {
+                root.insertBefore(group, main.nextSibling);
+            } else {
+                root.insertBefore(group, root.firstChild);
+            }
+        }
+
+        group.textContent  =  '';
+        if (!segments || segments.length < 4) return 0;
+
+        group.appendChild(VghLantern__ProjectedEdges__SvgLayer__BuildPath(segments));
         return Math.floor(segments.length / 4);
     }
     // ------------------------------------------------------------

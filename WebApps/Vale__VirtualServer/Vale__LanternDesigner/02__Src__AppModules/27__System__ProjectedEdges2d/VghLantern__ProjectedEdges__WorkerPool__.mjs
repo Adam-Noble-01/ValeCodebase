@@ -47,10 +47,74 @@
 
    ---------------------------------------------------------------------------
 
+   THE SECOND JOB: THE CUT LINES (04-Dec-2026)
+
+   The cut line pass (EdgeExtractor's intersection edges) runs on its own set of
+   workers, the intersect workers, kept apart from the clip workers so a failure
+   of one never switches the other off. The main thread plans the work as the
+   vendored pass would walk it: each geometry against itself once, then each pair
+   of meshes whose boxes meet, in order. Each of those is an ITEM.
+
+   The items are cut into contiguous shards of roughly equal estimated cost,
+   Performance.IntersectShardsPerWorker per worker (32; an item's real cost is
+   lumpy and cannot be read from its triangles, see The Intersect Job below),
+   and dealt out as the clip's slices are: the next shard to whichever worker
+   falls idle, the heaviest first. A shard carries the
+   geometries its items touch that its worker has not been sent yet, so each
+   geometry crosses to each worker at most once per staged model, and a worker
+   only ever holds what its own shards need. Each worker builds its own trees.
+
+   Results come back in completion order and are stitched back into item order,
+   because unlike the clip's segments the cut lines are placed in order: the
+   placement must be the vendored pass's, line for line. The bytes copied to the
+   workers, and the main thread's time spent copying them, are measured.
+
+   One run at a time: a run waits for the one before it to settle, so two runs
+   can never share a worker's geometry table.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
        IsSupported()                                        -> boolean
        Run(soup, edges, options, settings)                  -> Promise<Float32Array>
        Dispose()                                            release the workers
+
+       IsIntersectSupported()                               -> boolean
+       RunIntersect(job, settings)                          -> Promise<{ Lines, Counts, Report }>
+       DisposeIntersect()                                   release the intersect workers
+
+       job is { Sources, ItemA, ItemB, Matrices, Costs }: Sources the geometry
+       sources by id (IntersectKernel__SourceFromGeometry), then per item the two
+       geometry ids (Uint32Array), the 16 numbers of inverse(A) * B (Float64Array)
+       and an estimated cost (Float64Array). Lines comes back in item order, six
+       doubles each in each item's A frame, and Counts says how many per item.
+       settings is { MaxWorkers, ShardsPerWorker, AbortSignal, OnShardDone, Pace };
+       ShardsPerWorker (Performance.IntersectShardsPerWorker) is required.
+       OnShardDone(itemsDone, itemsTotal) is optional, called at the start and as
+       each shard comes back. Pace is optional (IdleWatch's pace object): its
+       SearchWorkers is the ceiling, read when the run starts and again whenever
+       the render is promoted, so a search under way takes extra workers at once.
+
+       Run's settings may also carry Slicer, a { Tick() } that replaces the one the
+       main thread fallback would make, so the staged render's pace and abort reach
+       the inline clip.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.7 - Second job type: the cut lines on their own
+                 intersect workers (IsIntersectSupported, RunIntersect,
+                 DisposeIntersect), cut into settings.ShardsPerWorker shards a
+                 worker (Performance.IntersectShardsPerWorker, 32 after
+                 measuring item costs; required, no default here). The clip job
+                 is unchanged.
+   04-Dec-2026 - Version 0.10.8 - For the staged render: Run takes an optional
+                 settings.Slicer for its main thread path. RunIntersect takes an
+                 optional OnShardDone callback (the cut line search's progress)
+                 and an optional Pace, whose SearchWorkers it follows: a promoted
+                 search adds workers mid-run, and they take the next shards in the
+                 queue. The shards are cut once, at the start, so the lines and
+                 their order do not depend on how many workers took part.
 
    ============================================================================= */
 
@@ -97,6 +161,34 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
     let   VghLantern__ProjectedEdges__WorkerPool__Workers     =  [];
     let   VghLantern__ProjectedEdges__WorkerPool__Generation  =  0;
     let   VghLantern__ProjectedEdges__WorkerPool__Disabled    =  false;       // <-- Latched on if the workers prove unusable in this environment
+    // ------------------------------------------------------------
+
+
+    // MODULE CONSTANTS | The Intersect Job
+    // ------------------------------------------------------------
+    // The shards per worker are not here: they come in as settings.ShardsPerWorker,
+    // from Performance.IntersectShardsPerWorker (32). They are cut far finer than
+    // the clip's slices, because an item's cost cannot be told from its triangles:
+    // measured on 3010's Kitchen Lantern (04-Dec-2026), the eaves against the
+    // glaze bar caps took 953 ms and found nothing, while the caps against the
+    // apex cowl, with three times the triangles, took 95 ms. With four shards a
+    // worker, the shard holding that 953 ms item carried 630 ms of others and the
+    // longest shard took 1,586 ms; at 32 the heavy items sit nearly alone and it
+    // took 1,121 ms. The extra shards cost a message each and a few more geometry
+    // copies.
+    const MATRIX_STRIDE                =  16;
+    const LINE_STRIDE                  =  6;
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | The Live Intersect Pool
+    // ------------------------------------------------------------
+    // Its own workers, run counter and latch: nothing here is shared with the clip
+    // pool above, so either can fail without taking the other with it.
+    let   VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers     =  [];
+    let   VghLantern__ProjectedEdges__WorkerPool__IntersectGeneration  =  0;
+    let   VghLantern__ProjectedEdges__WorkerPool__IntersectDisabled    =  false;
+    let   VghLantern__ProjectedEdges__WorkerPool__IntersectQueue       =  Promise.resolve();   // <-- Each run waits on this, so runs never overlap
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -393,8 +485,13 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
     // when the DiffHarness runs one against the other.
     async function VghLantern__ProjectedEdges__WorkerPool__RunInline(soup, edges, options, config) {
         const slices  =  VghLantern__ProjectedEdges__WorkerPool__Slices(edges.Count, 1);
-        const slicer  =  VghLantern__ProjectedEdges__Scheduler__CreateSlicer(config.YieldEveryMs);
         const parts   =  [];
+
+        // The staged render hands in its own slicer, on its own pace and signal
+        // (v0.10.8); everything else gets the slicer this path always made.
+        const slicer  =  (config.Slicer && typeof config.Slicer.Tick === 'function')
+            ? config.Slicer
+            : VghLantern__ProjectedEdges__Scheduler__CreateSlicer(config.YieldEveryMs);
 
         for (let i = 0; i < slices.length; i++) {
             await slicer.Tick();
@@ -414,6 +511,479 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
         }
 
         return VghLantern__ProjectedEdges__WorkerPool__Join(parts);
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Intersect Pool Lifecycle
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Whether the Cut Lines Can Go to Workers Here
+    // ------------------------------------------------------------
+    export function VghLantern__ProjectedEdges__WorkerPool__IsIntersectSupported() {
+        return !VghLantern__ProjectedEdges__WorkerPool__IntersectDisabled &&
+               (typeof Worker === 'function') &&
+               (typeof URL === 'function');
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Create the Intersect Pool if It Is Not Already Running
+    // ------------------------------------------------------------
+    // The clip pool's rules: sized the same way, kept alive between renders, and
+    // latched off for the session by any failure to create one, because a browser
+    // that cannot make a module worker will not start being able to.
+    function VghLantern__ProjectedEdges__WorkerPool__EnsureIntersect(requested) {
+        const wanted  =  VghLantern__ProjectedEdges__WorkerPool__Size(requested);
+
+        if (VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.length >= wanted) {
+            return VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.slice(0, wanted);
+        }
+
+        try {
+            VghLantern__ProjectedEdges__WorkerPool__AddIntersectWorkers(wanted);
+        } catch (createError) {
+            console.warn('[VghLantern ProjectedEdges] Intersect workers unavailable, the cut lines stay on the main thread:', createError);
+            VghLantern__ProjectedEdges__WorkerPool__IntersectDisabled  =  true;
+            VghLantern__ProjectedEdges__WorkerPool__DisposeIntersect();
+            return [];
+        }
+
+        return VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.slice(0, wanted);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Start Intersect Workers Until the Pool Holds Enough
+    // ------------------------------------------------------------
+    // Throws if a worker cannot be made; the caller decides what that means.
+    function VghLantern__ProjectedEdges__WorkerPool__AddIntersectWorkers(wanted) {
+        const workerUrl  =  new URL('./VghLantern__ProjectedEdges__IntersectWorker__.mjs', import.meta.url);
+
+        while (VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.length < wanted) {
+            const worker  =  new Worker(workerUrl, { type : 'module' });
+
+            worker.onerror  =  function(errorEvent) {
+                console.error('[VghLantern ProjectedEdges] Intersect worker failed, the cut lines go back to the main thread:', errorEvent.message || errorEvent);
+                VghLantern__ProjectedEdges__WorkerPool__IntersectDisabled  =  true;
+            };
+
+            VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.push(worker);
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | More Intersect Workers for a Run Already Under Way
+    // ------------------------------------------------------------
+    // For a promoted search (v0.10.8). Unlike EnsureIntersect, a failure here
+    // never disposes the pool: that would terminate the workers the run in hand is
+    // waiting on, and it would wait for ever. The run carries on with what it has;
+    // the next run's EnsureIntersect decides whether the pool is any use.
+    function VghLantern__ProjectedEdges__WorkerPool__GrowIntersect(requested) {
+        const wanted  =  VghLantern__ProjectedEdges__WorkerPool__Size(requested);
+
+        try {
+            VghLantern__ProjectedEdges__WorkerPool__AddIntersectWorkers(wanted);
+        } catch (createError) {
+            console.warn('[VghLantern ProjectedEdges] Could not add intersect workers to the search under way; it carries on with those it has:', createError);
+        }
+
+        return VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.slice(0, wanted);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Shut the Intersect Pool Down
+    // ------------------------------------------------------------
+    export function VghLantern__ProjectedEdges__WorkerPool__DisposeIntersect() {
+        VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers.forEach(function(worker) {
+            try { worker.terminate(); } catch (terminateError) { /* already gone */ }
+        });
+
+        VghLantern__ProjectedEdges__WorkerPool__IntersectWorkers  =  [];
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Intersect Sharding and Stitching
+// -----------------------------------------------------------------------------
+
+    // SUB FUNCTION | Cut the Items Into Contiguous Shards of Similar Cost
+    // ------------------------------------------------------------
+    // Contiguous, so each shard's lines come back as one run of the item order and
+    // stitching is laying shards end to end. An item heavier than the target ends
+    // its shard; it cannot be split, so the heaviest shards are dealt first.
+    function VghLantern__ProjectedEdges__WorkerPool__IntersectShards(costs, workerCount, shardsPerWorker) {
+        const itemCount  =  costs.length;
+        const wanted     =  Math.max(1, workerCount * shardsPerWorker);
+
+        let total  =  0;
+        for (let k = 0; k < itemCount; k++) total  +=  costs[k];
+
+        const target  =  (total > 0) ? (total / wanted) : Infinity;          // <-- No estimate at all: one shard
+        const shards  =  [];
+        let   start   =  0;
+        let   cost    =  0;
+
+        for (let k = 0; k < itemCount; k++) {
+            cost  +=  costs[k];
+
+            if (cost >= target || k === itemCount - 1) {
+                shards.push({ Start : start, End : k + 1, Cost : cost });
+                start  =  k + 1;
+                cost   =  0;
+            }
+        }
+
+        return shards;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Bytes One Geometry Source Costs to Send
+    // ------------------------------------------------------------
+    function VghLantern__ProjectedEdges__WorkerPool__SourceBytes(source) {
+        return source.Positions.byteLength + (source.Index ? source.Index.byteLength : 0);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Lay Every Shard's Lines Back in Item Order
+    // ------------------------------------------------------------
+    // Shards are contiguous and numbered in item order, so the whole is the shards
+    // end to end. Each is checked against its own counts first: a reply that does
+    // not add up is refused rather than placed.
+    function VghLantern__ProjectedEdges__WorkerPool__StitchIntersect(shards, results, itemCount, report) {
+        let total  =  0;
+        for (let s = 0; s < shards.length; s++) total  +=  results[s].Lines.length;
+
+        const lines   =  new Float64Array(total);
+        const counts  =  new Uint32Array(itemCount);
+        let   at      =  0;
+
+        for (let s = 0; s < shards.length; s++) {
+            const part   =  results[s];
+            let   found  =  0;
+            for (let k = 0; k < part.Counts.length; k++) found  +=  part.Counts[k];
+
+            if (found * LINE_STRIDE !== part.Lines.length) {
+                throw new Error('Intersect worker: the lines of a shard do not add up to its counts.');
+            }
+
+            lines.set(part.Lines, at);
+            counts.set(part.Counts, shards[s].Start);
+            at  +=  part.Lines.length;
+        }
+
+        return { Lines : lines, Counts : counts, Report : report };
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Intersect Running
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Find the Cut Lines for a Planned Set of Items, Across Workers
+    // ------------------------------------------------------------
+    // settings carries MaxWorkers, ShardsPerWorker (required, from
+    // Performance.IntersectShardsPerWorker) and the AbortSignal. Rejects rather
+    // than falling back when the workers cannot be used: the fallback is the
+    // vendored pass, and that lives with the caller (EdgeExtractor), not here.
+    export function VghLantern__ProjectedEdges__WorkerPool__RunIntersect(job, settings) {
+        const config  =  settings || {};
+
+        const run  =  VghLantern__ProjectedEdges__WorkerPool__IntersectQueue.then(function() {
+            return VghLantern__ProjectedEdges__WorkerPool__RunIntersectNow(job, config);
+        });
+
+        // The next run waits for this one to settle, whichever way it settles
+        VghLantern__ProjectedEdges__WorkerPool__IntersectQueue  =  run.then(function() {}, function() {});
+
+        return run;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | One Run, Once Its Turn Has Come
+    // ------------------------------------------------------------
+    async function VghLantern__ProjectedEdges__WorkerPool__RunIntersectNow(job, config) {
+        if (config.AbortSignal && config.AbortSignal.aborted) {
+            throw new DOMException('Projection aborted', 'AbortError');
+        }
+
+        // Required, with no default here (JSON trumps JS). Refused before the pool
+        // is touched, so a bad setting never latches the workers off.
+        if (!Number.isInteger(config.ShardsPerWorker) || config.ShardsPerWorker < 1) {
+            throw new Error('Intersect workers: settings.ShardsPerWorker must be a whole number of 1 or more (Performance.IntersectShardsPerWorker).');
+        }
+
+        const itemCount  =  job.ItemA.length;
+        if (itemCount === 0) {
+            return {
+                Lines  : new Float64Array(0),
+                Counts : new Uint32Array(0),
+                Report : { Workers : 0, Shards : 0, Items : 0, CopyBytes : 0, CopyMs : 0, WorkerMs : 0, PrepareMs : 0, LongestShardMs : 0 }
+            };
+        }
+
+        // A pace, when given, is the ceiling: read now rather than when the run was
+        // queued, so a render promoted while this run waited its turn starts wide.
+        const requested  =  (config.Pace && typeof config.Pace.SearchWorkers === 'number')
+            ? config.Pace.SearchWorkers
+            : config.MaxWorkers;
+
+        const workers  =  VghLantern__ProjectedEdges__WorkerPool__IsIntersectSupported()
+            ? VghLantern__ProjectedEdges__WorkerPool__EnsureIntersect(requested)
+            : [];
+
+        if (workers.length === 0) throw new Error('Intersect workers are not available here.');
+
+        try {
+            return await VghLantern__ProjectedEdges__WorkerPool__RunIntersectPooled(workers, job, config);
+        } catch (poolError) {
+            if (poolError && poolError.name === 'AbortError') throw poolError;
+
+            // A worker that will not load, or has died, is the environment: latched
+            // off for the session, like the clip pool. A shard the kernel refused is
+            // the data: this lantern falls back, and the next tries the workers.
+            if (!(poolError && poolError.VghLantern__IsShardRefusal === true)) {
+                VghLantern__ProjectedEdges__WorkerPool__IntersectDisabled  =  true;
+                VghLantern__ProjectedEdges__WorkerPool__DisposeIntersect();
+            }
+
+            throw poolError;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Deal the Shards Out and Collect Them
+    // ------------------------------------------------------------
+    // As the clip pool deals its slices: one shard in flight per worker, the next
+    // to whichever replies first, a new generation per run so a reply from an
+    // abandoned run is recognisable and dropped. A shard carries only the
+    // geometries its worker has not been sent this run.
+    //
+    // v0.10.8: workers may join part way through, when the render is promoted.
+    // The shards were cut at the start and are stitched by item, so a late worker
+    // only changes who finds which shard, never the lines or their order. A late
+    // worker has been sent nothing, so its first shard carries every geometry it
+    // touches, exactly as a first shard always does.
+    function VghLantern__ProjectedEdges__WorkerPool__RunIntersectPooled(workers, job, config) {
+        const generation  =  ++VghLantern__ProjectedEdges__WorkerPool__IntersectGeneration;
+        const shards      =  VghLantern__ProjectedEdges__WorkerPool__IntersectShards(job.Costs, workers.length, config.ShardsPerWorker);
+        const results     =  new Array(shards.length);
+        const itemCount   =  job.ItemA.length;
+
+        const order  =  [];
+        for (let s = 0; s < shards.length; s++) order.push(s);
+        order.sort(function(a, b) {
+            return (shards[b].Cost - shards[a].Cost) || (a - b);
+        });
+
+        const sent  =  workers.map(function() { return new Set(); });
+
+        const report  =  {
+            Workers        : workers.length,
+            Shards         : shards.length,
+            Items          : itemCount,
+            CopyBytes      : 0,
+            CopyMs         : 0,
+            WorkerMs       : 0,
+            PrepareMs      : 0,
+            LongestShardMs : 0
+        };
+
+        // The progress callback must never be able to fail the run it reports on
+        const tellProgress  =  function(itemsDone) {
+            if (typeof config.OnShardDone !== 'function') return;
+            try { config.OnShardDone(itemsDone, itemCount); }
+            catch (progressError) { console.error('[VghLantern ProjectedEdges] A cut line progress listener failed:', progressError); }
+        };
+
+        return new Promise(function(resolve, reject) {
+            let nextInOrder  =  0;
+            let completed    =  0;
+            let itemsDone    =  0;
+            let finished     =  false;
+
+            const settle  =  function(handler, value) {
+                if (finished) return;
+                finished  =  true;
+
+                workers.forEach(function(worker) {
+                    worker.onmessage  =  null;
+                    worker.removeEventListener('error', onWorkerError);
+
+                    // Let go of this run's trees. It queues behind any shard still
+                    // running, so it lands after that shard's ignored reply.
+                    try { worker.postMessage({ Type : 'Release' }); } catch (postError) { /* already gone */ }
+                });
+                if (config.AbortSignal) config.AbortSignal.removeEventListener('abort', onAbort);
+                if (config.Pace && config.Pace.Listeners) config.Pace.Listeners.delete(onPromote);
+
+                handler(value);
+            };
+
+            function onAbort() {
+                settle(reject, new DOMException('Projection aborted', 'AbortError'));
+            }
+
+            function onWorkerError(errorEvent) {
+                settle(reject, new Error('Intersect worker: ' + ((errorEvent && errorEvent.message) || 'failed to load or stopped')));
+            }
+
+            if (config.AbortSignal) {
+                if (config.AbortSignal.aborted) {
+                    settle(reject, new DOMException('Projection aborted', 'AbortError'));
+                    return;
+                }
+                config.AbortSignal.addEventListener('abort', onAbort);
+            }
+
+            const dispatch  =  function(worker, workerIndex) {
+                if (nextInOrder >= order.length) return;
+
+                const jobId       =  order[nextInOrder++];
+                const shard       =  shards[jobId];
+                const known       =  sent[workerIndex];
+                const geometries  =  [];
+
+                for (let k = shard.Start; k < shard.End; k++) {
+                    const idA  =  job.ItemA[k];
+                    const idB  =  job.ItemB[k];
+
+                    if (!known.has(idA)) {
+                        known.add(idA);
+                        geometries.push({ Id : idA, Source : job.Sources[idA] });
+                        report.CopyBytes  +=  VghLantern__ProjectedEdges__WorkerPool__SourceBytes(job.Sources[idA]);
+                    }
+                    if (!known.has(idB)) {
+                        known.add(idB);
+                        geometries.push({ Id : idB, Source : job.Sources[idB] });
+                        report.CopyBytes  +=  VghLantern__ProjectedEdges__WorkerPool__SourceBytes(job.Sources[idB]);
+                    }
+                }
+
+                const itemA     =  job.ItemA.slice(shard.Start, shard.End);         // <-- slice, not subarray: a view would clone its whole buffer
+                const itemB     =  job.ItemB.slice(shard.Start, shard.End);
+                const matrices  =  job.Matrices.slice(shard.Start * MATRIX_STRIDE, shard.End * MATRIX_STRIDE);
+                report.CopyBytes  +=  itemA.byteLength + itemB.byteLength + matrices.byteLength;
+
+                // Structured clone, not transfer: several workers may need the same
+                // geometry, and the clone is the main thread's cost, so it is timed.
+                const postedAt  =  performance.now();
+                worker.postMessage({
+                    Type       : 'Shard',
+                    Generation : generation,
+                    JobId      : jobId,
+                    Geometries : geometries,
+                    ItemA      : itemA,
+                    ItemB      : itemB,
+                    Matrices   : matrices
+                });
+                report.CopyMs  +=  performance.now() - postedAt;
+            };
+
+            const attach  =  function(worker, workerIndex) {
+                worker.addEventListener('error', onWorkerError);
+
+                worker.onmessage  =  function(event) {
+                    const message  =  event.data;
+                    if (!message || message.Generation !== generation) return;
+
+                    if (message.Type === 'Failed') {
+                        const refusal  =  new Error('Intersect worker: ' + message.Message);
+                        refusal.VghLantern__IsShardRefusal  =  true;
+                        settle(reject, refusal);
+                        return;
+                    }
+
+                    if (message.Type !== 'Done') return;
+
+                    const shard  =  shards[message.JobId];
+                    if (!shard || results[message.JobId] || !message.Counts || message.Counts.length !== (shard.End - shard.Start)) {
+                        settle(reject, new Error('Intersect worker: a reply did not match the shard it answers.'));
+                        return;
+                    }
+
+                    results[message.JobId]  =  message;
+                    completed++;
+                    itemsDone  +=  shard.End - shard.Start;
+
+                    report.WorkerMs        +=  message.Ms;
+                    report.PrepareMs       +=  message.PrepareMs;
+                    report.LongestShardMs   =  Math.max(report.LongestShardMs, message.Ms);
+
+                    if (completed >= shards.length) {
+                        let stitched;
+                        try {
+                            stitched  =  VghLantern__ProjectedEdges__WorkerPool__StitchIntersect(shards, results, itemCount, report);
+                        } catch (stitchError) {
+                            settle(reject, stitchError);
+                            return;
+                        }
+                        tellProgress(itemsDone);
+                        settle(resolve, stitched);
+                        return;
+                    }
+
+                    tellProgress(itemsDone);
+                    dispatch(worker, workerIndex);
+                    grow();                                                   // <-- Also catches a promote that came before this run's listener
+                };
+            };
+
+            // ------------------------------------------------------
+            // A promoted render lifts the pace's SearchWorkers. Workers beyond
+            // the ones this run started with join here and take the next shards
+            // in the queue; with nothing left to hand out, none are added.
+            // ------------------------------------------------------
+            const grow  =  function() {
+                if (finished || !config.Pace) return;
+                if (nextInOrder >= order.length) return;
+
+                const wanted  =  config.Pace.SearchWorkers;
+                if (!(typeof wanted === 'number' && wanted > workers.length)) return;
+
+                const available  =  VghLantern__ProjectedEdges__WorkerPool__GrowIntersect(wanted);
+
+                for (let w = workers.length; w < available.length && nextInOrder < order.length; w++) {
+                    const worker       =  available[w];
+                    const workerIndex  =  workers.length;
+
+                    workers.push(worker);
+                    sent.push(new Set());
+                    report.Workers  =  workers.length;
+
+                    attach(worker, workerIndex);
+                    dispatch(worker, workerIndex);
+                }
+            };
+
+            function onPromote() {
+                grow();
+            }
+
+            if (config.Pace && config.Pace.Listeners) config.Pace.Listeners.add(onPromote);
+
+            tellProgress(0);
+
+            workers.forEach(function(worker, workerIndex) {
+                attach(worker, workerIndex);
+                dispatch(worker, workerIndex);
+            });
+        });
     }
     // ------------------------------------------------------------
 

@@ -94,10 +94,61 @@
 
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+
+   THE CUT LINES IN THE WORKERS (04-Dec-2026, Build 2 of the progressive renderer)
+
+   The intersection pass was most of a render and all of it ran on the main
+   thread. With Performance.IntersectionsInWorkers on, this file still walks the
+   meshes exactly as before (boxes, skip test, self cache, counters), but each
+   call into the vendored routine becomes an item handed to the intersect
+   workers, which run a port of that routine (IntersectKernel) on trees they
+   build themselves. The lines come back in order and are placed exactly as the
+   vendored pass placed its own, so the result is the same bits in the same
+   order. Two checks hold it to that: the Node dev check
+   VghLantern__DevCheck__CutLinesInWorkers__ over every sandbox lantern, and
+   CutLines() on the console helpers for the lantern on screen.
+
+   The vendored pass is kept as it was (ExtractOnMainThread) and runs whenever
+   the switch is off, the workers cannot be made, or they fail.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
        ExtractStageEdges(meshes, upAxis, upSign, thresholdAngle) -> Float64Array
-       ExtractIntersectionEdges(meshes, slicer)          -> Promise<Float64Array>
+       ExtractIntersectionEdges(meshes, slicer, report, run)  -> Promise<Float64Array>
+           run is optional: { Pace, OnShardDone } for the staged render, passed
+           to the intersect pool on the worker path. The main thread pass, the
+           fallback, takes neither and reports no pair progress.
        ToViewSpace(stageEdges, axisMap, yOffset)         -> { Count, Verts }
+
+       WorkerPathActive()                                -> boolean, the switch and the pool
+           Throws on a switch that is not true or false, and, with it on, on an
+           IntersectShardsPerWorker that is not a whole number of 1 or more.
+       ExtractOnMainThread(meshes, slicer, report, selfCache) -> Promise<Float64Array>
+       ExtractInWorkers(meshes, slicer, report, selfCache, run) -> Promise<Float64Array>
+           The two paths, for the debug comparison; selfCache a WeakMap
+           (new WeakMap() for a fresh run), run as above and optional.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.7 - The cut lines in the workers: ExtractIntersectionEdges
+                 keeps its job and signature and dispatches to ExtractInWorkers
+                 when the switch is on, else (and on any failure) to the vendored
+                 pass, moved unchanged into ExtractOnMainThread. Report gains
+                 IntersectionPath and, on the worker path, workers, shards and
+                 copy cost; a separate LogTimings line carries those. The worker
+                 path then builds on the main thread any tree the vendored pass
+                 would have built (the odd multi material geometry), because the
+                 build reorders the index the drawing reads afterwards. The
+                 shards a worker is dealt come from
+                 Performance.IntersectShardsPerWorker, required with the switch on.
+   04-Dec-2026 - Version 0.10.8 - ExtractIntersectionEdges and ExtractInWorkers
+                 take an optional run ({ Pace, OnShardDone }) and hand it to the
+                 intersect pool, so the staged render's cut line search runs on
+                 its own worker ceiling, grows when a PDF joins it, and reports
+                 its pairs. Without a run, nothing changes.
 
    ============================================================================= */
 
@@ -106,6 +157,20 @@ import { MeshBVH } from 'three-mesh-bvh';
 
 import { generateIntersectionEdges }
     from '../../04__Src__Dependencies__VersionLocked/04__Vendor__ThreeEdgeProjection__v0.0.10/src/utils/generateIntersectionEdges.js';
+
+import {
+    VghLantern__ProjectedEdges__ConfigAccess__Section,
+    VghLantern__ProjectedEdges__ConfigAccess__LogTimings
+} from './VghLantern__ProjectedEdges__ConfigAccess__.mjs';
+
+import { VghLantern__ProjectedEdges__Scheduler__NextFrame } from './VghLantern__ProjectedEdges__Scheduler__.mjs';
+
+import {
+    VghLantern__ProjectedEdges__WorkerPool__IsIntersectSupported,
+    VghLantern__ProjectedEdges__WorkerPool__RunIntersect
+} from './VghLantern__ProjectedEdges__WorkerPool__.mjs';
+
+import { VghLantern__ProjectedEdges__IntersectKernel__SourceFromGeometry } from './VghLantern__ProjectedEdges__IntersectKernel__.mjs';
 
 // =============================================================================
 // REGION | Projected Edges Edge Extractor Module
@@ -480,7 +545,77 @@ import { generateIntersectionEdges }
     //
     // slicer, when supplied, is awaited between pairs so a large lantern does not
     // hold the interface for the whole pass.
-    export async function VghLantern__ProjectedEdges__EdgeExtractor__ExtractIntersectionEdges(meshes, slicer, report) {
+    //
+    // 04-Dec-2026: with Performance.IntersectionsInWorkers on and the intersect
+    // workers available, the pass runs in the workers (ExtractInWorkers below), and
+    // any failure there other than a cancel comes straight back here to the
+    // vendored pass, so the drawing never goes without its cut lines.
+    export async function VghLantern__ProjectedEdges__EdgeExtractor__ExtractIntersectionEdges(meshes, slicer, report, run) {
+        if (VghLantern__ProjectedEdges__EdgeExtractor__WorkerPathActive()) {
+            try {
+                return await VghLantern__ProjectedEdges__EdgeExtractor__ExtractInWorkers(
+                    meshes, slicer, report, VghLantern__ProjectedEdges__EdgeExtractor__SelfIntersections, run
+                );
+            } catch (workerError) {
+                if (workerError && workerError.name === 'AbortError') throw workerError;
+
+                console.warn('[VghLantern ProjectedEdges] Cut lines in the workers failed, finding them on the main thread instead:', workerError);
+                if (report) report.IntersectionFallback  =  (workerError && workerError.message) ? workerError.message : String(workerError);
+            }
+        }
+
+        return VghLantern__ProjectedEdges__EdgeExtractor__ExtractOnMainThread(
+            meshes, slicer, report, VghLantern__ProjectedEdges__EdgeExtractor__SelfIntersections
+        );
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether the Cut Lines Will Be Found in the Workers
+    // ------------------------------------------------------------
+    // The switch, read as required (JSON trumps JS: there is no default here), and
+    // the pool able to run. With the switch on, IntersectShardsPerWorker is read
+    // as required here too: this runs outside the fallback, so a bad setting fails
+    // the render loudly instead of quietly sending every lantern to the main thread.
+    export function VghLantern__ProjectedEdges__EdgeExtractor__WorkerPathActive() {
+        const performanceCfg  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Performance');
+        const wanted          =  performanceCfg.IntersectionsInWorkers;
+
+        if (typeof wanted !== 'boolean') {
+            throw new Error('[VghLantern ProjectedEdges] Performance.IntersectionsInWorkers must be true or false in Na__ProjectedEdges__Config.json.');
+        }
+
+        if (wanted) VghLantern__ProjectedEdges__EdgeExtractor__ShardsPerWorker(performanceCfg);
+
+        return wanted && VghLantern__ProjectedEdges__WorkerPool__IsIntersectSupported();
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Shards Each Intersect Worker Is Dealt
+    // ------------------------------------------------------------
+    // Read as required, like the switch: a whole number of 1 or more, or a throw.
+    function VghLantern__ProjectedEdges__EdgeExtractor__ShardsPerWorker(performanceCfg) {
+        const shards  =  performanceCfg.IntersectShardsPerWorker;
+
+        if (!Number.isInteger(shards) || shards < 1) {
+            throw new Error('[VghLantern ProjectedEdges] Performance.IntersectShardsPerWorker must be a whole number of 1 or more in Na__ProjectedEdges__Config.json.');
+        }
+
+        return shards;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Vendored Pass, on the Main Thread
+    // ------------------------------------------------------------
+    // The pass as it was before the workers, line for line; only the self cache
+    // became an argument, so the debug comparison can run it fresh. It is the
+    // fallback, and the reference the worker path is proved against.
+    //
+    // selfCache is a WeakMap of geometry to its self cut lines: pass the module's
+    // own (as ExtractIntersectionEdges does), or new WeakMap() for a fresh run.
+    export async function VghLantern__ProjectedEdges__EdgeExtractor__ExtractOnMainThread(meshes, slicer, report, selfCache) {
         const collected  =  [];
         const boxes      =  [];
 
@@ -501,7 +636,7 @@ import { generateIntersectionEdges }
             // ------------------------------------------------------
             if (slicer) await slicer.Tick();
 
-            const cachedSelf  =  VghLantern__ProjectedEdges__EdgeExtractor__SelfIntersections.get(meshA.geometry);
+            const cachedSelf  =  selfCache.get(meshA.geometry);
             let   selfLocal   =  cachedSelf;
 
             if (selfLocal) {
@@ -521,7 +656,7 @@ import { generateIntersectionEdges }
                     selfLocal[k * 6 + 5]  =  line.end.z;
                 }
 
-                VghLantern__ProjectedEdges__EdgeExtractor__SelfIntersections.set(meshA.geometry, selfLocal);
+                selfCache.set(meshA.geometry, selfLocal);
                 pairsTested++;
             }
 
@@ -562,12 +697,324 @@ import { generateIntersectionEdges }
         }
 
         if (report) {
-            report.PairsTested   =  pairsTested;
-            report.PairsSkipped  =  pairsSkipped;
-            report.SelfReused    =  selfReused;
+            report.PairsTested       =  pairsTested;
+            report.PairsSkipped      =  pairsSkipped;
+            report.SelfReused        =  selfReused;
+            report.IntersectionPath  =  'main thread';
         }
 
         return new Float64Array(collected);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Same Pass, With the Triangle Work in the Workers
+    // ------------------------------------------------------------
+    // Three steps, and only the middle one leaves the main thread:
+    //
+    //   PLAN     Exactly the vendored walk: the same boxes, the same skip test, the
+    //            same self cache, the same counters. What would have been a call
+    //            into the vendored routine becomes an ITEM: two geometries and
+    //            inverse(A) * B computed by the same Matrix4 calls.
+    //
+    //   FIND     The pool shards the items across the intersect workers, which run
+    //            the intersect kernel, a port of the vendored routine that gives the
+    //            same lines bit for bit, on trees they build themselves.
+    //
+    //   PLACE    The lines come back in item order, in each pair's A frame, and are
+    //            placed exactly where and in the order the vendored pass placed its
+    //            own: a mesh's self lines, then its pairs in order.
+    //
+    // A cancel is noticed between frames while the workers run: the slicer's Tick
+    // throws once the render is abandoned, the pool is told, and the cancel goes on
+    // up. Anything else that goes wrong throws to ExtractIntersectionEdges, which
+    // runs the vendored pass instead.
+    //
+    // selfCache as for ExtractOnMainThread. It is written only once the whole pass
+    // has succeeded, so a failure leaves nothing half done behind it.
+    export async function VghLantern__ProjectedEdges__EdgeExtractor__ExtractInWorkers(meshes, slicer, report, selfCache, run) {
+        const stageRun   =  run || {};
+        const plannedAt  =  performance.now();
+        const boxes      =  [];
+
+        for (let i = 0; i < meshes.length; i++) {
+            boxes.push(VghLantern__ProjectedEdges__EdgeExtractor__WorldBox(meshes[i]));
+        }
+
+        // ------------------------------------------------------
+        // PLAN: the vendored walk, recording items instead of calling.
+        // ------------------------------------------------------
+        const geometryIds  =  new Map();
+        const sources      =  [];
+        const triangles    =  [];
+
+        const idOf  =  function(geometry) {
+            let id  =  geometryIds.get(geometry);
+            if (id !== undefined) return id;
+
+            id  =  sources.length;
+            geometryIds.set(geometry, id);
+
+            const source  =  VghLantern__ProjectedEdges__IntersectKernel__SourceFromGeometry(geometry, true);
+            sources.push(source);
+            triangles.push(Math.floor(source.VertexCount / 3));
+            return id;
+        };
+
+        const itemA      =  [];
+        const itemB      =  [];
+        const matrices   =  [];
+        const costs      =  [];
+        const selfItem   =  new Map();                                        // <-- Geometry to the item finding its self lines, this pass
+        const pairStart  =  new Uint32Array(meshes.length);
+        const pairEnd    =  new Uint32Array(meshes.length);
+
+        let pairsTested   =  0;
+        let pairsSkipped  =  0;
+        let selfReused    =  0;
+
+        for (let i = 0; i < meshes.length; i++) {
+            const meshA  =  meshes[i];
+            const idA    =  idOf(meshA.geometry);
+
+            if (selfCache.get(meshA.geometry) || selfItem.has(meshA.geometry)) {
+                selfReused++;
+            } else {
+                _identity.identity();
+                selfItem.set(meshA.geometry, itemA.length);
+
+                itemA.push(idA);
+                itemB.push(idA);
+                for (let e = 0; e < 16; e++) matrices.push(_identity.elements[e]);
+                costs.push(triangles[idA] * 2);
+                pairsTested++;
+            }
+
+            pairStart[i]  =  itemA.length;
+
+            for (let j = i + 1; j < meshes.length; j++) {
+                if (!VghLantern__ProjectedEdges__EdgeExtractor__BoxesOverlap(boxes[i], boxes[j])) {
+                    pairsSkipped++;
+                    continue;
+                }
+
+                pairsTested++;
+
+                const meshB  =  meshes[j];
+                const idB    =  idOf(meshB.geometry);
+
+                _bToA.copy(meshA.matrixWorld).invert().multiply(meshB.matrixWorld);
+
+                itemA.push(idA);
+                itemB.push(idB);
+                for (let e = 0; e < 16; e++) matrices.push(_bToA.elements[e]);
+                costs.push(triangles[idA] + triangles[idB]);
+            }
+
+            pairEnd[i]  =  itemA.length;
+        }
+
+        const job  =  {
+            Sources  : sources,
+            ItemA    : Uint32Array.from(itemA),
+            ItemB    : Uint32Array.from(itemB),
+            Matrices : Float64Array.from(matrices),
+            Costs    : Float64Array.from(costs)
+        };
+
+        const planMs  =  performance.now() - plannedAt;
+
+        // ------------------------------------------------------
+        // FIND: in the workers, watching for a cancel between frames.
+        // ------------------------------------------------------
+        const performanceCfg  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Performance');
+        const controller      =  new AbortController();
+        const foundAt         =  performance.now();
+
+        let settled  =  false;
+        let outcome  =  null;
+        let failure  =  null;
+
+        // MaxWorkers stays the ceiling for every caller without a pace; with one
+        // (the staged render, v0.10.8) the pace's SearchWorkers takes over.
+        const running  =  VghLantern__ProjectedEdges__WorkerPool__RunIntersect(job, {
+            MaxWorkers      : performanceCfg.MaxWorkers,
+            ShardsPerWorker : VghLantern__ProjectedEdges__EdgeExtractor__ShardsPerWorker(performanceCfg),
+            AbortSignal     : controller.signal,
+            Pace            : stageRun.Pace || null,
+            OnShardDone     : (typeof stageRun.OnShardDone === 'function') ? stageRun.OnShardDone : null
+        }).then(function(result) {
+            settled  =  true;
+            outcome  =  result;
+        }, function(error) {
+            settled  =  true;
+            failure  =  error;
+        });
+
+        while (!settled) {
+            await Promise.race([ running, VghLantern__ProjectedEdges__Scheduler__NextFrame() ]);
+            if (settled || !slicer) continue;
+
+            try {
+                await slicer.Tick();                                         // <-- Throws AbortError once the render is abandoned
+            } catch (tickError) {
+                controller.abort();
+                await running;
+                throw tickError;
+            }
+        }
+
+        if (failure) throw failure;
+
+        const findMs  =  performance.now() - foundAt;
+
+        // ------------------------------------------------------
+        // The trees the vendored pass would have built on its way round,
+        // for the drawing's sake (see BuildLeftBehindTrees).
+        // ------------------------------------------------------
+        const treesAt     =  performance.now();
+        const treesBuilt  =  await VghLantern__ProjectedEdges__EdgeExtractor__BuildLeftBehindTrees(meshes, slicer);
+        const treesMs     =  performance.now() - treesAt;
+
+        // ------------------------------------------------------
+        // PLACE: the vendored order, line for line.
+        // ------------------------------------------------------
+        const placedAt  =  performance.now();
+        const lines     =  outcome.Lines;
+        const counts    =  outcome.Counts;
+
+        const offsets  =  new Float64Array(counts.length + 1);
+        for (let k = 0; k < counts.length; k++) offsets[k + 1]  =  offsets[k] + (counts[k] * 6);
+
+        const found  =  new Map();                                           // <-- Geometry to its self lines found this pass
+        selfItem.forEach(function(k, geometry) {
+            found.set(geometry, lines.slice(offsets[k], offsets[k + 1]));
+        });
+
+        // This pass's own answer first: another pass may have cached the same
+        // geometry meanwhile, and these are the lines this pass planned to place.
+        const selfLinesOf  =  function(geometry) {
+            return found.get(geometry) || selfCache.get(geometry);
+        };
+
+        let total  =  0;
+        for (let i = 0; i < meshes.length; i++) {
+            total  +=  selfLinesOf(meshes[i].geometry).length + (offsets[pairEnd[i]] - offsets[pairStart[i]]);
+        }
+
+        const placed  =  new Float64Array(total);
+        let   at      =  0;
+
+        for (let i = 0; i < meshes.length; i++) {
+            const e          =  meshes[i].matrixWorld.elements;
+            const selfLocal  =  selfLinesOf(meshes[i].geometry);
+
+            for (let s = 0; s < selfLocal.length; s += 6) {
+                at  =  VghLantern__ProjectedEdges__EdgeExtractor__PlaceWorld(placed, at, e, selfLocal, s);
+            }
+
+            for (let s = offsets[pairStart[i]]; s < offsets[pairEnd[i]]; s += 6) {
+                at  =  VghLantern__ProjectedEdges__EdgeExtractor__PlaceWorld(placed, at, e, lines, s);
+            }
+        }
+
+        found.forEach(function(selfLocal, geometry) {
+            selfCache.set(geometry, selfLocal);
+        });
+
+        const placeMs  =  performance.now() - placedAt;
+
+        if (report) {
+            report.PairsTested            =  pairsTested;
+            report.PairsSkipped           =  pairsSkipped;
+            report.SelfReused             =  selfReused;
+            report.IntersectionPath       =  'workers';
+            report.IntersectionWorkers    =  outcome.Report.Workers;
+            report.IntersectionShards     =  outcome.Report.Shards;
+            report.IntersectionCopyBytes  =  outcome.Report.CopyBytes;
+            report.IntersectionCopyMs     =  Math.round(outcome.Report.CopyMs);
+            report.IntersectionPlanMs     =  Math.round(planMs);
+            report.IntersectionFindMs     =  Math.round(findMs);
+            report.IntersectionPlaceMs    =  Math.round(placeMs);
+            report.IntersectionBusyMs     =  Math.round(outcome.Report.WorkerMs);
+            report.IntersectionLongestMs  =  Math.round(outcome.Report.LongestShardMs);
+            report.IntersectionTreesMs    =  Math.round(outcome.Report.PrepareMs);
+            report.IntersectionMainTrees    =  treesBuilt;
+            report.IntersectionMainTreesMs  =  Math.round(treesMs);
+        }
+
+        // A line of its own, so the Pipeline's per view line keeps its wording
+        if (VghLantern__ProjectedEdges__ConfigAccess__LogTimings()) {
+            console.log(
+                '[VghLantern ProjectedEdges] cut lines in ' + outcome.Report.Workers + ' workers' +
+                ' | ' + outcome.Report.Items + ' items in ' + outcome.Report.Shards + ' shards' +
+                ' | planned in ' + Math.round(planMs) + ' ms' +
+                ', copied ' + (outcome.Report.CopyBytes / 1048576).toFixed(1) + ' MB in ' + Math.round(outcome.Report.CopyMs) + ' ms' +
+                ', found in ' + Math.round(findMs) + ' ms' +
+                ' (longest shard ' + Math.round(outcome.Report.LongestShardMs) + ' ms, trees ' + Math.round(outcome.Report.PrepareMs) + ' ms across workers)' +
+                ', placed in ' + Math.round(placeMs) + ' ms' +
+                ', main thread trees ' + treesBuilt + ' in ' + Math.round(treesMs) + ' ms'
+            );
+        }
+
+        return placed;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Build the Trees the Vendored Pass Would Have Left Behind
+    // ------------------------------------------------------------
+    // The vendored pass calls BoundsTree for every mesh it walks, and building a
+    // tree REORDERS the geometry's index in place. The drawing reads that index
+    // after this pass (Analyse, on the first view), so a geometry left in its old
+    // order draws a few segments a hair differently: under a micron, but not bit
+    // for bit. Building the same trees here, at the same leaf size, leaves every
+    // geometry exactly as the vendored pass would have left it.
+    //
+    // The prime has already built nearly all of them. In practice this is the odd
+    // multi material geometry, which the prime leaves to the library (and the
+    // library reorders only within each draw group). The workers copied their
+    // sources during the plan, before any of this. Returns the count built.
+    async function VghLantern__ProjectedEdges__EdgeExtractor__BuildLeftBehindTrees(meshes, slicer) {
+        let built  =  0;
+
+        for (let i = 0; i < meshes.length; i++) {
+            if (meshes[i].geometry.boundsTree) continue;
+            if (slicer) await slicer.Tick();                                  // <-- Throws AbortError once the render is abandoned
+
+            VghLantern__ProjectedEdges__EdgeExtractor__BoundsTree(meshes[i].geometry);
+            built++;
+        }
+
+        return built;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Place One Line Into a Typed Buffer, as PushWorld Does
+    // ------------------------------------------------------------
+    // PushWorld's arithmetic, character for character, written into a buffer
+    // sized in advance rather than pushed onto an array. Returns the next free
+    // slot. The two must stay the same expression: the worker path is proved bit
+    // for bit against the vendored one, and the placement is part of that.
+    function VghLantern__ProjectedEdges__EdgeExtractor__PlaceWorld(target, at, e, source, offset) {
+        let out  =  at;
+
+        for (let end = 0; end < 2; end++) {
+            const from  =  offset + (end * 3);
+            const x     =  source[from];
+            const y     =  source[from + 1];
+            const z     =  source[from + 2];
+
+            const w  =  1 / ((e[3] * x) + (e[7] * y) + (e[11] * z) + e[15]);
+
+            target[out]      =  ((e[0] * x) + (e[4] * y) + (e[8]  * z) + e[12]) * w;
+            target[out + 1]  =  ((e[1] * x) + (e[5] * y) + (e[9]  * z) + e[13]) * w;
+            target[out + 2]  =  ((e[2] * x) + (e[6] * y) + (e[10] * z) + e[14]) * w;
+            out  +=  3;
+        }
+
+        return out;
     }
     // ------------------------------------------------------------
 

@@ -60,6 +60,13 @@
 
    Do not reintroduce it without a measurement in front of you.
 
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.7 - No change to the code. A note at PrimeBoundsTrees
+                 says why it still runs while the cut lines are found in the workers:
+                 skipping it was tried and removed, because it changed the drawings.
+
    ============================================================================= */
 
 import * as THREE from 'three';
@@ -235,6 +242,18 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
 
         const slicer  =  VghLantern__ProjectedEdges__Scheduler__CreateSlicer(yieldEveryMs);
         let   built   =  0;
+
+        // WHY THIS STILL RUNS WHILE THE CUT LINES ARE FOUND IN THE WORKERS
+        //
+        //   The workers build their own trees, so on the cpu backend nothing on the
+        //   main thread reads these any more. Skipping the prime there was tried in
+        //   v0.10.7 and removed: the cut lines stayed bit for bit, but every test
+        //   lantern's drawings gained or lost a few segments (on 1235__OakVilla's side
+        //   elevation, a whole 1.4 m line). Building a tree reorders the geometry's
+        //   index in place, and the drawing sample reads that index after this point,
+        //   so the clip meets the triangles in the order the trees left them and its
+        //   hidden line ties fall by that order. It costs about 0.1 s a lantern, a
+        //   tree at a time. Do not skip it without proving the drawings unchanged.
 
         for (const geometry of geometries) {
             if (geometry.boundsTree) continue;                                // <-- Already primed by an earlier stage sharing this geometry

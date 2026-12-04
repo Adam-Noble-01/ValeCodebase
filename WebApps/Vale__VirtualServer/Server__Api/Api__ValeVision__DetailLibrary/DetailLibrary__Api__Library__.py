@@ -46,13 +46,21 @@ def _rebuild_master_index_inline() -> dict:
 
     items: list[dict] = []
 
-    for sub, suffix in (('02__Components', '__ComponentData__.json'), ('03__Products', '__ProductData__.json')):
+    for sub, suffix in (
+        ('02__Components', '__ComponentData__.json'),
+        ('03__Products',   '__ProductData__.json'),
+        ('06__Profiles',   '__ProfileData__.json'),
+    ):
+        is_profile = (sub == '06__Profiles')
         tier_dir = lib_root / sub
         for jf in dl_core.walk_matching(tier_dir, suffix):
             doc = dl_core.read_json_file(jf) or {}
             ident = doc.get('DetailAsset__Record__Identity') or {}
             spec = doc.get('DetailAsset__Record__Specification') or {}
+            prof = doc.get('DetailAsset__Record__Profile2d') or {}
+            pbounds = prof.get('Profile__BoundsMm') or {}
             rel_json = jf.relative_to(lib_root).as_posix()
+            vid = str(ident.get('Identity__ValeId') or '')
 
             thumb_rel = None
             thumb_dir = jf.parent / 'Content__Thumbnails'
@@ -65,32 +73,46 @@ def _rebuild_master_index_inline() -> dict:
                 if '__Scene__' not in t.name
             ]
             if thumbs:
-                thumb_rel = thumbs[0].relative_to(lib_root).as_posix()
+                pref = [t for t in thumbs if (vid and t.name == f'{vid}__Thumbnail__.webp') or t.name.endswith('__Thumbnail__.webp')]
+                thumb_rel = (pref[0] if pref else thumbs[0]).relative_to(lib_root).as_posix()
 
             src_dir = jf.parent / 'ServerData__SourceCadFiles'
             has_skp = bool(dl_core.list_dir_matching(src_dir, ('.skp',)))
             has_cad = bool(dl_core.list_dir_matching(src_dir, ('.dxf', '.dwg')))
 
+            if is_profile:
+                w_mm = spec.get('Spec__WidthMm', pbounds.get('WidthAcrossMm', 0))
+                d_mm = spec.get('Spec__DepthMm', pbounds.get('DepthOutwardMm', 0))
+                h_mm = spec.get('Spec__HeightMm', prof.get('Profile__ReferenceStubLengthMm', 300.0))
+            else:
+                w_mm = spec.get('Spec__WidthMm', 0)
+                d_mm = spec.get('Spec__DepthMm', 0)
+                h_mm = spec.get('Spec__HeightMm', 0)
+
+            kw_list = ident.get('Identity__Keywords')
+            if not isinstance(kw_list, list) or not kw_list:
+                kw_list = [str(ident.get('Identity__ValeId', '')).lower(), str(ident.get('Identity__Name', '')).lower(), str(ident.get('Identity__Collection', '')).lower()]
+
             items.append({
                 'Item__ValeId'       : ident.get('Identity__ValeId'),
-                'Item__Tier'         : ident.get('Identity__Tier'),
+                'Item__Tier'         : ident.get('Identity__Tier') or ('profile' if is_profile else ('product' if sub == '03__Products' else 'component')),
                 'Item__Name'         : ident.get('Identity__Name'),
-                'Item__Subtitle'     : spec.get('Spec__Summary', ''),
-                'Item__Shelf'        : ident.get('Identity__Shelf', 'Openings'),
-                'Item__Collection'   : ident.get('Identity__Collection', 'Other'),
+                'Item__Subtitle'     : spec.get('Spec__Summary') or ident.get('Identity__Summary', ''),
+                'Item__Shelf'        : ident.get('Identity__Shelf', 'Roof' if is_profile else 'Openings'),
+                'Item__Collection'   : ident.get('Identity__Collection', 'Roof Lantern' if is_profile else 'Other'),
                 'Item__Range'        : ident.get('Identity__Range', ''),
-                'Item__Status'       : ident.get('Identity__Status', 'Draft'),
+                'Item__Status'       : ident.get('Identity__Status', 'Under Review'),
                 'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn'),
                 'Item__DataPath'     : rel_json,
                 'Item__ThumbnailUrl' : thumb_rel,
-                'Item__SizeMm'       : [spec.get('Spec__WidthMm', 0), spec.get('Spec__DepthMm', 0), spec.get('Spec__HeightMm', 0)],
+                'Item__SizeMm'       : [w_mm, d_mm, h_mm],
                 'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
                 'Item__PartCount'    : 1,
                 'Item__JointCount'   : 0,
                 'Item__IsSubPart'    : bool(ident.get('Identity__IsSubPart')),
                 'Item__HasSkpSource' : has_skp,
                 'Item__HasCadSource' : has_cad,
-                'Item__Keywords'     : [str(ident.get('Identity__ValeId', '')).lower(), str(ident.get('Identity__Name', '')).lower()]
+                'Item__Keywords'     : kw_list
             })
 
     asm_dir = lib_root / '04__Assemblies'
@@ -328,6 +350,104 @@ def get_library_index():
     })
 
 
+@detail_library_api.get('/api/ssot/manifest')
+@Na__Auth__Require(dl_core.READ_LEVEL)
+def get_ssot_manifest():
+    """Zero-compute Cross-App SSOT discovery manifest pointing consumer apps at static nginx JSON & WebP URLs."""
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json')
+    if not idx:
+        idx = _rebuild_master_index_inline()
+
+    user = Na__Auth__CurrentUser()
+    raw_inc = (request.args.get('include_under_review') or '0').strip().lower()
+    want_under_review = raw_inc in ('1', 'true', 'yes')
+    allow_under_review = bool(want_under_review and _user_is_employee_or_up(user))
+    allowed_statuses = ('Approved Standard', 'Under Review') if allow_under_review else ('Approved Standard',)
+
+    raw_tiers  = [t.strip().lower() for t in (request.args.get('tier') or '').split(',') if t.strip()]
+    raw_series = [s.strip().lower() for s in (request.args.get('series') or '').split(',') if s.strip()]
+    raw_shelf  = [s.strip().lower() for s in (request.args.get('shelf') or '').split(',') if s.strip()]
+    raw_coll   = [c.strip().lower() for c in (request.args.get('collection') or '').split(',') if c.strip()]
+
+    # Expand 'roof' <-> 'roofing & glazing' shelf synonym so cross-app queries match both
+    shelf_filter = set(raw_shelf)
+    if 'roof' in shelf_filter or 'roofing & glazing' in shelf_filter:
+        shelf_filter.update({'roof', 'roofing & glazing'})
+
+    base_static = '/detail-library/10__ObjectLibrary__ValeStandards'
+    manifest_items = []
+
+    if not raw_tiers or any(t != 'resource' for t in raw_tiers):
+        for it in (idx.get('ObjectLibrary__MasterIndex__Items') or []):
+            status = it.get('Item__Status') or 'Draft'
+            if status not in allowed_statuses:
+                continue
+
+            tier = str(it.get('Item__Tier') or '').lower()
+            if raw_tiers and tier not in raw_tiers:
+                continue
+
+            it_shelf = str(it.get('Item__Shelf') or '').strip().lower()
+            if shelf_filter and it_shelf not in shelf_filter:
+                continue
+
+            it_coll = str(it.get('Item__Collection') or '').strip().lower()
+            if raw_coll and it_coll not in raw_coll:
+                continue
+
+            vid       = str(it.get('Item__ValeId') or '')
+            data_path = str(it.get('Item__DataPath') or '').lstrip('/')
+            parts_dp  = data_path.split('/')
+            series_dir = parts_dp[1] if len(parts_dp) >= 3 else ''
+            folder_seg = parts_dp[2] if len(parts_dp) >= 4 else ''
+            slug       = folder_seg[len(vid) + 2:] if folder_seg.startswith(f'{vid}__') else folder_seg
+
+            if raw_series:
+                vid_low = vid.lower()
+                ser_low = series_dir.lower()
+                if not any(vid_low.startswith(p) or ser_low.startswith(p) for p in raw_series):
+                    continue
+
+            thumb_rel = str(it.get('Item__ThumbnailUrl') or '').lstrip('/')
+            manifest_items.append({
+                'valeId'       : vid,
+                'slug'         : slug,
+                'name'         : it.get('Item__Name') or vid,
+                'subtitle'     : it.get('Item__Subtitle') or '',
+                'tier'         : tier,
+                'series'       : series_dir,
+                'shelf'        : it.get('Item__Shelf') or '',
+                'collection'   : it.get('Item__Collection') or '',
+                'range'        : it.get('Item__Range') or '',
+                'status'       : status,
+                'isSubPart'    : bool(it.get('Item__IsSubPart')),
+                'sizeMm'       : it.get('Item__SizeMm'),
+                'updatedDate'  : it.get('Item__ApprovedOn') or '',
+                'dataUrl'      : f'{base_static}/{data_path}' if data_path else None,
+                'thumbnailUrl' : f'{base_static}/{thumb_rel}' if thumb_rel else None
+            })
+
+    include_resources = (not raw_tiers) or ('resource' in raw_tiers)
+    resources_out = (idx.get('ObjectLibrary__MasterIndex__Resources') or []) if include_resources else []
+
+    return jsonify({
+        'ok'                 : True,
+        'catalogSchema'      : 'ObjectLibrary__SsotManifest__1.0.0',
+        'generatedDate'      : (idx.get('ObjectLibrary__MasterIndex__Meta') or {}).get('Meta__GeneratedOn') or dl_core.today_uk(),
+        'includeUnderReview' : allow_under_review,
+        'baseStaticUrl'      : base_static,
+        'datalibUrls'        : {
+            'materials'     : '/detail-library/api/datalib/materials',
+            'edgeMaterials' : '/detail-library/api/datalib/edges',
+            'tags'          : '/detail-library/api/datalib/tags'
+        },
+        'resources'          : resources_out,
+        'count'              : len(manifest_items),
+        'items'              : manifest_items
+    })
+
+
 @detail_library_api.get('/api/library/bundle/<vale_id>')
 def get_detail_bundle(vale_id: str):
     """Returns a complete hydrated 3D bundle (Assembly/Component/Product/Family + all referenced assets & resources)."""
@@ -386,7 +506,7 @@ def get_detail_bundle(vale_id: str):
     assets: dict[str, dict] = {}
     tier = item.get('Item__Tier')
 
-    if tier in ('component', 'product'):
+    if tier in ('component', 'product', 'profile'):
         assets[vale_id] = record
     elif tier == 'assembly':
         nodes = record.get('DetailAssembly__Record__Nodes') or []
@@ -538,6 +658,111 @@ def save_library_item(vale_id: str):
 
     updated_item = next((x for x in (updated_idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
     return jsonify({'ok': True, 'detailId': vale_id, 'itemMeta': updated_item})
+
+
+@detail_library_api.post('/api/library/upsert')
+@Na__Auth__Require(dl_core.AUTHOR_LEVEL)
+def upsert_library_item():
+    """Management / AppAdmin create-or-update endpoint supporting Components, Products, 2D Profiles, Assemblies, and Families."""
+    payload = request.get_json(silent=True) or {}
+    vale_id = str(payload.get('valeId') or payload.get('vale_id') or '').strip()
+    if not dl_core.VALE_ID_PATTERN.match(vale_id):
+        return jsonify({'ok': False, 'error': 'invalid Vale__Id'}), 400
+
+    record = payload.get('record')
+    if not isinstance(record, dict):
+        return jsonify({'ok': False, 'error': 'missing record object'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    items_by_id = {x.get('Item__ValeId'): x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId')}
+    existing = items_by_id.get(vale_id)
+
+    tier_map = {
+        'component' : ('02__Components', 'ComponentData__.json', '20_1000__WindowComponents'),
+        'product'   : ('03__Products',   'ProductData__.json',   '30_1000__IronmongeryHardware'),
+        'profile'   : ('06__Profiles',   'ProfileData__.json',   '44_2000__RoofVentProfiles'),
+        'assembly'  : ('04__Assemblies', 'AssemblyData__.json',  '44_3000__RoofVentAssemblies'),
+        'family'    : ('05__Families',   'FamilyData__.json',    '22_1000__WindowFamilies'),
+    }
+
+    if existing and existing.get('Item__DataPath'):
+        data_file = lib_root / existing['Item__DataPath']
+    else:
+        tier = str(payload.get('tier') or '').strip().lower()
+        if tier not in tier_map:
+            return jsonify({'ok': False, 'error': 'unknown tier (expected component, product, profile, assembly, or family)'}), 400
+        tier_dir, suffix, default_series = tier_map[tier]
+        series = str(payload.get('seriesFolder') or payload.get('series_folder') or default_series).strip()
+        slug   = str(payload.get('slug') or 'DetailElement').strip()
+        if not dl_core.SAFE_FILE_PATTERN.match(series) or not dl_core.SAFE_FILE_PATTERN.match(slug):
+            return jsonify({'ok': False, 'error': 'invalid series_folder or slug'}), 400
+        folder = f'{vale_id}__{slug}'
+        data_file = lib_root / tier_dir / series / folder / f'{folder}__{suffix}'
+
+    if not dl_core.is_inside(data_file, lib_root):
+        return jsonify({'ok': False, 'error': 'unsafe path'}), 400
+
+    incoming_nodes = record.get('DetailAssembly__Record__Nodes')
+    if isinstance(incoming_nodes, list):
+        for n in incoming_nodes:
+            if not isinstance(n, dict):
+                continue
+            uid = str(n.get('Node__Uid') or '')
+            ref = str(n.get('Node__RefValeId') or '')
+            if uid.startswith('CFG-') or '__CFG' in ref:
+                return jsonify({'ok': False, 'error': 'Cannot upsert transient CFG-* configurator nodes to disk.'}), 400
+
+    doc_to_write = json.loads(json.dumps(record))
+    doc_to_write.pop('_HydratedAssemblies', None)
+    for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+        if isinstance(doc_to_write.get(ident_key), dict):
+            doc_to_write[ident_key].setdefault('Identity__Status', 'Under Review')
+
+    dl_core.write_json_atomic(data_file, doc_to_write, house_style=True)
+    updated_idx = _rebuild_master_index_inline()
+    updated_item = next((x for x in (updated_idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    return jsonify({'ok': True, 'detailId': vale_id, 'itemMeta': updated_item})
+
+
+@detail_library_api.post('/api/library/<vale_id>/status')
+@Na__Auth__Require(dl_core.AUTHOR_LEVEL)
+def set_approval_status(vale_id: str):
+    """Management / AppAdmin governance status transition across Components, Products, Profiles, Assemblies, and Families."""
+    if not dl_core.VALE_ID_PATTERN.match(vale_id):
+        return jsonify({'ok': False, 'error': 'invalid Vale__Id'}), 400
+
+    body = request.get_json(silent=True) or {}
+    new_status = str(body.get('status') or '').strip()
+    if new_status not in ('Draft', 'Under Review', 'Approved Standard', 'Superseded'):
+        return jsonify({'ok': False, 'error': 'invalid governance status'}), 400
+
+    lib_root = dl_core.object_library_dir()
+    idx = dl_core.read_json_file(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    item = next((x for x in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    if not item:
+        return jsonify({'ok': False, 'error': f'Item {vale_id} not found'}), 404
+
+    data_file = lib_root / item['Item__DataPath']
+    if not dl_core.is_inside(data_file, lib_root):
+        return jsonify({'ok': False, 'error': 'unsafe path'}), 400
+
+    doc = dl_core.read_json_file(data_file)
+    if not doc:
+        return jsonify({'ok': False, 'error': 'record data missing'}), 404
+
+    user = Na__Auth__CurrentUser() or {}
+    for ident_key in ('DetailAssembly__Record__Identity', 'DetailAsset__Record__Identity', 'DetailFamily__Record__Identity'):
+        if isinstance(doc.get(ident_key), dict):
+            doc[ident_key]['Identity__Status'] = new_status
+            if new_status == 'Approved Standard':
+                doc[ident_key]['Identity__ApprovedBy'] = user.get('code', 'USR00000001')
+                doc[ident_key]['Identity__ApprovedOn'] = dl_core.today_uk()
+
+    dl_core.write_json_atomic(data_file, doc, house_style=True)
+    updated_idx = _rebuild_master_index_inline()
+    updated_item = next((x for x in (updated_idx.get('ObjectLibrary__MasterIndex__Items') or []) if x.get('Item__ValeId') == vale_id), None)
+    return jsonify({'ok': True, 'detailId': vale_id, 'status': new_status, 'itemMeta': updated_item})
 
 
 @detail_library_api.post('/api/library/<vale_id>/thumbnail')

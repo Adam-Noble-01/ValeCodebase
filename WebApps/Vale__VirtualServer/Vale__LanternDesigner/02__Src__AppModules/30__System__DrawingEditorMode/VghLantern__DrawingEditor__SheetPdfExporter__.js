@@ -24,6 +24,15 @@
    Send. Every one of those now has exactly one owner, and what is left here is the
    only part that was ever specific to this button: which sheet, and what to call it.
 
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.8 - The projected linework is made complete before
+                 the sheet is described (ForceRender('Pdf')), as Preview and Send
+                 already did. The drawings now arrive in stages, and a click while
+                 the cut lines waited for quiet input exported the sheet without
+                 them. A render failure is logged and the sheet exported anyway.
+
    ============================================================================= */
 
 // =============================================================================
@@ -58,6 +67,25 @@ const VghLantern__DrawingEditor__SheetPdfExporter = (function() {
         var Writer        =  window.VghLantern__PdfWriter__Document;
         var Metadata      =  window.VghLantern__PdfWriter__Metadata;
         if (!SheetManager || !Painter || !Writer || !Metadata) return false;
+
+        // ------------------------------------------------------
+        // THE PROJECTED LINEWORK FIRST (v0.10.8).
+        //
+        // The sheet's frames carry the projected edges, which since v0.10.8 arrive
+        // in stages: the cut lines wait until the mouse and keyboard are still, so
+        // a click in that wait exported the sheet without them. ForceRender makes
+        // whatever is missing at once and resolves only when every view is
+        // complete. As in Preview and Send, a failure is logged and the sheet is
+        // exported without the linework rather than not at all.
+        // ------------------------------------------------------
+        var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
+        if (ProjectedEdges && typeof ProjectedEdges.VghLantern__ProjectedEdges__ForceRender === 'function') {
+            try {
+                await ProjectedEdges.VghLantern__ProjectedEdges__ForceRender('Pdf');
+            } catch (renderError) {
+                console.error('[VghLantern__DrawingEditor__SheetPdfExporter] Projected linework render failed; exporting without it:', renderError);
+            }
+        }
 
         var sheet  =  SheetManager.VghLantern__DrawingEditor__SheetManager__DescribeSheet();
         var page   =  Painter.VghLantern__DrawingEditor__SheetPdfPainter__BuildPage(sheet);

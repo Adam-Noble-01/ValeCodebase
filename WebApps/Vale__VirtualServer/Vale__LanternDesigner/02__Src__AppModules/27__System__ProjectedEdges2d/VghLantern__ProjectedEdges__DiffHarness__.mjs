@@ -55,9 +55,30 @@
 
    ---------------------------------------------------------------------------
 
+   THE CUT LINES ARE HELD TO A HARDER STANDARD
+
+   The cut lines (EdgeExtractor's intersection edges) are compared before any
+   view is drawn: 3D lines in stage space, six numbers each. They get the same
+   multiset test, at the same quantum in millimetres, and one more: whether the
+   two buffers are the same bits in the same order. The worker path is a port of
+   the vendored pass, not a new method, so nothing less than bit for bit is
+   expected of it; the multiset test is there to say how far apart they are when
+   it is not.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
        Compare(nameA, segmentsA, nameB, segmentsB, options) -> report
        LogReport(report)                                    console table
+       CompareLines(nameA, linesA, nameB, linesB, options)  -> report, for 3D cut lines;
+                                                               options.WorldUnitsPerMm required
+       LogLinesReport(report)                               console table
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.7 - Added CompareLines and LogLinesReport, the cut
+                 line comparison for the cut lines in the workers.
 
    ============================================================================= */
 
@@ -237,6 +258,187 @@
             console.warn('[VghLantern ProjectedEdges] Total length differs by ' + driftPercent +
                          ' percent - this is a real change to the drawing.');
         }
+
+        if (report.ExamplesOnlyA.length) console.log('  Only in ' + report.NameA + ':', report.ExamplesOnlyA);
+        if (report.ExamplesOnlyB.length) console.log('  Only in ' + report.NameB + ':', report.ExamplesOnlyB);
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Cut Line Comparison
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Reduce One 3D Line to a Comparable Key
+    // ------------------------------------------------------------
+    // The segment key with a third axis: ends put into a fixed order, then rounded
+    // to the quantum. String(-0) is "0", so a coordinate rounding to minus zero
+    // cannot make a key of its own.
+    function VghLantern__ProjectedEdges__DiffHarness__LineKey(x0, y0, z0, x1, y1, z1, quantum) {
+        const a0  =  Math.round(x0 / quantum);
+        const b0  =  Math.round(y0 / quantum);
+        const c0  =  Math.round(z0 / quantum);
+        const a1  =  Math.round(x1 / quantum);
+        const b1  =  Math.round(y1 / quantum);
+        const c1  =  Math.round(z1 / quantum);
+
+        const swap  =  (a1 < a0) ||
+                       (a1 === a0 && b1 < b0) ||
+                       (a1 === a0 && b1 === b0 && c1 < c0);
+
+        return swap
+            ? (a1 + ',' + b1 + ',' + c1 + ',' + a0 + ',' + b0 + ',' + c0)
+            : (a0 + ',' + b0 + ',' + c0 + ',' + a1 + ',' + b1 + ',' + c1);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Index a Cut Line Buffer by Canonical Key
+    // ------------------------------------------------------------
+    // Counted, as the segments are: two coincident solids can give the same cut
+    // line twice, and losing the duplicate would be a real difference. Lengths are
+    // summed in stage units and turned into millimetres by the caller.
+    function VghLantern__ProjectedEdges__DiffHarness__IndexLines(lines, quantum) {
+        const counts  =  new Map();
+        let   length  =  0;
+
+        for (let i = 0; i + 5 < lines.length; i += 6) {
+            const dx  =  lines[i + 3] - lines[i];
+            const dy  =  lines[i + 4] - lines[i + 1];
+            const dz  =  lines[i + 5] - lines[i + 2];
+            length  +=  Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
+
+            const key  =  VghLantern__ProjectedEdges__DiffHarness__LineKey(
+                lines[i], lines[i + 1], lines[i + 2], lines[i + 3], lines[i + 4], lines[i + 5], quantum
+            );
+            counts.set(key, (counts.get(key) || 0) + 1);
+        }
+
+        return {
+            Counts      : counts,
+            TotalLength : length,
+            Lines       : Math.floor(lines.length / 6)
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Whether Two Buffers Hold the Same Bits in the Same Order
+    // ------------------------------------------------------------
+    // Read through 32 bit views, so minus zero against zero, or one NaN against
+    // another, counts as a difference: the claim is identical bits, not equal values.
+    function VghLantern__ProjectedEdges__DiffHarness__SameBits(a, b) {
+        if (a.length !== b.length) return false;
+        if (a.BYTES_PER_ELEMENT !== b.BYTES_PER_ELEMENT) return false;
+
+        const wordsA  =  new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4);
+        const wordsB  =  new Uint32Array(b.buffer, b.byteOffset, b.byteLength / 4);
+
+        for (let i = 0; i < wordsA.length; i++) {
+            if (wordsA[i] !== wordsB[i]) return false;
+        }
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Compare Two Sets of Cut Lines Found for the Same Lantern
+    // ------------------------------------------------------------
+    // linesA and linesB are stage space lines, six numbers each, as
+    // EdgeExtractor__ExtractIntersectionEdges returns them. options.WorldUnitsPerMm
+    // is required (Env3d MmToWorld(1)): the quantum and the lengths are read in
+    // millimetres, like the drawing comparison, and stage space is not.
+    export function VghLantern__ProjectedEdges__DiffHarness__CompareLines(nameA, linesA, nameB, linesB, options) {
+        const settings  =  options || {};
+        const perMm     =  settings.WorldUnitsPerMm;
+        if (typeof perMm !== 'number' || !(perMm > 0)) {
+            throw new Error('DiffHarness: CompareLines needs options.WorldUnitsPerMm, the stage units in one millimetre.');
+        }
+
+        const quantumMm  =  (typeof settings.QuantumMm === 'number' && settings.QuantumMm > 0)
+            ? settings.QuantumMm
+            : DEFAULT_QUANTUM_MM;
+
+        const bufferA  =  linesA || new Float64Array(0);
+        const bufferB  =  linesB || new Float64Array(0);
+
+        const indexA  =  VghLantern__ProjectedEdges__DiffHarness__IndexLines(bufferA, quantumMm * perMm);
+        const indexB  =  VghLantern__ProjectedEdges__DiffHarness__IndexLines(bufferB, quantumMm * perMm);
+
+        const onlyInA  =  [];
+        const onlyInB  =  [];
+        let   missing  =  0;
+        let   extra    =  0;
+
+        indexA.Counts.forEach(function(countInA, key) {
+            const countInB  =  indexB.Counts.get(key) || 0;
+            if (countInA > countInB) {
+                missing  +=  (countInA - countInB);
+                if (onlyInA.length < EXAMPLE_LIMIT) onlyInA.push(key);
+            }
+        });
+
+        indexB.Counts.forEach(function(countInB, key) {
+            const countInA  =  indexA.Counts.get(key) || 0;
+            if (countInB > countInA) {
+                extra  +=  (countInB - countInA);
+                if (onlyInB.length < EXAMPLE_LIMIT) onlyInB.push(key);
+            }
+        });
+
+        const lengthA     =  indexA.TotalLength / perMm;
+        const lengthB     =  indexB.TotalLength / perMm;
+        const longer      =  Math.max(lengthA, lengthB);
+        const lengthDrift =  longer > 0 ? Math.abs(lengthA - lengthB) / longer : 0;
+
+        return {
+            NameA          : nameA,
+            NameB          : nameB,
+            QuantumMm      : quantumMm,
+            LinesA         : indexA.Lines,
+            LinesB         : indexB.Lines,
+            TotalLengthAMm : lengthA,
+            TotalLengthBMm : lengthB,
+            LengthDrift    : lengthDrift,
+            MissingFromB   : missing,
+            ExtraInB       : extra,
+            IsMatch        : (missing === 0 && extra === 0),
+            IsBitIdentical : VghLantern__ProjectedEdges__DiffHarness__SameBits(bufferA, bufferB),
+            ExamplesOnlyA  : onlyInA,
+            ExamplesOnlyB  : onlyInB
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Print a Cut Line Comparison Where It Can Be Read
+    // ------------------------------------------------------------
+    export function VghLantern__ProjectedEdges__DiffHarness__LogLinesReport(report) {
+        let headline;
+        if (report.IsBitIdentical)  headline  =  'BIT FOR BIT IDENTICAL, in the same order';
+        else if (report.IsMatch)    headline  =  'the same lines to ' + report.QuantumMm + ' mm, but not the same bits or order';
+        else                        headline  =  report.MissingFromB + ' lost, ' + report.ExtraInB + ' gained';
+
+        console.log(
+            '[VghLantern ProjectedEdges] cut lines ' + report.NameA + ' vs ' + report.NameB + ': ' + headline
+        );
+
+        console.table([{
+            Measure : 'Cut lines',
+            A       : report.LinesA,
+            B       : report.LinesB
+        }, {
+            Measure : 'Total length mm',
+            A       : Math.round(report.TotalLengthAMm),
+            B       : Math.round(report.TotalLengthBMm)
+        }]);
+
+        if (report.IsMatch) return;
+
+        const driftPercent  =  (report.LengthDrift * 100).toFixed(6);
+        console.warn('[VghLantern ProjectedEdges] Cut line total length differs by ' + driftPercent + ' percent.');
 
         if (report.ExamplesOnlyA.length) console.log('  Only in ' + report.NameA + ':', report.ExamplesOnlyA);
         if (report.ExamplesOnlyB.length) console.log('  Only in ' + report.NameB + ':', report.ExamplesOnlyB);

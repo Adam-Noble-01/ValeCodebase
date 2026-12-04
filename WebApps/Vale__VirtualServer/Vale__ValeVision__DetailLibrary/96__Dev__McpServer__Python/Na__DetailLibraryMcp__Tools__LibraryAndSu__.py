@@ -126,7 +126,7 @@ def Na__Tool__Status(_args: dict) -> dict:
     'Lists indexed items in 10__ObjectLibrary__ValeStandards filtered by tier, shelf, status, or search query.',
     {
         'target' : {'type': 'string', 'enum': ['sandbox', 'real'], 'description': 'Default real (or sandbox when running).'},
-        'tier'   : {'type': 'string', 'enum': ['all', 'resource', 'component', 'product', 'assembly', 'family']},
+        'tier'   : {'type': 'string', 'enum': ['all', 'resource', 'component', 'product', 'profile', 'assembly', 'family']},
         'shelf'  : {'type': 'string'},
         'status' : {'type': 'string'},
         'query'  : {'type': 'string'}
@@ -145,7 +145,7 @@ def Na__Tool__LibraryList(args: dict) -> dict:
         res_path = lib_root / '01__Resources' / 'ObjectLibrary__Resources__CoreCatalogue__.json'
         if _fs_path(res_path).is_file():
             rdoc = _read_json(res_path)
-            for r in (rdoc.get('ObjectLibrary__Resources__Records') or rdoc.get('Resources__Catalogue__Items') or []):
+            for r in (rdoc.get('ObjectLibrary__Resources__Items') or rdoc.get('ObjectLibrary__Resources__Records') or rdoc.get('Resources__Catalogue__Items') or []):
                 hay = f"{r.get('Resource__Id', '')} {r.get('Resource__ValeId', '')} {r.get('Resource__Name', '')} {r.get('Resource__Group', '')}".lower()
                 if query and query not in hay:
                     continue
@@ -264,13 +264,51 @@ def _require_write_target(args: dict) -> Path:
     return sb_lib
 
 
+def _default_series_for(vale_id: str, tier: str) -> str:
+    vid = vale_id.strip()
+    t   = tier.lower()
+    if vid.startswith('44_3') or (t == 'assembly' and vid.startswith('44_')):
+        return '44_3000__RoofVentAssemblies'
+    if vid.startswith('44_2') or (t == 'profile' and vid.startswith(('44_', 'PRF-'))):
+        return '44_2000__RoofVentProfiles'
+    if vid.startswith('44_'):
+        return '44_1000__RoofVentComponents'
+    if vid.startswith('45_2') or (t == 'profile' and vid.startswith('45_')):
+        return '45_2000__LanternGlazeBars'
+    if vid.startswith('45_'):
+        return '45_1000__LanternGlazeBarComponents'
+    if vid.startswith('46_'):
+        return '46_1000__LanternBaseFrame'
+    if vid.startswith('47_2') or (t == 'profile' and vid.startswith('47_')):
+        return '47_2000__LanternRidgeProfiles'
+    if vid.startswith('47_'):
+        return '47_1000__LanternRidgeComponents'
+    if vid.startswith('48_'):
+        return '48_2000__LanternHipProfiles'
+    if vid.startswith('49_'):
+        return '49_1000__LanternInternalTrims'
+    if vid.startswith('50_'):
+        return '50_1000__RoofFinialsCrestings'
+    if vid.startswith('52_'):
+        return '52_1000__RainwaterComponents'
+    if vid.startswith('53_'):
+        return '53_1000__RainwaterAssemblies'
+    if t == 'product' or vid.startswith(('30_', 'PRD-')):
+        return '30_1000__IronmongeryHardware'
+    if t == 'assembly' or vid.startswith(('21_', 'ASM-')):
+        return '21_1000__WindowArrangements'
+    if t == 'profile':
+        return '44_2000__RoofVentProfiles'
+    return '20_1000__WindowComponents'
+
+
 @Na__Tool(
     'vvdl_asset_upsert',
-    'Create or Update Detail Asset (Component / Product)',
-    'Writes a Component or Product record in columnified house-style JSON and updates ObjectLibrary__MasterIndex__.json.',
+    'Create or Update Detail Asset (Component / Product / Profile)',
+    'Writes a Component, Product, or 2D Profile record in columnified house-style JSON and updates ObjectLibrary__MasterIndex__.json.',
     {
         'vale_id'           : {'type': 'string'},
-        'tier'              : {'type': 'string', 'enum': ['component', 'product']},
+        'tier'              : {'type': 'string', 'enum': ['component', 'product', 'profile']},
         'series_folder'     : {'type': 'string'},
         'slug'              : {'type': 'string'},
         'record'            : {'type': 'object', 'description': 'Full or partial DetailAsset__Record__* dictionary.'},
@@ -292,42 +330,52 @@ def Na__Tool__AssetUpsert(args: dict) -> dict:
         cur_doc  = _read_json(rec_file) if _fs_path(rec_file).is_file() else {}
         cur_doc.update(args['record'])
         doc = cur_doc
+        tier = str(existing.get('Item__Tier') or args.get('tier') or 'component').lower()
     else:
-        tier = (args.get('tier') or ('product' if vale_id.startswith(('30_', 'PRD-')) else 'component')).lower()
+        default_tier = 'profile' if vale_id.startswith(('PRF-', '44_2', '45_2', '46_1', '47_2', '48_2', '49_1')) else ('product' if vale_id.startswith(('30_', '50_', 'PRD-')) else 'component')
+        tier = (args.get('tier') or default_tier).lower()
         slug = (args.get('slug') or 'DetailElement').strip()
-        series = (args.get('series_folder') or ('30_1000__IronmongeryHardware' if tier == 'product' else '20_1000__WindowComponents')).strip()
-        tier_dir = '03__Products' if tier == 'product' else '02__Components'
-        suffix   = 'ProductData__.json' if tier == 'product' else 'ComponentData__.json'
+        series = (args.get('series_folder') or _default_series_for(vale_id, tier)).strip()
+        tier_dir = '06__Profiles' if tier == 'profile' else ('03__Products' if tier == 'product' else '02__Components')
+        suffix   = 'ProfileData__.json' if tier == 'profile' else ('ProductData__.json' if tier == 'product' else 'ComponentData__.json')
         folder   = f'{vale_id}__{slug}'
         rel_path = f'{tier_dir}/{series}/{folder}/{folder}__{suffix}'
         rec_file = lib_root / rel_path
         doc      = args['record']
 
     Na__Core.Na__WriteHouseJson(rec_file, doc)
-    ident = doc.get('DetailAsset__Record__Identity') or {}
-    spec  = doc.get('DetailAsset__Record__Specification') or {}
+    ident   = doc.get('DetailAsset__Record__Identity') or {}
+    spec    = doc.get('DetailAsset__Record__Specification') or {}
+    prof    = doc.get('DetailAsset__Record__Profile2d') or {}
+    pbounds = prof.get('Profile__BoundsMm') or {}
     src_dir = rec_file.parent / 'ServerData__SourceCadFiles'
     thumb_val = ident.get('Identity__ThumbnailUrl') or (existing.get('Item__ThumbnailUrl') if existing else None)
+    eff_tier  = ident.get('Identity__Tier') or tier
+    size_mm = [
+        spec.get('Spec__WidthMm', pbounds.get('WidthAcrossMm', 0)),
+        spec.get('Spec__DepthMm', pbounds.get('DepthOutwardMm', 0)),
+        spec.get('Spec__HeightMm', prof.get('Profile__ReferenceStubLengthMm', 300.0) if eff_tier == 'profile' else 0)
+    ]
     entry = {
         'Item__ValeId'       : vale_id,
-        'Item__Tier'         : ident.get('Identity__Tier') or args.get('tier') or 'component',
+        'Item__Tier'         : eff_tier,
         'Item__Name'         : ident.get('Identity__Name') or vale_id,
-        'Item__Subtitle'     : spec.get('Spec__Summary') or '',
-        'Item__Shelf'        : ident.get('Identity__Shelf') or 'Openings',
-        'Item__Collection'   : ident.get('Identity__Collection') or 'Doors and Windows',
-        'Item__Range'        : ident.get('Identity__Range') or 'Casement Window Details',
-        'Item__Status'       : ident.get('Identity__Status') or 'Draft',
+        'Item__Subtitle'     : spec.get('Spec__Summary') or ident.get('Identity__Summary') or '',
+        'Item__Shelf'        : ident.get('Identity__Shelf') or ('Roof' if eff_tier == 'profile' or vale_id.startswith(('44_', '45_', '46_', '47_', '48_', '49_', '50_', '52_')) else 'Openings'),
+        'Item__Collection'   : ident.get('Identity__Collection') or ('Roof Lantern' if eff_tier == 'profile' or vale_id.startswith(('44_', '45_', '46_', '47_', '48_', '49_')) else 'Doors and Windows'),
+        'Item__Range'        : ident.get('Identity__Range') or ('Vale Roof System Opening Vents' if vale_id.startswith('44_') else 'Casement Window Details'),
+        'Item__Status'       : ident.get('Identity__Status') or 'Under Review',
         'Item__ApprovedOn'   : ident.get('Identity__ApprovedOn') or _today_uk(),
         'Item__DataPath'     : rel_path,
         'Item__ThumbnailUrl' : thumb_val,
-        'Item__SizeMm'       : [spec.get('Spec__WidthMm', 0), spec.get('Spec__DepthMm', 0), spec.get('Spec__HeightMm', 0)],
+        'Item__SizeMm'       : size_mm,
         'Item__ResourceIds'  : spec.get('Spec__ResourceIds') or [],
         'Item__PartCount'    : 1,
         'Item__JointCount'   : 0,
         'Item__IsSubPart'    : bool(ident.get('Identity__IsSubPart')),
         'Item__HasSkpSource' : _dir_has_ext(src_dir, ('.skp',)),
         'Item__HasCadSource' : _dir_has_ext(src_dir, ('.dxf', '.dwg')),
-        'Item__Keywords'     : [vale_id.lower(), str(ident.get('Identity__Name') or '').lower()]
+        'Item__Keywords'     : ident.get('Identity__Keywords') or [vale_id.lower(), str(ident.get('Identity__Name') or '').lower()]
     }
     if existing:
         existing.update(entry)
@@ -367,7 +415,7 @@ def Na__Tool__AssemblyUpsert(args: dict) -> dict:
         doc = cur_doc
     else:
         slug     = (args.get('slug') or 'DetailAssembly').strip()
-        series   = (args.get('series_folder') or '21_1000__WindowArrangements').strip()
+        series   = (args.get('series_folder') or _default_series_for(vale_id, 'assembly')).strip()
         folder   = f'{vale_id}__{slug}'
         rel_path = f'04__Assemblies/{series}/{folder}/{folder}__AssemblyData__.json'
         rec_file = lib_root / rel_path
@@ -389,11 +437,11 @@ def Na__Tool__AssemblyUpsert(args: dict) -> dict:
         'Item__Tier'            : 'assembly',
         'Item__Name'            : ident.get('Identity__Name') or vale_id,
         'Item__Subtitle'        : ident.get('Identity__Subtitle') or '',
-        'Item__Shelf'           : ident.get('Identity__Shelf') or 'Openings',
-        'Item__Collection'      : ident.get('Identity__Collection') or 'Doors and Windows',
-        'Item__Range'           : ident.get('Identity__Range') or 'Casement Window Details',
+        'Item__Shelf'           : ident.get('Identity__Shelf') or ('Roof' if vale_id.startswith(('44_', '53_')) else 'Openings'),
+        'Item__Collection'      : ident.get('Identity__Collection') or ('Roof Lantern' if vale_id.startswith('44_') else 'Doors and Windows'),
+        'Item__Range'           : ident.get('Identity__Range') or ('Vale Roof System Opening Vents' if vale_id.startswith('44_') else 'Casement Window Details'),
         'Item__Departments'     : ident.get('Identity__Departments') or [],
-        'Item__Status'          : ident.get('Identity__Status') or 'Draft',
+        'Item__Status'          : ident.get('Identity__Status') or 'Under Review',
         'Item__ApprovedOn'      : ident.get('Identity__ApprovedOn') or _today_uk(),
         'Item__DataPath'        : rel_path,
         'Item__ThumbnailUrl'    : thumb_val,
@@ -446,7 +494,7 @@ def Na__Tool__SketchUpAudit(args: dict) -> dict:
 @Na__Tool(
     'vvdl_sketchup_export_part',
     'Export SketchUp Component/Product to Detail Library',
-    'Calls Na__ComponentEditorTools::Na__McpDetailLibrary inside a live SketchUp 2027 window to export a component/product to house-style DetailAsset JSON + co-located .skp.',
+    'Calls Na__ComponentEditorTools::Na__McpDetailLibrary inside a live SketchUp 2027 window to export a component/product to house-style DetailAsset JSON + co-located .skp (defaults to status "Under Review").',
     {
         'vale_id'           : {'type': 'string'},
         'tier'              : {'type': 'string', 'enum': ['component', 'product']},
@@ -455,6 +503,16 @@ def Na__Tool__SketchUpAudit(args: dict) -> dict:
         'slug'              : {'type': 'string'},
         'name'              : {'type': 'string'},
         'series_folder'     : {'type': 'string'},
+        'shelf'             : {'type': 'string'},
+        'collection'        : {'type': 'string'},
+        'range'             : {'type': 'string'},
+        'summary'           : {'type': 'string'},
+        'geometry_note'     : {'type': 'string'},
+        'resource_ids'      : {'type': 'array', 'items': {'type': 'string'}},
+        'keywords'          : {'type': 'array', 'items': {'type': 'string'}},
+        'status'            : {'type': 'string', 'description': 'Governance status (defaults to Under Review).'},
+        'is_sub_part'       : {'type': 'boolean'},
+        'save_skp'          : {'type': 'boolean'},
         'pid'               : {'type': 'integer', 'description': 'Optional SketchUp process ID.'},
         'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
         'confirm_real_data' : {'type': 'boolean'}
@@ -474,9 +532,9 @@ def Na__Tool__SketchUpExportPart(args: dict) -> dict:
 
 
 @Na__Tool(
-    'vvdl_sketchup_export_assembly',
-    'Export SketchUp Assembly to Detail Library',
-    'Exports a parent SketchUp assembly container (decomposing child parts, transforms, and ROT### hinge axes) into DetailAssembly JSON + co-located .skp.',
+    'vvdl_sketchup_export_profile',
+    'Export SketchUp 2D Cross-Section Profile to Detail Library (06__Profiles)',
+    'Exports a flat Z=0 cross-section face or vertical +Z extruded profile anchored at 00__OriginPoint (03 - Datum) into 06__Profiles/<Series>/<ValeId>__<Slug>__ProfileData__.json with CCW outer loops, CW inner chamber holes, ear-clipped triangles, 300mm +Z Geometry3d stub, Views2d__TopPlan, Lantern Na__Asset__Plan2D__Top compatibility, and co-located .skp.',
     {
         'vale_id'           : {'type': 'string'},
         'instance_id'       : {'type': 'integer'},
@@ -484,6 +542,57 @@ def Na__Tool__SketchUpExportPart(args: dict) -> dict:
         'slug'              : {'type': 'string'},
         'name'              : {'type': 'string'},
         'series_folder'     : {'type': 'string'},
+        'shelf'             : {'type': 'string'},
+        'collection'        : {'type': 'string'},
+        'range'             : {'type': 'string'},
+        'summary'           : {'type': 'string'},
+        'geometry_note'     : {'type': 'string'},
+        'resource_ids'      : {'type': 'array', 'items': {'type': 'string'}},
+        'keywords'          : {'type': 'array', 'items': {'type': 'string'}},
+        'slot_tag'          : {'type': 'string'},
+        'slot_tags'         : {'type': 'object'},
+        'default_face_mat'  : {'type': 'string'},
+        'default_edge_mat'  : {'type': 'string'},
+        'reference_stub_mm' : {'type': 'number'},
+        'status'            : {'type': 'string', 'description': 'Governance status (defaults to Under Review).'},
+        'is_sub_part'       : {'type': 'boolean'},
+        'save_skp'          : {'type': 'boolean'},
+        'pid'               : {'type': 'integer', 'description': 'Optional SketchUp process ID.'},
+        'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
+        'confirm_real_data' : {'type': 'boolean'}
+    }
+)
+def Na__Tool__SketchUpExportProfile(args: dict) -> dict:
+    lib_root = _require_write_target(args)
+    payload  = {k: v for k, v in args.items() if k not in ('pid', 'target', 'confirm_real_data') and v is not None}
+    payload['library_root'] = str(lib_root).replace('\\', '/')
+    ruby = (
+        "require 'json'; "
+        f"params = JSON.parse({json.dumps(json.dumps(payload))}); "
+        "Na__ComponentEditorTools::Na__McpDetailLibrary.Na__ComponentEditorTools__ExportDetailProfile(params)"
+    )
+    res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'))
+    return Na__Result__Data({'sketchupProfileExport': res})
+
+
+@Na__Tool(
+    'vvdl_sketchup_export_assembly',
+    'Export SketchUp Assembly to Detail Library',
+    'Exports a parent SketchUp assembly container (decomposing discrete child parts, swept 06__Profiles members, transforms, and ROT### hinge axes) into DetailAssembly JSON + co-located .skp.',
+    {
+        'vale_id'           : {'type': 'string'},
+        'instance_id'       : {'type': 'integer'},
+        'definition_name'   : {'type': 'string'},
+        'slug'              : {'type': 'string'},
+        'name'              : {'type': 'string'},
+        'series_folder'     : {'type': 'string'},
+        'shelf'             : {'type': 'string'},
+        'collection'        : {'type': 'string'},
+        'range'             : {'type': 'string'},
+        'subtitle'          : {'type': 'string'},
+        'keywords'          : {'type': 'array', 'items': {'type': 'string'}},
+        'status'            : {'type': 'string', 'description': 'Governance status (defaults to Under Review).'},
+        'save_skp'          : {'type': 'boolean'},
         'pid'               : {'type': 'integer'},
         'target'            : {'type': 'string', 'enum': ['sandbox', 'real']},
         'confirm_real_data' : {'type': 'boolean'}

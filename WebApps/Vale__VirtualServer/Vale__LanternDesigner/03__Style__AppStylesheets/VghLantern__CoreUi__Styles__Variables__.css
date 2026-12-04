@@ -14,6 +14,9 @@
  * - Vale Design Suite token block is identical to ValeSpec for cross-app consistency
  * - Extended with VghLantern tokens for skeleton linework, glazing and profiles
  *
+ * DEVELOPMENT LOG:
+ * 04-Dec-2026 - Version 0.10.9 - The Drawing strip's tokens (progressive renderer, Build 4)
+ *
  * ============================================================================= */
 
 /* #region ----------------------------------------------------------------------
@@ -158,6 +161,14 @@
         --VghLantern_WarningOrange          : #d67e28;                      /* <-- Warning flag colour */
         --VghLantern_ErrorRed               : #d32f2f;                      /* <-- Error state colour */
         --VghLantern_SuccessGreen           : #2a7d4f;                      /* <-- Success state colour */
+
+        /* Drawing Strip (v0.10.9, the progressive renderer's Look A) */
+        --VghLantern_DrawingStrip_Track     : rgba(23, 43, 58, 0.10);       /* <-- The bar's empty track, PrimaryBrand at 10% */
+        --VghLantern_DrawingStrip_Stage2    : var(--Vale_PrimaryBrand);     /* <-- Stage 2, the exact lines */
+        --VghLantern_DrawingStrip_Stage3    : var(--VghLantern_AccentBlue); /* <-- Stage 3, the cut lines (passive, lighter) */
+        --VghLantern_DrawingStrip_Waiting   : var(--Vale_TextSubtle);       /* <-- Lines drawn, cut lines to follow */
+        --VghLantern_DrawingStrip_ZIndex    : 30;                           /* <-- Above the drawing, below the dimension input (40) */
+        --VghLantern_DrawingPausedRed       : #ad5a5a;                      /* <-- The pause toggle's own muted red (Icon__DrawingRegen__PausePlay__.svg) */
 
         /* Navigation Bar */
         --VghLantern_NavHeight              : calc(44px * var(--Vale_UIScale));   /* <-- Secondary nav height */

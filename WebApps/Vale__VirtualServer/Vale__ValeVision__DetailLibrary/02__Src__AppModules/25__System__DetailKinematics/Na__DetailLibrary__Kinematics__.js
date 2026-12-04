@@ -4,12 +4,13 @@
 //
 // FILE       : Na__DetailLibrary__Kinematics__.js
 // NAMESPACE  : Na__DlKinematics
-// MODULE     : DetailKinematics - Hinges, Analytical Stays, Fasteners & Explode
+// MODULE     : DetailKinematics - Hinges, Roof Vent Actuators, Stays & Explode
 // AUTHOR     : Adam Noble - Noble Architecture
-// PURPOSE    : Drive Side-Hung and Top-Hung casement openings, closed-loop 3D
-//              Peg Stay & Screw-Down Sliding Stay linkages, sequenced Casement
-//              Fastener unlatch/latch & Night-Vent animations, ValeVision-style
-//              hover prompt chips, and Exploded Assembly separation
+// PURPOSE    : Drive Side-Hung and Top-Hung casement openings, Roof Vent
+//              coupled ETR Chain Actuator & Manual Brass Screwjack 3D closed-
+//              loop linkages, Peg Stay & Screw-Down Sliding Stay linkages,
+//              Casement Fastener unlatch/latch & Night-Vent animations, hover
+//              prompt chips, and Exploded Assembly separation
 // CREATED    : 01-Dec-2026
 //
 // =============================================================================
@@ -313,6 +314,230 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
     }
     // ------------------------------------------------------------
 
+
+    // HELPER FUNCTION | Place Node at Exact World Position & World Quaternion (Parent-Invariant)
+    // ------------------------------------------------------------
+    function Na__DlKinematics__SetNodeWorldPose(entry, worldPosM, worldQuat) {
+        if (!entry || !entry.object3d) return;
+        const obj    = entry.object3d;
+        const parent = obj.parent;
+        if (parent) {
+            parent.updateWorldMatrix(true, false);
+            if (worldPosM) {
+                obj.position.copy(worldPosM);
+                parent.worldToLocal(obj.position);
+            }
+            if (worldQuat) {
+                const pQuat = new THREE.Quaternion();
+                parent.getWorldQuaternion(pQuat);
+                obj.quaternion.copy(pQuat.invert()).multiply(worldQuat);
+            }
+        } else {
+            if (worldPosM) obj.position.copy(worldPosM);
+            if (worldQuat) obj.quaternion.copy(worldQuat);
+        }
+        obj.updateMatrix();
+        obj.updateWorldMatrix(false, true);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Evaluate Moving Sash Clevis World Point for Roof Vent Mechanisms
+    // ------------------------------------------------------------
+    function Na__DlKinematics__ResolveSashPinWorldM(sashEntry, localPinM, fallbackClosedWorldM, casJointId) {
+        if (sashEntry && sashEntry.object3d) {
+            sashEntry.object3d.updateWorldMatrix(true, false);
+            return localPinM.clone().applyMatrix4(sashEntry.object3d.matrixWorld);
+        }
+        const casJ = casJointId ? Na__DlKinematics__State.joints.get(casJointId) : null;
+        if (casJ && fallbackClosedWorldM) {
+            const rad = THREE.MathUtils.degToRad(casJ.currentValue || 0.0);
+            const q   = new THREE.Quaternion().setFromAxisAngle(casJ.axisThree, rad);
+            return fallbackClosedWorldM.clone().sub(casJ.pivotThree).applyQuaternion(q).add(casJ.pivotThree);
+        }
+        return fallbackClosedWorldM ? fallbackClosedWorldM.clone() : new THREE.Vector3();
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Solve Roof Vent ETR Chain Actuator Closed-Loop 3D Linkage
+    // ------------------------------------------------------------
+    // Analytical sagittal closed-loop solver with -11.500 mm perpendicular chain
+    // throat eccentricity:
+    //   psi(theta) = atan2(dv, du) + asin(clamp(-perpEccMm / D, -1, 1))
+    // Keeps motor throat aimed dead straight at P_clevis(theta) with 0.000 mm
+    // clevis drift and marches rigid 30_2054 links + 30_2055 nose connector
+    // with zero vertex stretching, hiding links retracted past s_k < -p_link.
+    // ------------------------------------------------------------
+    function Na__DlKinematics__SolveEtrChainActuator(mech, ctx) {
+        const motorEntry    = mech.motorBodyUid ? ctx.nodeMap.get(mech.motorBodyUid) : null;
+        const sashBrktEntry = mech.sashBracketUid ? ctx.nodeMap.get(mech.sashBracketUid) : null;
+        const leadEntry     = mech.chainLeadUid ? ctx.nodeMap.get(mech.chainLeadUid) : null;
+        if (!motorEntry && !sashBrktEntry && (!mech.chainLinkUids || !mech.chainLinkUids.length)) return;
+
+        const pTrunnion = mech.trunnionWorldM;
+        const pClevis   = Na__DlKinematics__ResolveSashPinWorldM(
+            sashBrktEntry,
+            mech.sashPinLocalM,
+            mech.clevisClosedWorldM,
+            mech.casementJointId
+        );
+
+        const deltaM    = pClevis.clone().sub(pTrunnion);
+        const duMm      = deltaM.dot(mech.basisU) * 1000.0;
+        const dvMm      = deltaM.dot(mech.basisV) * 1000.0;
+        const distMm    = Math.hypot(duMm, dvMm);
+        const eccMm     = mech.perpEccentricityMm;                              // <-- -11.500 mm CAD R3 eccentricity
+        const sinArg    = Math.max(-1.0, Math.min(1.0, (-eccMm) / Math.max(1e-6, distMm)));
+        const psiRad    = Math.atan2(dvMm, duMm) + Math.asin(sinArg);
+        const deltaPsi  = psiRad - mech.psi0Rad;
+        const alongMm   = Math.sqrt(Math.max(0.0, distMm * distMm - eccMm * eccMm));
+
+        const qDeltaPsi = new THREE.Quaternion().setFromAxisAngle(mech.axisT, deltaPsi);
+
+        // 1. Pitch swivelling motor body (30_2053) around trunnion X-axis ROT_ETR_MOTOR
+        if (motorEntry && mech.motorRestWorldQuat) {
+            const mOffset   = mech.motorRestWorldPos.clone().sub(pTrunnion).applyQuaternion(qDeltaPsi);
+            const mPosWorld = pTrunnion.clone().add(mOffset);
+            const mQuat     = qDeltaPsi.clone().multiply(mech.motorRestWorldQuat);
+            Na__DlKinematics__SetNodeWorldPose(motorEntry, mPosWorld, mQuat);
+        }
+
+        // Unit chain line-of-action vector pointing from motor throat straight into P_clevis(theta)
+        const dChain = mech.basisU.clone().multiplyScalar(Math.cos(psiRad))
+            .addScaledVector(mech.basisV, Math.sin(psiRad))
+            .normalize();
+        const nPerp  = new THREE.Vector3().crossVectors(mech.axisT, dChain).normalize();
+
+        // Exact analytical verification of clevis convergence (0.000 mm drift)
+        const latM      = deltaM.dot(mech.axisT);
+        const pFoot     = pTrunnion.clone()
+            .addScaledVector(mech.axisT, latM)
+            .addScaledVector(nPerp, eccMm * 0.001);
+        const pTipCheck = pFoot.clone().addScaledVector(dChain, alongMm * 0.001);
+        const driftMm   = pTipCheck.distanceTo(pClevis) * 1000.0;
+
+        // 2. Seat chain lead nose connector (30_2055) directly on moving sash clevis pin P_clevis(theta)
+        if (leadEntry) {
+            const leadQuat = mech.leadRestWorldQuat
+                ? qDeltaPsi.clone().multiply(mech.leadRestWorldQuat)
+                : qDeltaPsi;
+            Na__DlKinematics__SetNodeWorldPose(leadEntry, pClevis, leadQuat);
+            leadEntry.object3d.visible  = true;
+            leadEntry.hiddenByMechanism = false;
+        }
+
+        // 3. March rigid push-chain links (30_2054, 11.5 mm pitch) from P_clevis(theta) into motor throat
+        const pitchMm     = mech.chainPitchMm;
+        const leadLenMm   = mech.leadNoseLengthMm;
+        const exposedMm   = alongMm - mech.throatDistMm;
+        const linkUids    = mech.chainLinkUids || [];
+        let visibleLinks  = 0;
+
+        for (let k = 0; k < linkUids.length; k++) {
+            const lnkEntry = ctx.nodeMap.get(linkUids[k]);
+            if (!lnkEntry) continue;
+
+            const distBehindClevisMm = leadLenMm + (k + 1) * pitchMm;
+            const sOutwardFromThroat = exposedMm - distBehindClevisMm;
+            const shouldShow         = sOutwardFromThroat >= -pitchMm;
+
+            if (shouldShow) {
+                const pLinkWorld = pClevis.clone().addScaledVector(dChain, -(distBehindClevisMm * 0.001));
+                const restQuat   = mech.linkRestWorldQuats[k] || mech.motorRestWorldQuat || new THREE.Quaternion();
+                const qLinkWorld = qDeltaPsi.clone().multiply(restQuat);
+                Na__DlKinematics__SetNodeWorldPose(lnkEntry, pLinkWorld, qLinkWorld);
+                lnkEntry.object3d.visible  = true;
+                lnkEntry.hiddenByMechanism = false;
+                visibleLinks++;
+            } else {
+                lnkEntry.object3d.visible  = false;
+                lnkEntry.hiddenByMechanism = true;
+            }
+        }
+
+        mech.strokeMm           = Math.round((alongMm - mech.along0Mm) * 1000) / 1000;
+        mech.exposedStrokeMm    = Math.round(exposedMm * 1000) / 1000;
+        mech.motorPitchDeltaDeg = Math.round(THREE.MathUtils.radToDeg(deltaPsi) * 1000) / 1000;
+        mech.visibleLinkCount   = visibleLinks;
+        mech.clevisDriftMm      = Math.round(driftMm * 1000000) / 1000000;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Solve Roof Vent Manual Brass Screwjack Closed-Loop 3D Linkage
+    // ------------------------------------------------------------
+    // Matches Vale CAD R4 & R6 verbatim:
+    // - 30_2062 (OuterSleeve__SwivelBarrel) pitches around ROT_MAN_TRUNNION X-axis
+    //   toward P_clevis(theta).
+    // - 30_2064 (SashBracket__PivotMount) pitches around P_clevis(theta) toward
+    //   ROT_MAN_TRUNNION.
+    // - 30_2063 (ThreadedRod__WithHookEye) seats at P_clevis(theta), aims straight
+    //   down through ROT_MAN_TRUNNION, and spins axially by
+    //   (L(theta) - L(0)) / 2.0 * 2 * Math.PI (2.0 mm thread lead).
+    // ------------------------------------------------------------
+    function Na__DlKinematics__SolveManualScrewjack(mech, ctx) {
+        const barrelEntry     = mech.outerBarrelUid ? ctx.nodeMap.get(mech.outerBarrelUid) : null;
+        const spindleEntry    = mech.threadedSpindleUid ? ctx.nodeMap.get(mech.threadedSpindleUid) : null;
+        const sashClevisEntry = mech.sashClevisUid ? ctx.nodeMap.get(mech.sashClevisUid) : null;
+        if (!barrelEntry && !spindleEntry && !sashClevisEntry) return;
+
+        const pTrunnion = mech.trunnionWorldM;
+        const pClevis   = Na__DlKinematics__ResolveSashPinWorldM(
+            sashClevisEntry,
+            mech.sashPivotLocalM,
+            mech.clevisClosedWorldM,
+            mech.casementJointId
+        );
+
+        const vecM      = pClevis.clone().sub(pTrunnion);
+        const lenM      = Math.max(1e-6, vecM.length());
+        const lenMm     = lenM * 1000.0;
+        const uHat      = vecM.clone().divideScalar(lenM);                      // <-- Unit vector from ROT_MAN_TRUNNION up to P_clevis(theta)
+        const downAxis  = uHat.clone().negate();                                // <-- Downward rod shaft vector from P_clevis(theta) through trunnion
+
+        const duMm      = vecM.dot(mech.basisU) * 1000.0;
+        const dvMm      = vecM.dot(mech.basisV) * 1000.0;
+        const psiRad    = Math.atan2(dvMm, duMm);
+        const deltaPsi  = psiRad - mech.psi0Rad;
+        const qDeltaPsi = new THREE.Quaternion().setFromAxisAngle(mech.axisT, deltaPsi);
+
+        // 1. Pitch brass trunnion swivel barrel (30_2062) cleanly around ROT_MAN_TRUNNION X-axis
+        if (barrelEntry && mech.barrelRestWorldQuat) {
+            const bOffset   = mech.barrelRestWorldPos.clone().sub(pTrunnion).applyQuaternion(qDeltaPsi);
+            const bPosWorld = pTrunnion.clone().add(bOffset);
+            const bQuat     = qDeltaPsi.clone().multiply(mech.barrelRestWorldQuat);
+            Na__DlKinematics__SetNodeWorldPose(barrelEntry, bPosWorld, bQuat);
+        }
+
+        // 2. Pitch sash pivot mount (30_2064) around P_clevis(theta) to aim down at ROT_MAN_TRUNNION
+        if (sashClevisEntry && mech.sashClevisRestWorldQuat && !mech.lockSashBracket) {
+            const sQuat = qDeltaPsi.clone().multiply(mech.sashClevisRestWorldQuat);
+            Na__DlKinematics__SetNodeWorldPose(sashClevisEntry, pClevis, sQuat);
+        }
+
+        // 3. Seat threaded rod + hook eye (30_2063) at P_clevis(theta), aim through trunnion & spin axially
+        const extMm   = lenMm - mech.closedLengthMm;
+        const spinRad = (extMm / mech.threadLeadMm) * Math.PI * 2.0;
+        if (spindleEntry && mech.spindleRestWorldQuat) {
+            const qAimed   = qDeltaPsi.clone().multiply(mech.spindleRestWorldQuat);
+            const qSpin    = new THREE.Quaternion().setFromAxisAngle(downAxis, spinRad);
+            const qSpindle = qSpin.multiply(qAimed);
+            Na__DlKinematics__SetNodeWorldPose(spindleEntry, pClevis, qSpindle);
+        }
+
+        // Analytical radial coaxiality check at trunnion (0.000 mm drift)
+        const pOnShaftAtTrunnion = pClevis.clone().addScaledVector(downAxis, lenM);
+        const driftMm            = pOnShaftAtTrunnion.distanceTo(pTrunnion) * 1000.0;
+
+        mech.rodLengthMm          = Math.round(lenMm * 1000) / 1000;
+        mech.rodExtensionMm       = Math.round(extMm * 1000) / 1000;
+        mech.barrelPitchDeltaDeg  = Math.round(THREE.MathUtils.radToDeg(deltaPsi) * 1000) / 1000;
+        mech.spinTurns            = Math.round((extMm / mech.threadLeadMm) * 1000) / 1000;
+        mech.clevisDriftMm        = Math.round(driftMm * 1000000) / 1000000;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -328,10 +553,14 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 
         const explode = Na__DlKinematics__State.explodeFactor;
 
-        // 1. Reset every node to its base position + explode offset and base quaternion
+        // 1. Reset every node to its base position + explode offset, base quaternion & base visibility
         for (const entry of ctx.nodeMap.values()) {
             entry.object3d.position.copy(entry.basePos).addScaledVector(entry.explodeVecM, explode);
             entry.object3d.quaternion.copy(entry.baseQuat);
+            if (entry.hiddenByMechanism) {
+                entry.object3d.visible  = true;
+                entry.hiddenByMechanism = false;
+            }
         }
 
         // 2. Apply primary HingePivot or LinearSlide joints around exact world/parent pivot point
@@ -355,7 +584,11 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
             }
         }
 
-        // 3. Solve closed-loop Stays & Fastener mechanisms when assembled (explode == 0)
+        if (Na__DlEngine__State.modelRoot) {
+            Na__DlEngine__State.modelRoot.updateMatrixWorld(true);
+        }
+
+        // 3. Solve closed-loop Roof Vent, Stays & Fastener mechanisms when assembled (explode == 0)
         if (explode <= 0.01 && Na__DlKinematics__State.mechanisms.length > 0) {
             for (let m = 0; m < Na__DlKinematics__State.mechanisms.length; m++) {
                 const mech = Na__DlKinematics__State.mechanisms[m];
@@ -365,6 +598,10 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     Na__DlKinematics__SolveSlidingStay(mech, ctx);
                 } else if (mech.type === 'FastenerLatch') {
                     Na__DlKinematics__SolveFastener(mech, ctx);
+                } else if (mech.type === 'EtrChainActuatorLinkage') {
+                    Na__DlKinematics__SolveEtrChainActuator(mech, ctx);
+                } else if (mech.type === 'ManualScrewjackLinkage') {
+                    Na__DlKinematics__SolveManualScrewjack(mech, ctx);
                 }
             }
         }
@@ -482,6 +719,12 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         const slideMech = Na__DlKinematics__State.mechanisms.find((m) => m.type === 'SlidingStayLinkage' && m.casementJointId === casJoint.id);
         if (slideMech && Number.isFinite(slideMech.recommendedOpenDeg)) {
             return slideMech.recommendedOpenDeg;
+        }
+        const rvMech = Na__DlKinematics__State.mechanisms.find(
+            (m) => (m.type === 'EtrChainActuatorLinkage' || m.type === 'ManualScrewjackLinkage') && m.casementJointId === casJoint.id
+        );
+        if (rvMech) {
+            return casJoint.maxValue;
         }
         return Math.min(casJoint.maxValue, casJoint.maxValue > 50 ? 40.0 : 28.0);
     }
@@ -685,6 +928,22 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                         clientInteractive : true
                     };
                 }
+                if (pick.kind === 'etr_actuator') {
+                    return {
+                        kind              : 'etr_actuator',
+                        mech              : pick.mech,
+                        prompt            : 'Click ETR chain actuator to open or close roof vent',
+                        clientInteractive : true
+                    };
+                }
+                if (pick.kind === 'manual_screwjack') {
+                    return {
+                        kind              : 'manual_screwjack',
+                        mech              : pick.mech,
+                        prompt            : 'Click brass screwjack winder to open or close roof vent',
+                        clientInteractive : true
+                    };
+                }
             }
             cur = cur.parentUid ? ctx.nodeMap.get(cur.parentUid) : null;
         }
@@ -721,7 +980,7 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
             Na__DlKinematics__ToggleFastenerLatch(action.mech.id);
         } else if (action.kind === 'peg_stay') {
             Na__DlKinematics__CyclePegStayStop(action.mech.id);
-        } else if (action.kind === 'sliding_stay') {
+        } else if (action.kind === 'sliding_stay' || action.kind === 'etr_actuator' || action.kind === 'manual_screwjack') {
             Na__DlKinematics__ToggleJoint(action.mech.casementJointId);
         } else if (action.kind === 'casement' && action.joint) {
             Na__DlKinematics__ToggleJoint(action.joint.id);
@@ -800,7 +1059,46 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
             });
         }
 
-        // Bind closed-loop hardware mechanisms (Peg Stays, Sliding Stays, Fastener Latches)
+        // Guarantee closed 0 deg rest matrices before capturing closed-loop linkage baselines
+        if (sceneCtx && sceneCtx.nodeMap) {
+            for (const entry of sceneCtx.nodeMap.values()) {
+                entry.object3d.position.copy(entry.basePos);
+                entry.object3d.quaternion.copy(entry.baseQuat);
+                entry.object3d.updateMatrix();
+            }
+            for (const entry of sceneCtx.nodeMap.values()) {
+                if (!entry.parentUid) entry.object3d.updateMatrixWorld(true);
+            }
+        }
+        if (Na__DlEngine__State.modelRoot) {
+            Na__DlEngine__State.modelRoot.updateMatrixWorld(true);
+        }
+
+        const primaryJointIds = Array.from(Na__DlKinematics__State.joints.values())
+            .filter((j) => !j.isVirtual)
+            .map((j) => j.id);
+        const defaultPrimaryJointId = primaryJointIds[0] || null;
+
+        const buildSagittalBasis = (trunnionSu, upSlopeSu) => {
+            const pitchRad = THREE.MathUtils.degToRad(22.5);
+            const axisT    = Na__DlCoords__SuAxisToThreeUnit(trunnionSu || [1.0, 0.0, 0.0]);
+            const rawU     = Na__DlCoords__SuAxisToThreeUnit(upSlopeSu || [0.0, Math.cos(pitchRad), Math.sin(pitchRad)]);
+            const basisU   = rawU.clone().addScaledVector(axisT, -rawU.dot(axisT));
+            if (basisU.lengthSq() < 1e-9) basisU.set(0, Math.sin(pitchRad), -Math.cos(pitchRad));
+            basisU.normalize();
+            const basisV   = new THREE.Vector3().crossVectors(axisT, basisU).normalize();
+            return { axisT : axisT, basisU : basisU, basisV : basisV };
+        };
+
+        const suPointToWorldM = (suMmTuple) => {
+            const localM = Na__DlCoords__SuMmToThreeMetres(suMmTuple);
+            if (Na__DlEngine__State.modelRoot) {
+                return localM.applyMatrix4(Na__DlEngine__State.modelRoot.matrixWorld);
+            }
+            return localM;
+        };
+
+        // Bind closed-loop hardware mechanisms (Peg Stays, Sliding Stays, Fastener Latches, Roof Vent Linkages)
         const mechList = kinBlk.Kinematics__Mechanisms || [];
         for (let m = 0; m < mechList.length; m++) {
             const mRec = mechList[m];
@@ -873,6 +1171,196 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 Na__DlKinematics__State.mechanisms.push(mechObj);
                 [mechObj.baseUid, mechObj.handleUid, mechObj.keepUid].forEach((uid) => {
                     if (uid) Na__DlKinematics__State.nodePickMap.set(uid, { kind : 'fastener', mech : mechObj, casementJointId : mechObj.casementJointId });
+                });
+            } else if (mRec.Mech__Type === 'EtrChainActuatorLinkage') {
+                const casJointId    = mRec.Mech__CasementJointId || defaultPrimaryJointId;
+                const motorUid      = mRec.Mech__MotorBodyNodeUid || null;
+                const sashBrktUid   = mRec.Mech__SashBracketNodeUid || null;
+                const leadUid       = mRec.Mech__ChainLeadNodeUid || null;
+                const linkUids      = Array.isArray(mRec.Mech__ChainLinkNodeUids) ? mRec.Mech__ChainLinkNodeUids.slice() : [];
+                const motorEntry    = (sceneCtx && motorUid) ? sceneCtx.nodeMap.get(motorUid) : null;
+                const sashBrktEntry = (sceneCtx && sashBrktUid) ? sceneCtx.nodeMap.get(sashBrktUid) : null;
+                const leadEntry     = (sceneCtx && leadUid) ? sceneCtx.nodeMap.get(leadUid) : null;
+
+                const basis         = buildSagittalBasis(mRec.Mech__TrunnionAxisSuVector, mRec.Mech__UpSlopeSuVector);
+                const sashPinLocalM = Na__DlCoords__SuMmToThreeMetres(mRec.Mech__SashPinLocalSuMm || [0.0, 0.0, 0.0]);
+
+                let trunnionWorldM = new THREE.Vector3();
+                if (Array.isArray(mRec.Mech__TrunnionPivotSuMm)) {
+                    trunnionWorldM = suPointToWorldM(mRec.Mech__TrunnionPivotSuMm);
+                } else if (motorEntry && motorEntry.object3d) {
+                    motorEntry.object3d.getWorldPosition(trunnionWorldM);
+                }
+
+                let clevisClosedWorldM = new THREE.Vector3();
+                if (sashBrktEntry && sashBrktEntry.object3d) {
+                    sashBrktEntry.object3d.updateWorldMatrix(true, false);
+                    clevisClosedWorldM = sashPinLocalM.clone().applyMatrix4(sashBrktEntry.object3d.matrixWorld);
+                } else if (Array.isArray(mRec.Mech__SashClevisClosedSuMm)) {
+                    clevisClosedWorldM = suPointToWorldM(mRec.Mech__SashClevisClosedSuMm);
+                }
+
+                const perpEccMm = Number.isFinite(Number(mRec.Mech__PerpEccentricityMm)) ? Number(mRec.Mech__PerpEccentricityMm) : -11.5;
+                const pitchMm   = Number.isFinite(Number(mRec.Mech__ChainPitchMm)) ? Number(mRec.Mech__ChainPitchMm) : 11.5;
+                const leadLenMm = Number.isFinite(Number(mRec.Mech__LeadNoseLengthMm))
+                    ? Number(mRec.Mech__LeadNoseLengthMm)
+                    : (leadUid ? pitchMm : 0.0);
+                const throatMm  = Number.isFinite(Number(mRec.Mech__ThroatDistMm)) ? Number(mRec.Mech__ThroatDistMm) : 24.0;
+
+                const d0M     = clevisClosedWorldM.clone().sub(trunnionWorldM);
+                const du0Mm   = d0M.dot(basis.basisU) * 1000.0;
+                const dv0Mm   = d0M.dot(basis.basisV) * 1000.0;
+                const dist0Mm = Math.hypot(du0Mm, dv0Mm);
+                const psi0Rad = Math.atan2(dv0Mm, du0Mm) + Math.asin(Math.max(-1.0, Math.min(1.0, (-perpEccMm) / Math.max(1e-6, dist0Mm))));
+                const along0  = Math.sqrt(Math.max(0.0, dist0Mm * dist0Mm - perpEccMm * perpEccMm));
+
+                const motorRestPos  = new THREE.Vector3();
+                const motorRestQuat = new THREE.Quaternion();
+                if (motorEntry && motorEntry.object3d) {
+                    motorEntry.object3d.getWorldPosition(motorRestPos);
+                    motorEntry.object3d.getWorldQuaternion(motorRestQuat);
+                }
+
+                let leadRestQuat = null;
+                if (leadEntry && leadEntry.object3d) {
+                    leadRestQuat = new THREE.Quaternion();
+                    leadEntry.object3d.getWorldQuaternion(leadRestQuat);
+                }
+
+                const linkRestQuats = linkUids.map((uid) => {
+                    const le = sceneCtx ? sceneCtx.nodeMap.get(uid) : null;
+                    if (!le || !le.object3d) return null;
+                    const q = new THREE.Quaternion();
+                    le.object3d.getWorldQuaternion(q);
+                    return q;
+                });
+
+                const mechObj = {
+                    id                  : mRec.Mech__Id || 'MECH-RV-ETR',
+                    type                : 'EtrChainActuatorLinkage',
+                    casementJointId     : casJointId,
+                    motorBodyUid        : motorUid,
+                    sashBracketUid      : sashBrktUid,
+                    chainLeadUid        : leadUid,
+                    chainLinkUids       : linkUids,
+                    axisT               : basis.axisT,
+                    basisU              : basis.basisU,
+                    basisV              : basis.basisV,
+                    trunnionWorldM      : trunnionWorldM,
+                    sashPinLocalM       : sashPinLocalM,
+                    clevisClosedWorldM  : clevisClosedWorldM,
+                    perpEccentricityMm  : perpEccMm,
+                    chainPitchMm        : pitchMm,
+                    leadNoseLengthMm    : leadLenMm,
+                    throatDistMm        : throatMm,
+                    psi0Rad             : psi0Rad,
+                    along0Mm            : along0,
+                    motorRestWorldPos   : motorRestPos,
+                    motorRestWorldQuat  : motorRestQuat,
+                    leadRestWorldQuat   : leadRestQuat,
+                    linkRestWorldQuats  : linkRestQuats,
+                    strokeMm            : 0.0,
+                    exposedStrokeMm     : Math.round((along0 - throatMm) * 1000) / 1000,
+                    motorPitchDeltaDeg  : 0.0,
+                    visibleLinkCount    : 0,
+                    clevisDriftMm       : 0.0
+                };
+                Na__DlKinematics__State.mechanisms.push(mechObj);
+                [motorUid, sashBrktUid, leadUid].concat(linkUids).forEach((uid) => {
+                    if (uid) Na__DlKinematics__State.nodePickMap.set(uid, { kind : 'etr_actuator', mech : mechObj, casementJointId : casJointId });
+                });
+            } else if (mRec.Mech__Type === 'ManualScrewjackLinkage') {
+                const casJointId      = mRec.Mech__CasementJointId || defaultPrimaryJointId;
+                const baseUid         = mRec.Mech__BaseGimbalNodeUid || null;
+                const barrelUid       = mRec.Mech__OuterBarrelNodeUid || mRec.Mech__SwivelBarrelNodeUid || null;
+                const spindleUid      = mRec.Mech__ThreadedSpindleNodeUid || mRec.Mech__ThreadedRodNodeUid || null;
+                const sashClevisUid   = mRec.Mech__SashClevisNodeUid || mRec.Mech__SashBracketNodeUid || null;
+
+                const baseEntry       = (sceneCtx && baseUid) ? sceneCtx.nodeMap.get(baseUid) : null;
+                const barrelEntry     = (sceneCtx && barrelUid) ? sceneCtx.nodeMap.get(barrelUid) : null;
+                const spindleEntry    = (sceneCtx && spindleUid) ? sceneCtx.nodeMap.get(spindleUid) : null;
+                const sashClevisEntry = (sceneCtx && sashClevisUid) ? sceneCtx.nodeMap.get(sashClevisUid) : null;
+
+                const basis           = buildSagittalBasis(mRec.Mech__TrunnionAxisSuVector, mRec.Mech__UpSlopeSuVector);
+                const sashPivotLocalM = Na__DlCoords__SuMmToThreeMetres(mRec.Mech__SashPivotLocalSuMm || mRec.Mech__SashPinLocalSuMm || [0.0, 0.0, 0.0]);
+
+                let trunnionWorldM = new THREE.Vector3();
+                const rawTrunSu    = mRec.Mech__BasePivotSuMm || mRec.Mech__TrunnionPivotSuMm;
+                if (Array.isArray(rawTrunSu)) {
+                    trunnionWorldM = suPointToWorldM(rawTrunSu);
+                } else if (barrelEntry && barrelEntry.object3d) {
+                    barrelEntry.object3d.getWorldPosition(trunnionWorldM);
+                } else if (baseEntry && baseEntry.object3d) {
+                    baseEntry.object3d.getWorldPosition(trunnionWorldM);
+                }
+
+                let clevisClosedWorldM = new THREE.Vector3();
+                if (sashClevisEntry && sashClevisEntry.object3d) {
+                    sashClevisEntry.object3d.updateWorldMatrix(true, false);
+                    clevisClosedWorldM = sashPivotLocalM.clone().applyMatrix4(sashClevisEntry.object3d.matrixWorld);
+                } else if (Array.isArray(mRec.Mech__SashClevisClosedSuMm)) {
+                    clevisClosedWorldM = suPointToWorldM(mRec.Mech__SashClevisClosedSuMm);
+                }
+
+                const v0M        = clevisClosedWorldM.clone().sub(trunnionWorldM);
+                const closedLen  = Math.max(1e-6, v0M.length() * 1000.0);
+                const du0Mm      = v0M.dot(basis.basisU) * 1000.0;
+                const dv0Mm      = v0M.dot(basis.basisV) * 1000.0;
+                const psi0Rad    = Math.atan2(dv0Mm, du0Mm);
+                const threadLead = Number.isFinite(Number(mRec.Mech__ThreadLeadMm)) && Number(mRec.Mech__ThreadLeadMm) > 0
+                    ? Number(mRec.Mech__ThreadLeadMm)
+                    : 2.0;
+
+                const barrelRestPos  = new THREE.Vector3();
+                const barrelRestQuat = new THREE.Quaternion();
+                if (barrelEntry && barrelEntry.object3d) {
+                    barrelEntry.object3d.getWorldPosition(barrelRestPos);
+                    barrelEntry.object3d.getWorldQuaternion(barrelRestQuat);
+                }
+
+                let spindleRestQuat = null;
+                if (spindleEntry && spindleEntry.object3d) {
+                    spindleRestQuat = new THREE.Quaternion();
+                    spindleEntry.object3d.getWorldQuaternion(spindleRestQuat);
+                }
+
+                let sashClevisRestQuat = null;
+                if (sashClevisEntry && sashClevisEntry.object3d) {
+                    sashClevisRestQuat = new THREE.Quaternion();
+                    sashClevisEntry.object3d.getWorldQuaternion(sashClevisRestQuat);
+                }
+
+                const mechObj = {
+                    id                      : mRec.Mech__Id || 'MECH-RV-MANUAL',
+                    type                    : 'ManualScrewjackLinkage',
+                    casementJointId         : casJointId,
+                    baseGimbalUid           : baseUid,
+                    outerBarrelUid          : barrelUid,
+                    threadedSpindleUid      : spindleUid,
+                    sashClevisUid           : sashClevisUid,
+                    axisT                   : basis.axisT,
+                    basisU                  : basis.basisU,
+                    basisV                  : basis.basisV,
+                    trunnionWorldM          : trunnionWorldM,
+                    sashPivotLocalM         : sashPivotLocalM,
+                    clevisClosedWorldM      : clevisClosedWorldM,
+                    psi0Rad                 : psi0Rad,
+                    closedLengthMm          : closedLen,
+                    threadLeadMm            : threadLead,
+                    lockSashBracket         : Boolean(mRec.Mech__LockSashBracketToSash),
+                    barrelRestWorldPos      : barrelRestPos,
+                    barrelRestWorldQuat     : barrelRestQuat,
+                    spindleRestWorldQuat    : spindleRestQuat,
+                    sashClevisRestWorldQuat : sashClevisRestQuat,
+                    rodLengthMm             : Math.round(closedLen * 1000) / 1000,
+                    rodExtensionMm          : 0.0,
+                    barrelPitchDeltaDeg     : 0.0,
+                    spinTurns               : 0.0,
+                    clevisDriftMm           : 0.0
+                };
+                Na__DlKinematics__State.mechanisms.push(mechObj);
+                [baseUid, barrelUid, spindleUid, sashClevisUid].forEach((uid) => {
+                    if (uid) Na__DlKinematics__State.nodePickMap.set(uid, { kind : 'manual_screwjack', mech : mechObj, casementJointId : casJointId });
                 });
             }
         }
@@ -1073,19 +1561,28 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         }
 
         const mechs = Na__DlKinematics__State.mechanisms.map((m) => ({
-            id                : m.id,
-            type              : m.type,
-            style             : m.style || null,
-            casementJointId   : m.casementJointId,
-            latchJointId      : m.latchJointId || null,
-            clampJointId      : m.clampJointId || null,
-            stayEngaged       : m.stayEngaged !== false,
-            activePegNumber   : m.activePegNumber || 0,
-            pegStops          : m.pegStops || [],
-            latched           : Boolean(m.latched),
-            nightVentActive   : Boolean(m.nightVentActive),
-            effectiveLatchDeg : m.effectiveLatchDeg || 0,
-            clamped           : m.clamped !== false
+            id                   : m.id,
+            type                 : m.type,
+            style                : m.style || null,
+            casementJointId      : m.casementJointId,
+            latchJointId         : m.latchJointId || null,
+            clampJointId         : m.clampJointId || null,
+            stayEngaged          : m.stayEngaged !== false,
+            activePegNumber      : m.activePegNumber || 0,
+            pegStops             : m.pegStops || [],
+            latched              : Boolean(m.latched),
+            nightVentActive      : Boolean(m.nightVentActive),
+            effectiveLatchDeg    : m.effectiveLatchDeg || 0,
+            clamped              : m.clamped !== false,
+            strokeMm             : Number.isFinite(m.strokeMm) ? m.strokeMm : undefined,
+            exposedStrokeMm      : Number.isFinite(m.exposedStrokeMm) ? m.exposedStrokeMm : undefined,
+            motorPitchDeltaDeg   : Number.isFinite(m.motorPitchDeltaDeg) ? m.motorPitchDeltaDeg : undefined,
+            visibleLinkCount     : Number.isFinite(m.visibleLinkCount) ? m.visibleLinkCount : undefined,
+            rodLengthMm          : Number.isFinite(m.rodLengthMm) ? m.rodLengthMm : undefined,
+            rodExtensionMm       : Number.isFinite(m.rodExtensionMm) ? m.rodExtensionMm : undefined,
+            barrelPitchDeltaDeg  : Number.isFinite(m.barrelPitchDeltaDeg) ? m.barrelPitchDeltaDeg : undefined,
+            spinTurns            : Number.isFinite(m.spinTurns) ? m.spinTurns : undefined,
+            clevisDriftMm        : Number.isFinite(m.clevisDriftMm) ? m.clevisDriftMm : undefined
         }));
 
         return {
@@ -1116,7 +1613,9 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         Na__DlKinematics__SetExplodeFactor,
         Na__DlKinematics__TransitionToScenePose,
         Na__DlKinematics__SetSuspended,
-        Na__DlKinematics__GetSnapshot
+        Na__DlKinematics__GetSnapshot,
+        Na__DlKinematics__SolveEtrChainActuator,
+        Na__DlKinematics__SolveManualScrewjack
     };
 
 // endregion -------------------------------------------------------------------

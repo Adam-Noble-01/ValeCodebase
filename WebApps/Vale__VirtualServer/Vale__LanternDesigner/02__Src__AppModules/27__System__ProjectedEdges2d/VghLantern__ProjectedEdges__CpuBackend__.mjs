@@ -42,9 +42,50 @@
 
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+
+   WHY STAGE 2 FOLLOWED BY STAGE 3 IS TODAY'S DRAWING, BIT FOR BIT (v0.10.8)
+
+   The staged render draws a view twice over: first its own edges without the cut
+   lines (ProjectView with WithoutCutLines), then the cut lines alone against the
+   very same occluders (ProjectCutLines). Joined, they are what one ProjectView
+   with the cut lines gives, because every step between the edges and the
+   segments works on one edge at a time:
+
+       ToViewSpace   permutes, lifts and drops each edge on its own, in order
+       the clip      answers each edge from the occluders alone (WorkerPool's
+                     header: no edge consults another)
+
+   So the stage edges' segments followed by the cut lines' segments are today's
+   array in today's order when the clip runs inline, and the same bits in another
+   order when it runs in the pool, exactly as the pool's own output always is.
+   The occluders are kept from stage 2 (KeepOccluders) so stage 3 does not build
+   them again; they come from the sampled model, which the cut line search never
+   touches.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
-       Prepare(stage, options, slicer)              -> Promise<prepared>
-       ProjectView(prepared, basis, options, run)   -> Promise<{ Segments, Phases }>
+       PrepareSample(stage, onPhase)                    -> prepared
+       PrepareIntersections(prepared, slicer, onPhase, run) -> Promise<prepared>
+       ProjectView(prepared, basis, options, run)       -> Promise<{ Segments, Phases, ..., Soup }>
+       ProjectCutLines(prepared, soup, basis, options, run) -> Promise<{ Segments, Phases, EdgeCount }>
+       OccluderBytes(soup)                              -> bytes a kept soup holds
+
+       run for ProjectView: { AbortSignal, OnPhase, MaxWorkers, Slicer,
+       WithoutCutLines, KeepOccluders }, every field optional. ProjectCutLines
+       takes the same, less the last two.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+       04-Dec-2026 - Version 0.10.8
+       - The staged render: ProjectView can leave the cut lines out and hand back
+         its occluders; ProjectCutLines clips the cut lines alone against them.
+         run.MaxWorkers and run.Slicer carry the stage's worker ceiling and pace
+         to the clip. PrepareIntersections passes an optional run (the pace and a
+         pair counter) to the cut line search. Without these fields every call
+         behaves as before.
 
    ============================================================================= */
 
@@ -52,7 +93,8 @@ import { VghLantern__ProjectedEdges__StageSampler__Sample } from './VghLantern__
 
 import {
     VghLantern__ProjectedEdges__SoupBuilder__AxisMapFromBasis,
-    VghLantern__ProjectedEdges__SoupBuilder__BuildViewSoup
+    VghLantern__ProjectedEdges__SoupBuilder__BuildViewSoup,
+    VghLantern__ProjectedEdges__SoupBuilder__Buffers
 } from './VghLantern__ProjectedEdges__SoupBuilder__.mjs';
 
 import {
@@ -80,6 +122,7 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
     const PHASE_OCCLUDERS     =  'Sorting occluders';
     const PHASE_EDGES         =  'Finding edges';
     const PHASE_CLIPPING      =  'Clipping edges';
+    const PHASE_CUT_CLIPPING  =  'Clipping cut lines';                        // <-- Stage 3 of the staged render (v0.10.8)
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -129,7 +172,10 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
     // Mutates what PrepareSample produced rather than rebuilding it, so asking for
     // the picture first and the linework afterwards costs no more than asking for
     // the linework alone.
-    export async function VghLantern__ProjectedEdges__CpuBackend__PrepareIntersections(prepared, slicer, onPhase) {
+    //
+    // run is optional ({ Pace, OnShardDone }, v0.10.8) and goes to the cut line
+    // search untouched; see EdgeExtractor.
+    export async function VghLantern__ProjectedEdges__CpuBackend__PrepareIntersections(prepared, slicer, onPhase, run) {
         if (prepared.HasIntersections) return prepared;
 
         if (typeof onPhase === 'function') onPhase(PHASE_INTERSECTING);
@@ -137,7 +183,7 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
         const intersectedAt  =  performance.now();
 
         prepared.IntersectionEdges  =  await VghLantern__ProjectedEdges__EdgeExtractor__ExtractIntersectionEdges(
-            prepared.Sampled.Meshes, slicer, prepared.Report
+            prepared.Sampled.Meshes, slicer, prepared.Report, run
         );
 
         prepared.Report.IntersectionMs     =  Math.round(performance.now() - intersectedAt);
@@ -160,6 +206,14 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
     // run carries the AbortSignal, the phase callback, worker settings and the
     // scale. The returned segments are already in drawing millimetres and already
     // filtered to the minimum drawable length, so the caller paints them directly.
+    //
+    // For the staged render (v0.10.8), run may also carry:
+    //   WithoutCutLines   leave the cut lines out, even when they are prepared:
+    //                     stage 3 adds them, and adding them here too would draw
+    //                     every one twice
+    //   KeepOccluders     hand the occluders back as Soup, for stage 3
+    //   MaxWorkers        the clip pool's ceiling for this view
+    //   Slicer            the pace's slicer, for the main thread clip
     export async function VghLantern__ProjectedEdges__CpuBackend__ProjectView(prepared, basis, options, run) {
         const settings  =  run || {};
         const phases    =  [];
@@ -207,9 +261,9 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
             prepared.Sampled.Meshes, upAxis, upSign, options.AngleThresholdDegrees
         );
 
-        const combined  =  VghLantern__ProjectedEdges__CpuBackend__Concat(
-            stageEdges, prepared.IntersectionEdges
-        );
+        const combined  =  (settings.WithoutCutLines === true)
+            ? stageEdges
+            : VghLantern__ProjectedEdges__CpuBackend__Concat(stageEdges, prepared.IntersectionEdges);
 
         const edges  =  VghLantern__ProjectedEdges__EdgeExtractor__ToViewSpace(
             combined, axisMap, options.EdgeLiftWorldUnits
@@ -226,7 +280,82 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
         announce(PHASE_CLIPPING);
         startedAt  =  performance.now();
 
-        const segments  =  await VghLantern__ProjectedEdges__WorkerPool__Run(
+        const segments  =  await VghLantern__ProjectedEdges__CpuBackend__Clip(soup, edges, options, settings);
+        mark(PHASE_CLIPPING, startedAt);
+
+        return {
+            Segments      : segments,
+            Phases        : phases,
+            EdgeCount     : edges.Count,
+            OccluderCount : soup.TriCount,
+            StagedCount   : soup.SourceCount,
+            Soup          : (settings.KeepOccluders === true) ? soup : null
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Clip Only the Cut Lines, Against Occluders Kept From Stage 2
+    // ------------------------------------------------------------
+    // Stage 3 of the staged render (v0.10.8). The cut lines go through the same
+    // ToViewSpace and the same clip as ProjectView would have put them through,
+    // against the same soup, so their segments are the ones the single pass gives
+    // for them (see the header). prepared must already hold the cut lines.
+    export async function VghLantern__ProjectedEdges__CpuBackend__ProjectCutLines(prepared, soup, basis, options, run) {
+        const settings  =  run || {};
+        const phases    =  [];
+
+        if (typeof settings.OnPhase === 'function') settings.OnPhase(PHASE_CUT_CLIPPING);
+        const startedAt  =  performance.now();
+
+        const cutLines  =  prepared.IntersectionEdges;
+        if (!cutLines || cutLines.length === 0 || !soup) {
+            return { Segments : new Float32Array(0), Phases : phases, EdgeCount : 0 };
+        }
+
+        const axisMap  =  VghLantern__ProjectedEdges__SoupBuilder__AxisMapFromBasis(basis);
+        const edges    =  VghLantern__ProjectedEdges__EdgeExtractor__ToViewSpace(
+            cutLines, axisMap, options.EdgeLiftWorldUnits
+        );
+
+        if (settings.AbortSignal && settings.AbortSignal.aborted) {
+            throw new DOMException('Projection aborted', 'AbortError');
+        }
+
+        const segments  =  await VghLantern__ProjectedEdges__CpuBackend__Clip(soup, edges, options, settings);
+        phases.push({ Phase : PHASE_CUT_CLIPPING, Ms : Math.round(performance.now() - startedAt) });
+
+        return {
+            Segments  : segments,
+            Phases    : phases,
+            EdgeCount : edges.Count
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Bytes a Kept Soup Holds
+    // ------------------------------------------------------------
+    // For the log: the staged render keeps one soup per view from stage 2 until
+    // that view's cut lines are clipped, so three can be alive at once.
+    export function VghLantern__ProjectedEdges__CpuBackend__OccluderBytes(soup) {
+        if (!soup) return 0;
+
+        const buffers  =  VghLantern__ProjectedEdges__SoupBuilder__Buffers(soup);
+        let   bytes    =  0;
+        for (let i = 0; i < buffers.length; i++) bytes  +=  buffers[i].byteLength;
+        return bytes;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | The Clip Call Both Passes Share
+    // ------------------------------------------------------------
+    // One place for the options and the worker settings, so stage 2 and stage 3
+    // can never clip under different rules. The ceiling and the slicer come from
+    // the run when the staged render gives them, else from the options as before.
+    function VghLantern__ProjectedEdges__CpuBackend__Clip(soup, edges, options, settings) {
+        return VghLantern__ProjectedEdges__WorkerPool__Run(
             soup,
             edges,
             {
@@ -235,21 +364,13 @@ import { VghLantern__ProjectedEdges__WorkerPool__Run } from './VghLantern__Proje
                 IncludeHiddenEdges      : false
             },
             {
-                MaxWorkers              : options.MaxWorkers,
+                MaxWorkers              : (typeof settings.MaxWorkers === 'number') ? settings.MaxWorkers : options.MaxWorkers,
                 MinimumEdgesForWorkers  : options.MinimumEdgesForWorkers,
                 YieldEveryMs            : options.YieldEveryMs,
-                AbortSignal             : settings.AbortSignal
+                AbortSignal             : settings.AbortSignal,
+                Slicer                  : settings.Slicer || null
             }
         );
-        mark(PHASE_CLIPPING, startedAt);
-
-        return {
-            Segments      : segments,
-            Phases        : phases,
-            EdgeCount     : edges.Count,
-            OccluderCount : soup.TriCount,
-            StagedCount   : soup.SourceCount
-        };
     }
     // ------------------------------------------------------------
 

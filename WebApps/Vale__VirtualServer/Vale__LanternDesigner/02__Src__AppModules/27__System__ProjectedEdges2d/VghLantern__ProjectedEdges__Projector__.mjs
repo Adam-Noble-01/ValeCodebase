@@ -78,6 +78,22 @@
        Preview(prepared, viewKey, options)            -> preview image or null
        Project(prepared, stage, viewKey, options, run)-> Promise<{ Segments, Phases }>
 
+       The staged render (v0.10.8), cpu backend only:
+       IsStaged(options)                              -> whether this backend stages
+       ProjectStage2(prepared, viewKey, options, run) -> Promise<{ Segments, Phases, Soup, ... }>
+       ProjectCutLines(prepared, soup, viewKey, options, run) -> Promise<{ Segments, Phases }>
+       OccluderBytes(soup)                            -> bytes a kept soup holds
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+       04-Dec-2026 - Version 0.10.8
+       - The staged render's entry points: IsStaged, ProjectStage2 (a view
+         without its cut lines, its occluders kept), ProjectCutLines (the cut
+         lines alone against them) and OccluderBytes. PrepareIntersections passes
+         an optional run (the pace and a pair counter) to the cut line search.
+         The webgpu and legacy backends keep the single pass through Project.
+
    ============================================================================= */
 
 import * as THREE from 'three';
@@ -90,7 +106,9 @@ import { VghLantern__ProjectedEdges__Scheduler__DriveGenerator } from './VghLant
 import {
     VghLantern__ProjectedEdges__CpuBackend__PrepareSample,
     VghLantern__ProjectedEdges__CpuBackend__PrepareIntersections,
-    VghLantern__ProjectedEdges__CpuBackend__ProjectView
+    VghLantern__ProjectedEdges__CpuBackend__ProjectView,
+    VghLantern__ProjectedEdges__CpuBackend__ProjectCutLines,
+    VghLantern__ProjectedEdges__CpuBackend__OccluderBytes
 } from './VghLantern__ProjectedEdges__CpuBackend__.mjs';
 
 import {
@@ -265,10 +283,12 @@ import { VghLantern__ProjectedEdges__RasterPreview__Render } from './VghLantern_
     // ------------------------------------------------------------
     // The expensive half, and the reason it is a separate call: it is worth roughly
     // four fifths of a first render, and the preview must not wait behind it.
-    export async function VghLantern__ProjectedEdges__Projector__PrepareIntersections(prepared, options, slicer, onPhase) {
+    //
+    // run is optional ({ Pace, OnShardDone }, v0.10.8), for the staged render.
+    export async function VghLantern__ProjectedEdges__Projector__PrepareIntersections(prepared, options, slicer, onPhase, run) {
         if (!options.NeedsIntersectionEdges) return prepared;
 
-        return VghLantern__ProjectedEdges__CpuBackend__PrepareIntersections(prepared, slicer, onPhase);
+        return VghLantern__ProjectedEdges__CpuBackend__PrepareIntersections(prepared, slicer, onPhase, run);
     }
     // ------------------------------------------------------------
 
@@ -359,6 +379,62 @@ import { VghLantern__ProjectedEdges__RasterPreview__Render } from './VghLantern_
         }
 
         return VghLantern__ProjectedEdges__CpuBackend__ProjectView(prepared, basis, options, run);
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | The Staged Render (v0.10.8)
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Whether This Backend Draws in Stages
+    // ------------------------------------------------------------
+    // Only the cpu backend: it alone takes cut lines found in advance, so it alone
+    // can draw a view without them first and add them after. The webgpu and legacy
+    // backends find their own and keep the single pass.
+    export function VghLantern__ProjectedEdges__Projector__IsStaged(options) {
+        return !!options && options.Backend === VGHLANTERN__PROJECTED_EDGES__BACKEND_CPU;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Stage 2: One View Without Its Cut Lines, Its Occluders Kept
+    // ------------------------------------------------------------
+    // run as for Project, plus MaxWorkers and Slicer from the pace. withCutLines
+    // true draws the whole view at once instead: used when the cut lines are
+    // already known (a stage reused from an earlier render), so the view is
+    // complete in stage 2 and there is nothing to keep.
+    export function VghLantern__ProjectedEdges__Projector__ProjectStage2(prepared, viewKey, options, run, withCutLines) {
+        const basis  =  VGHLANTERN__PROJECTED_EDGES__VIEW_BASIS[viewKey];
+        if (!basis) return Promise.resolve({ Segments : new Float32Array(0), Phases : [], Soup : null });
+
+        const settings  =  Object.assign({}, run || {}, {
+            WithoutCutLines : withCutLines !== true,
+            KeepOccluders   : withCutLines !== true
+        });
+
+        return VghLantern__ProjectedEdges__CpuBackend__ProjectView(prepared, basis, options, settings);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Stage 3: The Cut Lines Alone, Against Stage 2's Occluders
+    // ------------------------------------------------------------
+    export function VghLantern__ProjectedEdges__Projector__ProjectCutLines(prepared, soup, viewKey, options, run) {
+        const basis  =  VGHLANTERN__PROJECTED_EDGES__VIEW_BASIS[viewKey];
+        if (!basis) return Promise.resolve({ Segments : new Float32Array(0), Phases : [], EdgeCount : 0 });
+
+        return VghLantern__ProjectedEdges__CpuBackend__ProjectCutLines(prepared, soup, basis, options, run);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Bytes a Kept Soup Holds
+    // ------------------------------------------------------------
+    export function VghLantern__ProjectedEdges__Projector__OccluderBytes(soup) {
+        return VghLantern__ProjectedEdges__CpuBackend__OccluderBytes(soup);
     }
     // ------------------------------------------------------------
 

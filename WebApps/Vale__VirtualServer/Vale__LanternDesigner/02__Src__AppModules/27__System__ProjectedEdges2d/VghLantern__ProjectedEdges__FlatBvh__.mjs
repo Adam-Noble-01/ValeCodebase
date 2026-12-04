@@ -60,14 +60,43 @@
 
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+
+   THE SECOND BUILDER: THE TREE three-mesh-bvh WOULD BUILD
+
+   BuildCentreSplit builds a different tree on purpose, for the cut line pass
+   (IntersectKernel). That pass must visit exactly the triangle pairs the vendored
+   pass visits, because at a contact (one part resting exactly on another) a pair
+   can pass a box test in one frame and fail it in the other, and a different tree
+   would then find a different set of cut lines. So it reproduces three-mesh-bvh
+   0.9.9's own tree for one root range: the CENTER strategy, the same Float32
+   primitive bounds (centre and half extent, as MeshBVH.computePrimitiveBounds
+   writes them), Float32 node boxes, the same split position and the same Hoare
+   partition. The node numbering differs (this file's layout, below); the nodes,
+   their boxes, their children and the order inside every leaf do not.
+
+   The SAH builder above stays exactly as it was: it serves the clip, where a
+   better tree is worth having and nothing has to match anything else.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
        Build(primitiveBounds, primitiveCount, options)  -> tree object
+       BuildCentreSplit(primitiveBounds, boundsOffset, rangeOffset, rangeCount, options)
+                                                        -> tree object, plus MaxLeafCount
 
-   Traversal deliberately lives in the clip kernel rather than here. A callback
+   Traversal deliberately lives in the kernels rather than here. A callback
    driven traverse would put a function call in the innermost loop of the whole
-   projection, and the one query this tree ever serves - the upward shadow volume
-   of an edge - can order its descent by node height, which a general traversal
-   has no way to know it should do.
+   projection, and the one query the clip tree ever serves - the upward shadow
+   volume of an edge - can order its descent by node height, which a general
+   traversal has no way to know it should do.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.7 - Added BuildCentreSplit, the tree three-mesh-bvh
+                 builds, for the cut lines in the workers (IntersectKernel). Build
+                 is unchanged.
 
    ============================================================================= */
 
@@ -402,6 +431,227 @@
         }
 
         return left;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Centre Split Build (three-mesh-bvh 0.9.9's Tree)
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Require a Positive Whole Number Option
+    // ------------------------------------------------------------
+    // No default on purpose: the leaf size and the depth limit are part of the
+    // tree, and a tree built to the wrong ones would quietly visit other pairs.
+    function VghLantern__ProjectedEdges__FlatBvh__RequireCount(options, name) {
+        const value  =  options ? options[name] : undefined;
+        if (typeof value !== 'number' || !(value > 0) || Math.floor(value) !== value) {
+            throw new Error('FlatBvh: BuildCentreSplit needs options.' + name + ' as a positive whole number.');
+        }
+        return value;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | The Hoare Partition, Through the Permutation
+    // ------------------------------------------------------------
+    // Port of three-mesh-bvh's sortUtils partition. The vendored one swaps the
+    // index triples AND the bounds of the two primitives; here the permutation
+    // array is swapped instead and the bounds are always read through it, which
+    // reads the same numbers in the same order. A centre ON the split plane goes
+    // right, as there. Returns the first slot of the right hand side.
+    function VghLantern__ProjectedEdges__FlatBvh__PartitionCentres(primitiveBounds, boundsOffset, primIndex, start, count, axisOffset, pos) {
+        let left   =  start;
+        let right  =  start + count - 1;
+
+        while (true) {
+            while (left <= right && primitiveBounds[((primIndex[left] - boundsOffset) * 6) + axisOffset] < pos) {
+                left++;
+            }
+
+            while (left <= right && primitiveBounds[((primIndex[right] - boundsOffset) * 6) + axisOffset] >= pos) {
+                right--;
+            }
+
+            if (left < right) {
+                const swap        =  primIndex[left];
+                primIndex[left]   =  primIndex[right];
+                primIndex[right]  =  swap;
+
+                left++;
+                right--;
+            } else {
+                return left;
+            }
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build three-mesh-bvh's Tree Over One Root Range
+    // ------------------------------------------------------------
+    // primitiveBounds is the Float32 (centre, half extent) per axis that
+    // IntersectKernel__PrimitiveBounds makes, for primitives boundsOffset onward.
+    // The tree covers primitives rangeOffset to rangeOffset + rangeCount - 1, in
+    // that starting order, exactly as buildTree covers one root range.
+    //
+    // Port of three-mesh-bvh 0.9.9 buildTree, getBounds and getOptimalSplit (CENTER):
+    //
+    //   BOUNDS    node box from centre minus and plus half extent, worked in double
+    //             and stored as Float32; centroid box likewise stored as Float32.
+    //   LEAF      when the count is at or under MaxLeafSize, or the depth has reached
+    //             MaxDepth (the root is depth 0).
+    //   AXIS      the longest edge of the centroid box, the first one on a tie.
+    //   SPLIT     at the middle of the centroid box on that axis, in double.
+    //   GIVE UP   a leaf when no axis is found, or the partition puts everything on
+    //             one side (all the centres equal on the axis).
+    //
+    // A node's range is partitioned only after its ancestors' and before its
+    // descendants', and sibling ranges never overlap, so working from a stack
+    // reaches the same final order inside every leaf as the vendored recursion.
+    //
+    // MaxLeafCount is returned so the caller can refuse a tree three-mesh-bvh could
+    // not store (it keeps a leaf's count in 16 bits).
+    export function VghLantern__ProjectedEdges__FlatBvh__BuildCentreSplit(primitiveBounds, boundsOffset, rangeOffset, rangeCount, options) {
+        const maxLeafSize  =  VghLantern__ProjectedEdges__FlatBvh__RequireCount(options, 'MaxLeafSize');
+        const maxDepth     =  VghLantern__ProjectedEdges__FlatBvh__RequireCount(options, 'MaxDepth');
+
+        const primIndex  =  new Uint32Array(rangeCount);
+        for (let k = 0; k < rangeCount; k++) {
+            primIndex[k]  =  rangeOffset + k;
+        }
+
+        if (!rangeCount) {
+            const emptyBounds  =  new Float64Array(6);
+            VghLantern__ProjectedEdges__FlatBvh__ResetBox(emptyBounds, 0);
+            return {
+                NodeBounds   : emptyBounds,
+                NodeData     : new Uint32Array(2),
+                PrimIndex    : primIndex,
+                NodeCount    : 1,
+                PrimCount    : 0,
+                MaxLeafCount : 0
+            };
+        }
+
+        const maximumNodes  =  (2 * rangeCount);
+        const nodeBounds    =  new Float64Array(maximumNodes * 6);
+        const nodeData      =  new Uint32Array(maximumNodes * 2);
+
+        let nodeCount     =  1;
+        let maxLeafCount  =  0;
+        const stack       =  [ 0, 0, rangeCount, 0 ];                         // <-- Quadruples of node number, first slot, count, depth
+
+        while (stack.length > 0) {
+            const depth       =  stack.pop();
+            const count       =  stack.pop();
+            const start       =  stack.pop();
+            const nodeNumber  =  stack.pop();
+
+            // getBounds: the node box and the centroid box over the range
+            let minx  =  Infinity, miny  =  Infinity, minz  =  Infinity;
+            let maxx  = -Infinity, maxy  = -Infinity, maxz  = -Infinity;
+            let cminx =  Infinity, cminy =  Infinity, cminz =  Infinity;
+            let cmaxx = -Infinity, cmaxy = -Infinity, cmaxz = -Infinity;
+
+            for (let s = start, end = start + count; s < end; s++) {
+                const i  =  (primIndex[s] - boundsOffset) * 6;
+
+                const cx  =  primitiveBounds[i];
+                const hx  =  primitiveBounds[i + 1];
+                const lx  =  cx - hx;
+                const rx  =  cx + hx;
+                if (lx < minx)  minx   =  lx;
+                if (rx > maxx)  maxx   =  rx;
+                if (cx < cminx) cminx  =  cx;
+                if (cx > cmaxx) cmaxx  =  cx;
+
+                const cy  =  primitiveBounds[i + 2];
+                const hy  =  primitiveBounds[i + 3];
+                const ly  =  cy - hy;
+                const ry  =  cy + hy;
+                if (ly < miny)  miny   =  ly;
+                if (ry > maxy)  maxy   =  ry;
+                if (cy < cminy) cminy  =  cy;
+                if (cy > cmaxy) cmaxy  =  cy;
+
+                const cz  =  primitiveBounds[i + 4];
+                const hz  =  primitiveBounds[i + 5];
+                const lz  =  cz - hz;
+                const rz  =  cz + hz;
+                if (lz < minz)  minz   =  lz;
+                if (rz > maxz)  maxz   =  rz;
+                if (cz < cminz) cminz  =  cz;
+                if (cz > cmaxz) cmaxz  =  cz;
+            }
+
+            const at  =  nodeNumber * 6;
+            nodeBounds[at]      =  Math.fround(minx);                         // <-- BVHNode.boundingData is a Float32Array
+            nodeBounds[at + 1]  =  Math.fround(miny);
+            nodeBounds[at + 2]  =  Math.fround(minz);
+            nodeBounds[at + 3]  =  Math.fround(maxx);
+            nodeBounds[at + 4]  =  Math.fround(maxy);
+            nodeBounds[at + 5]  =  Math.fround(maxz);
+
+            cminx  =  Math.fround(cminx);  cmaxx  =  Math.fround(cmaxx);      // <-- So is the centroid cache
+            cminy  =  Math.fround(cminy);  cmaxy  =  Math.fround(cmaxy);
+            cminz  =  Math.fround(cminz);  cmaxz  =  Math.fround(cmaxz);
+
+            let splitSlot  =  -1;
+            if (count > maxLeafSize && depth < maxDepth) {
+                // getLongestEdgeIndex: strictly longer wins, so the first axis takes a tie
+                let axis       =  -1;
+                let splitDist  =  -Infinity;
+                let dist       =  cmaxx - cminx;
+                if (dist > splitDist) { splitDist  =  dist;  axis  =  0; }
+                dist  =  cmaxy - cminy;
+                if (dist > splitDist) { splitDist  =  dist;  axis  =  1; }
+                dist  =  cmaxz - cminz;
+                if (dist > splitDist) { splitDist  =  dist;  axis  =  2; }
+
+                if (axis !== -1) {
+                    const pos  =  (axis === 0) ? (cminx + cmaxx) / 2
+                               :  (axis === 1) ? (cminy + cmaxy) / 2
+                               :                 (cminz + cmaxz) / 2;
+
+                    const splitOffset  =  VghLantern__ProjectedEdges__FlatBvh__PartitionCentres(
+                        primitiveBounds, boundsOffset, primIndex, start, count, axis * 2, pos
+                    );
+                    if (splitOffset !== start && splitOffset !== start + count) {
+                        splitSlot  =  splitOffset;
+                    }
+                }
+            }
+
+            const dataOffset  =  nodeNumber * 2;
+            if (splitSlot < 0) {
+                nodeData[dataOffset]      =  start;                           // <-- Leaf: first slot and how many
+                nodeData[dataOffset + 1]  =  count;
+                if (count > maxLeafCount) maxLeafCount  =  count;
+                continue;
+            }
+
+            const leftNode   =  nodeCount;
+            const rightNode  =  nodeCount + 1;
+            nodeCount  +=  2;
+
+            nodeData[dataOffset]      =  leftNode;                            // <-- Internal: right child is leftNode + 1
+            nodeData[dataOffset + 1]  =  0;
+
+            stack.push(rightNode, splitSlot, start + count - splitSlot, depth + 1);
+            stack.push(leftNode,  start,     splitSlot - start,         depth + 1);
+        }
+
+        return {
+            NodeBounds   : nodeBounds.slice(0, nodeCount * 6),
+            NodeData     : nodeData.slice(0, nodeCount * 2),
+            PrimIndex    : primIndex,
+            NodeCount    : nodeCount,
+            PrimCount    : rangeCount,
+            MaxLeafCount : maxLeafCount
+        };
     }
     // ------------------------------------------------------------
 

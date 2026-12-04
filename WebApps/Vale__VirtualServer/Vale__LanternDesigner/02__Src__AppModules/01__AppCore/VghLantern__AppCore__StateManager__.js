@@ -30,6 +30,16 @@
    - modeChanged              : nav mode switch
    - dirtyStateChanged        : unsaved-changes flag flipped
 
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+       04-Dec-2026 - Version 0.10.8
+       - A lantern revision counter, read with GetLanternRevision. It goes up by one
+         in SetCurrentProject, SetCurrentLanternIndex and UpdateCurrentLantern, the
+         three functions every lantern write reaches. The projected-edges pipeline
+         keys its captured lantern on it, so a slider step serialises the lantern
+         once rather than once per drawing surface.
+
    ============================================================================= */
 
 // =============================================================================
@@ -56,7 +66,8 @@ const VghLantern__AppCore__StateManager = (function() {
         activeView2d            : 'plan',                                    // <-- plan | frontElevation | sideElevation
         is3dViewportVisible     : true,                                      // <-- In-editor 3D panel toggle
         isDirty                 : false,                                     // <-- Unsaved changes flag
-        currentMode             : 'DocManagement'                            // <-- Active UI mode
+        currentMode             : 'DocManagement',                           // <-- Active UI mode
+        lanternRevision         : 0                                          // <-- Goes up with every write to the current lantern
     };
     // ------------------------------------------------------------
 
@@ -198,6 +209,7 @@ const VghLantern__AppCore__StateManager = (function() {
         VghLantern__StateManager__State.solvedSkeleton       =  null;
         VghLantern__StateManager__State.solvedBarSet         =  null;
         VghLantern__StateManager__State.isDirty              =  false;
+        VghLantern__StateManager__State.lanternRevision++;                   // <-- Before the emit, so listeners read the new revision
         VghLantern__StateManager__Emit('projectChanged', projectData);
     }
     // ------------------------------------------------------------
@@ -205,10 +217,14 @@ const VghLantern__AppCore__StateManager = (function() {
 
     // FUNCTION | Set Current Lantern Index for Editing
     // ------------------------------------------------------------
+    // Bumps the revision even when the index is the same one: the Creation Wizard
+    // writes lantern 0 in place and then only reselects it, so a same-index select
+    // is how its new lantern announces itself.
     function VghLantern__StateManager__SetCurrentLanternIndex(index) {
         VghLantern__StateManager__State.currentLanternIndex  =  index;
         VghLantern__StateManager__State.solvedSkeleton       =  null;        // <-- Force a fresh solve for the newly selected lantern
         VghLantern__StateManager__State.solvedBarSet         =  null;
+        VghLantern__StateManager__State.lanternRevision++;
         VghLantern__StateManager__Emit('lanternSelected', index);
     }
     // ------------------------------------------------------------
@@ -233,7 +249,22 @@ const VghLantern__AppCore__StateManager = (function() {
         if (!lanterns || VghLantern__StateManager__State.currentLanternIndex >= lanterns.length) return;
         lanterns[VghLantern__StateManager__State.currentLanternIndex]  =  lanternData;
         VghLantern__StateManager__State.isDirty  =  true;
+        VghLantern__StateManager__State.lanternRevision++;
         VghLantern__StateManager__Emit('lanternUpdated', lanternData);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Get the Current Lantern's Revision
+    // ------------------------------------------------------------
+    // A number that changes whenever the current lantern may have changed: an
+    // edit, a lantern switch or a project switch. Equal numbers mean nothing has
+    // been written through this module in between, so a consumer may reuse what it
+    // worked out from the lantern last time. Writes made in place without one of
+    // the three setters are not seen here; a consumer that must be exact still
+    // checks the lantern object itself (the projected-edges pipeline does).
+    function VghLantern__StateManager__GetLanternRevision() {
+        return VghLantern__StateManager__State.lanternRevision;
     }
     // ------------------------------------------------------------
 
@@ -360,6 +391,7 @@ const VghLantern__AppCore__StateManager = (function() {
         VghLantern__StateManager__SetCurrentLanternIndex    : VghLantern__StateManager__SetCurrentLanternIndex,
         VghLantern__StateManager__GetCurrentLantern         : VghLantern__StateManager__GetCurrentLantern,
         VghLantern__StateManager__UpdateCurrentLantern      : VghLantern__StateManager__UpdateCurrentLantern,
+        VghLantern__StateManager__GetLanternRevision        : VghLantern__StateManager__GetLanternRevision,
 
         VghLantern__StateManager__SetSolvedGeometry         : VghLantern__StateManager__SetSolvedGeometry,
         VghLantern__StateManager__GetSolvedSkeleton         : VghLantern__StateManager__GetSolvedSkeleton,

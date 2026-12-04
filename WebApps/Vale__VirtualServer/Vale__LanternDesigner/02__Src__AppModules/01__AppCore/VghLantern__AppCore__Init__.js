@@ -302,7 +302,7 @@
                 var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
                 if (!ProjectedEdges || !ProjectedEdges.VghLantern__ProjectedEdges__ForceRender) return;
 
-                Promise.resolve(ProjectedEdges.VghLantern__ProjectedEdges__ForceRender())
+                Promise.resolve(ProjectedEdges.VghLantern__ProjectedEdges__ForceRender('Hotkey'))
                     .catch(function(renderError) {
                         console.error('[VghLantern__Hotkeys] Forced linework render failed:', renderError);
                     });
@@ -530,7 +530,7 @@
             var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
             if (ProjectedEdges && ProjectedEdges.VghLantern__ProjectedEdges__ForceRender) {
                 try {
-                    await ProjectedEdges.VghLantern__ProjectedEdges__ForceRender();
+                    await ProjectedEdges.VghLantern__ProjectedEdges__ForceRender('Preview');
                 } catch (lineworkError) {
                     console.error('[VghLantern__Init] Projected linework render failed before preview:', lineworkError);
                 }

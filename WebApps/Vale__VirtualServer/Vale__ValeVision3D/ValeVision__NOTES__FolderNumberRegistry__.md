@@ -129,7 +129,7 @@ Folder cells hold back-quoted folder names or `-`. Section 3 has one row per Lay
 | 69 | - | `69__System__SketchUpToValeVision__Utilities` | - | VV-reserved | VV-only `69__System__SketchUpToValeVision__Utilities`; reserved for VV |
 | 70 | `70__System__DevTools` | `70__System__DevTools` | `70__System__DevTools` | shared | Shared: same system, same name and number in both apps. WCP's 70__System__DevTools is ValeVision Gallery's own namespace (see section 2.3) |
 | 71 | - | `71__System__ExportRenderLayers` | - | VV-reserved | VV-only `71__System__ExportRenderLayers`; reserved for VV |
-| 72 | - | - | - | TV-only | TV growth (K2 N3): free for TrueVision's next folders; VV never takes it |
+| 72 | `72__System__SceneInspector` | `72__System__SceneInspector` | - | shared | Shared: the Scene Inspector (04-Dec-2026, VV v2.99.26). TrueVision is the master: every file but `Na__SceneInspector__AppSeams__.js` is TrueVision's, copied by the job tool SiTwinSync, never edited in ValeVision by hand |
 | 73 | - | - | - | TV-only | TV growth (K2 N3): free for TrueVision's next folders; VV never takes it |
 | 74 | - | - | - | TV-only | TV growth (K2 N3): free for TrueVision's next folders; VV never takes it |
 | 75 | `75__System__UserInstructionsSystem` | - | - | TV-only | TV-only, never in VV: `75__System__UserInstructionsSystem` is a 3D-tab extra outside drawing parity (DR-44) |
@@ -158,16 +158,16 @@ Folder cells hold back-quoted folder names or `-`. Section 3 has one row per Lay
 | 98 | - | - | - | VV-reserved | VV band, free (future VV-only folders) |
 | 99 | - | - | - | VV-reserved | VV band, free (future VV-only folders) |
 
-Totals: shared 34, TV-only 41, VV-reserved 21, legacy 2, burnt 1 (99 numbers). TrueVision has 37 top-level folders at the pin, ValeVision 49 now, ValeVision Gallery 14.
+Totals: shared 35, TV-only 40, VV-reserved 21, legacy 2, burnt 1 (99 numbers). TrueVision has 37 top-level folders at the pin, ValeVision 49 now, ValeVision Gallery 14.
 
 ### 2.2 The bands at a glance
 
 | Band | Numbers |
 | --- | --- |
-| Shared now (same system, same name and number) | 01-07, 10, 11, 15, 20, 21, 25, 26, 30, 40, 42-46, 50, 51, 70; and 41 with two engines (DIV-2) |
+| Shared now (same system, same name and number) | 01-07, 10, 11, 15, 20, 21, 25, 26, 30, 40, 42-46, 50, 51, 70, 72; and 41 with two engines (DIV-2) |
 | Shared, landing with its port | 27 (menu renderer only, W4-11), 47, 48, 49, 52, 53, 54, 55, 80 (VV facade body) |
 | TrueVision folders ValeVision never ports | 75, 76; 62 (TrueVision's and ValeVision Gallery's AppInstallability - see 62) |
-| TrueVision growth, free for a VV folder in its band since 04-Nov-2026 | 08, 09, 12-14, 16-18 (Q-REG (a)), 32-34, 37-39, 56-59, 66-68, 72-74, 77-79, 81-89 |
+| TrueVision growth, free for a VV folder in its band since 04-Nov-2026 | 08, 09, 12-14, 16-18 (Q-REG (a)), 32-34, 37-39, 56-59, 66-68, 73, 74, 77-79, 81-89 |
 | ValeVision-reserved | 19, 22, 23, 24, 28, 29, 31, 36, 60, 61, 62 (nominal collision kept), 63, 64, 65, 69, 71; the band 92-99 (92 earmarked, 93 ClientLinks, 94-99 free) |
 | ValeVision legacy, burnt once retired | 35, 91 |
 | Burnt | 90 |

@@ -59,7 +59,7 @@ import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js
         const resSet = new Set(((sceneCtx.bundle && sceneCtx.bundle.resources) || []).map((r) => r.Resource__Id));
 
         for (const entry of sceneCtx.nodeMap.values()) {
-            if (entry.kind === 'ComponentInstance' || entry.kind === 'ProductInstance') {
+            if (entry.kind === 'ComponentInstance' || entry.kind === 'ProductInstance' || entry.kind === 'ProfileSweepInstance') {
                 if (!entry.refValeId) {
                     issues.push(entry.label + ': missing Vale__Id reference');
                 } else if (!entry.assetDoc) {
@@ -138,8 +138,9 @@ import { Na__DlTip__Attach } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js
     // HELPER FUNCTION | Badge Class and Short Tag for Node Kind
     // ------------------------------------------------------------
     function Na__DlOutliner__BadgeMeta(kind) {
-        if (kind === 'ComponentInstance') return { cls : 'na-dl-tree-badge--cmp', text : 'CMP', icon : 'TierComponents', name : 'Component' };
-        if (kind === 'ProductInstance')   return { cls : 'na-dl-tree-badge--prd', text : 'PRD', icon : 'TierProducts',   name : 'Product' };
+        if (kind === 'ComponentInstance')    return { cls : 'na-dl-tree-badge--cmp', text : 'CMP', icon : 'TierComponents', name : 'Component' };
+        if (kind === 'ProfileSweepInstance') return { cls : 'na-dl-tree-badge--cmp', text : 'PRF', icon : 'Views2d',        name : 'Profile Sweep' };
+        if (kind === 'ProductInstance')      return { cls : 'na-dl-tree-badge--prd', text : 'PRD', icon : 'TierProducts',   name : 'Product' };
         return { cls : 'na-dl-tree-badge--asm', text : 'ASM', icon : 'TierDetails', name : 'Assembly' };
     }
 

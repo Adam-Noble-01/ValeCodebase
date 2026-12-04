@@ -26,6 +26,19 @@
        Section(sectionName)         -> the named config subsection
        IsEnabled()                  -> master on / off switch
        IsViewEnabled(viewKey)       -> whether this view key is in the Views list
+       RequireNumber(section, path, minimum)
+                                    -> the number at a dotted path ('Stage2.SliceMs'),
+                                       or a thrown error naming the key
+       RequireWholeNumber(section, path, minimum)
+                                    -> the same, and it must be a whole number
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+       04-Dec-2026 - Version 0.10.8
+       - RequireNumber and RequireWholeNumber, for the Config__Stages block. JSON
+         trumps JS: a missing or wrong key throws with its name rather than falling
+         back to a number nobody chose.
 
    ============================================================================= */
 
@@ -142,6 +155,63 @@
     // ------------------------------------------------------------
     export function VghLantern__ProjectedEdges__ConfigAccess__LogTimings() {
         return VghLantern__ProjectedEdges__ConfigAccess__Section('Meta').LogTimings === true;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Required Numbers
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Walk a Dotted Path Inside a Section
+    // ------------------------------------------------------------
+    // 'Stage2.SliceMs' reads section.Stage2.SliceMs. A missing step gives
+    // undefined, which the callers below turn into an error naming the key.
+    function VghLantern__ProjectedEdges__ConfigAccess__ReadPath(sectionName, keyPath) {
+        const steps  =  String(keyPath).split('.');
+        let   value  =  VghLantern__ProjectedEdges__ConfigAccess__Section(sectionName);
+
+        for (let i = 0; i < steps.length; i++) {
+            if (value === null || typeof value !== 'object') return undefined;
+            value  =  value[steps[i]];
+        }
+        return value;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Number That Must Be in the Config, or a Thrown Error
+    // ------------------------------------------------------------
+    // JSON trumps JS: there is no fallback number here. A missing or mistyped key
+    // throws with its section and path named, so a typo in the config shows the
+    // first time a render reads it instead of hiding behind a default nobody chose.
+    export function VghLantern__ProjectedEdges__ConfigAccess__RequireNumber(sectionName, keyPath, minimum) {
+        const value  =  VghLantern__ProjectedEdges__ConfigAccess__ReadPath(sectionName, keyPath);
+        const floor  =  (typeof minimum === 'number') ? minimum : -Infinity;
+
+        if (typeof value !== 'number' || !isFinite(value) || value < floor) {
+            throw new Error('[VghLantern ProjectedEdges] ' + sectionName + '.' + keyPath + ' must be a number'
+                + (typeof minimum === 'number' ? ' of at least ' + minimum : '')
+                + ' in Na__ProjectedEdges__Config.json (it is ' + String(JSON.stringify(value)) + ').');
+        }
+        return value;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Whole Number That Must Be in the Config, or a Thrown Error
+    // ------------------------------------------------------------
+    // For counts, such as a worker ceiling, where 2.5 would mean nothing.
+    export function VghLantern__ProjectedEdges__ConfigAccess__RequireWholeNumber(sectionName, keyPath, minimum) {
+        const value  =  VghLantern__ProjectedEdges__ConfigAccess__RequireNumber(sectionName, keyPath, minimum);
+
+        if (!Number.isInteger(value)) {
+            throw new Error('[VghLantern ProjectedEdges] ' + sectionName + '.' + keyPath
+                + ' must be a whole number in Na__ProjectedEdges__Config.json (it is ' + value + ').');
+        }
+        return value;
     }
     // ------------------------------------------------------------
 

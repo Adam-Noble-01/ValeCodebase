@@ -64,20 +64,78 @@
                   it looks authoritative and is wrong. A render is keyed to the
                   lantern that produced it; change the lantern and the layer clears
                   itself and the button returns to offering a fresh render.
+                  Since v0.10.7 the key, the skeleton, the bar set and the lantern
+                  a render stages all come from ONE moment, captured at Sync (see
+                  CaptureText). Reading the key from the live lantern drew the
+                  previous shape under the new shape's key, and stored it.
+
+   ---------------------------------------------------------------------------
+
+   THE STAGED RENDER (v0.10.8)
+
+   The plan's three stages (PLAN section 3), so an edit shows its new shape at once
+   and the heaviest work waits until the user's hands are still. Stage 1 is not
+   this module's: the solve, the 3D and the Env2d drawing, redrawn once a frame,
+   which the pause never holds. For the cpu backend this module's render is the
+   other two:
+
+     STAGE 2   The raster preview of every view, as before (PreviewPass), then every
+               view without its cut lines, the view on screen first, on the
+               Config__Stages Stage2 numbers. Painted at once from the PARTIAL
+               cache, and each view's occluders are kept for stage 3. A view whose
+               cut lines are already known (a reused stage) completes here. The
+               bounds tree prime stays where it was, in GetLantern before the sample.
+     STAGE 3   The cut lines, found once per lantern through the worker search, then
+               each view's cut lines clipped against its kept occluders and added to
+               stage 2's segments. A passive render starts it only once input has
+               been still for Stage3.IdleAfterMs, and waits for quiet again before
+               each view's clip and before each view's paint; its main-thread steps
+               run in idle callbacks. Other input only delays it; an edit cancels it.
+
+   stage 2 followed by stage 3 is the single pass's array: in the same order when
+   the clip runs inline, the same bits in another order when it runs in the pool
+   (see CpuBackend). The legacy and webgpu backends keep the single pass.
+
+   Two caches, and only one of them is the drawing:
+     RESULT CACHE   complete linework only. Everything that reads the drawing -
+                    Status, the toolbar, the exports, storage, restore - reads this.
+     PARTIAL CACHE  stage 2's linework, read by PaintOne alone, and only for a view
+                    with nothing in the result cache. It is painted in its own group
+                    (SvgLayer PaintPartial), which Bootstrap lifts out of every
+                    ToSvgMarkup, and a render's finally drops whatever it left.
+
+   An explicit render (a button, the hotkey, the PDF, Preview and Send) runs stages
+   2 and 3 back to back on the Explicit numbers, with no wait. A request from a
+   person that finds a passive render already producing what it wants PROMOTES it
+   (trap 1): the pace turns explicit, every wait ends, and the request waits for
+   that render instead of for the user's hands. EnsureRendered never returns while
+   any wanted view is partial.
+
+   THE WORKING EVENT carries a detail (see Emit): IsWorking, IsAutomatic, Stage,
+   IsWaiting, Phase, Index, Total, ViewKey, ViewLabel, PairsDone, PairsTotal,
+   Reason, IsHeld and Outcome. The start and the end are sent at once, progress at
+   most once a frame. A listener counting renders counts IsWorking turning true.
 
    ---------------------------------------------------------------------------
 
    PUBLIC API:
        Sync(surface, skeleton, barSet, lantern, didRender)   repaint from cache only
-       RenderAll(onProgress)                                 the expensive step
+       RenderAll(onProgress, isAutomatic, reason)            the expensive step
+       EnsureRendered(onProgress, reason)                    every wanted view complete
        Show() / Hide() / IsShown()                           visibility, no recompute
        Status()                                              what the button should say
        Detach(surface)                                       drop a disposed surface
        SetAutoRenderHeld(reasonKey, isHeld)                  hold the realtime loop (26-Nov-2026)
        IsAutoRenderHeld()                                    whether any reason holds it
+       Cancel()                                              a person's stop, counted (v0.10.8);
+                                                             an edit's is the private Supersede
+       WorkingDetail()                                       a copy of the last WORKING detail
+       IsExplicitRenderWorking()                             a render somebody asked for, or
+                                                             one promoted, is running (v0.10.8)
        Debug                                                 console helpers, including
                                                              Diff(a, b) to hold one
-                                                             backend against another
+                                                             backend against another,
+                                                             KeyCheck(on) and Digest()
 
    ---------------------------------------------------------------------------
 
@@ -87,6 +145,26 @@
                  IsRenderWorking flag, and StoreOnLantern writing only into the
                  open project's own lanterns. For the Lantern Editor's pause
                  toggle; the four v0.10.2 queue guarantees are unchanged.
+   04-Dec-2026 - Version 0.10.7 - The stage key and a snapshot of the lantern are
+                 captured at Sync beside the skeleton and bar set (CaptureText),
+                 and KeyFor, CollectJobs, WantedKey, IsWantedInFlight and LastSeen
+                 use only those. ModelStage stages the snapshot. StoreOnLantern
+                 stores only when the live lantern's key still equals the job's.
+                 Fixes the previous shape drawn and stored under the new shape's
+                 key, which v0.10.6's coalesced redraw exposed. The v0.10.2 queue
+                 guarantees and the paused snapshot path are unchanged.
+   04-Dec-2026 - Version 0.10.8 - The staged render (see THE STAGED RENDER): the
+                 stage driver, the partial cache and the kept occluders, the pace
+                 and the quiet waits (IdleWatch), promote on join, the WORKING
+                 detail with WorkingDetail(), IsExplicitRenderWorking() for the
+                 toolbar button, EnsureRendered repeating until every wanted view
+                 is complete (an edit's cancel renders the new shape, a person's
+                 Cancel is passed on, and Rendered counts a joined render's
+                 views), the capture kept per StateManager revision with Debug
+                 KeyCheck, Debug Digest (each view's bits, to hold two renders
+                 against each other), and RestoreStored skipping a block made for
+                 another shape without deserialising it. The v0.10.2 queue
+                 guarantees, the v0.10.4 holds and the v0.10.7 capture are kept.
 
    ============================================================================= */
 
@@ -96,7 +174,9 @@ import {
     VghLantern__ProjectedEdges__ConfigAccess__IsEnabled,
     VghLantern__ProjectedEdges__ConfigAccess__IsViewEnabled,
     VghLantern__ProjectedEdges__ConfigAccess__ViewLabel,
-    VghLantern__ProjectedEdges__ConfigAccess__LogTimings
+    VghLantern__ProjectedEdges__ConfigAccess__LogTimings,
+    VghLantern__ProjectedEdges__ConfigAccess__RequireNumber,
+    VghLantern__ProjectedEdges__ConfigAccess__RequireWholeNumber
 } from './VghLantern__ProjectedEdges__ConfigAccess__.mjs';
 
 import {
@@ -111,7 +191,11 @@ import {
     VghLantern__ProjectedEdges__Projector__PrepareIntersections,
     VghLantern__ProjectedEdges__Projector__Preview,
     VghLantern__ProjectedEdges__Projector__BuildOptions,
-    VghLantern__ProjectedEdges__Projector__IsViewSupported
+    VghLantern__ProjectedEdges__Projector__IsViewSupported,
+    VghLantern__ProjectedEdges__Projector__IsStaged,
+    VghLantern__ProjectedEdges__Projector__ProjectStage2,
+    VghLantern__ProjectedEdges__Projector__ProjectCutLines,
+    VghLantern__ProjectedEdges__Projector__OccluderBytes
 } from './VghLantern__ProjectedEdges__Projector__.mjs';
 
 import {
@@ -119,13 +203,24 @@ import {
     VghLantern__ProjectedEdges__SvgLayer__PaintPreview,
     VghLantern__ProjectedEdges__SvgLayer__ClearPreview,
     VghLantern__ProjectedEdges__SvgLayer__Clear,
-    VghLantern__ProjectedEdges__SvgLayer__Remove
+    VghLantern__ProjectedEdges__SvgLayer__Remove,
+    VghLantern__ProjectedEdges__SvgLayer__PaintPartial,
+    VghLantern__ProjectedEdges__SvgLayer__ClearPartial
 } from './VghLantern__ProjectedEdges__SvgLayer__.mjs';
 
 import {
     VghLantern__ProjectedEdges__Scheduler__CreateSlicer,
     VghLantern__ProjectedEdges__Scheduler__NextFrame
 } from './VghLantern__ProjectedEdges__Scheduler__.mjs';
+
+import {
+    VghLantern__ProjectedEdges__IdleWatch__Start,
+    VghLantern__ProjectedEdges__IdleWatch__CreatePace,
+    VghLantern__ProjectedEdges__IdleWatch__SetStage,
+    VghLantern__ProjectedEdges__IdleWatch__Promote,
+    VghLantern__ProjectedEdges__IdleWatch__WaitForQuiet,
+    VghLantern__ProjectedEdges__IdleWatch__CreateSlicer
+} from './VghLantern__ProjectedEdges__IdleWatch__.mjs';
 
 import {
     VghLantern__ProjectedEdges__DiffHarness__Compare,
@@ -172,6 +267,13 @@ import {
     const DEFAULT_MAX_RESULTS  =  16;
     const DEFAULT_MAX_STAGES   =  2;
     const DEFAULT_MAX_RESTORED =  32;
+
+    // How many renders EnsureRendered starts before it gives up (v0.10.8). Not a
+    // tunable, so not in config: it only stops a loop. Each repeat follows an
+    // edit that cancelled the render for a newer shape, and eight edits during one
+    // export is somebody still working, whose document is better issued without
+    // the linework (the callers' rule) than held for ever.
+    const ENSURE_MAX_ATTEMPTS  =  8;
     // ------------------------------------------------------------
 
 
@@ -186,6 +288,7 @@ import {
     let   VghLantern__ProjectedEdges__Pipeline__IsShown       =  false;       // <-- Runtime visibility, not a config value
     let   VghLantern__ProjectedEdges__Pipeline__IsWorking     =  false;       // <-- A render is in progress
     let   VghLantern__ProjectedEdges__Pipeline__Abort         =  null;        // <-- Controller for the render in progress
+    let   VghLantern__ProjectedEdges__Pipeline__CancelAsks    =  0;           // <-- Counts a person's Cancel only, never an edit's Supersede (v0.10.8, EnsureRendered)
     let   VghLantern__ProjectedEdges__Pipeline__InFlightKeys  =  new Set();   // <-- Cache keys the render in progress is producing
     const VghLantern__ProjectedEdges__Pipeline__IdleWaiters   =  [];          // <-- Renders queued behind the one in progress, released by its finally
     // ------------------------------------------------------------
@@ -201,7 +304,8 @@ import {
     //
     // So the last one seen is kept. It is a fallback and never a preference: a live
     // surface always wins, because it is current by definition where this is only
-    // probably current.
+    // probably current. It holds what Sync captured (v0.10.7), never the live
+    // lantern's key, for the same reason the surfaces do (see CaptureText).
     let   VghLantern__ProjectedEdges__Pipeline__LastSeen  =  null;
     // ------------------------------------------------------------
 
@@ -214,6 +318,43 @@ import {
     const VghLantern__ProjectedEdges__Pipeline__AutoHolds   =  new Set();     // <-- Reasons automatic renders are held; empty means realtime as normal
     // ------------------------------------------------------------
 
+
+    // MODULE VARIABLES | The Staged Render (v0.10.8)
+    // ------------------------------------------------------------
+    // The partial cache and the kept occluders belong to the render that wrote
+    // them: its finally drops whatever is left (see THE STAGED RENDER).
+    const VghLantern__ProjectedEdges__Pipeline__PartialCache   =  new Map();  // <-- 'viewKey|lantern' to stage 2's segments: painted on screen, read by nothing else
+    const VghLantern__ProjectedEdges__Pipeline__KeptOccluders  =  new Map();  // <-- 'viewKey|lantern' to the occluders stage 2 built, until stage 3 has clipped that view
+
+    let   VghLantern__ProjectedEdges__Pipeline__Pace           =  null;       // <-- The pace of the render in progress (IdleWatch), null when idle
+    let   VghLantern__ProjectedEdges__Pipeline__Reason         =  null;       // <-- Who asked for the render in progress ('Pdf', 'Button', ...), for the detail
+    let   VghLantern__ProjectedEdges__Pipeline__Listeners      =  [];         // <-- onProgress callbacks of the render in progress, its own and any that joined it
+    let   VghLantern__ProjectedEdges__Pipeline__PeakKeptBytes  =  0;          // <-- Most occluder bytes kept at once by the render in progress, for the log
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | The WORKING Event Detail (v0.10.8)
+    // ------------------------------------------------------------
+    // The detail is replaced, never changed in place, so a listener holding the last
+    // one keeps what it was sent. EmitCount and SentCount let a frame callback tell
+    // whether anything is still unsent, so an end sent at once is never followed by
+    // a stale progress event from the same render.
+    let   VghLantern__ProjectedEdges__Pipeline__Detail       =  VghLantern__ProjectedEdges__Pipeline__IdleDetail();
+    let   VghLantern__ProjectedEdges__Pipeline__EmitCount    =  0;
+    let   VghLantern__ProjectedEdges__Pipeline__SentCount    =  0;
+    let   VghLantern__ProjectedEdges__Pipeline__IsEmitQueued =  false;
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | The Capture Kept Per Revision (v0.10.8)
+    // ------------------------------------------------------------
+    // One capture serves every Sync of one revision (see Capture). KeyCheck, from
+    // the console, re-captures on every reuse and counts the keys that disagree.
+    let   VghLantern__ProjectedEdges__Pipeline__KeptCapture     =  null;
+    let   VghLantern__ProjectedEdges__Pipeline__IsKeyCheckOn    =  false;
+    const VghLantern__ProjectedEdges__Pipeline__KeyCheckCounts  =  { Captured : 0, Reused : 0, Checked : 0, Mismatches : 0 };
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -223,10 +364,17 @@ import {
 
     // HELPER FUNCTION | Get or Create the State Stamped on a Surface
     // ------------------------------------------------------------
+    // StageKey, Snapshot, Skeleton and BarSet are written together by Sync and are
+    // only ever read together. Lantern is the live object, kept for one thing only:
+    // storing a finished render onto the project (StoreOnLantern). It is never
+    // staged and never keyed, because an edit changes it before the redraw that
+    // brings the matching skeleton has run.
     function VghLantern__ProjectedEdges__Pipeline__State(surface) {
         if (!surface[SURFACE_STATE_KEY]) {
             surface[SURFACE_STATE_KEY]  =  {
                 WantedKey : null,
+                StageKey  : null,
+                Snapshot  : null,
                 Skeleton  : null,
                 BarSet    : null,
                 Lantern   : null,
@@ -275,18 +423,159 @@ import {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Capture a Lantern As It Is at This Moment
+    // ------------------------------------------------------------
+    // 04-Dec-2026 (v0.10.7). Sync is handed the LIVE lantern object, which an edit
+    // changes at once, but the skeleton and bar set of the redraw that follows the
+    // edit, which since v0.10.6 waits for the next frame. Keying a render from the
+    // live object while staging the last synced skeleton drew the PREVIOUS shape
+    // under the NEW shape's key, and StoreOnLantern then saved it into the project
+    // under the new shape's fingerprint. Measured 04-Dec-2026: an edit from Width
+    // 6300 to 6400 with a render started before the redraw gave the 6300 drawing
+    // (146,549 cut lines, where 6400 has 147,384), the autosave wrote it into the
+    // project file, and opening the project again restored it.
+    //
+    // So Sync serialises the lantern once, synchronously, as it is called, and both
+    // the stage key and the snapshot the stage is built from come from that one
+    // string: they cannot disagree with each other or with the skeleton beside them.
+    // The stored linework block is left out (it can run to 900 KB and never shapes
+    // the model); everything else is kept, the way the paused panes already build
+    // the clone they stage (ViewportHost2d TakeSnapshot).
+    function VghLantern__ProjectedEdges__Pipeline__CaptureText(lantern) {
+        if (!lantern || typeof lantern !== 'object') return null;
+
+        const blockName  =  VghLantern__ProjectedEdges__LineworkStore__BlockName();
+        const shaping    =  {};
+
+        Object.keys(lantern).forEach(function(name) {
+            if (name !== blockName) shaping[name]  =  lantern[name];
+        });
+
+        try {
+            return JSON.stringify(shaping);
+        } catch (serialiseError) {
+            return null;                                                      // <-- Unserialisable lantern: never cache
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The StateManager's Lantern Revision, or Null
+    // ------------------------------------------------------------
+    // Bumped by every write that changes the current lantern (UpdateCurrentLantern,
+    // SetCurrentLanternIndex, SetCurrentProject; v0.10.8). Null where there is no
+    // StateManager with the counter, which turns the reuse off rather than guessing.
+    function VghLantern__ProjectedEdges__Pipeline__Revision() {
+        const state  =  (typeof window !== 'undefined') ? window.VghLantern__AppCore__StateManager : null;
+        if (!state || typeof state.VghLantern__StateManager__GetLanternRevision !== 'function') return null;
+
+        const revision  =  state.VghLantern__StateManager__GetLanternRevision();
+        return (typeof revision === 'number') ? revision : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Capture a Lantern Once Per Revision
+    // ------------------------------------------------------------
+    // 04-Dec-2026 (v0.10.8). Every 2D render calls Sync, and Sync serialised the
+    // whole lantern each time: both editor panes, a tab switch, a finial that has
+    // just loaded, three sheet frames, all for the same lantern. The capture is now
+    // kept and reused while four things are the ones it was taken with:
+    //
+    //   the revision   the StateManager bumps it on every lantern-changing write
+    //   the lantern    the object itself, so another lantern, or the paused panes'
+    //                  clone, is captured afresh
+    //   the skeleton   a new solve is a new object, so a write that ever missed the
+    //   the bar set    bump is still caught at its next solve
+    //
+    // The text is still taken here, synchronously, as v0.10.7 requires (see
+    // CaptureText). The snapshot and the key are worked out once, after the config
+    // is ready, by Resolve: the key reads the config's ignored blocks.
+    function VghLantern__ProjectedEdges__Pipeline__Capture(lantern, skeleton, barSet) {
+        const revision  =  VghLantern__ProjectedEdges__Pipeline__Revision();
+        const kept      =  VghLantern__ProjectedEdges__Pipeline__KeptCapture;
+        const counts    =  VghLantern__ProjectedEdges__Pipeline__KeyCheckCounts;
+
+        if (kept && revision !== null && kept.Revision === revision &&
+            kept.Lantern === lantern && kept.Skeleton === skeleton && kept.BarSet === barSet) {
+            counts.Reused++;
+
+            // The console's KeyCheck: the text a fresh capture would have taken,
+            // taken now, in the same task, and compared once the config is ready.
+            return {
+                Kept      : kept,
+                CheckText : VghLantern__ProjectedEdges__Pipeline__IsKeyCheckOn
+                    ? VghLantern__ProjectedEdges__Pipeline__CaptureText(lantern)
+                    : undefined
+            };
+        }
+
+        const fresh  =  {
+            Revision   : revision,
+            Lantern    : lantern,
+            Skeleton   : skeleton,
+            BarSet     : barSet,
+            Text       : VghLantern__ProjectedEdges__Pipeline__CaptureText(lantern),
+            IsResolved : false,
+            Snapshot   : null,
+            StageKey   : null
+        };
+
+        counts.Captured++;
+        VghLantern__ProjectedEdges__Pipeline__KeptCapture  =  fresh;
+
+        return { Kept : fresh, CheckText : undefined };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Snapshot and Key of a Capture, Worked Out Once
+    // ------------------------------------------------------------
+    // Called after the config is ready. A capture shared by several surfaces is
+    // parsed and keyed by the first of them only; the rest read the same snapshot
+    // and key, which is exactly what CollectJobs already did for the views of one
+    // lantern.
+    function VghLantern__ProjectedEdges__Pipeline__Resolve(captured) {
+        const kept  =  captured.Kept;
+
+        if (!kept.IsResolved) {
+            kept.Snapshot    =  (kept.Text !== null) ? JSON.parse(kept.Text) : null;
+            kept.StageKey    =  VghLantern__ProjectedEdges__Pipeline__StageKey(kept.Snapshot);
+            kept.IsResolved  =  true;
+        }
+
+        if (captured.CheckText !== undefined) {
+            const counts    =  VghLantern__ProjectedEdges__Pipeline__KeyCheckCounts;
+            const freshKey  =  (captured.CheckText !== null)
+                ? VghLantern__ProjectedEdges__Pipeline__StageKey(JSON.parse(captured.CheckText))
+                : null;
+
+            counts.Checked++;
+            if (freshKey !== kept.StageKey) {
+                counts.Mismatches++;
+                console.warn('[VghLantern ProjectedEdges] KeyCheck: a reused key no longer matches its lantern ' +
+                             '(revision ' + kept.Revision + '): something changed the lantern without bumping ' +
+                             'the StateManager revision.');
+            }
+        }
+
+        return kept;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | The Cache Key a Surface Currently Wants, or Null
     // ------------------------------------------------------------
+    // From the key captured at Sync, never from the live lantern (see CaptureText).
     function VghLantern__ProjectedEdges__Pipeline__KeyFor(surface) {
         const state  =  surface[SURFACE_STATE_KEY];
-        if (!state || !state.DidRender || !state.Skeleton || !state.Lantern) return null;
+        if (!state || !state.DidRender || !state.Skeleton || !state.StageKey) return null;
 
         const viewKey  =  surface.ViewKey;
         if (!VghLantern__ProjectedEdges__ConfigAccess__IsViewEnabled(viewKey)) return null;
         if (!VghLantern__ProjectedEdges__Projector__IsViewSupported(viewKey)) return null;
 
-        const stageKey  =  VghLantern__ProjectedEdges__Pipeline__StageKey(state.Lantern);
-        return (stageKey === null) ? null : (viewKey + '|' + stageKey);
+        return viewKey + '|' + state.StageKey;
     }
     // ------------------------------------------------------------
 
@@ -349,6 +638,12 @@ import {
     // is enabled, the layer is switched to shown, and a result exists for exactly
     // the lantern and view it is currently drawing. Anything else clears, which is
     // what makes stale linework impossible rather than merely unlikely.
+    //
+    // The staged render (v0.10.8) adds one rung below the finished drawing: where
+    // the result cache has nothing for the surface's key but the partial cache does,
+    // stage 2's linework is painted in its own group. Exactly one of the two is ever
+    // on a surface, and the finished drawing always wins. Returns true only for the
+    // finished drawing.
     function VghLantern__ProjectedEdges__Pipeline__PaintOne(surface) {
         const instance  =  surface.Instance;
         if (!instance) return false;
@@ -359,17 +654,26 @@ import {
         }
 
         const cacheKey  =  VghLantern__ProjectedEdges__Pipeline__KeyFor(surface);
-        const segments  =  (cacheKey && VghLantern__ProjectedEdges__Pipeline__IsShown)
-            ? VghLantern__ProjectedEdges__Pipeline__ResultCache.get(cacheKey)
-            : null;
+        const isShown   =  !!cacheKey && VghLantern__ProjectedEdges__Pipeline__IsShown;
+        const segments  =  isShown ? VghLantern__ProjectedEdges__Pipeline__ResultCache.get(cacheKey) : null;
 
-        if (!segments) {
-            VghLantern__ProjectedEdges__SvgLayer__Clear(instance);
-            return false;
+        if (segments) {
+            VghLantern__ProjectedEdges__SvgLayer__Paint(instance, segments);
+            VghLantern__ProjectedEdges__SvgLayer__ClearPartial(instance);
+            return true;
         }
 
-        VghLantern__ProjectedEdges__SvgLayer__Paint(instance, segments);
-        return true;
+        const partial  =  isShown ? VghLantern__ProjectedEdges__Pipeline__PartialCache.get(cacheKey) : null;
+
+        VghLantern__ProjectedEdges__SvgLayer__Clear(instance);
+
+        if (partial) {
+            VghLantern__ProjectedEdges__SvgLayer__PaintPartial(instance, partial);
+        } else {
+            VghLantern__ProjectedEdges__SvgLayer__ClearPartial(instance);
+        }
+
+        return false;
     }
     // ------------------------------------------------------------
 
@@ -380,6 +684,111 @@ import {
     // be on screen without changing what has been projected.
     export function VghLantern__ProjectedEdges__Pipeline__Refresh() {
         VghLantern__ProjectedEdges__Pipeline__LiveList().forEach(VghLantern__ProjectedEdges__Pipeline__PaintOne);
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | The WORKING Event (v0.10.8)
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | The Detail When Nothing Has Run Yet
+    // ------------------------------------------------------------
+    // Every field the event carries, as agreed at M1 (WORKER__StagedPipeline__M1
+    // section 7). A field is never added or renamed without telling the MANAGER.
+    //
+    //   IsWorking     true from a render's start to its end, through its waits
+    //   IsAutomatic   started by the realtime loop; false once promoted
+    //   Stage         2 (the preview pass and stage 2), 3 (stage 3 and its waits),
+    //                 null when idle. The single pass reports 2 throughout.
+    //   IsWaiting     true while stage 3 waits for quiet input
+    //   Phase         the phase label, '' while waiting
+    //   Index, Total  the view in hand, from 1, of the views this render does
+    //   ViewKey, ViewLabel   the view in hand, or null
+    //   PairsDone, PairsTotal   the cut line search's progress, else null
+    //   Reason        who asked for an explicit render, else null
+    //   IsHeld        any hold on automatic renders (the pause)
+    //   Outcome       'Complete', 'Cancelled' or 'Failed' on a render's last
+    //                 event, null on every other
+    function VghLantern__ProjectedEdges__Pipeline__IdleDetail() {
+        return {
+            IsWorking : false, IsAutomatic : false, Stage : null, IsWaiting : false, Phase : '',
+            Index     : null,  Total : null, ViewKey : null, ViewLabel : null,
+            PairsDone : null,  PairsTotal : null, Reason : null, IsHeld : false, Outcome : null
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Update the Detail and Send It, at Most Once a Frame
+    // ------------------------------------------------------------
+    // changes names only what moved; the rest carries over. IsHeld is read afresh
+    // every time. isImmediate sends now and is used for a render's start and end
+    // and for a hold change, which must never be late or dropped. Anything else
+    // waits for the next frame, and only the latest detail is sent then.
+    function VghLantern__ProjectedEdges__Pipeline__Emit(changes, isImmediate) {
+        const detail  =  Object.assign({}, VghLantern__ProjectedEdges__Pipeline__Detail, changes || {});
+        detail.IsHeld  =  VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0;
+
+        VghLantern__ProjectedEdges__Pipeline__Detail  =  detail;
+        VghLantern__ProjectedEdges__Pipeline__EmitCount++;
+
+        if (isImmediate === true) {
+            VghLantern__ProjectedEdges__Pipeline__Dispatch();
+            return;
+        }
+
+        if (VghLantern__ProjectedEdges__Pipeline__IsEmitQueued) return;
+        VghLantern__ProjectedEdges__Pipeline__IsEmitQueued  =  true;
+
+        void VghLantern__ProjectedEdges__Scheduler__NextFrame().then(function() {
+            VghLantern__ProjectedEdges__Pipeline__IsEmitQueued  =  false;
+            VghLantern__ProjectedEdges__Pipeline__Dispatch();
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Send the Latest Detail, Unless It Has Been Sent
+    // ------------------------------------------------------------
+    // To the window event, and to every onProgress of the render in progress when
+    // the detail names a view (the toolbar's overlay words its line from the view).
+    // A listener that throws is logged and never stops the render.
+    function VghLantern__ProjectedEdges__Pipeline__Dispatch() {
+        if (VghLantern__ProjectedEdges__Pipeline__SentCount === VghLantern__ProjectedEdges__Pipeline__EmitCount) return;
+        VghLantern__ProjectedEdges__Pipeline__SentCount  =  VghLantern__ProjectedEdges__Pipeline__EmitCount;
+
+        const detail  =  VghLantern__ProjectedEdges__Pipeline__Detail;
+
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent(VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT, { detail : detail }));
+        }
+
+        if (!detail.ViewKey) return;
+
+        const listeners  =  VghLantern__ProjectedEdges__Pipeline__Listeners.slice();
+        for (let i = 0; i < listeners.length; i++) {
+            try {
+                listeners[i](detail);
+            } catch (listenerError) {
+                console.error('[VghLantern ProjectedEdges] A progress listener failed:', listenerError);
+            }
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Copy of the Last WORKING Detail
+    // ------------------------------------------------------------
+    // For a listener that arrives mid-render, such as a progress strip mounted on a
+    // sheet frame while the drawings are being made. A copy, so the caller can
+    // keep it without holding the module's own.
+    export function VghLantern__ProjectedEdges__Pipeline__WorkingDetail() {
+        const detail  =  Object.assign({}, VghLantern__ProjectedEdges__Pipeline__Detail);
+        detail.IsHeld  =  VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0;
+        return detail;
     }
     // ------------------------------------------------------------
 
@@ -402,6 +811,12 @@ import {
     export function VghLantern__ProjectedEdges__Pipeline__Sync(surface, skeleton, barSet, lantern, didRender) {
         if (!surface) return;
 
+        // Taken before the await below, in the same task as the redraw that drew this
+        // skeleton, so the lantern captured is the one that skeleton was solved from.
+        // Kept and reused while the revision, lantern, skeleton and bar set are the
+        // same (v0.10.8, see Capture).
+        const captured  =  VghLantern__ProjectedEdges__Pipeline__Capture(lantern || null, skeleton || null, barSet || null);
+
         void (async function() {
             await VghLantern__ProjectedEdges__ConfigAccess__Ready();
 
@@ -410,23 +825,30 @@ import {
                 return;
             }
 
-            const state  =  VghLantern__ProjectedEdges__Pipeline__State(surface);
+            // Written together and read together (State). The key is worked out from
+            // the snapshot, so it is the key of exactly what will be staged.
+            const resolved  =  VghLantern__ProjectedEdges__Pipeline__Resolve(captured);
+            const state     =  VghLantern__ProjectedEdges__Pipeline__State(surface);
             state.Skeleton   =  skeleton  || null;
             state.BarSet     =  barSet    || null;
             state.Lantern    =  lantern   || null;
+            state.Snapshot   =  resolved.Snapshot;
+            state.StageKey   =  resolved.StageKey;
             state.DidRender  =  didRender === true;
             state.WantedKey  =  VghLantern__ProjectedEdges__Pipeline__KeyFor(surface);
 
             VghLantern__ProjectedEdges__Pipeline__LiveSurfaces.add(surface);
 
-            if (state.Skeleton && state.Lantern) {
+            if (state.Skeleton && state.StageKey) {
                 VghLantern__ProjectedEdges__Pipeline__LastSeen  =  {
+                    StageKey : state.StageKey,
+                    Snapshot : state.Snapshot,
                     Skeleton : state.Skeleton,
                     BarSet   : state.BarSet,
                     Lantern  : state.Lantern
                 };
 
-                VghLantern__ProjectedEdges__Pipeline__RestoreStored(state.Lantern);
+                VghLantern__ProjectedEdges__Pipeline__RestoreStored(state.Lantern, state.Snapshot);
             }
 
             if (VghLantern__ProjectedEdges__ConfigAccess__Section('Render').RepaintFromCacheOnRedraw !== false) {
@@ -480,24 +902,31 @@ import {
     // The prepared data is rebuilt if the backend has changed underneath it in a
     // way that needs more than it currently holds. Going the other way - holding
     // intersection lines a backend does not want - costs nothing and is left alone.
-    async function VghLantern__ProjectedEdges__Pipeline__GetLantern(job, options, report, slicer, onPhase, wantIntersections) {
+    //
+    // run is optional ({ Pace, OnShardDone }, v0.10.8). With a pace, the prime
+    // yields on the pace's slice instead of Performance.YieldEveryMs, and the cut
+    // line search takes the pace and the shard counter. Only the timing changes:
+    // the prime is still where it was, before the sample (trap 8).
+    async function VghLantern__ProjectedEdges__Pipeline__GetLantern(job, options, report, slicer, onPhase, wantIntersections, run) {
         const performanceCfg  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Performance');
         const stageKey        =  job.StageKey;
         const reuse           =  performanceCfg.ReuseStagedModel !== false && stageKey !== null;
+        const pace            =  (run && run.Pace) ? run.Pace : null;
 
         let entry  =  reuse ? VghLantern__ProjectedEdges__Pipeline__StageCache.get(stageKey) : null;
 
         if (entry) {
             report.StageReused  =  true;
         } else {
+            // The snapshot captured with the skeleton, never the live lantern (CaptureText).
             const builtAtStart  =  performance.now();
-            const stage         =  await VghLantern__ProjectedEdges__ModelStage__Build(job.Skeleton, job.BarSet, job.Lantern);
+            const stage         =  await VghLantern__ProjectedEdges__ModelStage__Build(job.Skeleton, job.BarSet, job.Snapshot);
             report.StageMs      =  Math.round(performance.now() - builtAtStart);
             report.Triangles    =  VghLantern__ProjectedEdges__ModelStage__CountTriangles(stage);
 
             const primedAtStart =  performance.now();
             report.BvhCount     =  await VghLantern__ProjectedEdges__ModelStage__PrimeBoundsTrees(
-                stage, performanceCfg.YieldEveryMs
+                stage, pace ? pace.SliceMs : performanceCfg.YieldEveryMs
             );
             report.BvhMs        =  Math.round(performance.now() - primedAtStart);
 
@@ -528,7 +957,7 @@ import {
         // linework it stands in for.
         if (wantIntersections && options.NeedsIntersectionEdges && !entry.Prepared.HasIntersections) {
             await VghLantern__ProjectedEdges__Projector__PrepareIntersections(
-                entry.Prepared, options, slicer, onPhase
+                entry.Prepared, options, slicer, onPhase, run
             );
             didWork  =  true;
         }
@@ -666,7 +1095,10 @@ import {
     // A failure here is swallowed. The preview is a courtesy; the render behind it
     // is the actual job, and it must not be lost because a picture could not be
     // produced.
-    async function VghLantern__ProjectedEdges__Pipeline__PreviewPass(jobs, options, abortSignal) {
+    //
+    // pace is the render's (v0.10.8), so the prime inside GetLantern yields on its
+    // slice; null keeps Performance.YieldEveryMs, as before.
+    async function VghLantern__ProjectedEdges__Pipeline__PreviewPass(jobs, options, abortSignal, pace) {
         if (VghLantern__ProjectedEdges__ConfigAccess__Section('Preview').Enabled === false) return;
 
         for (let i = 0; i < jobs.length; i++) {
@@ -676,7 +1108,7 @@ import {
 
             try {
                 const entry  =  await VghLantern__ProjectedEdges__Pipeline__GetLantern(
-                    job, options, {}, null, null, false
+                    job, options, {}, null, null, false, pace ? { Pace : pace } : null
                 );
 
                 const preview  =  VghLantern__ProjectedEdges__Projector__Preview(entry.Prepared, job.ViewKey, options);
@@ -755,19 +1187,24 @@ import {
     // Grouped by lantern rather than assuming one. Two surfaces showing different
     // lanterns is not a state the application produces today, but keying the work
     // this way costs one Map and means it would do the right thing if it ever did.
+    //
+    // Every value a job carries comes from one Sync (v0.10.7, see CaptureText): the
+    // key, the skeleton, the bar set and the snapshot that is staged. The live
+    // lantern rides along only so that StoreOnLantern can store onto it.
     function VghLantern__ProjectedEdges__Pipeline__CollectJobs(includeCached) {
         const jobs      =  new Map();
         const lanterns  =  new Map();
 
         VghLantern__ProjectedEdges__Pipeline__LiveList().forEach(function(surface) {
             const state  =  surface[SURFACE_STATE_KEY];
-            if (!state || !state.DidRender || !state.Skeleton || !state.Lantern) return;
+            if (!state || !state.DidRender || !state.Skeleton || !state.StageKey) return;
 
-            const stageKey  =  VghLantern__ProjectedEdges__Pipeline__StageKey(state.Lantern);
-            if (stageKey === null || lanterns.has(stageKey)) return;
+            const stageKey  =  state.StageKey;
+            if (lanterns.has(stageKey)) return;
 
             lanterns.set(stageKey, {
                 StageKey : stageKey,
+                Snapshot : state.Snapshot,
                 Skeleton : state.Skeleton,
                 BarSet   : state.BarSet,
                 Lantern  : state.Lantern
@@ -779,16 +1216,14 @@ import {
         // only honest answer available.
         if (lanterns.size === 0 && VghLantern__ProjectedEdges__Pipeline__LastSeen) {
             const remembered  =  VghLantern__ProjectedEdges__Pipeline__LastSeen;
-            const stageKey    =  VghLantern__ProjectedEdges__Pipeline__StageKey(remembered.Lantern);
 
-            if (stageKey !== null) {
-                lanterns.set(stageKey, {
-                    StageKey : stageKey,
-                    Skeleton : remembered.Skeleton,
-                    BarSet   : remembered.BarSet,
-                    Lantern  : remembered.Lantern
-                });
-            }
+            lanterns.set(remembered.StageKey, {
+                StageKey : remembered.StageKey,
+                Snapshot : remembered.Snapshot,
+                Skeleton : remembered.Skeleton,
+                BarSet   : remembered.BarSet,
+                Lantern  : remembered.Lantern
+            });
         }
 
         const configured  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Meta').Views;
@@ -808,6 +1243,7 @@ import {
                     ViewKey   : viewKey,
                     ViewLabel : VghLantern__ProjectedEdges__ConfigAccess__ViewLabel(viewKey),
                     StageKey  : source.StageKey,
+                    Snapshot  : source.Snapshot,
                     Skeleton  : source.Skeleton,
                     BarSet    : source.BarSet,
                     Lantern   : source.Lantern
@@ -850,15 +1286,37 @@ import {
     // Each view is painted the moment it finishes rather than at the end, so the
     // front elevation appears while the plan is still being clipped.
     //
-    // onProgress receives { Index, Total, ViewKey, ViewLabel, Phase } and is called
-    // on entering each view and again on every phase change inside it.
+    // onProgress receives the WORKING detail (see Emit), which still carries Index,
+    // Total, ViewKey, ViewLabel and Phase, whenever it names a view: on entering
+    // each view and on every phase change inside it, at most once a frame.
     //
     // isAutomatic is true only from ScheduleAuto. Every other caller - the toolbar
     // buttons, ForceRender, EnsureRendered - omits it, and so is never held.
-    export async function VghLantern__ProjectedEdges__Pipeline__RenderAll(onProgress, isAutomatic) {
-        const isAuto  =  isAutomatic === true;
+    //
+    // reason (v0.10.8) names who asked for an explicit render - 'Button', 'Pdf',
+    // 'Preview', 'Hotkey' - for the detail's Reason. Ignored for an automatic one.
+    //
+    // Returns { Rendered, Total, Keys }: Keys are the cache keys this render
+    // completed, which EnsureRendered counts.
+    export async function VghLantern__ProjectedEdges__Pipeline__RenderAll(onProgress, isAutomatic, reason) {
+        const isAuto       =  isAutomatic === true;
+        const askedReason  =  (!isAuto && typeof reason === 'string' && reason.length > 0) ? reason : null;
 
         await VghLantern__ProjectedEdges__ConfigAccess__Ready();
+
+        // ------------------------------------------------------
+        // A PERSON'S REQUEST JOINS A PASSIVE RENDER, OR CANCELS IT (v0.10.8).
+        //
+        // Trap 1. A PDF queued behind a passive render would wait for the user's
+        // hands to go still before its cut lines were even started. So when the
+        // automatic render in progress is already producing everything this request
+        // wants, it is PROMOTED - its pace turns explicit, every wait ends at once,
+        // and this request's onProgress joins it - and the request then waits for
+        // it in the queue below like any other, finding nothing left to do. One
+        // producing another shape is cancelled at its next slice, as an edit would.
+        // A render a person asked for is never touched: this queues behind it.
+        // ------------------------------------------------------
+        if (!isAuto) VghLantern__ProjectedEdges__Pipeline__JoinOrCancel(onProgress, askedReason);
 
         // ------------------------------------------------------
         // QUEUED BEHIND A RENDER IN PROGRESS, NEVER DROPPED.
@@ -891,10 +1349,10 @@ import {
         // person is never held: it falls straight through.
         // ------------------------------------------------------
         if (isAuto && VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0) {
-            return { Rendered : 0, Total : 0, WasHeld : true };
+            return { Rendered : 0, Total : 0, WasHeld : true, Keys : [] };
         }
 
-        if (!VghLantern__ProjectedEdges__ConfigAccess__IsEnabled()) return { Rendered : 0, Total : 0 };
+        if (!VghLantern__ProjectedEdges__ConfigAccess__IsEnabled()) return { Rendered : 0, Total : 0, Keys : [] };
 
         const jobs  =  VghLantern__ProjectedEdges__Pipeline__CollectJobs(false);
 
@@ -904,81 +1362,101 @@ import {
         if (jobs.length === 0) {
             VghLantern__ProjectedEdges__Pipeline__IsShown  =  true;
             VghLantern__ProjectedEdges__Pipeline__Refresh();
-            return { Rendered : 0, Total : 0 };
+            return { Rendered : 0, Total : 0, Keys : [] };
         }
 
-        VghLantern__ProjectedEdges__Pipeline__IsWorking     =  true;
-        VghLantern__ProjectedEdges__Pipeline__IsAutoRender  =  isAuto;
-        VghLantern__ProjectedEdges__Pipeline__IsShown       =  !VghLantern__ProjectedEdges__Pipeline__UserHidden;
-        VghLantern__ProjectedEdges__Pipeline__Abort         =  new AbortController();
+        // Read before anything is marked as working (v0.10.8): a missing or mistyped
+        // Config__Stages number throws with its key named and leaves nothing half
+        // started for the queue to wait on.
+        const settings  =  VghLantern__ProjectedEdges__Pipeline__ReadStageSettings();
 
-        window.dispatchEvent(new CustomEvent(VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT, {
-            detail : { IsWorking : true, IsAutomatic : isAuto }
-        }));
+        VghLantern__ProjectedEdges__Pipeline__IsWorking      =  true;
+        VghLantern__ProjectedEdges__Pipeline__IsAutoRender   =  isAuto;
+        VghLantern__ProjectedEdges__Pipeline__IsShown        =  !VghLantern__ProjectedEdges__Pipeline__UserHidden;
+        VghLantern__ProjectedEdges__Pipeline__Abort          =  new AbortController();
+        VghLantern__ProjectedEdges__Pipeline__Pace           =  VghLantern__ProjectedEdges__IdleWatch__CreatePace(settings, !isAuto);
+        VghLantern__ProjectedEdges__Pipeline__Reason         =  askedReason;
+        VghLantern__ProjectedEdges__Pipeline__Listeners      =  (typeof onProgress === 'function') ? [ onProgress ] : [];
+        VghLantern__ProjectedEdges__Pipeline__PeakKeptBytes  =  0;
+
+        VghLantern__ProjectedEdges__IdleWatch__Start();                       // <-- Idempotent; the input watch must be on before any quiet is judged
 
         // What this render will produce, so a surface mounted while it runs - the
         // Drawing Editor's frames, typically - can be recognised as wanting work
         // that is already under way rather than as a reason to throw it away.
         VghLantern__ProjectedEdges__Pipeline__InFlightKeys  =  new Set(jobs.map(function(job) { return job.CacheKey; }));
 
+        // The start is sent at once, never coalesced: a listener counting renders
+        // counts IsWorking turning true.
+        VghLantern__ProjectedEdges__Pipeline__Emit({
+            IsWorking  : true,  IsAutomatic : isAuto, Stage : 2, IsWaiting : false, Phase : '',
+            Index      : null,  Total : jobs.length,  ViewKey : null, ViewLabel : null,
+            PairsDone  : null,  PairsTotal : null,    Reason : askedReason, Outcome : null
+        }, true);
+
         const signal   =  VghLantern__ProjectedEdges__Pipeline__Abort.signal;
-        let   done     =  0;
+        const done     =  { Keys : [] };
+        let   outcome  =  'Failed';
 
         try {
             // Inside the try, so a fault here still runs the finally. A render left
             // marked as working would hold every later request in the queue.
             const options  =  VghLantern__ProjectedEdges__Projector__BuildOptions();
 
-            // ------------------------------------------------------
-            // PASS ONE. Every view gets a provisional picture before any view
-            // gets its linework. The order matters: a viewport showing the old
-            // shape while a new one is computed is worse than one showing a
-            // rough version of the new shape, and this pass costs around a
-            // tenth of what the second one does.
-            // ------------------------------------------------------
-            await VghLantern__ProjectedEdges__Pipeline__PreviewPass(jobs, options, signal);
-
-            for (let i = 0; i < jobs.length; i++) {
-                const job  =  jobs[i];
-
-                const report  =  function(phase) {
-                    if (typeof onProgress !== 'function') return;
-                    onProgress({
-                        Index     : i + 1,
-                        Total     : jobs.length,
-                        ViewKey   : job.ViewKey,
-                        ViewLabel : job.ViewLabel,
-                        Phase     : phase || ''
-                    });
-                };
-
-                report('');
-                await VghLantern__ProjectedEdges__Pipeline__RenderOne(job, options, signal, report);
-                done++;
-
-                VghLantern__ProjectedEdges__Pipeline__Refresh();               // <-- Each view lands as soon as it is ready
+            // The cpu backend draws in stages; legacy and webgpu find their own cut
+            // lines and keep the single pass (trap 6).
+            if (VghLantern__ProjectedEdges__Projector__IsStaged(options)) {
+                const timings  =  await VghLantern__ProjectedEdges__Pipeline__RunStaged(
+                    jobs, options, signal, VghLantern__ProjectedEdges__Pipeline__Pace, done
+                );
+                VghLantern__ProjectedEdges__Pipeline__LogStagedSummary(jobs.length, timings);
+            } else {
+                await VghLantern__ProjectedEdges__Pipeline__RunSinglePass(jobs, options, signal, done);
             }
 
-            // Written once, after every view, rather than per view: the block holds
-            // the whole set and rewriting it three times would schedule three
-            // autosaves of a project that is about to change again anyway.
+            // Written once, after every view - after stage 3 in a staged render, so
+            // only complete linework is ever stored (trap 3) - rather than per view:
+            // the block holds the whole set and rewriting it three times would
+            // schedule three autosaves of a project that is about to change again.
             jobs.forEach(function(job) {
                 if (VghLantern__ProjectedEdges__Pipeline__StoredLanterns.has(job.StageKey)) return;
                 VghLantern__ProjectedEdges__Pipeline__StoredLanterns.add(job.StageKey);
-                VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(job.Lantern);
+                VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(job.Lantern, job.StageKey);
             });
             VghLantern__ProjectedEdges__Pipeline__StoredLanterns.clear();
+
+            outcome  =  'Complete';
+        } catch (renderError) {
+            if (renderError && renderError.name === 'AbortError') outcome  =  'Cancelled';
+            throw renderError;
         } finally {
+            const wasAutomatic  =  VghLantern__ProjectedEdges__Pipeline__IsAutoRender;   // <-- False once promoted
+            const endedReason   =  VghLantern__ProjectedEdges__Pipeline__Reason;
+            const partialKeys   =  new Set(VghLantern__ProjectedEdges__Pipeline__PartialCache.keys());
+
+            // Nothing partial outlives its render (trap 2). A finished view is in the
+            // result cache already; a cancelled shape is no longer wanted; a failed
+            // one must not be left looking finished. The occluders go with them.
+            VghLantern__ProjectedEdges__Pipeline__PartialCache.clear();
+            VghLantern__ProjectedEdges__Pipeline__KeptOccluders.clear();
+
             VghLantern__ProjectedEdges__Pipeline__IsWorking     =  false;
             VghLantern__ProjectedEdges__Pipeline__IsAutoRender  =  false;
             VghLantern__ProjectedEdges__Pipeline__Abort         =  null;
             VghLantern__ProjectedEdges__Pipeline__InFlightKeys  =  new Set();
+            VghLantern__ProjectedEdges__Pipeline__Pace          =  null;
+            VghLantern__ProjectedEdges__Pipeline__Reason        =  null;
+            VghLantern__ProjectedEdges__Pipeline__Listeners     =  [];
 
             // Belt and braces against a placeholder outliving its render. Refresh
             // above already replaces the previews of views that finished; this
             // catches the one that was interrupted, and every one of them if the
             // whole render was abandoned.
             VghLantern__ProjectedEdges__Pipeline__ClearPreviews();
+
+            // Every surface that was showing stage 2's lines is repainted from the
+            // result cache alone: the finished drawing, or nothing.
+            VghLantern__ProjectedEdges__Pipeline__RefreshKeys(partialKeys);
 
             // Announced rather than called. The toolbar button needs to re-read its
             // state after every render, including the automatic ones nobody asked
@@ -989,15 +1467,438 @@ import {
 
             // Before the queue is released, so a render waiting behind this one
             // announces its own start AFTER this end, never the other way round.
-            window.dispatchEvent(new CustomEvent(VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT, {
-                detail : { IsWorking : false, IsAutomatic : isAuto }
-            }));
+            // Sent at once, and nothing queued from this render is sent after it.
+            VghLantern__ProjectedEdges__Pipeline__Emit({
+                IsWorking  : false, IsAutomatic : wasAutomatic, Stage : null, IsWaiting : false, Phase : '',
+                Index      : null,  ViewKey : null, ViewLabel : null, PairsDone : null, PairsTotal : null,
+                Reason     : endedReason, Outcome : outcome
+            }, true);
 
             // Last, so every request queued behind this render finds it finished.
             VghLantern__ProjectedEdges__Pipeline__IdleWaiters.splice(0).forEach(function(release) { release(); });
         }
 
-        return { Rendered : done, Total : jobs.length };
+        return { Rendered : done.Keys.length, Total : jobs.length, Keys : done.Keys.slice() };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Draw Every View in One Pass (the legacy and webgpu backends)
+    // ------------------------------------------------------------
+    // The render as it was before v0.10.8, unchanged: the preview pass, then each
+    // view whole, painted as it lands. Reported as stage 2 throughout, since every
+    // view is drawn whole and nothing waits for quiet.
+    async function VghLantern__ProjectedEdges__Pipeline__RunSinglePass(jobs, options, abortSignal, done) {
+
+        // ------------------------------------------------------
+        // PASS ONE. Every view gets a provisional picture before any view
+        // gets its linework. The order matters: a viewport showing the old
+        // shape while a new one is computed is worse than one showing a
+        // rough version of the new shape, and this pass costs around a
+        // tenth of what the second one does.
+        // ------------------------------------------------------
+        await VghLantern__ProjectedEdges__Pipeline__PreviewPass(jobs, options, abortSignal, null);
+
+        for (let i = 0; i < jobs.length; i++) {
+            const job     =  jobs[i];
+            const report  =  VghLantern__ProjectedEdges__Pipeline__PhaseReporter(job, i, 2);
+
+            report('');
+            await VghLantern__ProjectedEdges__Pipeline__RenderOne(job, options, abortSignal, report);
+            done.Keys.push(job.CacheKey);
+
+            VghLantern__ProjectedEdges__Pipeline__Refresh();                   // <-- Each view lands as soon as it is ready
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Draw Every View in Stages (the cpu backend, v0.10.8)
+    // ------------------------------------------------------------
+    // See THE STAGED RENDER at the head of this file. done.Keys gains each view as
+    // it completes, so a render cancelled half way still reports what it finished.
+    // Returns the timings for the summary line.
+    //
+    // ONE ENTRY PER VIEW, KEPT FROM STAGE 2. Stage 3 finds the cut lines on the
+    // entry stage 2 projected from, never on a fresh GetLantern: with the stage
+    // cache on, every view shares one entry and the search runs once; with it off,
+    // each view has its own stage, as the single pass did, and a fresh one here
+    // would clip against occluders from another stage.
+    async function VghLantern__ProjectedEdges__Pipeline__RunStaged(jobs, options, abortSignal, pace, done) {
+        const slicer           =  VghLantern__ProjectedEdges__IdleWatch__CreateSlicer(pace, abortSignal);
+        const timings          =  { Stage2Ms : 0, WaitMs : 0, Stage3Ms : 0, FromStage3 : 0, PeakKeptBytes : 0, WasPromoted : false };
+        const pending          =  [];                                          // <-- Views that still owe their cut lines
+        const startedExplicit  =  pace.IsExplicit;                             // <-- For the summary: passive at the start, explicit at the end means promoted
+
+        // ------------------------------------------------------
+        // STAGE 2 FIRST. The raster preview of every view, the prime with it.
+        // (Stage 1 is the editor's own redraw, not this module's.)
+        // ------------------------------------------------------
+        await VghLantern__ProjectedEdges__Pipeline__PreviewPass(jobs, options, abortSignal, pace);
+        abortSignal.throwIfAborted();
+
+        // ------------------------------------------------------
+        // STAGE 2 THEN. Every view without its cut lines, the view on screen
+        // first (CollectJobs ordered them). A view whose cut lines are already
+        // known is drawn whole and completes here.
+        // ------------------------------------------------------
+        for (let i = 0; i < jobs.length; i++) {
+            const job        =  jobs[i];
+            const onPhase    =  VghLantern__ProjectedEdges__Pipeline__PhaseReporter(job, i, 2);
+            const report     =  VghLantern__ProjectedEdges__Pipeline__NewReport(options);
+            const startedAt  =  performance.now();
+
+            onPhase('');
+
+            const entry  =  await VghLantern__ProjectedEdges__Pipeline__GetLantern(
+                job, options, report, slicer, onPhase, false, { Pace : pace }
+            );
+            abortSignal.throwIfAborted();
+
+            const isWhole      =  !options.NeedsIntersectionEdges || entry.Prepared.HasIntersections;
+            const projectedAt  =  performance.now();
+            const projection   =  await VghLantern__ProjectedEdges__Projector__ProjectStage2(
+                entry.Prepared, job.ViewKey, options,
+                { AbortSignal : abortSignal, OnPhase : onPhase, MaxWorkers : pace.ClipWorkers, Slicer : slicer },
+                isWhole
+            );
+
+            report.Stage2ProjectMs  =  performance.now() - projectedAt;
+            report.Stage2Ms         =  performance.now() - startedAt;
+            report.Phases           =  projection.Phases.slice();
+            timings.Stage2Ms       +=  report.Stage2Ms;
+
+            if (isWhole) {
+                report.ProjectMs  =  Math.round(report.Stage2ProjectMs);
+                report.TotalMs    =  Math.round(report.Stage2Ms);
+                VghLantern__ProjectedEdges__Pipeline__CompleteView(job, projection.Segments, report, done);
+                VghLantern__ProjectedEdges__Pipeline__RefreshKeys(new Set([ job.CacheKey ]));
+                continue;
+            }
+
+            // Partial: on screen at once, and its occluders kept for stage 3.
+            VghLantern__ProjectedEdges__Pipeline__PartialCache.set(job.CacheKey, projection.Segments);
+            VghLantern__ProjectedEdges__Pipeline__KeptOccluders.set(job.CacheKey, projection.Soup);
+            VghLantern__ProjectedEdges__Pipeline__NoteKeptBytes(timings);
+
+            pending.push({ Job : job, Index : i, Entry : entry, Segments : projection.Segments, Report : report });
+            VghLantern__ProjectedEdges__Pipeline__RefreshKeys(new Set([ job.CacheKey ]));
+        }
+
+        if (pending.length === 0) {
+            timings.WasPromoted  =  !startedExplicit && pace.IsExplicit;
+            return timings;
+        }
+
+        // ------------------------------------------------------
+        // STAGE 3. Each view in turn: quiet, the cut lines if its entry has
+        // none yet, quiet, its cut lines clipped and added, quiet, painted.
+        // A passive render waits at each quiet; an explicit one passes
+        // straight through, and a promote ends any wait under way.
+        // ------------------------------------------------------
+        VghLantern__ProjectedEdges__IdleWatch__SetStage(pace, 3);
+
+        for (let p = 0; p < pending.length; p++) {
+            const item     =  pending[p];
+            const job      =  item.Job;
+            const report   =  item.Report;
+            const onPhase  =  VghLantern__ProjectedEdges__Pipeline__PhaseReporter(job, item.Index, 3);
+
+            let workMs  =  0;
+
+            onPhase('');
+            await VghLantern__ProjectedEdges__Pipeline__AwaitQuiet(pace, abortSignal, timings);
+
+            // The cut lines, found once per entry: with the stage cache on, only
+            // the first view's search runs. PairsDone and PairsTotal follow the
+            // worker search shard by shard; the main thread fallback has none.
+            if (options.NeedsIntersectionEdges && !item.Entry.Prepared.HasIntersections) {
+                const searchedAt  =  performance.now();
+
+                await VghLantern__ProjectedEdges__Pipeline__FindCutLines(item.Entry, options, report, slicer, onPhase, {
+                    Pace        : pace,
+                    OnShardDone : function(pairsDone, pairsTotal) {
+                        VghLantern__ProjectedEdges__Pipeline__Emit({ PairsDone : pairsDone, PairsTotal : pairsTotal });
+                    }
+                });
+
+                workMs  +=  performance.now() - searchedAt;
+                VghLantern__ProjectedEdges__Pipeline__Emit({ PairsDone : null, PairsTotal : null });
+
+                await VghLantern__ProjectedEdges__Pipeline__AwaitQuiet(pace, abortSignal, timings);
+            }
+
+            // The pooled clip copies the occluders to every worker on the main
+            // thread, which is why the quiet above comes before it and not after.
+            const soup  =  VghLantern__ProjectedEdges__Pipeline__KeptOccluders.get(job.CacheKey);
+            if (!soup && item.Entry.Prepared.IntersectionEdges && item.Entry.Prepared.IntersectionEdges.length > 0) {
+                throw new Error('[VghLantern ProjectedEdges] The occluders kept for ' + job.ViewKey +
+                                ' are missing, so its cut lines cannot be clipped.');
+            }
+
+            const clippedAt  =  performance.now();
+            const cut        =  await VghLantern__ProjectedEdges__Projector__ProjectCutLines(
+                item.Entry.Prepared, soup, job.ViewKey, options,
+                { AbortSignal : abortSignal, OnPhase : onPhase, MaxWorkers : pace.ClipWorkers, Slicer : slicer }
+            );
+            const clipMs     =  performance.now() - clippedAt;
+
+            workMs  +=  clipMs;
+            timings.Stage3Ms    +=  workMs;
+            timings.FromStage3  +=  1;
+
+            report.ProjectMs  =  Math.round(report.Stage2ProjectMs + clipMs);
+            report.TotalMs    =  Math.round(report.Stage2Ms + workMs);
+            report.Phases     =  report.Phases.concat(cut.Phases);
+
+            // Complete now, so the drawing is in the result cache even if the paint
+            // below never comes (a hold, an edit): only the painting waits.
+            VghLantern__ProjectedEdges__Pipeline__CompleteView(
+                job, VghLantern__ProjectedEdges__Pipeline__JoinSegments(item.Segments, cut.Segments), report, done
+            );
+
+            await VghLantern__ProjectedEdges__Pipeline__AwaitQuiet(pace, abortSignal, timings);
+            VghLantern__ProjectedEdges__Pipeline__RefreshKeys(new Set([ job.CacheKey ]));
+        }
+
+        timings.WasPromoted  =  !startedExplicit && pace.IsExplicit;
+        return timings;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | A Fresh Per View Report, as RenderOne Starts One
+    // ------------------------------------------------------------
+    function VghLantern__ProjectedEdges__Pipeline__NewReport(options) {
+        return {
+            Backend : options.Backend, StageReused : false, StageMs : 0, Triangles : 0,
+            BvhMs : 0, BvhCount : 0, PrepareMs : 0, PrepareReused : false, PreviewMs : 0
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Find the Cut Lines on the Entry Stage 2 Used
+    // ------------------------------------------------------------
+    // GetLantern's intersection step, on a given entry, filling the report the same
+    // way so the view's log line reads as it always has: the search's time is added
+    // to any preparing stage 2 did for this view.
+    async function VghLantern__ProjectedEdges__Pipeline__FindCutLines(entry, options, report, slicer, onPhase, run) {
+        const startedAt  =  performance.now();
+
+        await VghLantern__ProjectedEdges__Projector__PrepareIntersections(entry.Prepared, options, slicer, onPhase, run);
+
+        const searchMs  =  Math.round(performance.now() - startedAt);
+
+        report.PrepareMs      =  (report.PrepareReused ? 0 : (report.PrepareMs || 0)) + searchMs;
+        report.PrepareReused  =  false;
+        report.SampledCount   =  entry.Prepared.TriangleCount;
+        report.CutLineCount   =  entry.Prepared.Report.IntersectionCount;
+        report.PairsTested    =  entry.Prepared.Report.PairsTested;
+        report.PairsSkipped   =  entry.Prepared.Report.PairsSkipped;
+        report.SelfReused     =  entry.Prepared.Report.SelfReused;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Wait for Quiet Input, in a Passive Stage 3 Only
+    // ------------------------------------------------------------
+    // IsWaiting is true for exactly as long as the wait lasts. When input is
+    // already still the wait ends in the same task and the coalesced event never
+    // shows it. Rejects with an AbortError the moment the render is cancelled.
+    async function VghLantern__ProjectedEdges__Pipeline__AwaitQuiet(pace, abortSignal, timings) {
+        abortSignal.throwIfAborted();
+        if (pace.IsExplicit) return;
+
+        const startedAt  =  performance.now();
+        VghLantern__ProjectedEdges__Pipeline__Emit({ IsWaiting : true, Phase : '' });
+
+        await VghLantern__ProjectedEdges__IdleWatch__WaitForQuiet(pace, abortSignal);
+
+        timings.WaitMs  +=  performance.now() - startedAt;
+        VghLantern__ProjectedEdges__Pipeline__Emit({ IsWaiting : false });
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | A View's Phase Callback, Feeding the Detail
+    // ------------------------------------------------------------
+    // Each call names the view in hand and its phase; the event goes out at most
+    // once a frame (Emit). index counts from 0 here and from 1 in the detail.
+    function VghLantern__ProjectedEdges__Pipeline__PhaseReporter(job, index, stage) {
+        return function(phase) {
+            VghLantern__ProjectedEdges__Pipeline__Emit({
+                Stage     : stage,
+                IsWaiting : false,
+                Index     : index + 1,
+                ViewKey   : job.ViewKey,
+                ViewLabel : job.ViewLabel,
+                Phase     : phase || ''
+            });
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Write a Complete View to the Result Cache
+    // ------------------------------------------------------------
+    // The one place the staged render writes the drawing. Its partial entry and
+    // kept occluders go at the same moment, so a view is never both.
+    function VghLantern__ProjectedEdges__Pipeline__CompleteView(job, segments, report, done) {
+        VghLantern__ProjectedEdges__Pipeline__LogCost(job.ViewKey, report, segments);
+
+        const performanceCfg  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Performance');
+        VghLantern__ProjectedEdges__Pipeline__ResultCache.set(job.CacheKey, segments);
+        VghLantern__ProjectedEdges__Pipeline__Bound(
+            VghLantern__ProjectedEdges__Pipeline__ResultCache,
+            (typeof performanceCfg.MaxCachedResults === 'number') ? performanceCfg.MaxCachedResults : DEFAULT_MAX_RESULTS
+        );
+
+        VghLantern__ProjectedEdges__Pipeline__PartialCache.delete(job.CacheKey);
+        VghLantern__ProjectedEdges__Pipeline__KeptOccluders.delete(job.CacheKey);
+
+        done.Keys.push(job.CacheKey);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Stage 2's Segments Followed by Stage 3's
+    // ------------------------------------------------------------
+    // Followed, in that order, because that is the single pass's order: its edges
+    // are the stage edges then the cut lines, clipped one by one.
+    function VghLantern__ProjectedEdges__Pipeline__JoinSegments(first, second) {
+        if (!second || second.length === 0) return first;
+        if (!first  || first.length  === 0) return second;
+
+        const joined  =  new Float32Array(first.length + second.length);
+        joined.set(first, 0);
+        joined.set(second, first.length);
+
+        return joined;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | The Occluder Bytes Kept Right Now
+    // ------------------------------------------------------------
+    // Up to one soup per view is alive between stage 2 and stage 3, and on a big
+    // lantern that is real memory. Read by the summary line and by Debug.Stats.
+    function VghLantern__ProjectedEdges__Pipeline__KeptBytes() {
+        let bytes  =  0;
+
+        VghLantern__ProjectedEdges__Pipeline__KeptOccluders.forEach(function(soup) {
+            bytes  +=  VghLantern__ProjectedEdges__Projector__OccluderBytes(soup);
+        });
+
+        return bytes;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Note the Peak of the Occluder Bytes Kept
+    // ------------------------------------------------------------
+    function VghLantern__ProjectedEdges__Pipeline__NoteKeptBytes(timings) {
+        const bytes  =  VghLantern__ProjectedEdges__Pipeline__KeptBytes();
+
+        if (bytes > timings.PeakKeptBytes) timings.PeakKeptBytes  =  bytes;
+        if (bytes > VghLantern__ProjectedEdges__Pipeline__PeakKeptBytes) VghLantern__ProjectedEdges__Pipeline__PeakKeptBytes  =  bytes;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Repaint Only the Surfaces Showing Given Keys
+    // ------------------------------------------------------------
+    // Refresh repaints every live surface, which rebuilds every path. The staged
+    // render paints one view at a time, so it repaints only the surfaces drawing
+    // that view: the rest are already right.
+    function VghLantern__ProjectedEdges__Pipeline__RefreshKeys(cacheKeys) {
+        if (!cacheKeys || cacheKeys.size === 0) return;
+
+        VghLantern__ProjectedEdges__Pipeline__LiveList().forEach(function(surface) {
+            const cacheKey  =  VghLantern__ProjectedEdges__Pipeline__KeyFor(surface);
+            if (cacheKey && cacheKeys.has(cacheKey)) VghLantern__ProjectedEdges__Pipeline__PaintOne(surface);
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | One Line Summing Up a Staged Render
+    // ------------------------------------------------------------
+    // Beside the per view lines, which keep the format the timing scripts read.
+    // Deliberately not shaped like one of them ('staged render', not a view key),
+    // so a script matching view lines never mistakes it for a view.
+    function VghLantern__ProjectedEdges__Pipeline__LogStagedSummary(viewCount, timings) {
+        if (!timings || !VghLantern__ProjectedEdges__ConfigAccess__LogTimings()) return;
+
+        console.log(
+            '[VghLantern ProjectedEdges] staged render | ' + viewCount + ' views, ' +
+            timings.FromStage3 + ' finished in stage 3' +
+            ' | stage 2 ' + Math.round(timings.Stage2Ms) + ' ms' +
+            ' | waited ' + Math.round(timings.WaitMs) + ' ms' +
+            ' | stage 3 ' + Math.round(timings.Stage3Ms) + ' ms' +
+            ' | kept occluders peak ' + (timings.PeakKeptBytes / 1048576).toFixed(1) + ' MB' +
+            (timings.WasPromoted ? ' | promoted' : '')
+        );
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Read the Config__Stages Numbers, Every One Required
+    // ------------------------------------------------------------
+    // JSON trumps JS: no number here has a fallback. A missing or nonsense value
+    // throws with its key named, the first time a render reads it.
+    function VghLantern__ProjectedEdges__Pipeline__ReadStageSettings() {
+        return {
+            Stage2   : {
+                SliceMs     : VghLantern__ProjectedEdges__ConfigAccess__RequireNumber('Stages', 'Stage2.SliceMs', 1),
+                MaxWorkers  : VghLantern__ProjectedEdges__ConfigAccess__RequireWholeNumber('Stages', 'Stage2.MaxWorkers', 1)
+            },
+            Stage3   : {
+                IdleAfterMs : VghLantern__ProjectedEdges__ConfigAccess__RequireNumber('Stages', 'Stage3.IdleAfterMs', 0),
+                IdleSliceMs : VghLantern__ProjectedEdges__ConfigAccess__RequireNumber('Stages', 'Stage3.IdleSliceMs', 1),
+                MaxWorkers  : VghLantern__ProjectedEdges__ConfigAccess__RequireWholeNumber('Stages', 'Stage3.MaxWorkers', 1)
+            },
+            Explicit : {
+                SliceMs     : VghLantern__ProjectedEdges__ConfigAccess__RequireNumber('Stages', 'Explicit.SliceMs', 1),
+                MaxWorkers  : VghLantern__ProjectedEdges__ConfigAccess__RequireWholeNumber('Stages', 'Explicit.MaxWorkers', 1)
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Join or Cancel a Passive Render for a Person's Request
+    // ------------------------------------------------------------
+    // See RenderAll. Covered means every view this request is missing is among
+    // the keys the render in progress is producing. Called without an await
+    // between it and the queue, so the render cannot end in between.
+    function VghLantern__ProjectedEdges__Pipeline__JoinOrCancel(onProgress, reason) {
+        const pace  =  VghLantern__ProjectedEdges__Pipeline__Pace;
+
+        if (!VghLantern__ProjectedEdges__Pipeline__IsWorking ||
+            !VghLantern__ProjectedEdges__Pipeline__IsAutoRender ||
+            !pace || pace.IsExplicit) return;
+
+        const wanted   =  VghLantern__ProjectedEdges__Pipeline__CollectJobs(false);
+        const covered  =  wanted.every(function(job) {
+            return VghLantern__ProjectedEdges__Pipeline__InFlightKeys.has(job.CacheKey);
+        });
+
+        if (!covered) {
+            VghLantern__ProjectedEdges__Pipeline__Supersede();
+            return;
+        }
+
+        // PROMOTED. No longer automatic, so a pause will not cancel it (the
+        // person waiting on it must get it); the request's progress joins it; the
+        // pace turns explicit and tells every wait, slicer and search under way.
+        VghLantern__ProjectedEdges__Pipeline__IsAutoRender  =  false;
+        VghLantern__ProjectedEdges__Pipeline__Reason        =  reason;
+        if (typeof onProgress === 'function') VghLantern__ProjectedEdges__Pipeline__Listeners.push(onProgress);
+
+        VghLantern__ProjectedEdges__IdleWatch__Promote(pace);
+
+        VghLantern__ProjectedEdges__Pipeline__Emit({ IsAutomatic : false, IsWaiting : false, Reason : reason }, true);
     }
     // ------------------------------------------------------------
 
@@ -1023,7 +1924,8 @@ import {
     // keys the render in progress is producing. A surface that has only just been
     // mounted for the SAME lantern - the Drawing Editor's three frames, opened while
     // the Lantern Editor's render is still running - is waiting on that render, not
-    // a reason to cancel it.
+    // a reason to cancel it. Both sides are captured keys (v0.10.7): WantedKey from
+    // the surface's last Sync, InFlightKeys from the jobs, which come from the same.
     function VghLantern__ProjectedEdges__Pipeline__IsWantedInFlight() {
         const live  =  VghLantern__ProjectedEdges__Pipeline__LiveList();
 
@@ -1080,7 +1982,7 @@ import {
         // the same work again from nothing.
         if (VghLantern__ProjectedEdges__Pipeline__IsWorking &&
             !VghLantern__ProjectedEdges__Pipeline__IsWantedInFlight()) {
-            VghLantern__ProjectedEdges__Pipeline__Cancel();
+            VghLantern__ProjectedEdges__Pipeline__Supersede();
         }
 
         // Set even when the render in progress covers everything: it queues behind
@@ -1098,11 +2000,33 @@ import {
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Stop a Render in Progress
+    // FUNCTION | Stop a Render in Progress, Because Somebody Asked
     // ------------------------------------------------------------
     // Views already finished keep their results; the one in flight is abandoned at
     // its next yield point.
+    //
+    // The public Cancel is a person's (the console's Debug.Cancel, or a control
+    // that offers one), and it is counted (v0.10.8): EnsureRendered passes a
+    // person's cancel on to its caller, but renders again after an edit's, which
+    // is Supersede below and is not counted. Before v0.10.8 the two were one call
+    // and a gate could not tell "stop" from "the lantern moved on".
     export function VghLantern__ProjectedEdges__Pipeline__Cancel() {
+        if (!VghLantern__ProjectedEdges__Pipeline__Abort) return;
+
+        VghLantern__ProjectedEdges__Pipeline__CancelAsks++;
+        VghLantern__ProjectedEdges__Pipeline__Abort.abort();
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Stop a Render in Progress, Because It Is Out of Date
+    // ------------------------------------------------------------
+    // The module's own cancels: an edit for a newer shape (ScheduleAuto), a
+    // person's request another shape (JoinOrCancel) and the pause (SetAutoRenderHeld).
+    // The same abort as Cancel, uncounted. No reason is passed to abort(): the
+    // signal would then throw that reason instead of an AbortError, and every
+    // catch in this folder tells a cancel from a fault by the AbortError's name.
+    function VghLantern__ProjectedEdges__Pipeline__Supersede() {
         if (VghLantern__ProjectedEdges__Pipeline__Abort) VghLantern__ProjectedEdges__Pipeline__Abort.abort();
     }
     // ------------------------------------------------------------
@@ -1156,6 +2080,12 @@ import {
 
         const isHeldNow  =  VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0;
 
+        // The detail's IsHeld follows the hold at once (v0.10.8), working or not.
+        // Outcome belongs to a render's last event only, so it is cleared here.
+        if (wasHeld !== isHeldNow) {
+            VghLantern__ProjectedEdges__Pipeline__Emit({ Outcome : null }, true);
+        }
+
         if (!wasHeld && isHeldNow) {
             if (VghLantern__ProjectedEdges__Pipeline__AutoTimer !== null) {
                 window.clearTimeout(VghLantern__ProjectedEdges__Pipeline__AutoTimer);
@@ -1167,7 +2097,7 @@ import {
             // at the end of the whole intersection pass.
             if (VghLantern__ProjectedEdges__Pipeline__IsWorking &&
                 VghLantern__ProjectedEdges__Pipeline__IsAutoRender) {
-                VghLantern__ProjectedEdges__Pipeline__Cancel();
+                VghLantern__ProjectedEdges__Pipeline__Supersede();
             }
             return;
         }
@@ -1193,6 +2123,19 @@ import {
     // serialises the lantern; a listener that only needs the flag should not pay that.
     export function VghLantern__ProjectedEdges__Pipeline__IsRenderWorking() {
         return VghLantern__ProjectedEdges__Pipeline__IsWorking;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether the Render in Progress Is One Somebody Asked For
+    // ------------------------------------------------------------
+    // v0.10.8. The toolbar button is held only by such a render: while the realtime
+    // loop's own render runs it stays pressable, so a press can promote it (stage 3
+    // waits for quiet input, so a passive render lasts long enough that a person
+    // will want to hurry it). Read from the two flags RenderAll and the promote set
+    // together, with no await between, so it is never a step behind either.
+    export function VghLantern__ProjectedEdges__Pipeline__IsExplicitRenderWorking() {
+        return VghLantern__ProjectedEdges__Pipeline__IsWorking && !VghLantern__ProjectedEdges__Pipeline__IsAutoRender;
     }
     // ------------------------------------------------------------
 
@@ -1306,10 +2249,24 @@ import {
     // Nothing here throws. Failing to store linework costs a re-render next session,
     // which is now a second or two, and is never worth interrupting a render that
     // has already succeeded and is already on screen.
-    function VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(lantern) {
+    //
+    // stageKey is the key the render captured at Sync (v0.10.7). The live lantern
+    // may have moved on while the render ran, and the block's fingerprint is taken
+    // from the live lantern, so it is stored only while the two keys still agree.
+    // Otherwise the result stays cached under its own key and the file is left
+    // alone: the render for the shape the lantern has now will store that one.
+    function VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(lantern, stageKey) {
         const persistence  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Persistence');
         if (persistence.Enabled === false || !lantern) return false;
         if (!VghLantern__ProjectedEdges__Pipeline__IsProjectLantern(lantern)) return false;
+
+        if (VghLantern__ProjectedEdges__Pipeline__StageKey(lantern) !== stageKey) {
+            if (VghLantern__ProjectedEdges__ConfigAccess__LogTimings()) {
+                console.log('[VghLantern ProjectedEdges] Not stored with the project: the lantern changed while ' +
+                            'this drawing was made. It stays on hand; the render of the new shape stores its own.');
+            }
+            return false;
+        }
 
         try {
             const block  =  VghLantern__ProjectedEdges__Pipeline__ExportForProject(lantern, {
@@ -1341,14 +2298,18 @@ import {
     // Runs on every 2D render, so it has to be cheap and it has to be idempotent.
     // The guard is the cache itself: if this lantern's views are already in hand,
     // whether from a render or from an earlier restore, there is nothing to do.
-    function VghLantern__ProjectedEdges__Pipeline__RestoreStored(lantern) {
+    //
+    // The block is read from the live lantern, which is where it is stored; the
+    // shape it must match is the snapshot Sync captured (v0.10.7), so a restored
+    // drawing lands under the same key the surface wants.
+    function VghLantern__ProjectedEdges__Pipeline__RestoreStored(lantern, snapshot) {
         const persistence  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Persistence');
         if (persistence.RestoreOnLoad === false) return;
 
         const block  =  lantern[VghLantern__ProjectedEdges__LineworkStore__BlockName()];
         if (!block) return;
 
-        const stageKey  =  VghLantern__ProjectedEdges__Pipeline__StageKey(lantern);
+        const stageKey  =  VghLantern__ProjectedEdges__Pipeline__StageKey(snapshot);
         if (stageKey === null) return;
 
         // Already known, from this session or a previous restore.
@@ -1368,7 +2329,18 @@ import {
             (typeof performanceCfg.MaxRestoredLanternKeys === 'number') ? performanceCfg.MaxRestoredLanternKeys : DEFAULT_MAX_RESTORED
         );
 
-        const recovered  =  VghLantern__ProjectedEdges__Pipeline__ImportFromProject(block, lantern);
+        // A BLOCK MADE FOR ANOTHER SHAPE IS SKIPPED, SILENTLY (v0.10.8).
+        //
+        // Every edit to a lantern carrying a block is a new shape and arrives here,
+        // and the whole block was deserialised only for LineworkStore to refuse it,
+        // with a console line, on every slider step. The block names the shape it
+        // was made for (Meta.LanternFingerprint), so that is compared first and the
+        // block is not opened at all when it is not this shape's. Nothing is lost:
+        // Sync schedules the render a missing view is owed, right after this call.
+        const meta  =  block.Meta;
+        if (!meta || meta.LanternFingerprint !== VghLantern__ProjectedEdges__LineworkStore__Fingerprint(stageKey)) return;
+
+        const recovered  =  VghLantern__ProjectedEdges__Pipeline__ImportFromProject(block, snapshot);
         if (recovered > 0) return;
 
         // A BLOCK WAS THERE AND NONE OF IT WAS USABLE.
@@ -1433,21 +2405,80 @@ import {
     // Deliberately resolves rather than rejects when there is nothing to render at
     // all - a project with no viewports open has no linework to be missing, and a
     // preview of it is not wrong, merely empty.
-    export async function VghLantern__ProjectedEdges__Pipeline__EnsureRendered(onProgress) {
+    //
+    // NEVER HALF A DRAWING (v0.10.8). Its renders are explicit, so stages 2 and 3
+    // run back to back and a render that finishes has finished every view. What
+    // is left is the render that does not finish. An edit landing mid-render
+    // cancels it for the newer shape, and before v0.10.8 that cancel came straight
+    // back to the caller, who exported without linework. So this goes round again
+    // until nothing wanted is missing:
+    //   - an edit's cancel (Supersede) renders the shape the lantern has now;
+    //   - a person's Cancel is passed on: they asked for it to stop;
+    //   - a render that finishes while a view is still missing - a surface
+    //     mounted for another lantern at the last moment - goes round again;
+    //   - after ENSURE_MAX_ATTEMPTS renders it throws, and never returns part.
+    //
+    // Rendered counts every view this call's renders completed, plus the views
+    // missing at the start that are in hand at the end. A request that JOINED a
+    // passive render (RenderAll, trap 1) finds nothing left for itself to do and
+    // used to report 0, which DocPreview reads as "the sheets baked earlier are
+    // still current" - when they were baked without the views just drawn.
+    //
+    // reason names the caller ('Button', 'Pdf', 'Preview', 'Hotkey') for the
+    // WORKING detail's Reason.
+    export async function VghLantern__ProjectedEdges__Pipeline__EnsureRendered(onProgress, reason) {
         await VghLantern__ProjectedEdges__ConfigAccess__Ready();
         if (!VghLantern__ProjectedEdges__ConfigAccess__IsEnabled()) return { Rendered : 0, Total : 0, WasNeeded : false };
 
-        const outstanding  =  VghLantern__ProjectedEdges__Pipeline__CollectJobs(false);
-        if (outstanding.length === 0) {
+        const missingAtStart  =  VghLantern__ProjectedEdges__Pipeline__MissingKeys();
+        if (missingAtStart.size === 0) {
             VghLantern__ProjectedEdges__Pipeline__IsShown  =  true;
             VghLantern__ProjectedEdges__Pipeline__Refresh();
             return { Rendered : 0, Total : 0, WasNeeded : false };
         }
 
-        const result  =  await VghLantern__ProjectedEdges__Pipeline__RenderAll(onProgress);
-        result.WasNeeded  =  true;
+        const made      =  new Set();
+        let   attempts  =  0;
 
-        return result;
+        while (true) {
+            const asksBefore  =  VghLantern__ProjectedEdges__Pipeline__CancelAsks;
+            attempts++;
+
+            try {
+                const result  =  await VghLantern__ProjectedEdges__Pipeline__RenderAll(onProgress, false, reason);
+                result.Keys.forEach(function(cacheKey) { made.add(cacheKey); });
+            } catch (renderError) {
+                if (!renderError || renderError.name !== 'AbortError') throw renderError;
+                if (VghLantern__ProjectedEdges__Pipeline__CancelAsks !== asksBefore) throw renderError;   // <-- A person's Cancel
+            }
+
+            if (!VghLantern__ProjectedEdges__ConfigAccess__IsEnabled()) break;
+            if (VghLantern__ProjectedEdges__Pipeline__MissingKeys().size === 0) break;
+
+            if (attempts >= ENSURE_MAX_ATTEMPTS) {
+                throw new Error('[VghLantern ProjectedEdges] The drawing was still incomplete after ' + attempts +
+                                ' renders: the lantern kept changing while it was being drawn.');
+            }
+        }
+
+        missingAtStart.forEach(function(cacheKey) {
+            if (VghLantern__ProjectedEdges__Pipeline__ResultCache.has(cacheKey)) made.add(cacheKey);
+        });
+
+        const total  =  new Set(missingAtStart);
+        made.forEach(function(cacheKey) { total.add(cacheKey); });
+
+        return { Rendered : made.size, Total : total.size, WasNeeded : true };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | The Cache Keys Still Missing, as a Set
+    // ------------------------------------------------------------
+    function VghLantern__ProjectedEdges__Pipeline__MissingKeys() {
+        return new Set(VghLantern__ProjectedEdges__Pipeline__CollectJobs(false).map(function(job) {
+            return job.CacheKey;
+        }));
     }
     // ------------------------------------------------------------
 
@@ -1525,6 +2556,82 @@ import {
 // -----------------------------------------------------------------------------
 // REGION | Console Debug Helpers
 // -----------------------------------------------------------------------------
+
+    // SUB HELPER FUNCTION | Fold One 32-Bit Word Into an FNV-1a Hash, Byte by Byte
+    // ------------------------------------------------------------
+    function VghLantern__ProjectedEdges__Pipeline__Fnv(hash, word) {
+        let folded  =  hash;
+        for (let shift = 0; shift < 32; shift += 8) {
+            folded  =  Math.imul(folded ^ ((word >>> shift) & 0xff), 0x01000193) >>> 0;
+        }
+        return folded;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | One View's Result Held to Numbers, for Debug Digest
+    // ------------------------------------------------------------
+    // v0.10.8. The hashes run over the 32-bit words of the float buffer, so equal
+    // hashes mean equal bits: the painted path and the stored block are both
+    // rounded, and neither can tell two renders apart that way. AnyOrder first
+    // writes each segment with its ends in a fixed order, then sorts the segments
+    // by their four words, because a pooled clip joins its slices in the order the
+    // workers finish (L163). That is the Node dev check's ExactCompare rule, so
+    // "the same bits in any order" means the same thing in the page and in Node.
+    // Length is summed in doubles and given to nine figures, as Node gives it.
+    function VghLantern__ProjectedEdges__Pipeline__DigestRow(viewKey, segments) {
+        if (!segments) return { View : viewKey, Segments : null, Length : null, Ordered : null, AnyOrder : null };
+
+        const floats  =  (segments instanceof Float32Array) ? segments : Float32Array.from(segments);
+        const count   =  Math.floor(floats.length / 4);
+        const words   =  new Uint32Array(floats.buffer, floats.byteOffset, count * 4);
+        const canon   =  new Uint32Array(count * 4);
+        const order   =  new Array(count);
+        let   total   =  0;
+
+        for (let i = 0; i < count; i++) {
+            const at       =  4 * i;
+            const dx       =  floats[at + 2] - floats[at];
+            const dy       =  floats[at + 3] - floats[at + 1];
+            const forward  =  (words[at] < words[at + 2]) || (words[at] === words[at + 2] && words[at + 1] <= words[at + 3]);
+
+            total         +=  Math.sqrt(dx * dx + dy * dy);
+            canon[at]      =  forward ? words[at]     : words[at + 2];
+            canon[at + 1]  =  forward ? words[at + 1] : words[at + 3];
+            canon[at + 2]  =  forward ? words[at + 2] : words[at];
+            canon[at + 3]  =  forward ? words[at + 3] : words[at + 1];
+            order[i]       =  i;
+        }
+
+        order.sort(function(a, b) {
+            for (let k = 0; k < 4; k++) {
+                const wordA  =  canon[4 * a + k];
+                const wordB  =  canon[4 * b + k];
+                if (wordA !== wordB) return wordA < wordB ? -1 : 1;
+            }
+            return 0;
+        });
+
+        let ordered   =  0x811c9dc5;
+        let anyOrder  =  0x811c9dc5;
+
+        for (let i = 0; i < count; i++) {
+            for (let k = 0; k < 4; k++) {
+                ordered   =  VghLantern__ProjectedEdges__Pipeline__Fnv(ordered,  words[4 * i + k]);
+                anyOrder  =  VghLantern__ProjectedEdges__Pipeline__Fnv(anyOrder, canon[4 * order[i] + k]);
+            }
+        }
+
+        return {
+            View     : viewKey,
+            Segments : count,
+            Length   : Number(total.toPrecision(9)),
+            Ordered  : ('00000000' + ordered.toString(16)).slice(-8),
+            AnyOrder : ('00000000' + anyOrder.toString(16)).slice(-8)
+        };
+    }
+    // ------------------------------------------------------------
+
 
     // FUNCTION | Build the Console Helper Object
     // ------------------------------------------------------------
@@ -1612,25 +2719,31 @@ import {
                 return reports;
             },
 
-            // Change a projection or performance setting and drop what was rendered against the old one
+            // Change a projection or performance setting and drop what was rendered against the old one.
+            // The partial cache goes too (v0.10.8): stage 2's lines were drawn with the old setting.
             Set : function(sectionName, fieldName, value) {
                 VghLantern__ProjectedEdges__ConfigAccess__Section(sectionName)[fieldName]  =  value;
                 VghLantern__ProjectedEdges__Pipeline__ResultCache.clear();
+                VghLantern__ProjectedEdges__Pipeline__PartialCache.clear();
                 VghLantern__ProjectedEdges__Pipeline__StageCache.clear();
                 VghLantern__ProjectedEdges__Pipeline__Refresh();
                 console.log('[VghLantern ProjectedEdges] ' + sectionName + '.' + fieldName + ' set to', value,
                             '- render again to see it.');
             },
 
-            // Throw away every result and staged model
+            // Throw away every result, every partial drawing and every staged model.
+            // The kept occluders stay: a render in progress still needs them for its
+            // stage 3, and its finally releases them whatever happens.
             ClearCache : function() {
                 VghLantern__ProjectedEdges__Pipeline__ResultCache.clear();
+                VghLantern__ProjectedEdges__Pipeline__PartialCache.clear();
                 VghLantern__ProjectedEdges__Pipeline__StageCache.clear();
                 VghLantern__ProjectedEdges__Pipeline__Refresh();
                 console.log('[VghLantern ProjectedEdges] Caches cleared.');
             },
 
-            // What is cached and how big each result is
+            // What is cached and how big each result is, and (v0.10.8) what stage 2
+            // has drawn that stage 3 has not yet finished, with the occluders kept for it
             Stats : function() {
                 const rows  =  [];
                 VghLantern__ProjectedEdges__Pipeline__ResultCache.forEach(function(segments, cacheKey) {
@@ -1645,7 +2758,41 @@ import {
                             rows.length + ' results cached, ' +
                             VghLantern__ProjectedEdges__Pipeline__StageCache.size + ' stages cached, ' +
                             VghLantern__ProjectedEdges__Pipeline__LiveSurfaces.size + ' live surfaces.');
+                console.log('[VghLantern ProjectedEdges] ' +
+                            VghLantern__ProjectedEdges__Pipeline__PartialCache.size + ' views waiting for their cut lines, ' +
+                            (VghLantern__ProjectedEdges__Pipeline__KeptBytes() / 1048576).toFixed(1) + ' MB of occluders kept for them.');
                 return rows;
+            },
+
+            // The cache key once per edit (v0.10.8): on (true) compares every reused
+            // key against a fresh serialisation and warns on a mismatch; off (false)
+            // stops comparing. Either way, or with no argument, returns the counts
+            // since the page loaded. A mismatch means a path changed the lantern
+            // without bumping StateManager's revision (trap 4).
+            KeyCheck : function(isOn) {
+                if (typeof isOn === 'boolean') VghLantern__ProjectedEdges__Pipeline__IsKeyCheckOn  =  isOn;
+
+                const counts  =  VghLantern__ProjectedEdges__Pipeline__KeyCheckCounts;
+                return {
+                    IsOn       : VghLantern__ProjectedEdges__Pipeline__IsKeyCheckOn,
+                    Captured   : counts.Captured,
+                    Reused     : counts.Reused,
+                    Checked    : counts.Checked,
+                    Mismatches : counts.Mismatches
+                };
+            },
+
+            // Every view of the lantern on screen held to numbers (v0.10.8), to
+            // compare two renders of one shape bit for bit: the segment count, the
+            // length to nine figures, and the bits in the drawn order and in any
+            // order (see DigestRow). Between two renders AnyOrder must match;
+            // Ordered too where every clip ran inline. A view without a finished
+            // result reads null: stage 2's partial lines are never digested.
+            Digest : function() {
+                return VghLantern__ProjectedEdges__Pipeline__CollectJobs(true).map(function(job) {
+                    const segments  =  VghLantern__ProjectedEdges__Pipeline__ResultCache.get(job.CacheKey) || null;
+                    return VghLantern__ProjectedEdges__Pipeline__DigestRow(job.ViewKey, segments);
+                });
             }
         };
     }

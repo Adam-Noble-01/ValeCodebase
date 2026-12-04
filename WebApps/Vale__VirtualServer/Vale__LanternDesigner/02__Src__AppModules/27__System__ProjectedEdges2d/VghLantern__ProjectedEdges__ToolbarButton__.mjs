@@ -55,6 +55,25 @@
        SHOW      Rendered and hidden. Pressing it brings the same result straight
                  back with no work at all.
 
+   While a render somebody asked for runs, the control reads Rendering and is
+   disabled. The realtime loop's own render does not hold it (v0.10.8): the control
+   shows whichever of the three states the results give, and a press of Render
+   joins that render and promotes it, so its waits end at once.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.6 - Sync works out Pipeline__Status() once per
+                 update and shares it with every button (it was twice per button,
+                 after every 2D render).
+   04-Dec-2026 - Version 0.10.8 - Renders name who asked, for the WORKING detail's
+                 Reason: the button 'Button', and ForceRender(reason) passes its
+                 caller's word to EnsureRendered. Only a render somebody asked for
+                 holds the button at Rendering: while the realtime loop's own
+                 render runs it stays pressable, and Render promotes that render
+                 (its waits end, explicit budgets). The buttons follow the WORKING
+                 event when such a render begins or is promoted.
+
    ============================================================================= */
 
 import {
@@ -67,7 +86,9 @@ import {
     VghLantern__ProjectedEdges__Pipeline__Show,
     VghLantern__ProjectedEdges__Pipeline__Hide,
     VghLantern__ProjectedEdges__Pipeline__Status,
-    VGHLANTERN__PROJECTED_EDGES__CHANGED_EVENT
+    VghLantern__ProjectedEdges__Pipeline__IsExplicitRenderWorking,
+    VGHLANTERN__PROJECTED_EDGES__CHANGED_EVENT,
+    VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT
 } from './VghLantern__ProjectedEdges__Pipeline__.mjs';
 
 import {
@@ -147,7 +168,8 @@ import {
 
     // MODULE VARIABLES | One Observer Per Target
     // ------------------------------------------------------------
-    const VghLantern__ProjectedEdges__ToolbarButton__Observers  =  new Map();  // <-- target name to MutationObserver
+    const VghLantern__ProjectedEdges__ToolbarButton__Observers    =  new Map();  // <-- target name to MutationObserver
+    let   VghLantern__ProjectedEdges__ToolbarButton__WasExplicit  =  false;      // <-- The last WORKING detail was an explicit render running (v0.10.8)
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -196,10 +218,19 @@ import {
     // ------------------------------------------------------------
     // Shared by every button, because they all drive one pipeline. Two buttons in
     // two modes can never disagree about whether the linework has been rendered.
-    function VghLantern__ProjectedEdges__ToolbarButton__ResolveState() {
-        const status  =  VghLantern__ProjectedEdges__Pipeline__Status();
+    //
+    // Takes the status when the caller already has it (v0.10.6). Status() collects
+    // every job, which serialises the lantern and measures each live surface (a
+    // forced layout), so it is worked out once per update, not twice per button.
+    function VghLantern__ProjectedEdges__ToolbarButton__ResolveState(knownStatus) {
+        const status  =  knownStatus || VghLantern__ProjectedEdges__Pipeline__Status();
 
-        if (status.IsWorking) return STATE_WORKING;
+        // Only a render somebody asked for holds the control (v0.10.8). While the
+        // realtime loop's own render runs, the control offers what the results
+        // give, and a press of Render joins that render and promotes it (Pipeline
+        // RenderAll, trap 1): stage 3 waits for quiet input, so a passive render
+        // lasts long enough that a person will want to hurry it.
+        if (status.IsWorking && VghLantern__ProjectedEdges__Pipeline__IsExplicitRenderWorking()) return STATE_WORKING;
 
         // Every covered view has a result for the lantern currently drawn. Anything
         // less - including a lantern edit that has invalidated one view - offers a
@@ -216,10 +247,10 @@ import {
     // ------------------------------------------------------------
     // aria-pressed is set because in two of its three states this is a toggle, and a
     // button that changes only in colour is otherwise silent to a screen reader.
-    function VghLantern__ProjectedEdges__ToolbarButton__ApplyState(button) {
+    function VghLantern__ProjectedEdges__ToolbarButton__ApplyState(button, knownStatus) {
         const target  =  button.__VghLantern__ProjectedEdges__Target || null;
-        const status  =  VghLantern__ProjectedEdges__Pipeline__Status();
-        const state   =  VghLantern__ProjectedEdges__ToolbarButton__ResolveState();
+        const status  =  knownStatus || VghLantern__ProjectedEdges__Pipeline__Status();
+        const state   =  VghLantern__ProjectedEdges__ToolbarButton__ResolveState(status);
         const word    =  function(field, fallback) {
             return VghLantern__ProjectedEdges__ToolbarButton__Word(target, field, fallback);
         };
@@ -267,8 +298,11 @@ import {
     // that has just cleared itself off the drawing.
     export function VghLantern__ProjectedEdges__ToolbarButton__Sync() {
         const buttons  =  document.querySelectorAll('.' + BUTTON_MARKER_CLASS);
+        if (buttons.length === 0) return;                                     // <-- No button on screen: nothing to work out
+
+        const status  =  VghLantern__ProjectedEdges__Pipeline__Status();     // <-- Once per update, shared by every button
         for (let i = 0; i < buttons.length; i++) {
-            VghLantern__ProjectedEdges__ToolbarButton__ApplyState(buttons[i]);
+            VghLantern__ProjectedEdges__ToolbarButton__ApplyState(buttons[i], status);
         }
     }
     // ------------------------------------------------------------
@@ -281,6 +315,25 @@ import {
     // something that had already rendered itself.
     window.addEventListener(VGHLANTERN__PROJECTED_EDGES__CHANGED_EVENT, function() {
         VghLantern__ProjectedEdges__ToolbarButton__Sync();
+    });
+    // ------------------------------------------------------------
+
+
+    // MODULE INITIALISATION | Turn to Rendering When a Render Somebody Asked For Begins
+    // ------------------------------------------------------------
+    // v0.10.8. Such a render can begin without this module (the hotkey, Preview and
+    // Send, Download PDF), or be promoted from a passive one after the last sync,
+    // and the control must then stop offering a press. The WORKING event is sent at
+    // once for both. Synced only when that changes, never on every progress detail:
+    // Status() collects every job (v0.10.6). The render's end is the CHANGED event's.
+    window.addEventListener(VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT, function(workingEvent) {
+        const detail      =  workingEvent ? workingEvent.detail : null;
+        const isExplicit  =  !!detail && detail.IsWorking === true && detail.IsAutomatic === false;
+
+        if (isExplicit === VghLantern__ProjectedEdges__ToolbarButton__WasExplicit) return;
+        VghLantern__ProjectedEdges__ToolbarButton__WasExplicit  =  isExplicit;
+
+        if (isExplicit) VghLantern__ProjectedEdges__ToolbarButton__Sync();
     });
     // ------------------------------------------------------------
 
@@ -309,7 +362,11 @@ import {
     // usually nothing. 28-Oct-2026: this returned at once while a render was running,
     // so Preview and Send could compose its pack before the linework existed, the
     // opposite of what its gate is for.
-    export async function VghLantern__ProjectedEdges__ToolbarButton__ForceRender() {
+    //
+    // reason (v0.10.8) is the caller's word for the WORKING detail ('Hotkey',
+    // 'Preview', 'Pdf'). A passive render already producing what is wanted is
+    // promoted rather than waited out (Pipeline RenderAll, trap 1).
+    export async function VghLantern__ProjectedEdges__ToolbarButton__ForceRender(reason) {
         VghLantern__ProjectedEdges__ProgressOverlay__Open();
         VghLantern__ProjectedEdges__ToolbarButton__Sync();
 
@@ -319,7 +376,7 @@ import {
         try {
             outcome  =  await VghLantern__ProjectedEdges__Pipeline__EnsureRendered(function(progress) {
                 VghLantern__ProjectedEdges__ProgressOverlay__Update(progress);
-            });
+            }, reason);
         } catch (renderError) {
             failed  =  true;
             console.error('[VghLantern ProjectedEdges] Render failed:', renderError);
@@ -347,7 +404,7 @@ import {
         try {
             await VghLantern__ProjectedEdges__Pipeline__RenderAll(function(progress) {
                 VghLantern__ProjectedEdges__ProgressOverlay__Update(progress);
-            });
+            }, false, 'Button');
         } catch (renderError) {
             failed  =  true;
             console.error('[VghLantern ProjectedEdges] Render failed:', renderError);

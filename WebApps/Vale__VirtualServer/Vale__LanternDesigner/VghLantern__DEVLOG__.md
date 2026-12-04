@@ -3,6 +3,410 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.7 - 04-Dec-2026
+### FIX | A drawing of the previous shape no longer stored under the new shape's key
+
+Found while timing Build 2 of the progressive renderer plan (the next section), and fixed in the same release, before
+Build 2's switch goes on: no release may carry a fault that writes a wrong drawing into a design.
+
+---
+
+#### WHAT WAS WRONG
+
+- v0.10.6 opened the window. Its frame coalescer makes the 2D redraw, and with it `Pipeline__Sync`, wait for the next
+  frame after an edit, while the edit changes the live lantern at once.
+- `Pipeline__CollectJobs` keyed each job from the live lantern, but took the skeleton and bar set from the last
+  `Sync`. A render that collected its jobs inside that window drew the previous shape and cached it under the new
+  shape's key. Such a render starts when a queued render follows the one finishing, or when the 160 ms debounce fires
+  during a slow drag step on a busy PC.
+- `StoreOnLantern` then stored that drawing on the lantern with the new shape's fingerprint. The autosave (1.2 s)
+  wrote it into the project file, and opening the project again restored it without rendering. Nothing rendered it
+  again: its key counted as in hand.
+- The probes (sandbox 3010__WalkersPalace, the Kitchen Lantern; front / plan / side segments):
+  - with the cut lines on the main thread, the v0.10.6 path: Width 6300 and a clean render (146,549 cut lines;
+    7089 / 8277 / 6493). Then, in one task, Width 6400 and a render. The render gave the 6300 drawing, and
+    `ForceRender()` afterwards rendered nothing. A clean render at 6400 gives 147,384 and 6973 / 8088 / 6514;
+  - with the cut lines in the workers: the same, and the console said "Stored with the project: 3 view(s), 21859
+    segments" with the lantern at Width 6400;
+  - saved and opened again in a fresh browser: Width 6400, the 6300 drawing restored, and no render;
+  - drags: timing runs whose drags rendered during the steps ended on the drawing of the step before the last (6390:
+    147,434 and 6993 / 7955 / 6559), one run in three with the switch on and all three with it off, on a busier PC.
+- v0.10.5, the version on the live server, has no practical window. Its 2D host redraws straight from the solve, and
+  `Sync` runs after the render, whose only wait (the profile outlines) is cached after the first load.
+- v0.10.6 had not reached the live server (04-Dec-2026), so **only projects edited on a PC running v0.10.6 can hold a
+  wrong block**, and v0.10.7 renders every stored drawing once more (below).
+
+---
+
+#### WHAT CHANGED
+
+- **`VghLantern__ProjectedEdges__Pipeline__.mjs`:**
+  - `Pipeline__Sync` captures the lantern at the moment it is called, beside the skeleton and bar set it belongs to:
+    one `JSON.stringify` (`Pipeline__CaptureText`, new; the stored linework block left out, as the paused panes'
+    snapshot leaves it out), a snapshot parsed from that text, and the stage key worked out from the snapshot.
+  - `KeyFor`, `CollectJobs`, the wanted key, the in-flight check and the last surface seen use only those captured
+    values, and `ModelStage__Build` stages the snapshot.
+  - `StoreOnLantern` stores onto the live project lantern only when that lantern's key, worked out at store time,
+    still equals the job's key. Otherwise the drawing stays in the cache, not stored; with `LogTimings` on, the
+    console says so. The `IsProjectLantern` guard stays.
+  - Unchanged: a request queues behind the render in progress; a render is cancelled only when nothing wants it (now
+    by the captured keys); the abort reaches the cut lines; `ForceRender` joins the render in progress; the paused
+    panes' snapshot path.
+- **`VghLantern__ProjectedEdges__LineworkStore__.mjs`:** `MODEL_BUILD_TOKEN` is now `2026-12-04-stage-key-at-sync-v8`,
+  with the staged geometry unchanged. `LineworkStore` refuses a stored block carrying another token, so every stored
+  drawing renders once more and any drawing v0.10.6 stored under the wrong key is replaced. **The one-time cost: one
+  render per stored lantern, the first time each project is opened on v0.10.7.**
+
+---
+
+#### CHECKED
+
+- `node --check` on both files, and a byte check: LF, ASCII, and no tabs, arrow functions, template literals or
+  classes.
+- **The probes** (an agent testing server, the sandbox's 3010__WalkersPalace, the Kitchen Lantern):
+  - Width 6400 and a render in the same task now gives the clean 6400 drawing (147,384 cut lines; 6973 / 8088 /
+    6514), stored as such, with the cut lines on the main thread and in the workers;
+  - saved and opened again: the file held Width 6400 with the 6400 drawing in every run, and a fresh reopen restored
+    it in 5 page loads of 6. In the sixth the browser never requested the projected-edges config, which Bootstrap
+    asks for before any render (the testing server's log), so the overlay never started; the PC was near its memory
+    limit at the time.
+- **Drags:** six timing runs after the fix, three each way, all ended on the clean 6400 drawing.
+- The Node dev checks in the next section stage each lantern straight through `ModelStage__Build`, without `Sync` or
+  the cache, so the fix cannot change them; they pass on this tree.
+
+---
+
+#### STILL OPEN
+
+- **`ConfigAccess__Ready()` has no timeout.** It waits on the one request for `Na__ProjectedEdges__Config.json`,
+  which Bootstrap makes when it loads. In one page load of six in the saved-and-reopen probe, on a PC near its memory
+  limit, the browser never sent that request and the projected-edge overlay never started: nothing was restored,
+  rendered or stored. The next page load was normal. A separate decision.
+- If a 2D render ever waits (the first load of the profile outlines) and an edit lands during the wait, that render's
+  capture is newer than its skeleton for one frame. The next frame's redraw syncs again, well inside the 160 ms
+  debounce, so only a render started within that frame could take it. Not seen in testing.
+- **The push order.** v0.10.5 and v0.10.6 carry the same `MODEL_BUILD_TOKEN`, so v0.10.5 would accept a wrong block in
+  a project edited on a PC running v0.10.6 against the real mirror (the 8030 dev server, or 8031 on real data), if
+  that project reached the live server before v0.10.7 did. With v0.10.7 live first, or pushed with it, such a block
+  renders again the first time the project opens.
+
+---
+
+### PERFORMANCE | Progressive renderer Build 2: the cut lines in the workers
+
+Adam, 04-Dec-2026, on the progressive renderer plan (`VghLantern__PLAN__ProgressiveRenderer__.md`): "Approve as
+written". This is Build 2 of five: Stage 2 of the plan (section 4.2, option B).
+
+---
+
+#### WHAT WAS WRONG
+
+- The cut lines between solids (a glaze bar cap meeting a hip, the hip flashing meeting the apex cowl) were found on
+  the main thread. The pass took each pair in turn through three-edge-projection's `generateIntersectionEdges`,
+  over three-mesh-bvh trees. On the Kitchen Lantern at the end of the timing drag (Width 6400: 147,384 cut lines from
+  241 pairs) it took 8.4 to 9.1 s of a 9.5 to 10.4 s drawing. It yielded between pairs, but single pairs held the
+  page for up to 1.2 to 1.3 s.
+
+---
+
+#### WHAT CHANGED
+
+- **The kernel (`VghLantern__ProjectedEdges__IntersectKernel__.mjs`, new, no imports):** a line-for-line port of
+  what the vendored pass runs, in the same arithmetic order. It ports:
+  - three-mesh-bvh 0.9.9's `bvhcast` dual descent;
+  - `ExtendedTriangle.intersectsTriangle`;
+  - three-edge-projection 0.0.10's edge filters.
+
+  Its tree is three-mesh-bvh's CENTER-split tree, built by `FlatBvh__BuildCentreSplit`, new in
+  `VghLantern__ProjectedEdges__FlatBvh__.mjs`. The kernel gives the vendored pass's cut lines bit for bit, in the
+  same order. Its header names the versions it ports and says why.
+- **The intersect workers (`VghLantern__ProjectedEdges__IntersectWorker__.mjs`, new):** they import only the kernel
+  and `FlatBvh`, and build their own trees.
+- **The pool (`VghLantern__ProjectedEdges__WorkerPool__.mjs`):** a second job type on workers of its own, so a failure
+  in either pool never switches the other off.
+  - The pairs are cut into contiguous shards of roughly equal estimated cost, `Performance.IntersectShardsPerWorker`
+    of them per worker (32), and dealt to whichever worker falls idle, heaviest first. The results are stitched back
+    in pair order.
+  - Each geometry crosses to a worker at most once per drawing. The copying is measured.
+  - The shards are cut fine because a pair's cost cannot be read from its triangles. On the Kitchen Lantern the eaves
+    against the glaze bar caps took 953 ms and found nothing. The caps against the apex cowl, at three times the
+    triangles, took 95 ms. At 4 shards a worker the longest shard took 1,586 ms; at 32 it took 1,121 ms.
+  - The clip job is unchanged.
+- **`EdgeExtractor__ExtractIntersectionEdges` keeps its job and its signature.**
+  - The main thread still plans exactly as the vendored pass walked: the box test, and the self lines reused once per
+    geometry. The triangle work goes to the workers, and the main thread places the lines with the mesh transforms in
+    the vendored order.
+  - After the workers finish, `EdgeExtractor__BuildLeftBehindTrees` (new) builds the few trees the vendored pass
+    would have built for itself: in practice the odd multi material part, which the prime leaves alone. Building a
+    tree reorders that part's index, and the drawing reads the index afterwards, so this keeps the drawings the same
+    to the bit. On 1235__OakVilla it is one tree, in under a millisecond.
+  - A cancelled render is noticed between frames; a cancel is never a fallback.
+- **The fallback rules:**
+  - any failure in the workers other than a cancel sends that drawing's cut lines back to the vendored pass on the
+    main thread, exactly as before; the console warns, and `IntersectionFallback` in the render's report says why;
+  - a worker that will not load, or dies, is the environment: the intersect pool is switched off for the session,
+    as the clip pool is. A shard the kernel refuses is the data: that lantern falls back, and the next tries the
+    workers;
+  - a failure in either pool never switches the other off;
+  - the switch and the shard setting are read as required, outside the fallback, so a bad value stops the render
+    with a message naming the setting instead of quietly sending every lantern to the main thread.
+- **`ModelStage__PrimeBoundsTrees` still runs,** for the reason under TRIED AND REMOVED. A note at the function says
+  why.
+- **The switch:** `Performance.IntersectionsInWorkers` in `Na__ProjectedEdges__Config.json`, now `true`. Setting it
+  to `false` (or `VghLantern__ProjectedEdges__Debug.Set('Performance', 'IntersectionsInWorkers', false)` in the
+  console, live) puts the cut lines back on the main thread.
+- **Debug:** `VghLantern__ProjectedEdges__Debug.CutLines()` finds the last drawn lantern's cut lines both ways and
+  compares them (`DiffHarness__CompareLines`, new).
+- **Logging:** with `LogTimings` on, the worker path adds a line of its own: "cut lines in 8 workers | N items in N
+  shards | ...". The Pipeline's lines keep their wording.
+- **Not changed by this build:**
+  - the drawings (proved below);
+  - the clip;
+  - the Pipeline, beyond the fix in the section above;
+  - the 3D.
+
+  `MODEL_BUILD_TOKEN` moved for the fix above, not for this build: the cut lines in the workers change no staged
+  geometry.
+
+---
+
+#### TRIED AND REMOVED
+
+- **Skipping `ModelStage__PrimeBoundsTrees` while the cut lines run in the workers,** as the plan's section 4.2 had it
+  (about 0.1 s a lantern, sliced a tree at a time).
+  - The cut lines stayed bit for bit, but every test lantern's drawings gained or lost a few segments: 83 of the 105
+    views differed. Whole lines flipped: both ridge edges in one plan (2 x 2.86 m), and a 2.06 m line down the roof
+    slope in one side elevation; on 1235__OakVilla's side elevation a 1.7 m slope line appeared.
+  - Building the trees reorders each geometry's index in place before the drawing is sampled, and the clip's hidden
+    line ties fall by the order it meets the triangles. One lantern, compared four ways, showed it:
+    - switch off against its own record: exact;
+    - switch on with no Worker (the prime runs): exact;
+    - switch on with the workers and the prime skipped: 4 segments gained.
+  - The prime stays. The kernel's bounding box helper, made for the skip, went with it.
+
+---
+
+#### CHECKED
+
+- `node --check` on every changed script, and the config parses. A byte check finds no control bytes, nothing over
+  127, and no tabs, arrow functions, template literals or classes.
+- **The kernel against the vendored routine** (`VghLantern__DevCheck__IntersectKernel__.mjs`, single thread): bit for
+  bit, in the same order, on every test lantern.
+- **The worker path against the main thread pass, in one process** (`VghLantern__DevCheck__CutLinesInWorkers__.mjs
+  --cutlines --switch on`): all 35 test lanterns bit for bit, in the same order, with the same pairs. The 35 are the
+  sandbox's 32 saved lanterns, across 21 jobs, and 3 variants of the 3010 Kitchen Lantern (pyramid, heavy and
+  alternate). A cancel asked at 25 ms stopped the workers at 30 ms (51 ms on the final run, with five other checks
+  sharing the PC). It wrote nothing to the self cache and left the pool on, and the next run was bit for bit.
+- **The drawings.** Every test lantern was drawn the way the app draws it (stage, prime, sample, cut lines, three
+  views) with the switch off: the v0.10.6 path, recorded. Each case below was then drawn in a fresh process, on the
+  final code, and held to that record:
+  - the cut lines bit for bit, in the same order, with the same pairs;
+  - each view with no difference at 0.001 mm (`DiffHarness`), and exactly the same bits.
+
+  | Case | Path taken | Lanterns | Views the same |
+  |---|---|---|---|
+  | Switch on, workers | workers, no fallback | 35 of 35 | 105 of 105 |
+  | Switch on, no Worker | main thread, not tried | 35 of 35 | 105 of 105 |
+  | Switch on, Worker refused | one fallback, then main thread | 35 of 35 | 105 of 105 |
+  | Switch on, workers dying on their second message | one fallback, then main thread | 35 of 35 | 105 of 105 |
+  | Switch off again | main thread | 35 of 35 | 105 of 105 |
+
+  These checks stage each lantern straight through `ModelStage__Build`, without the Pipeline's `Sync` and its cache,
+  so the fix in the section above cannot change them. On the release tree, with the fix in, the switch-on
+  compare with the workers and the in-process check with the staged cancel (stopped at 30 ms) passed again.
+- **The shard setting:** with the switch on, a value that is not a whole number of 1 or more (0, -4, 1.5, "32",
+  null, missing) stops the render with a message naming the setting, rather than quietly sending every lantern to
+  the main thread. With the switch off it is not read.
+- **The demonstration job, 3256__MordorOrangery:** its three lanterns are among the 35, and each drew the same bits
+  in all three views in every case above. In Node (`M3_2b`, against the record), their cut lines took:
+
+  | Lantern | Cut lines | Main thread | Workers |
+  |---|---|---|---|
+  | Main Lantern | 109,027 | 7.7 s | 1.8 s |
+  | Small Lantern | 60,791 | 4.7 s | 1.4 s |
+  | Existing Lantern | 125,906 | 8.2 s | 1.6 s |
+- **The testing server's smoke** on port 8043, on the release tree: clean. That is 617 requests, no load failures,
+  nothing named in the code that would not work on the server, and every sign-in level and the design API answering.
+- **Timing** (headless Edge, 3010__WalkersPalace's Kitchen Lantern, Width 6300 plus ten 10 mm steps; six single runs
+  interleaved, switch off and on, so each pair saw the same load on a PC other sessions kept busy). Build 2's
+  comparison, taken before the fix above:
+  - the drawing was up to date 3.5 to 4.3 s after the last edit with the switch on, against 13.3 to 15.1 s with it
+    off: 3.5 to 3.8 times sooner, pair by pair. v0.10.6, on a quieter PC, took 9.4 to 9.9 s;
+  - the largest long task after the edits was 394 to 525 ms, against 1.5 to 1.8 s;
+  - the cut lines took 1.9 to 2.3 s, against 11.5 to 13.1 s;
+  - the prime still costs about 95 ms a lantern on the main thread, now the largest main-thread piece of the cut-line
+    stage;
+  - these runs' final drawings were taken before the fix, so they do not prove it; every one happened to end on the
+    right drawing. They opened on a stored drawing rather than a render, so 4 self passes were not reused: 245 pairs
+    against v0.10.6's 241.
+
+  After the fix (the skill's script, six more runs interleaved the same way):
+  - with the switch on, the drawing was up to date 3.7 to 4.6 s after the last edit, and the largest long task after
+    the edits was 436 to 540 ms: the fix costs the shipped path nothing measurable;
+  - with it off, 12.3 and 13.0 s, and once 27.1 s, when one task held the page for 12.9 s on a PC near its memory
+    limit;
+  - every run, both ways, ended on the clean 6400 drawing (147,384 cut lines; 6973 / 8088 / 6514).
+  - The first version of the shared timing script stopped at the first idle moment, which now falls between a
+    cancelled render and the final one. The corrected script, in the skill, timed this build.
+
+---
+
+#### STILL OPEN
+
+- **The drag under load:** on a busy PC the drag's steps run 190 to 447 ms on either path, against about 114 ms on
+  v0.10.6 on a quieter one, because renders now start between steps. That is the Pipeline's debounce, not this
+  build.
+- **The longest single pair sets the floor:** about 1.0 to 1.1 s in one worker on the Kitchen Lantern, even at 32
+  shards a worker. Going lower means splitting one pair's descent across workers.
+- **The prime still builds three-mesh-bvh trees on the main thread** (about 95 ms a lantern) for the index order the
+  drawing depends on. Sorting the index the same way without the trees would need the drawings proved unchanged.
+- **The hidden-line ties follow triangle order.** Where the hidden-line test ties, the clip decides by the order it
+  meets the triangles, so anything that reorders a geometry's triangles (building a tree, a new builder, another
+  staging order) can flip whole lines, as skipping the prime did. Making the ties independent of the order would
+  change today's drawings: a separate decision.
+- **The 4 self passes behind 245 pairs against 241** are not traced to their geometries.
+- **The Lantern Designer MCP's NodeRunner** may lack `clipper2-js` in its import map, the gap this build's Node
+  harness hit. That is for its owner.
+
+Tested on the PC: the Node dev checks above (the kernel; the worker path against the main thread in one
+process; the drawings of all 35 test lanterns in fresh processes, in all five cases, and again on the release tree),
+and, on an agent testing server (port 8043, sandbox data), the stale-drawing and saved-and-reopen probes, the smoke
+and headless Edge timing before and after the fix. Not yet tried by hand in the app: please try it on the testing
+server, 8031.
+
+---
+
+#### FILES
+
+- The fix, in `02__Src__AppModules\27__System__ProjectedEdges2d\`:
+  - `VghLantern__ProjectedEdges__Pipeline__.mjs`;
+  - `VghLantern__ProjectedEdges__LineworkStore__.mjs` (`MODEL_BUILD_TOKEN`).
+- Build 2, new:
+  - `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__IntersectKernel__.mjs`;
+  - `...\VghLantern__ProjectedEdges__IntersectWorker__.mjs`;
+  - `60__Dev__WebBuildUtils\VghLantern__DevCheck__NodeHarness__.mjs`;
+  - `60__Dev__WebBuildUtils\VghLantern__DevCheck__IntersectKernel__.mjs`;
+  - `60__Dev__WebBuildUtils\VghLantern__DevCheck__CutLinesInWorkers__.mjs`.
+- Build 2, changed, in `02__Src__AppModules\27__System__ProjectedEdges2d\`:
+  - `VghLantern__ProjectedEdges__EdgeExtractor__.mjs`;
+  - `VghLantern__ProjectedEdges__WorkerPool__.mjs`;
+  - `VghLantern__ProjectedEdges__FlatBvh__.mjs` (`BuildCentreSplit`);
+  - `VghLantern__ProjectedEdges__ModelStage__.mjs` (a note at `PrimeBoundsTrees`, no code change);
+  - `VghLantern__ProjectedEdges__DiffHarness__.mjs`;
+  - `VghLantern__ProjectedEdges__Bootstrap__.mjs`;
+  - `Na__ProjectedEdges__Config.json` (`IntersectionsInWorkers`, `IntersectShardsPerWorker`).
+- The release:
+  - `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.7);
+  - `VghLantern__Pwa__ServiceWorker__.js` (`2026-12-04-2`);
+  - `VghLantern__README__.md`.
+- PC-only, in the skill: `scripts\lantern_render_timing.py` (`--switch on|off`, and the wait for the last edit's
+  render).
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.6 - 04-Dec-2026
+### PERFORMANCE | Progressive renderer Build 1: one redraw per frame, only where it shows
+
+Adam, 04-Dec-2026, on the progressive renderer plan (`VghLantern__PLAN__ProgressiveRenderer__.md`): "Approve as
+written". This is Build 1 of five: Stage 1 of the plan (section 4.1).
+
+---
+
+#### WHAT WAS WRONG
+
+- On every solve, and a slider drag makes one per input event, three hosts redrew with no frame coalescing, no
+  visibility check and no guard against overlapping async renders:
+  - the Lantern Editor's 2D panes;
+  - its 3D panel;
+  - the full-screen 3D View.
+- The 3D View kept its surface alive between visits and rebuilt the whole model on every edit made in another mode.
+- After every 2D render, the projection toolbar button worked out `Pipeline__Status()` twice per button, and each call
+  serialises the lantern and measures every live surface.
+
+---
+
+#### WHAT CHANGED
+
+- **Frame coalescer (`03__AppUtils\VghLantern__AppUtils__FrameCoalescer__.js`, new; one script tag in `index.html`):**
+  - However many times a surface asks within a frame, it redraws once, on the next animation frame, with the latest
+    shape.
+  - A request made during an async redraw earns one more redraw when that one finishes, so a surface never has two
+    redraws in flight.
+  - A surface that is not on screen is marked dirty instead of redrawn, and catches up once when shown.
+- **The 2D panes (`VghLantern__LanternEditor__ViewportHost__2d__.js`):** solves redraw through the coalescer, and only
+  while the Lantern Editor is current. The coalesced redraw is still `Redraw()`, so the v0.10.4 pause still draws its
+  snapshot. Mount redraws on every entry to the editor, so a skipped redraw needs no catch-up.
+- **The 3D panel (`VghLantern__LanternEditor__ViewportHost__3d__.js`):** solves rebuild through the coalescer, and only
+  while the panel is shown in the Lantern Editor. Showing the panel again (`Resize`) or a change of mode catches up
+  once.
+- **The 3D View (`VghLantern__Viewport3d__Layout__.js`):** solves rebuild through the coalescer, and not at all while
+  another mode is current. Init already redraws the kept surface on every entry, so nothing is lost.
+- **The projection toolbar button (`VghLantern__ProjectedEdges__ToolbarButton__.mjs`):** `Sync()` works out
+  `Pipeline__Status()` once per update and shares it with every button, and does nothing when no button is on screen.
+- **Not changed:** the drawings and the 3D output (the same redraws happen, only fewer of them), the projection,
+  `MODEL_BUILD_TOKEN` and the Pipeline.
+
+---
+
+#### CHECKED
+
+- `node --check` on every changed script. The testing server smoke on port 8041 was CLEAN: 611 requests, 0 load
+  failures, 0 files that would not work on the server, and all four sandbox sign-ins 200.
+- In headless Edge on 8041 (`3010__WalkersPalace`, Kitchen Lantern):
+  - **Burst:** five Width edits inside one task gave 5 solves and 2 Env2d redraws (one per pane). Before this change
+    that was 10 redraws and 5 full 3D rebuilds.
+  - **The v0.10.4 pause, re-run:**
+    - paused, ten steps gave 0 Env2d redraws and 0 projection events, the hold was on, and the 3D panel was current;
+    - a view tab while paused drew the snapshot in both panes;
+    - a dimension click while paused showed the toast;
+    - Play gave one live redraw per pane and exactly one projection.
+  - **Hidden 3D View:** three edits in the editor after a visit left the kept 3D View surface unbuilt, and it was
+    current again on entry.
+  - **3D panel switched off:** an edit left it unbuilt, and switching it back on caught it up.
+  - No page errors.
+- **Timing** (`lantern_render_timing.py`, three runs each, both on the same shape: Width 6300, 147,384 cut lines from
+  241 pairs):
+
+  | Measure | v0.10.5 | v0.10.6 |
+  |---|---|---|
+  | Main thread per slider step | 104 ms | 105 ms |
+  | Env2d redraws per step | 2.0 | 2.0 |
+  | Projection after the run | 10,448 ms | 9,530 ms |
+  | Largest long task | 1,337 ms | 1,201 ms |
+
+  The standard run steps every 60 ms, slower than a frame, so it has nothing to coalesce: per-step cost is unchanged,
+  as expected. The projection is not touched by this build. Its 9 % drop came with an equal drop in the intersection
+  pass, which this build cannot reach, so it is machine state between the two sessions and not a gain claimed here.
+  The gains are in bursts and hidden surfaces (above).
+
+---
+
+#### STILL OPEN
+
+- Two header comments are stale and left alone for a separate decision: `Viewport3d__Layout__GetSurface` ("The drawing
+  editor prefers this surface for the sheet's 3D view") and `ViewportHost3d__GetSurface` ("The drawing editor captures
+  a snapshot from this surface"). Nothing in the Drawing Editor calls either: the sheet renders its own snapshot
+  surface, so skipping hidden rebuilds cannot stale a sheet.
+
+Tested on the PC: the 8041 agent testing server only (sandbox data), in headless Edge; not yet on Adam's 8031.
+
+---
+
+#### FILES
+
+- New: `02__Src__AppModules\03__AppUtils\VghLantern__AppUtils__FrameCoalescer__.js`.
+- Changed:
+  - `index.html` (one script tag);
+  - `02__Src__AppModules\20__System__LanternAssembly__EditorMode\VghLantern__LanternEditor__ViewportHost__2d__.js`;
+  - `...\VghLantern__LanternEditor__ViewportHost__3d__.js`;
+  - `02__Src__AppModules\25__System__Viewport3dMode\VghLantern__Viewport3d__Layout__.js`;
+  - `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__ToolbarButton__.mjs`;
+  - `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.6);
+  - `VghLantern__Pwa__ServiceWorker__.js` (`2026-12-04-1`).
+- PC-only, in the skill: `scripts\lantern_render_timing.py`, the timing harness every build of this plan uses.
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.5 - 01-Dec-2026
 ### FIX | Upgrade 3D cross section cap fill and profile pipeline to Clipper2 2D boolean union
 

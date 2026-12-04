@@ -1,0 +1,66 @@
+{
+    "DetailSchema__AssemblyDetail__Meta": {
+        "Meta__FileName"    : "ObjectLibrary__Schema__AssemblyDetail__0.0.2__.json",
+        "Meta__Description" : "Schema contract for Assembly Detail Maquettes (nested nodes, 2D profile sweeps, coupled multi-body kinematics, exploded view vectors, 3D callouts, parametric configurators, and saved camera scenes).",
+        "Meta__Version"     : "0.0.2",
+        "Meta__Created"     : "04-Dec-2026",
+        "Meta__Author"      : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailSchema__AssemblyDetail__RequiredBlocks": [
+        "DetailAssembly__Record__Meta",
+        "DetailAssembly__Record__Identity",
+        "DetailAssembly__Record__Nodes",
+        "DetailAssembly__Record__Kinematics",
+        "DetailAssembly__Record__Callouts",
+        "DetailAssembly__Record__Scenes"
+    ],
+
+    "DetailSchema__AssemblyDetail__SupportedNodeKinds": ["SubAssemblyGroup", "AnimatedSubAssembly", "ComponentInstance", "ProductInstance", "ProfileSweepInstance"],
+
+    "DetailSchema__AssemblyDetail__NodeSweepContract": {
+        "Sweep__StartSuMm"         : "[x, y, z] start point on shared 03 - Datum in parent SketchUp mm",
+        "Sweep__EndSuMm"           : "[x, y, z] end point on shared 03 - Datum in parent SketchUp mm",
+        "Sweep__UpSuVector"        : "[ux, uy, uz] outward roof/section reference vector (defaults to [0, 0, 1])",
+        "Sweep__DatumOffsetMm"     : "[dx, dy] optional section shift in mm (defaults to [0, 0])",
+        "Sweep__FlipAcrossX"       : "boolean mirroring section +x across datum while preserving outward winding",
+        "Sweep__StartCutPlane"     : "{ PointSuMm: [x, y, z], NormalSuVector: [nx, ny, nz] } optional start mitre/plumb plane (|denom| >= 0.05)",
+        "Sweep__EndCutPlane"       : "{ PointSuMm: [x, y, z], NormalSuVector: [nx, ny, nz] } optional end mitre/plumb plane (|denom| >= 0.05)",
+        "Sweep__ShowStartCapEdges" : "boolean emitting fat-line cut-ring edges on start cap",
+        "Sweep__ShowEndCapEdges"   : "boolean emitting fat-line cut-ring edges on end cap",
+        "Sweep__SlotMaterials"     : "optional { Region__SlotTag: MAT### } material override map"
+    },
+
+    "DetailSchema__AssemblyDetail__SupportedMechanismTypes": ["PegStayLinkage", "FastenerLatch", "EtrChainActuatorLinkage", "ManualScrewjackLinkage"],
+
+    "DetailSchema__AssemblyDetail__MechanismContracts": {
+        "EtrChainActuatorLinkage": {
+            "Mech__Id"                     : "string unique linkage ID",
+            "Mech__Type"                   : "EtrChainActuatorLinkage",
+            "Mech__JointId"                : "driving primary HingePivot Joint__Id",
+            "Mech__TrunnionPivotSuMm"      : "[x, y, z] fixed kerb trunnion axis in SketchUp mm",
+            "Mech__MotorBodyNodeUid"       : "Node__Uid of swivelling ETR motor body",
+            "Mech__ChainExitOffsetLocalMm" : "[ex, ey, ez] nozzle throat offset from trunnion in motor local mm",
+            "Mech__SashBracketNodeUid"     : "Node__Uid of moving sash bracket / clevis",
+            "Mech__SashPinLocalSuMm"       : "[px, py, pz] moving clevis pin in sash local mm",
+            "Mech__ChainLinkNodeUids"      : "ordered array of rigid stainless push-chain link Node__Uids",
+            "Mech__ChainLinkPitchMm"       : "number pitch in mm per link",
+            "Mech__MaxChainStrokeMm"       : "number maximum safe chain extension stroke in mm"
+        },
+        "ManualScrewjackLinkage": {
+            "Mech__Id"                     : "string unique linkage ID",
+            "Mech__Type"                   : "ManualScrewjackLinkage",
+            "Mech__JointId"                : "driving primary HingePivot Joint__Id",
+            "Mech__BaseGimbalNodeUid"      : "optional Node__Uid of stationary sill gimbal bracket",
+            "Mech__BasePivotSuMm"          : "[x, y, z] stationary sill gimbal pivot in SketchUp mm",
+            "Mech__SashClevisNodeUid"      : "optional Node__Uid of moving sash clevis bracket",
+            "Mech__SashPivotLocalSuMm"     : "[px, py, pz] moving clevis pivot in sash local mm",
+            "Mech__OuterBarrelNodeUid"     : "Node__Uid of internally threaded brass sleeve & winding eye",
+            "Mech__ThreadedSpindleNodeUid" : "Node__Uid of acme-threaded brass spindle rod",
+            "Mech__ThreadLeadMm"           : "number mm of extension per 360-degree barrel turn",
+            "Mech__MaxTravelMm"            : "number maximum safe telescoping travel in mm"
+        }
+    },
+
+    "DetailSchema__AssemblyDetail__SupportedConfiguratorEngines": ["CasementWindowParametric", "RainwaterSystemParametric", "RoofVentParametric"]
+}

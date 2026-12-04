@@ -46,6 +46,12 @@ import {
     Na__DlParametric__IsBaselineParams,
     Na__DlParametric__SummarizeParams
 } from './Na__DetailLibrary__ParametricBuilder__.js';
+import {
+    Na__DlRoofVent__IsRoofVentAssembly,
+    Na__DlRoofVent__ComputeWidthBoundsMm,
+    Na__DlRoofVent__ParameterDefs,
+    Na__DlRoofVent__Presets
+} from './Na__DetailLibrary__RoofVentBuilder__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -147,8 +153,17 @@ import {
         BracketStyle      : 'Select 90mm or 146mm Stand-Off cast wall brackets (neck auto-fits to the wall plane) or flush eared collars. Corner hoppers automatically use 90-degree Corner V-Brackets.',
         BracketSpacingMm  : 'Maximum vertical spacing between cast wall brackets along the upper and lower pipe runs (450 to 1200 mm). Brackets auto-space clear of sockets and elbows.',
         BottomTermination : 'Fit a traditional 3" eared cast discharge shoe at ground level or run the plain downpipe straight into a recessed drain gully.',
-        PaintFinishMat    : 'Vale Paint Card powder-coat PBR finish applied across cast hoppers, downpipes, elbows, brackets, and shoe.',
-        BoltFinishMat     : 'DataLib MAT612..MAT617 metallic PBR finish applied to M8 coach bolts and collar clamping fasteners.'
+        PaintFinishMat        : 'Vale Paint Card powder-coat PBR finish applied across cast hoppers, downpipes, elbows, brackets, and shoe.',
+        BoltFinishMat         : 'DataLib MAT612..MAT617 metallic PBR finish applied to M8 coach bolts and collar clamping fasteners.',
+        VentBays              : 'Select 2 Bays (standard double vent with notched R8 bracket), 3 Bays (Option 2 triple vent with 2 mullions and gusseted R8 bracket), or 1 Bay (single vent).',
+        OverallVentWidthMm    : 'Total roof vent span across outer flanking glaze bar centrelines. Enforces Vale CAD limits: 475 mm min for a 1-bay ETR vent up to 1700 mm max overall (Dave Cheney 12-Jan-2018 note).',
+        BarCentresMm          : 'Roof glaze bar spacing per bay in millimetres (OverallVentWidthMm divided by VentBays). Default 450 mm centres gives 900 mm on a 2-bay double vent.',
+        VentUpSlopeMm         : 'External stationary kerb framework length measured along the 22.5-degree roof slope datum (631 mm standard CAD section = 79 + 481 + 71 mm).',
+        TopRailWidthMm        : 'Switch between the 79 x 71 mm ModelSpace CAD standard Top Rail and the 82 x 71 mm Rev A title-block option.',
+        OpenerType            : 'Switch between the motorised ETR Chain Actuator (17.5 deg max collision-free travel) and the Manual Brass Wind-Up Screwjack (12.5 deg max travel, 2.0 mm thread lead).',
+        ShowSensorsAndControl : 'Include or omit the exterior sash-mounted ETR rain sensor (30_2002) and interior Vale 100-T solid brass digital thermostat controller (30_2003).',
+        ExternalFinishMat     : 'DataLib v1.15.0 polyester powder-coat colour applied to exterior aluminium sash extrusions, mullion caps, cill weather bar, drip angle, and glaze bar cappings.',
+        InternalFinishMat     : 'DataLib v1.15.0 interior paint or natural hardwood finish applied to stationary kerb rails, dry-fit glazing beads, and internal rafter trims.'
     });
 
     const Na__DlConfigurator__State = {
@@ -277,7 +292,7 @@ import {
         if (!Na__DlParametric__HasConfigurator(st.baseAssemblyDoc)) return null;
 
         const merged     = Object.assign({}, st.currentParams, patchObj || {});
-        st.currentParams = Na__DlParametric__NormaliseParams(st.baseAssemblyDoc, merged);
+        st.currentParams = Na__DlParametric__NormaliseParams(st.baseAssemblyDoc, merged, patchObj || {});
         Na__DlConfigurator__RecomputeDirty();
 
         Na__DlConfigurator__Render();
@@ -584,8 +599,195 @@ import {
         host.appendChild(modeBanner);
 
         const isRainwater = cfg.Configurator__EngineType === 'RainwaterSystemParametric';
+        const isRoofVent  = Na__DlRoofVent__IsRoofVentAssembly(st.baseAssemblyDoc);
 
-        if (isRainwater) {
+        if (isRoofVent) {
+            const rvPresets = Na__DlRoofVent__Presets(st.baseAssemblyDoc);
+            const rvDefs    = Na__DlRoofVent__ParameterDefs(st.baseAssemblyDoc);
+            const rvByKey   = new Map(rvDefs.map((d) => [d.Param__Key, d]));
+            const rvBounds  = Na__DlRoofVent__ComputeWidthBoundsMm(params.VentBays, params.OpenerType);
+
+            // Section 1: Roof Vent Presets
+            if (rvPresets.length > 0) {
+                let matchedLabel = 'Custom';
+                rvPresets.forEach((pr) => {
+                    const prP = pr.Preset__Params || {};
+                    if (Object.keys(prP).every((k) => String(params[k]) === String(prP[k]))) {
+                        matchedLabel = (pr.Preset__Label || pr.Preset__Id).split(' (')[0];
+                    }
+                });
+
+                const preAcc = Na__DlUi__CreateAccordionSection({
+                    groupKey  : 'right_configure',
+                    sectionId : 'cfg_rv_presets',
+                    icon      : 'ShelfRoofLanterns',
+                    title     : 'Roof Vent Presets',
+                    badgeText : matchedLabel,
+                    infoText  : [
+                        'One-click Vale Roof System Opening Vent arrangements: 2-Bay Default Double ETR, 3-Bay Option 2 Triple ETR, 2-Bay Manual Brass Screwjack, 1700 mm Max Span, and 475 mm Min Single Vent.'
+                    ],
+                    scopeEl   : host
+                });
+
+                const preGrid = document.createElement('div');
+                preGrid.className = 'na-dl-cfg-presets';
+
+                rvPresets.forEach((pr) => {
+                    const prParams = pr.Preset__Params || {};
+                    const isMatch  = Object.keys(prParams).every((k) => String(params[k]) === String(prParams[k]));
+
+                    const b = document.createElement('button');
+                    b.type             = 'button';
+                    b.className        = 'na-dl-cfg-preset-btn' + (isMatch ? ' is-active' : '');
+                    b.dataset.presetId = pr.Preset__Id;
+                    b.textContent      = pr.Preset__Label || pr.Preset__Id;
+                    b.addEventListener('click', () => {
+                        Na__DlConfigurator__ApplyPatch(prParams, true);
+                    });
+                    preGrid.appendChild(b);
+                });
+
+                preAcc.bodyEl.appendChild(preGrid);
+                host.appendChild(preAcc.sectionEl);
+            }
+
+            // Section 2: Bays & Vent Sizing (Coupled Overall Width & Bar Centres + Top Rail Section)
+            const baysNum  = Number(params.VentBays) || 2;
+            const widthNum = Number(params.OverallVentWidthMm) || 900;
+            const ctrsNum  = Number(params.BarCentresMm) || Math.round(widthNum / baysNum);
+            const sizeBadge = baysNum + (baysNum === 1 ? ' Bay · ' : ' Bays · ') + widthNum + 'mm (' + ctrsNum + ' c/c)';
+
+            const sizeAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rv_bays',
+                icon      : 'Proportions',
+                title     : 'Bays & Vent Sizing',
+                badgeText : sizeBadge,
+                infoText  : [
+                    'Set bay count (1, 2, or 3 bays), overall glaze-bar-centre span (475 mm min single ETR to 1700 mm max per Vale CAD), per-bay rafter centres, and 79 mm vs 82 mm Kerb Top Rail.'
+                ],
+                scopeEl   : host
+            });
+
+            if (rvByKey.has('VentBays')) {
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get('VentBays'), params.VentBays));
+            }
+            if (rvByKey.has('OverallVentWidthMm')) {
+                const wDef = Object.assign({}, rvByKey.get('OverallVentWidthMm'), {
+                    Param__Min : rvBounds.minOverallMm,
+                    Param__Max : rvBounds.maxOverallMm
+                });
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildIntegerControl(wDef, widthNum));
+            }
+            if (rvByKey.has('BarCentresMm')) {
+                const cDef = Object.assign({}, rvByKey.get('BarCentresMm'), {
+                    Param__Min : rvBounds.minBarCentresMm,
+                    Param__Max : rvBounds.maxBarCentresMm
+                });
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildIntegerControl(cDef, ctrsNum));
+            }
+            if (rvByKey.has('TopRailWidthMm')) {
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get('TopRailWidthMm'), params.TopRailWidthMm));
+            }
+            if (rvByKey.has('VentUpSlopeMm')) {
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildIntegerControl(rvByKey.get('VentUpSlopeMm'), params.VentUpSlopeMm));
+            }
+            host.appendChild(sizeAcc.sectionEl);
+
+            // Section 3: Opener Mechanism & Controls (ETR 17.5 deg vs Manual 12.5 deg)
+            const isManualOp = params.OpenerType === 'manual';
+            const opBadge    = isManualOp
+                ? 'Manual Brass (12.5°)'
+                : (params.ShowSensorsAndControl === 'off' ? 'ETR Motor (17.5°)' : 'ETR + Sensors (17.5°)');
+
+            const opAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rv_opener',
+                icon      : 'Animated',
+                title     : 'Opener & Controls',
+                badgeText : opBadge,
+                infoText  : [
+                    'Choose between the motorised ETR Chain Actuator (0 to 17.5 degrees with rain sensor & Vale 100-T brass thermostat) and the Manual Brass Wind-Up Screwjack (0 to 12.5 degrees, 2.0 mm thread lead).'
+                ],
+                scopeEl   : host
+            });
+
+            if (rvByKey.has('OpenerType')) {
+                opAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get('OpenerType'), params.OpenerType));
+            }
+            if (!isManualOp && rvByKey.has('ShowSensorsAndControl')) {
+                opAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get('ShowSensorsAndControl'), params.ShowSensorsAndControl));
+            }
+            host.appendChild(opAcc.sectionEl);
+
+            // Section 4: Roof & Hardware Finishes (Verified DataLib v1.15.0 SketchUpName Keys)
+            const extShort = Na__DlConfigurator__SHORT_FINISH[params.ExternalFinishMat] || 'Anthracite';
+            const intShort = Na__DlConfigurator__SHORT_FINISH[params.InternalFinishMat] || 'Vale White';
+
+            const rvFinAcc = Na__DlUi__CreateAccordionSection({
+                groupKey  : 'right_configure',
+                sectionId : 'cfg_rv_finishes',
+                icon      : 'Approved',
+                title     : 'Roof & Hardware Finishes',
+                badgeText : extShort + ' / ' + intShort,
+                infoText  : [
+                    'Select exterior powder-coated aluminium capping colours, interior painted or stained joinery finishes, and solid brass, bronze, or brushed steel hardware.'
+                ],
+                scopeEl   : host
+            });
+
+            const extSwWrap = document.createElement('div');
+            extSwWrap.className = 'na-dl-cfg-field';
+
+            const extSwHead = document.createElement('div');
+            extSwHead.className = 'na-dl-field-head';
+            const extSwLblWrap  = document.createElement('div');
+            extSwLblWrap.className = 'na-dl-slider-field__label-wrap';
+            const extSwLbl = document.createElement('span');
+            extSwLbl.className   = 'na-dl-slider-field__label';
+            extSwLbl.textContent = 'Exterior Capping Swatch';
+            extSwLblWrap.appendChild(extSwLbl);
+            const extSwTip = Na__DlUi__InfoBubble(
+                'Exterior Capping Swatch',
+                'Applies a Vale Paint Card or Farrow & Ball powder-coat colour across exterior sash extrusions, mullion caps, cill weatherings, and glaze bar caps.'
+            );
+            if (extSwTip) extSwLblWrap.appendChild(extSwTip);
+            extSwHead.appendChild(extSwLblWrap);
+
+            const extSwGrid = document.createElement('div');
+            extSwGrid.className = 'na-dl-swatch-grid';
+
+            Na__DlConfigurator__PAINT_SWATCHES.forEach((sw) => {
+                const sb = document.createElement('button');
+                sb.type                  = 'button';
+                sb.className             = 'na-dl-swatch-btn' + (params.ExternalFinishMat === sw.id ? ' is-active' : '');
+                sb.dataset.paintSwatchId = sw.id;
+
+                const chip = document.createElement('span');
+                chip.className        = 'na-dl-swatch-chip';
+                chip.style.background = sw.colour;
+
+                const txt = document.createElement('span');
+                txt.className   = 'na-dl-swatch-label';
+                txt.textContent = sw.label;
+
+                sb.append(chip, txt);
+                sb.addEventListener('click', () => {
+                    Na__DlConfigurator__ApplyPatch({ ExternalFinishMat : sw.id }, true);
+                });
+                extSwGrid.appendChild(sb);
+            });
+
+            extSwWrap.append(extSwHead, extSwGrid);
+            rvFinAcc.bodyEl.appendChild(extSwWrap);
+
+            ['ExternalFinishMat', 'InternalFinishMat', 'HardwareFinishMat'].forEach((k) => {
+                if (rvByKey.has(k)) {
+                    rvFinAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get(k), params[k]));
+                }
+            });
+            host.appendChild(rvFinAcc.sectionEl);
+        } else if (isRainwater) {
             // Section 1: Rainwater System Presets
             if (presets.length > 0) {
                 let matchedLabel = 'Custom';
@@ -1043,7 +1245,9 @@ import {
             mkTextInput('Client / Practice', 'naDlCfgClientName', 'e.g. Mr & Mrs Garnett', st.formDraft.clientName, (v) => { st.formDraft.clientName = v; })
         );
 
-        const ttlPlaceholder = isRainwater ? 'e.g. Orangery Front 3" Serpentine Downpipe' : 'e.g. Front Orangery 6-Pane Casement';
+        const ttlPlaceholder = isRoofVent
+            ? 'e.g. Plot 4 Orangery - 2-Bay ETR Roof Vent'
+            : (isRainwater ? 'e.g. Orangery Front 3" Serpentine Downpipe' : 'e.g. Front Orangery 6-Pane Casement');
         const ttlField = mkTextInput('Title', 'naDlCfgTitle', ttlPlaceholder, st.formDraft.title, (v) => { st.formDraft.title = v; });
         const ntsField = mkTextInput('Internal Note', 'naDlCfgNotes', 'Optional note for Vale team', st.formDraft.notes, (v) => { st.formDraft.notes = v; });
 

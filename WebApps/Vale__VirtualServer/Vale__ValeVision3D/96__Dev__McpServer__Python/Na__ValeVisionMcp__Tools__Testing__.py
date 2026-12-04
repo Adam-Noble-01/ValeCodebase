@@ -75,6 +75,19 @@ def Na__Testing__NewProblems(from_index):
     return Na__LiveApp.NA_STATE['errors'][from_index:][:20]
 
 
+def Na__Testing__Settle(page, ms):
+    """Wait after an action. A press that closed its own window (Dock) waits on the main page instead. True when the window closed."""
+    if not page.is_closed():
+        try:
+            page.wait_for_timeout(ms)
+            return False
+        except Exception:
+            if not page.is_closed():
+                raise
+    Na__LiveApp.Na__Browser__RequirePage().wait_for_timeout(ms)
+    return True
+
+
 def Na__Testing__Under(page, x, y):
     """What the pointer is really over: what a real press would hit."""
     return page.evaluate("""([x, y]) => {
@@ -99,10 +112,13 @@ def Na__Testing__Under(page, x, y):
            'to_x': {'type': 'number'}, 'to_y': {'type': 'number'}, 'to_mm': NA_POINT,
            'steps': {'type': 'integer', 'description': 'Moves along the way. Default 8. A throttle only shows with several.'},
            'wheel_y': {'type': 'number', 'description': 'For wheel. Positive scrolls down.'},
-           'settle_ms': {'type': 'integer', 'description': 'Wait afterwards. Default 400.'}},
+           'settle_ms': {'type': 'integer', 'description': 'Wait afterwards. Default 400.'},
+           'window': Na__LiveApp.NA_WINDOW_SCHEMA},
           required=['action'])
 def Na__Tool__Mouse(arguments):
-    page = Na__LiveApp.Na__Browser__RequirePage()
+    page = Na__LiveApp.Na__Browser__RequirePage(arguments.get('window'))
+    if page is not Na__LiveApp.NA_STATE['page'] and (arguments.get('at_mm') is not None or arguments.get('to_mm') is not None):
+        raise Na__ToolError('A window the app opened shows no model: at_mm and to_mm mean nothing there.', 'Aim with x and y in the window\'s own client pixels (vv3d_ui_read with include_boxes and window).')
     action = arguments['action']
     steps = int(arguments.get('steps') or 8)
     seen = len(Na__LiveApp.NA_STATE['errors'])
@@ -133,11 +149,13 @@ def Na__Tool__Mouse(arguments):
         page.wait_for_timeout(80)
         page.mouse.up()
         where = target
-    page.wait_for_timeout(int(arguments.get('settle_ms') or 400))
+    closed = Na__Testing__Settle(page, int(arguments.get('settle_ms') or 400))
     answer = {'done': action, 'problems': Na__Testing__NewProblems(seen)}
     if where is not None:
         answer['at'] = [round(where[0], 1), round(where[1], 1)]
-        answer['over'] = Na__Testing__Under(page, where[0], where[1])
+        answer['over'] = None if closed else Na__Testing__Under(page, where[0], where[1])
+    if page is not Na__LiveApp.NA_STATE['page']:
+        answer['windowClosed'] = closed or page.is_closed()
     return Na__Result__Data(answer)
 
 
@@ -271,9 +289,10 @@ def Na__Tool__Touch(arguments):
 @Na__Tool('vv3d_key', 'Press a key on the page',
           'A real key press or chord, such as Escape, Delete, Control+z or Control+d. Or type_text, a character at a time, into whatever has the focus.',
           {'key': {'type': 'string'}, 'type_text': {'type': 'string'},
-           'settle_ms': {'type': 'integer', 'description': 'Default 300.'}})
+           'settle_ms': {'type': 'integer', 'description': 'Default 300.'},
+           'window': Na__LiveApp.NA_WINDOW_SCHEMA})
 def Na__Tool__Key(arguments):
-    page = Na__LiveApp.Na__Browser__RequirePage()
+    page = Na__LiveApp.Na__Browser__RequirePage(arguments.get('window'))        # <-- In a window the key reaches that window only: the app's keys listen on the main one
     if not arguments.get('key') and arguments.get('type_text') is None:
         raise Na__ToolError('Nothing to press.', 'Give key or type_text.')
     seen = len(Na__LiveApp.NA_STATE['errors'])
@@ -281,8 +300,11 @@ def Na__Tool__Key(arguments):
         page.keyboard.press(arguments['key'])
     if arguments.get('type_text') is not None:
         page.keyboard.type(arguments['type_text'], delay=15)
-    page.wait_for_timeout(int(arguments.get('settle_ms') or 300))
-    return Na__Result__Data({'done': True, 'problems': Na__Testing__NewProblems(seen)})
+    closed = Na__Testing__Settle(page, int(arguments.get('settle_ms') or 300))
+    answer = {'done': True, 'problems': Na__Testing__NewProblems(seen)}
+    if page is not Na__LiveApp.NA_STATE['page']:
+        answer['windowClosed'] = closed or page.is_closed()
+    return Na__Result__Data(answer)
 
 
 @Na__Tool('vv3d_click', 'Click a row or button as a person would',
@@ -290,9 +312,10 @@ def Na__Tool__Key(arguments):
           'The Tools & Settings menu and a section inside it must be opened first, as a person would: click #naToolsMenu > summary, then e.g. #naVegetationToggle.',
           {'selector': {'type': 'string'}, 'text': {'type': 'string', 'description': 'The words on it, exactly. Used if no selector.'},
            'button': {'type': 'string', 'enum': ['left', 'right']}, 'settle_ms': {'type': 'integer', 'description': 'Default 500.'},
-           'timeout_ms': {'type': 'integer', 'description': 'Default 5000.'}})
+           'timeout_ms': {'type': 'integer', 'description': 'Default 5000.'},
+           'window': Na__LiveApp.NA_WINDOW_SCHEMA})
 def Na__Tool__Click(arguments):
-    page = Na__LiveApp.Na__Browser__RequirePage()
+    page = Na__LiveApp.Na__Browser__RequirePage(arguments.get('window'))
     if arguments.get('selector'):
         target = page.locator(arguments['selector'])
     elif arguments.get('text'):
@@ -308,11 +331,15 @@ def Na__Tool__Click(arguments):
     try:
         target.click(button=arguments.get('button') or 'left', timeout=int(arguments.get('timeout_ms') or 5000))
     except Exception as error:
-        lines = [line.strip() for line in str(error).splitlines() if line.strip()]
-        reason = next((line for line in lines if 'intercepts pointer events' in line or 'not visible' in line or 'outside of the viewport' in line), lines[0] if lines else 'it could not be pressed')
-        raise Na__ToolError('It could not be pressed: %s' % reason[:400], 'A person could not press it either. vv3d_ui_read shows what is on screen.')
-    page.wait_for_timeout(int(arguments.get('settle_ms') or 500))
-    return Na__Result__Data({'clicked': True, 'problems': Na__Testing__NewProblems(seen)})
+        if not page.is_closed():                                                # <-- A press that closes its own window (Dock) ends Playwright's click with the window: it was pressed
+            lines = [line.strip() for line in str(error).splitlines() if line.strip()]
+            reason = next((line for line in lines if 'intercepts pointer events' in line or 'not visible' in line or 'outside of the viewport' in line), lines[0] if lines else 'it could not be pressed')
+            raise Na__ToolError('It could not be pressed: %s' % reason[:400], 'A person could not press it either. vv3d_ui_read shows what is on screen.')
+    closed = Na__Testing__Settle(page, int(arguments.get('settle_ms') or 500))
+    answer = {'clicked': True, 'problems': Na__Testing__NewProblems(seen)}
+    if page is not Na__LiveApp.NA_STATE['page']:
+        answer['windowClosed'] = closed or page.is_closed()
+    return Na__Result__Data(answer)
 
 # endregion -------------------------------------------------------------------
 
@@ -324,8 +351,14 @@ def Na__Tool__Click(arguments):
 @Na__Tool('vv3d_ui_read', 'What is really on screen',
           'Every visible button, row, input, heading and hint: its words, id, state and box. Clipped lists what is cut off or runs past its panel, and sideways lists a panel that scrolls sideways, which a list of ids never shows. Open panels and any message showing are given too. Leave selector out for the whole page.',
           {'selector': {'type': 'string', 'description': 'Only inside this, such as #naVegetationAssetsPanel.'},
-           'include_boxes': {'type': 'boolean', 'description': 'Default false.'}}, read_only=True)
+           'include_boxes': {'type': 'boolean', 'description': 'Default false.'},
+           'window': Na__LiveApp.NA_WINDOW_SCHEMA}, read_only=True)
 def Na__Tool__UiRead(arguments):
+    if Na__LiveApp.Na__Browser__IsWindow(arguments.get('window')):
+        page, about = Na__LiveApp.Na__Browser__RequireWindow(arguments['window'])   # <-- uiRead reads only the DOM: the helpers need nothing of the app in a window
+        answer = Na__LiveApp.Na__Browser__CallOn(page, 'uiRead', arguments.get('selector') or '', arguments.get('include_boxes') is True)
+        answer['window'] = about
+        return Na__Result__Data(answer)
     return Na__Result__Data(Na__LiveApp.Na__Browser__Call('uiRead', arguments.get('selector') or '', arguments.get('include_boxes') is True))
 
 

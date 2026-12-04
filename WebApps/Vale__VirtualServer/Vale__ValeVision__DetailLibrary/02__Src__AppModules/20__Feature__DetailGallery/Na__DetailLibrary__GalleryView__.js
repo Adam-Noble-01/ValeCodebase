@@ -75,6 +75,7 @@ import { Na__DlShell__DecorateHeader } from './Na__DetailLibrary__ShellHeader__.
         details   : 'TierDetails',
         demos     : 'ClientDemos',
         component : 'TierComponents',
+        profile   : 'Views2d',
         product   : 'TierProducts',
         resource  : 'TierResources'
     };
@@ -82,6 +83,7 @@ import { Na__DlShell__DecorateHeader } from './Na__DetailLibrary__ShellHeader__.
         assembly  : 'TierDetails',
         family    : 'TierFamily',
         component : 'TierComponents',
+        profile   : 'Views2d',
         product   : 'TierProducts',
         attribute : 'TierAttribute',
         resource  : 'TierResources'
@@ -96,6 +98,7 @@ import { Na__DlShell__DecorateHeader } from './Na__DetailLibrary__ShellHeader__.
     const Na__DlGallery__TAB_HEADINGS = {                                       // <-- The results line's words for each tab
         details   : 'Approved Details',
         component : 'Components',
+        profile   : '2D Cross-Section Profiles',
         product   : 'Products',
         resource  : 'Shared Resources'
     };
@@ -317,12 +320,14 @@ import { Na__DlShell__DecorateHeader } from './Na__DetailLibrary__ShellHeader__.
 
         const countDetails = allItems.filter((x) => x.Item__Tier === 'assembly' || x.Item__Tier === 'family').length;
         const countCmp     = allItems.filter((x) => x.Item__Tier === 'component' && !x.Item__IsSubPart).length;
+        const countPrf     = allItems.filter((x) => x.Item__Tier === 'profile' && !x.Item__IsSubPart).length;
         const countPrd     = allItems.filter((x) => x.Item__Tier === 'product' && !x.Item__IsSubPart).length;
 
         const tabDefs = [
             ['details',   'Details',      countDetails],
             ['demos',     'Client Demos', Na__DlGallery__State.demoCount || 0],
             ['component', 'Components',   countCmp],
+            ['profile',   'Profiles',     countPrf],
             ['product',   'Products',     countPrd],
             ['resource',  'Resources',    resources.length]
         ];
@@ -524,7 +529,8 @@ import { Na__DlShell__DecorateHeader } from './Na__DetailLibrary__ShellHeader__.
                 return false;
             }
 
-            if (Na__DlGallery__State.activeShelf !== 'ALL' && it.Item__Shelf !== Na__DlGallery__State.activeShelf) {
+            const itemShelf = it.Item__Shelf === 'Roofing & Glazing' ? 'Roof' : it.Item__Shelf;
+            if (Na__DlGallery__State.activeShelf !== 'ALL' && itemShelf !== Na__DlGallery__State.activeShelf) {
                 return false;
             }
 

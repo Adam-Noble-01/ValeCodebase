@@ -48,6 +48,9 @@
 // DEVELOPMENT LOG:
 // 26-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.5)
 // - Initial build.
+// 04-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.26)
+// - The window carries the page's icon: its head gets a copy of the page's
+//   icon link (full address), as TrueVision's.
 //
 // =============================================================================
 
@@ -196,6 +199,16 @@
                 doc.head.appendChild(style);
             }
         });
+
+        // THE PAGE'S ICON | The window shows the app's own icon
+        const icon = document.querySelector('link[rel~="icon"]');
+        if (icon && icon.href) {
+            const link = doc.createElement('link');
+            link.rel  = 'icon';
+            if (icon.type) link.type = icon.type;
+            link.href = icon.href;                                             // <-- The full address, as the stylesheets
+            doc.head.appendChild(link);
+        }
 
         // THE PAGE'S OWN VARIABLES | Set on <html> by script (header height and the like)
         doc.documentElement.style.cssText = document.documentElement.style.cssText;

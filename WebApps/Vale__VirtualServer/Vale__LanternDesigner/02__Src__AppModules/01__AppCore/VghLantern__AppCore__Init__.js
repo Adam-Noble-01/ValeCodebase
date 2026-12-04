@@ -23,6 +23,16 @@
      through the Lantern Designer API, which answers only signed-in people.
    - This file must be loaded LAST in the classic script order.
 
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.8 - The Alt+Shift+R hotkey and the gate before
+                 Preview and Send pass their reason to ForceRender ('Hotkey',
+                 'Preview'), so the working event says who asked for the render.
+   04-Dec-2026 - Version 0.10.10 - Rendered linework is stored on leaving the
+                 Lantern Editor and on Ctrl+S (ProjectedEdges FlushStore), no
+                 longer after every automatic render.
+
    ============================================================================= */
 
 // =============================================================================
@@ -288,6 +298,9 @@
                 }
             },
             'SAVE_PROJECT': function() {
+                // The drawings are stored on the lanterns first (v0.10.10), without a
+                // second autosave: this save carries them.
+                VghLantern__AppCore__FlushProjectedLinework('Save', false);
                 VghLantern__AppCore__AutosaveCurrentProject('manual:hotkeySave');
             },
             'FORCE_RENDER_LINEWORK': function() {
@@ -346,6 +359,10 @@
     // Only systems that hold something expensive get an exit hook; everything else
     // is plain DOM and costs nothing to leave mounted.
     function VghLantern__AppCore__OnModeExited(modeId) {
+        if (modeId === 'LanternEditor') {
+            VghLantern__AppCore__FlushProjectedLinework('LeaveEditor', true);   // <-- v0.10.10: the one autosave that carries the drawings
+        }
+
         if (modeId === 'Viewport3d') {
             var Viewport3dLayout  =  window.VghLantern__Viewport3d__Layout;
             if (Viewport3dLayout && Viewport3dLayout.VghLantern__Viewport3d__Layout__OnModeExit) {
@@ -373,6 +390,21 @@
                 ClientDocLayout.VghLantern__ClientDoc__Layout__OnModeExit();    // <-- Flushes a part-typed letter paragraph or term
             }
         }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Store the Rendered Linework on the Lanterns Now
+    // ------------------------------------------------------------
+    // 04-Dec-2026 (v0.10.10, the progressive renderer's Build 5). The 2D drawings
+    // are no longer stored after every automatic render, which put up to 900 KB a
+    // lantern into each slider autosave; they are stored here, on leaving the
+    // Lantern Editor and on Ctrl+S. markDirty false when a save follows at once.
+    // The module may be absent or still loading: then there is nothing to store.
+    function VghLantern__AppCore__FlushProjectedLinework(reason, markDirty) {
+        var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
+        if (!ProjectedEdges || typeof ProjectedEdges.VghLantern__ProjectedEdges__FlushStore !== 'function') return;
+        ProjectedEdges.VghLantern__ProjectedEdges__FlushStore(reason, { MarkDirty : markDirty });
     }
     // ------------------------------------------------------------
 

@@ -70,6 +70,9 @@
    DEVELOPMENT LOG:
    04-Dec-2026 - Version 0.10.8 - Created (Build 3 of the progressive renderer,
                  milestone 2: the staged route against the single pass).
+                 Milestone 3 added --promote-at N: a person's request arriving
+                 part way through the worker search, which must grow and stay
+                 bit for bit.
 
    ============================================================================= */
 

@@ -3,6 +3,460 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.10 - 04-Dec-2026
+### PERFORMANCE | Progressive renderer Build 5: when drawings are saved, and the start time
+
+Adam, 26-Nov-2026, asking for the progressive renderer: "rendering the critical items first, then 2 gives more
+resources back and 3 finishes none critical items almost passibely". On 04-Dec-2026 he approved the plan ("Approve as
+written"), which agreed that linework is stored only on leaving the Lantern Editor, saving or exporting, and that stage
+2 starts 250 ms after the last edit. This is Build 5 of five, the last: section 4.5 of
+`VghLantern__PLAN__ProgressiveRenderer__.md`.
+
+---
+
+#### WHAT PEOPLE WILL NOTICE
+
+- **The 2D drawings are saved with the project when you leave the Lantern Editor, press Ctrl+S, or ask for a render**
+  (Render Lines, Alt+Shift+R, Download PDF, Preview and Send), no longer after every automatic redraw.
+- **Autosaves while you drag a slider are much smaller:** on the Kitchen Lantern about 20 KB a slider step, where
+  they were about 176 KB, because a drawing made for the shape before the edit is no longer sent with them.
+- **Dragging a slider is smoother:** the drawings start 250 ms after the last change (was 160), so a drag starts one
+  render, not three that are thrown away.
+- **Closing the tab in the middle of editing saves no drawing:** the drawing renders once, a few seconds, when the
+  project is next opened. Leave the Lantern Editor or press Ctrl+S first to keep it.
+- Leaving the Lantern Editor costs about 3 ms for the save; the Drawing Editor's own opening after an edit (about
+  0.3 s) is unchanged.
+
+---
+
+#### WHAT WAS WRONG
+
+- Every complete automatic render stored its drawing on the lantern (up to 900 KB) and marked the project dirty, so
+  every slider run ended in an extra autosave carrying it.
+- An edit changes the lantern in place, so the stored drawing of the shape before rode along in every slider
+  autosave, although nothing could use it (it is ignored on load once the shape has changed).
+- At a 160 ms start time a slider step held the main thread for longer than the wait, so a render started between the
+  steps of one drag and the next step cancelled it (Build 3 measured 3.3 renders a drag).
+
+---
+
+#### WHAT CHANGED
+
+- **`VghLantern__ProjectedEdges__Pipeline__.mjs`:**
+  - an automatic render only fills the cache; a render someone asked for, or one a request promoted, stores at its
+    end, and so does an explicit request that finds the drawing already complete;
+  - `FlushStore(reason, options)`, new: for each lantern of the open project whose drawing is complete in the cache
+    under its live shape and whose stored block is missing or made for another shape, store it. It works from the
+    cache, so a shape reached again by editing back is stored too. It never renders or waits, stores nothing while
+    the drawing is paused, and `{ MarkDirty : false }` stops it queueing a second save when the caller saves at once;
+  - `StripStaleBlock(lantern)`, new: after an edit, deletes the stored-block property from the open project's current
+    lantern when it was made for another shape. The block object itself is never changed (a paused snapshot may hold
+    it); other lanterns are not touched;
+  - `StoreOnLantern` takes `markDirty`.
+- **`VghLantern__ProjectedEdges__Bootstrap__.mjs`:** publishes `FlushStore` on `window.VghLantern__ProjectedEdges`,
+  and calls `StripStaleBlock` on every `lanternUpdated` (in the same task as the edit, so before the 1.2 s autosave).
+- **`VghLantern__AppCore__Init__.js`:** `FlushProjectedLinework` on leaving the Lantern Editor (one autosave carries
+  the drawings) and before the Ctrl+S save (no second autosave).
+- **`Na__ProjectedEdges__Config.json`:** `Render.RealtimeDebounceMs` 160 to 250; `Persistence.StripStaleOnEdit`
+  true, new; the Persistence description rewritten: it said autosave went through localStorage, retired with local
+  designs; projects are saved whole to the Master Library through the design API.
+- **Not changed, against the plan's list:** the metadata save in `ProjectActions`. It saves a copy fetched afresh from
+  the server, not the open project, so a store there would change nothing it sends; leaving the editor to reach that
+  screen has already stored the drawings.
+- The release lines: AppVersion 0.10.10, service worker '2026-12-04-5'.
+
+---
+
+#### THE TIMING
+
+`lantern_render_timing.py`, headless Edge on an agent testing server (port 8047, a fresh sandbox), the Kitchen
+Lantern, ten Width steps of 10 mm 60 ms apart, three runs. The control is an explicit render of the same shape after a
+cache clear.
+
+| Measure | v0.10.8 | v0.10.10 |
+|---|---|---|
+| Main thread per slider step | 229 ms | 155 ms (147, 160, 157) |
+| Renders started per drag | 3.3, 2 or 3 of them cancelled | 1.0, none cancelled |
+| Stage 2 up to date, after the last edit | 1251 ms | 1336 ms |
+| Drawing up to date, after the last edit | 4485 ms | 4396 ms |
+| Largest long task after the edits (worst run) | 296 ms | 326 ms |
+| Control (its cut-line search) | 3261 ms (1805 ms) | 3468 ms (1845 ms) |
+| Free commit memory before each run | about 48 of 109 GB | about 48 of 109 GB |
+| Final drawing the clean 6400 | 3 of 3 | 3 of 3, and the control 3 of 3 |
+
+The control's search is within 2 percent, so the PC carried the same load. The drag is now 155 ms a step, against
+v0.10.6's 105 ms before the progressive renderer. A slower hand, steps more than 250 ms apart, can still start a
+render between steps; the next edit cancels it.
+
+**Leaving the Lantern Editor for the Drawing Editor,** measured after Adam reported a hang there: `FlushStore` takes
+2.6 to 3.2 ms when it stores (the block's own serialise included) and 0.2 ms or less otherwise. The Drawing Editor's
+own entry after an edit holds the main thread 298 to 341 ms with the store or without it. The autosave it schedules
+serialises 1.2 s later, 2.9 ms for 860,000 characters (3010) and 4.6 ms for 1.2 million (3256). **Adam's reported
+Drawing Editor hang on tab switches is under separate diagnosis and is not caused by this build's store.**
+
+---
+
+#### CHECKED (TESTED ON THE PC)
+
+- `node --check` on the three changed scripts; the JSON files parse; ASCII only, no control bytes; each file keeps its
+  own line endings.
+- **The store tests** (headless Edge, port 8047, sandbox data): 11 of 11.
+  - A ten-step slider run: 1,762,949 bytes in 2 saves with v0.10.9's behaviour reproduced in the page, 201,205 bytes
+    in 1 save with v0.10.10, and no drawing on the edited lantern in it.
+  - Leaving the Lantern Editor stores once, for the live shape. Reopening the project then shows every view with no
+    render, the same segments and lengths.
+  - Edit away and back to the stored shape: the block is stripped and the old block object is unchanged; leaving
+    stores it again, and a reopen renders nothing.
+  - Ctrl+S mid-edit saves the drawing in its own save, with no second autosave.
+  - Paused: nothing stored, by the flush, a Hotkey render of the paused snapshot or Ctrl+S; after play, leaving stores.
+  - `ForceRender('Pdf')` stores at once.
+  - In 3256__MordorOrangery (three lanterns), an edit to one lantern leaves the others' stored drawings untouched.
+- **The timing** above, and the leave-editor measurements.
+- **The testing server's smoke** on port 8047: clean. That is 621 requests, no load failures, every sign-in level and
+  the design API.
+- Found, not changed: 3256__MordorOrangery's lanterns 1 and 2 carry drawings made for other shapes in the sandbox
+  data; they stay until those lanterns are drawn and stored. `widthMm` is disabled on its lantern 0 (the eaves datum
+  drives the width).
+- Not checked: a real mouse, other PCs, and closing the tab mid-edit by hand.
+
+Tested on the PC: the 11 of 11 store tests, the timing run (three runs and the control) and the leave-editor
+measurements in headless Edge on an agent testing server (port 8047, sandbox data), and the smoke, clean. Not yet
+tried by hand in the app: please try it on the testing server, 8031.
+
+---
+
+#### FILES
+
+- Changed, in `02__Src__AppModules\`:
+  - `27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__Pipeline__.mjs` (when linework is stored, `FlushStore`,
+    `StripStaleBlock`);
+  - `27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__Bootstrap__.mjs` (the handle and the edit listener);
+  - `27__System__ProjectedEdges2d\Na__ProjectedEdges__Config.json` (`RealtimeDebounceMs`, `StripStaleOnEdit`, the
+    Persistence description);
+  - `01__AppCore\VghLantern__AppCore__Init__.js` (leaving the editor and Ctrl+S).
+- The release:
+  - `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.10);
+  - `VghLantern__Pwa__ServiceWorker__.js` (`2026-12-04-5`);
+  - `VghLantern__README__.md`.
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.9 - 04-Dec-2026
+### FEATURE | Progressive renderer Build 4: the Drawing strip
+
+Adam, 26-Nov-2026, asking for the progressive renderer: "a clear "Drawing" and loading bar overlay over them or
+something". On 04-Dec-2026 he approved the plan ("Approve as written") and then Look A of the strip mock-up ("Approve
+as recommended"). This is Build 4 of five: section 4.4 of `VghLantern__PLAN__ProgressiveRenderer__.md`.
+
+---
+
+#### WHAT PEOPLE WILL NOTICE
+
+- **A thin bar along the top of every 2D drawing says what the drawings are doing,** with its words in a small white
+  pill under its left end: both Lantern Editor panes and each of the Drawing Editor's three orthographic frames.
+- While the lines are drawn: "Drawing front elevation, 1 of 3" in Vale navy. While the cut lines wait for a quiet
+  second: "Lines drawn, cut lines to follow" in grey. While they are added: "Adding cut lines, 120 of 243" in blue.
+  When it is done: "Drawings up to date" in green for 0.9 s, then it fades away.
+- A render someone asks for splits the bar in two and leads with who asked: "Full render" (the Render Lines button
+  and Alt+Shift+R), "For Preview" or "For the PDF", ending "Full render ready".
+- Paused, the bar and pill turn muted red, "Drawings paused", and add "changes will draw when you press play" once an
+  edit waits behind the pause.
+- A render cut short by an edit hides at once: no green, no flash.
+- The strip never takes a click (the drawing under it gets it) and never reaches a PDF, Preview and Send or any
+  document.
+
+---
+
+#### WHAT CHANGED
+
+- **`VghLantern__ProjectedEdges__ProgressStrip__.mjs`, new** in `27__System__ProjectedEdges2d`. One window listener
+  on the working event serves every strip; each frame applies the latest state to every strip and writes only what
+  changed. Hidden hosts skip their writes and catch up when shown (one ResizeObserver). A registry sweep drops strips
+  whose host has gone, because the editor and the sheet rebuild their panes and frames by innerHTML; the listener,
+  observer, timers and frame are all let go when the last strip goes. A strip mounted mid-render reads
+  `WorkingDetail()` and shows where the render has got to.
+- **Fitted to the working event as Build 3 shipped it:**
+  1. each render's fills only move forward (the last search event and the first clip event can describe a lower
+     place);
+  2. the cut-line search fills the first `Stage3SearchShare` (0.85) of the bar by pairs and the three clips the rest:
+     on the Kitchen Lantern the search took about 2.6 s and the clips about 0.3 s;
+  3. a wait between stage-3 views keeps the stage-3 look; "Lines drawn, cut lines to follow" shows only before any
+     stage-3 work;
+  4. the hold and fade timers forget themselves when they fire.
+- **The three mounts:**
+  1. `VghLantern__ProjectedEdges__Bootstrap__.mjs`: one side-effect import of the strip;
+  2. `VghLantern__LanternEditor__ViewportHost__2d__.js`: a strip on both panes in Mount (the hidden lower pane
+     included), both unmounted in Dispose, and a refresh when the pause starts or ends and when the first edit waits
+     behind it. The pause is read from the host, never the Pipeline. The pause square's chip listener is untouched;
+  3. `VghLantern__DrawingEditor__ViewPlacement__.js`: a strip on each orthographic frame body when its surface
+     mounts, unmounted in DisposeAll, and never on the PDF bake stage (`#VghLantern__DrawingEditor__BakeStage`,
+     spelled there and kept in step with SheetBaker's `HOST_ELEMENT_ID`).
+- **Never in a document:** the strip is a sibling of the Env2d root, never inside it, so `ToSvgMarkup` and every
+  export see only the drawing; the bake stage gets none.
+- **Styles:** a "Drawing Strip" region in `VghLantern__ProjectedEdges__Styles__Main__.css`, and the tokens
+  `--VghLantern_DrawingStrip_Track`, `_Stage2`, `_Stage3`, `_Waiting`, `_ZIndex` (30: under the dimension input and
+  the floating toolbar) and `--VghLantern_DrawingPausedRed` in `VghLantern__CoreUi__Styles__Variables__.css`.
+- **Config:** the strip's keys in `Config__Progress` of `Na__ProjectedEdges__Config.json`, every one read with
+  `Require*`: `ShowStrip`, the words, `Stage3SearchShare`, `UpToDateHoldMs` 900, `FadeMs` 500 and `ExplicitLead` by
+  Reason. There is no "For Send": no Send path asks for a render of its own.
+  The dormant overlay's keys are unchanged.
+- The release lines: AppVersion 0.10.9, service worker '2026-12-04-4'.
+
+---
+
+#### CHECKED (TESTED ON THE PC)
+
+- `node --check` on the four changed scripts; the two JSON files parse; no control bytes and nothing over 127 in any
+  file this build touched.
+- **The strip test page** (headless Edge, the strip on its own with a stand-in event source, fed the working events
+  recorded from the real app): 54 of 54 checks, the states, words, colours, the split bar, the pause, the fade, the
+  write budget (at most 4 writes per strip per frame), hidden panes, the sweep after 20 rebuilds, the click-through
+  and a contact sheet against the approved Look A.
+- **In the app** (headless Edge on an agent testing server, port 8045, sandbox data, 3010__WalkersPalace's Kitchen
+  Lantern): 21 of 21 checks. A realtime render, a Render Lines press, a pause with an edit waiting and play, a click
+  on each pill reaching the drawing, the Drawing Editor's three frames, 20 sheet rebuilds leaving only the live
+  strips, and no strip in the sheet PDF's sheet, in `CollectSvgMarkup`, in the baked sheets of the Preview and Send
+  pack or on the bake stage at any moment. The pack's own write was refused on the sandbox job by its issue check
+  ("Resolve the errors listed above before exporting"), the job's data and not the strip, so the pack file itself
+  was not written.
+- **The testing server's smoke** on port 8045: clean. That is 621 requests, no load failures, and every sign-in level
+  and the design API answering.
+- Not checked: a real mouse and a touch screen (the checks press through the page's own events), and other PCs.
+
+Tested on the PC: 54 of 54 checks on the strip test page with the recorded events, 21 of 21 in the app on an agent
+testing server (port 8045, sandbox data) in headless Edge, and the smoke, clean. Not yet tried by hand in the app:
+please try it on the testing server, 8031.
+
+---
+
+#### FILES
+
+- New: `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__ProgressStrip__.mjs`.
+- Changed, in `02__Src__AppModules\`:
+  - `27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__Bootstrap__.mjs` (the import);
+  - `27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__Styles__Main__.css` (the Drawing Strip region);
+  - `27__System__ProjectedEdges2d\Na__ProjectedEdges__Config.json` (`Config__Progress`: the strip's keys);
+  - `20__System__LanternAssembly__EditorMode\VghLantern__LanternEditor__ViewportHost__2d__.js` (the editor mount);
+  - `30__System__DrawingEditorMode\VghLantern__DrawingEditor__ViewPlacement__.js` (the sheet mount).
+- Changed in `03__Style__AppStylesheets\VghLantern__CoreUi__Styles__Variables__.css` (the strip's tokens).
+- The release:
+  - `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.9);
+  - `VghLantern__Pwa__ServiceWorker__.js` (`2026-12-04-4`);
+  - `VghLantern__README__.md`.
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.8 - 04-Dec-2026
+### PERFORMANCE | Progressive renderer Build 3: the drawings in three stages
+
+Adam, 26-Nov-2026, on the render scheduling report: "a 2 or even 3 stage prohgressivce renderer might be preferable
+and a clear "Drawing" and loading bar overlay over them or something and capping max resrouce allocation per stage
+rendering the critical items first, then 2 gives more resources back and 3 finishes none critical items almost
+passibely". Then "Plan option C", and on 04-Dec-2026 "Approve as written". This is Build 3 of five: section 4.3 of
+`VghLantern__PLAN__ProgressiveRenderer__.md`. The drawing strip (the "Drawing" bar) is Build 4, still to come.
+
+---
+
+#### WHAT PEOPLE WILL NOTICE
+
+- **Download PDF now includes the projected linework even after Hide Lines, as Preview and Send already did.**
+- After an edit, the 2D drawings fill in twice: every line but the cut lines first, then the cut lines. On the
+  Kitchen Lantern the first lands about 1.25 s after the last edit, the whole drawing about 4.5 s after it.
+- The cut lines are found only while the mouse, keys and wheel have been still for a second. Orbiting, panning or
+  hovering holds them back without cancelling them; only an edit cancels them.
+- The Render Lines button stays pressable while the drawings update by themselves, and a press finishes the drawing
+  at full speed. Download PDF, Preview and Send and Alt+Shift+R do the same: none of them waits for the mouse to rest.
+
+---
+
+#### WHAT WAS WRONG
+
+- Each drawing was one pass: the raster preview, then the cut lines between solids (most of a drawing's time), then
+  each view clipped with its cut lines. No exact line showed until the whole drawing was done.
+- An automatic render, started by the realtime loop, took the same workers and the same budget as a person's request.
+- `RestoreStored` opened a project's stored block again for every new shape, which logged "belongs to an earlier
+  shape" on every slider step.
+
+---
+
+#### WHAT CHANGED
+
+- **The three stages** (`Pipeline__RenderAll` drives them, for the cpu backend):
+  1. Stage 1, the editor's own redraw (the 3D and the Env2d drawing), is untouched and never held.
+  2. Stage 2: the raster preview, then every view without its cut lines, the view on screen first, in 10 ms slices
+     with up to 8 clip workers. Its lines are painted on screen at once.
+  3. Stage 3: once stage 2 has finished and input has been quiet for 1 s, the cut lines (once per lantern, through
+     Build 2's worker search, now capped at 4 workers), then each view's cut lines clipped against the occluders stage
+     2 kept (`CpuBackend__ProjectCutLines`, new). Its main-thread steps run in 4 ms idle slices
+     (`requestIdleCallback`, or a frame where it is missing). Each complete view is stage 2's segments followed by
+     stage 3's.
+
+  The legacy and WebGPU backends keep the single pass. `Realtime` false and the dormant full-screen overlay keep
+  their paths. The prime stays before the sample, exactly where it was, so the drawings stay the same bits.
+- **Explicit renders** (the Render Lines button, Alt+Shift+R, opening Preview and Send, both PDFs) run stages 2 and 3
+  back to back: no wait, 64 ms slices, 8 workers.
+- **Promote on join:** a request that finds an automatic render of the same shape under way promotes it. The waits
+  end, the slices and the clip pool lift to the explicit ones, a cut line search in flight grows to 8 workers
+  (`WorkerPool__GrowIntersect`), and the pause no longer cancels it. The request then waits for that render. A
+  request for another shape cancels the automatic render at its next slice, as an edit would.
+- **The Render Lines button** is disabled only while an explicit render runs. A press during an automatic render
+  promotes it ('Button').
+- **`EnsureRendered` never returns half a drawing.** It repeats until every wanted view is complete. After an edit's
+  cancel it renders again, for the new shape; a person's Cancel passes on as an AbortError. `Rendered` counts the
+  views its renders completed and the views missing at the call that are in hand at the end.
+- **Cancellation keeps the v0.10.2 rules, stage by stage:** an edit cancels an automatic render of an older shape at
+  its next slice, a request for the same shape joins it, and a person's request queues behind an explicit render. The
+  abort is checked at every slice, in every wait and idle callback, and between worker results.
+- **The pause (v0.10.4)** holds stages 2 and 3. Stage 1 stays live, and the paused panes keep their snapshot.
+- **Two caches.** The result cache holds complete linework only, and it is all that the status, the toolbar, the
+  exports, storage and restore read. A new partial cache holds stage 2's linework, painted on screen only, in its own
+  SVG group. Each view's occluders are kept from stage 2 until that view is complete; at most 38.2 MB for one
+  lantern's three views among the 35 test lanterns, 32.9 MB on the Kitchen Lantern. A cancel drops what it leaves.
+- **Partial linework never reaches a document.** Bootstrap wraps Env2d `ToSvgMarkup`: it lifts the partial group and
+  the raster preview out of every serialise and puts them back. The raster preview could reach a document before.
+- **The Drawing Editor's Download PDF** waits for complete linework (`ForceRender('Pdf')`) before it describes the
+  sheet, as Preview and Send already did. Like them, it shows a hidden projection layer again first.
+- **`VghLantern__ProjectedEdges__IdleWatch__.mjs`, new:** passive pointer, key and wheel listeners note the last
+  input; stage 3 waits for quiet before each view, after the search and before each paint.
+- **The working event** (`vghlantern-projectededges-working`) gains `Stage`, `Index`, `Total`, `ViewKey`,
+  `ViewLabel`, `Phase`, `PairsDone`, `PairsTotal`, `IsWaiting`, `Reason` ('Button', 'Hotkey', 'Preview' or 'Pdf'),
+  `IsHeld` and `Outcome` ('Complete', 'Cancelled' or 'Failed'), for Build 4's strip. The start and the end go out at
+  once, progress at most once a frame. Bootstrap publishes `WorkingDetail()` for a strip mounted mid-render.
+  `IsWorking` stays true through stage 3's wait, so the pause square's chip behaves as before.
+- **The cache key once per edit.** The StateManager's lantern revision goes up in `UpdateCurrentLantern`,
+  `SetCurrentLanternIndex` (the Creation Wizard writes lantern 0 in place and only reselects it) and
+  `SetCurrentProject`. `Sync` reuses one capture while the revision, the lantern, the skeleton and the bar set are
+  the ones it was taken with. The Debug `KeyCheck(true)` compares every reused key with a fresh one.
+- **`RestoreStored`** compares a stored block's fingerprint with the shape's before opening it, which ends the console
+  line on every slider step.
+- **`VghLantern__ProjectedEdges__Config__Stages`, new** in `Na__ProjectedEdges__Config.json`, each key with a Note
+  and read with `Require*`: `Stage2.SliceMs` 10, `Stage2.MaxWorkers` 8, `Stage3.IdleAfterMs` 1000,
+  `Stage3.IdleSliceMs` 4, `Stage3.MaxWorkers` 4, `Explicit.SliceMs` 64, `Explicit.MaxWorkers` 8. A missing or wrong
+  value stops the render with its key named. `RealtimeDebounceMs` keeps 160 and is now stage 2's start time.
+- **Debug:** `Digest()` gives each view's segment count, its length to nine figures and an FNV hash of its bits in
+  any order, the Node gate's comparison in the browser; `Stats` gives the partial cache and the kept occluders lines
+  of their own.
+
+---
+
+#### ONE KNOWN CHANGE: THE PREVIEW SWITCHED OFF
+
+- With `Preview.Enabled` false, which is not the shipping setting, stage 2 analyses each view's edges before the cut
+  line pass reorders the index (`BuildLeftBehindTrees`); v0.10.7 analysed after it.
+- On the 35 test lanterns: no difference at 0.001 mm on 105 of 105 views, and the same total length to nine figures.
+  The bits differ on 70 of 105: every front elevation by 1 segment each way, every side elevation by 3. Every plan is
+  the same.
+- With the preview on, as shipped, nothing changes.
+
+---
+
+#### CHECKED
+
+- `node --check` on all 16 changed scripts, and the config parses. No control bytes, and nothing over 127 but the em
+  dash already at StateManager line 15.
+- **The Node gate** (`60__Dev__WebBuildUtils\VghLantern__DevCheck__StagedPipeline__.mjs`). The single pass, in
+  v0.10.7's order, is recorded in one process; stage 2 plus stage 3 are drawn in another and held to it, all three
+  views. The 35 are the sandbox's 32 saved lanterns, across 21 jobs, and 3 variants of the 3010 Kitchen Lantern
+  (pyramid, heavy and alternate); 3256__MordorOrangery's three and 3611__McDuck are among them.
+
+  | Run | Lanterns, views | Result |
+  |---|---|---|
+  | Automatic pace, workers | 35, 105 | No difference at 0.001 mm, the same bits in any order, the same total length to nine figures; every set of cut lines bit for bit |
+  | Promoted part way through the search | 35, 105 | The same; all 35 searches grew past stage 3's 4 workers |
+  | Explicit pace | 35, 105 | The same |
+  | No workers, every clip inline | 32, 96 | Byte for byte, in the same order |
+  | Preview off | 35, 105 | The known change above |
+- **In the app** (headless Edge on an agent testing server, port 8043, sandbox data, 3010__WalkersPalace's Kitchen
+  Lantern). Every drawing was held to the clean 6400 one by its digest: 147,384 cut lines, 6973 / 8088 / 6514
+  segments. 11 tests, 116 checks, all passed:
+  - the button pressed during stage 3's wait promoted the render 0.5 ms later, and the search ran in 8 workers;
+  - `EnsureRendered` called mid-stage-2, mid-search and mid-clip promoted the render and returned complete linework,
+    bit for bit;
+  - a request made while a superseded render wound down drew the new shape; opening the Drawing Editor mid-render did
+    not cancel it; a person's Cancel ended a render in 1.0 ms, an edit mid-search in 128 ms;
+  - the pause ended a render in 1.6 ms; while paused, stage 1 stayed live and the panes kept their snapshot, and a
+    render asked for drew the snapshot and stored nothing; play rendered the new shape and stored it;
+  - 7 serialise passes during stage 2 and stage 3's wait carried neither stage 2's lines nor the raster preview, and
+    the screen kept both. Preview and Send entered mid-wait promoted the render, and its pages carry the projected
+    linework;
+  - the revision check: no mismatch through an edit run, two project switches, three lantern tab switches and the
+    Creation Wizard's first-lantern flow (49 keys checked).
+- **The testing server's smoke** on port 8043: clean. That is 619 requests, no load failures, nothing named in the
+  code that would not work on the server, and every sign-in level and the design API answering.
+- **Timing** (headless Edge, the Kitchen Lantern, Width 6300 plus ten 10 mm steps, three runs, the skill's script).
+  The PC had just been restarted: 48 of 109 GB of commit memory free, against 7.8 of 145 GB when v0.10.7 was timed.
+  The control, an explicit render of the same shape after a cache clear, searched in 1.8 s with v0.10.7's code and 8
+  workers, against v0.10.7's 2.2 s. So the PC ran about 19 percent faster, and v0.10.7's figures are scaled by that
+  below.
+  - Every line but the cut lines was on screen 1.25 s after the last edit.
+  - The finished drawing was up 4.5 s after the last edit, against v0.10.7's 4.1 s, about 3.3 s at today's load. That
+    is the price of the idle pace: stage 3 searched in 4 workers in idle slices, 2.9 s against the control's 1.8 s,
+    so the page answers input meanwhile.
+  - The largest long task after the edits was 296 ms in the worst run, against 436 to 540 ms, about 350 to 435 at
+    today's load.
+  - An explicit render of an uncached 6400 drawing (the control, Alt+Shift+R's pace and the button's) took 3.3 s.
+  - Every final drawing, and every control, was the clean 6400 one.
+
+---
+
+#### STILL OPEN
+
+- **The drag is not cured.** The main thread per slider step was 229 ms, against v0.10.7's 303 ms, about 245 at
+  today's load: the two are level, and both are about twice v0.10.6's 105 ms.
+  - A step holds the main thread for longer than the 160 ms debounce, so a render still starts between steps: 2 or
+    3 per drag, each cancelled 0.5 to 0.8 s into stage 2.
+  - Stage 2 opens with blocks that are not sliced: staging the model, the sample and the raster preview.
+  - What did improve: no cut line search ran during a drag.
+  - Build 5 raises the debounce to 250 ms, and no more. Anything further is a follow-up for Adam: start stage 2 only
+    after quiet input too, or slice those blocks, or move them off the main thread.
+- **Stage 3's wait in a real drag:** the timing's steps are `input` events, which IdleWatch does not count, so in the
+  timing stage 3 never waited. With a real mouse it waits for as long as the mouse keeps moving.
+- **Older than this build, found while building:**
+  - Debug `Diff` passes no `wantIntersections`;
+  - `RenderAll` sets `IsShown` true when there is nothing to render, even for an automatic render;
+  - the boot line "Nothing is projected until the Drawing Editor render button is pressed" is out of date;
+  - `RestoreStored` falls back to a JS default when `Performance.MaxRestoredLanternKeys` is missing;
+  - StateManager line 15 carries an em dash.
+- **On the testing server:** `/lantern-designer/api/user-menu-config/me` answers 404 when the account menu asks for
+  it, and `/ValeApps__DeployStamp__.json` is 404, so the deploy check has nothing to read there.
+
+Tested on the PC: the Node gates above (35 lanterns three ways, 32 with no workers and 35 with the preview off, each
+route in its own process), and, on an agent testing server (port 8043, sandbox data), 11 browser tests in headless
+Edge, the timing and the smoke. Not yet tried by hand in the app: please try it on the testing server, 8031.
+
+---
+
+#### FILES
+
+- New:
+  - `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__IdleWatch__.mjs`;
+  - `60__Dev__WebBuildUtils\VghLantern__DevCheck__StagedPipeline__.mjs`.
+- Changed, in `02__Src__AppModules\27__System__ProjectedEdges2d\`:
+  - `VghLantern__ProjectedEdges__Pipeline__.mjs` (the stage driver, the caches, promote on join, `Digest`);
+  - `VghLantern__ProjectedEdges__Projector__.mjs`;
+  - `VghLantern__ProjectedEdges__CpuBackend__.mjs` (`ProjectCutLines`);
+  - `VghLantern__ProjectedEdges__Bootstrap__.mjs` (the `ToSvgMarkup` wrap, `WorkingDetail`, `ForceRender(reason)`);
+  - `VghLantern__ProjectedEdges__WorkerPool__.mjs` (the caps per stage, the per-shard callback, `GrowIntersect`);
+  - `VghLantern__ProjectedEdges__EdgeExtractor__.mjs`;
+  - `VghLantern__ProjectedEdges__ConfigAccess__.mjs` (`RequireNumber`, `RequireWholeNumber`);
+  - `VghLantern__ProjectedEdges__SvgLayer__.mjs` (the partial group);
+  - `VghLantern__ProjectedEdges__ToolbarButton__.mjs` (the promote);
+  - `Na__ProjectedEdges__Config.json` (`Config__Stages`, the Render Description).
+- Changed elsewhere, in `02__Src__AppModules\`:
+  - `01__AppCore\VghLantern__AppCore__StateManager__.js` (the lantern revision);
+  - `01__AppCore\VghLantern__AppCore__Init__.js` (the reasons 'Hotkey' and 'Preview');
+  - `20__System__LanternAssembly__EditorMode\VghLantern__LanternEditor__ViewportHost__2d__.js` (the chip listener);
+  - `30__System__DrawingEditorMode\VghLantern__DrawingEditor__SheetPdfExporter__.js` (the `ForceRender('Pdf')` gate);
+  - `40__System__DocumentPreviewMode\VghLantern__DocPreview__PdfExporter__.js` (the reason 'Pdf').
+- The release:
+  - `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (v0.10.8);
+  - `VghLantern__Pwa__ServiceWorker__.js` (`2026-12-04-3`);
+  - `VghLantern__README__.md`.
+- PC-only, in the skill: `scripts\lantern_render_timing.py` (renders counted by `IsWorking` turning true, the stage
+  times, the control, the free commit memory, `--expect`).
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.7 - 04-Dec-2026
 ### FIX | A drawing of the previous shape no longer stored under the new shape's key
 

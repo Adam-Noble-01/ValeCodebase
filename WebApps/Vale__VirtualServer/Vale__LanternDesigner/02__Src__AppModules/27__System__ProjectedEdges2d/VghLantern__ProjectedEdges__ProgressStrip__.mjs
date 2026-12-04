@@ -80,7 +80,13 @@
 
    DEVELOPMENT LOG:
    04-Dec-2026 - Version 0.10.9 - Created: Look A, one listener for every strip,
-                                  hidden hosts skip, registry sweep (Build 4)
+                                  hidden hosts skip, registry sweep (Build 4).
+                                  Fitted to the shipped working event: each
+                                  render's fills only move forward (render
+                                  memory), the cut-line search fills the first
+                                  Stage3SearchShare of the bar and the clips the
+                                  rest, and a wait between stage-3 views keeps
+                                  the stage-3 look.
 
    ============================================================================= */
 
@@ -152,6 +158,17 @@ import {
     let VghLantern__ProgressStrip__WriteCount    =  0;         // <-- DOM writes, for the test page's burst check
     // ------------------------------------------------------------
 
+
+    // MODULE VARIABLES | What This Render Has Shown So Far
+    // ------------------------------------------------------------
+    // The detail alone cannot keep the bar moving forward. Build 3 reports the
+    // cut-line search under the first stage-3 view and clears PairsDone and
+    // PairsTotal when it ends, and stage 3 waits for quiet input before each view.
+    // So each stage's fill is held at its highest in this render, and once stage 3
+    // has started its later waits read as stage 3, not as "cut lines to follow".
+    let VghLantern__ProgressStrip__Render        =  { Stage2Fill : 0, Stage3Fill : 0, Stage3Started : false, SearchSeen : false };
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -175,6 +192,7 @@ import {
             Stage2DoneText      : ConfigLoader.VghLantern__ConfigLoader__RequireString(progress,  'Stage2DoneText',      CFG_LABEL),
             Stage3Text          : ConfigLoader.VghLantern__ConfigLoader__RequireString(progress,  'Stage3Text',          CFG_LABEL),
             Stage3PreparingText : ConfigLoader.VghLantern__ConfigLoader__RequireString(progress,  'Stage3PreparingText', CFG_LABEL),
+            Stage3SearchShare   : ConfigLoader.VghLantern__ConfigLoader__RequireNumber(progress,  'Stage3SearchShare',   CFG_LABEL),
             UpToDateText        : ConfigLoader.VghLantern__ConfigLoader__RequireString(progress,  'UpToDateText',        CFG_LABEL),
             UpToDateHoldMs      : ConfigLoader.VghLantern__ConfigLoader__RequireNumber(progress,  'UpToDateHoldMs',      CFG_LABEL),
             FadeMs              : ConfigLoader.VghLantern__ConfigLoader__RequireNumber(progress,  'FadeMs',              CFG_LABEL),
@@ -243,22 +261,78 @@ import {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Whether the Detail Carries the Cut-Line Search's Count
+    // ------------------------------------------------------------
+    function VghLantern__ProgressStrip__HasPairs(detail) {
+        return typeof detail.PairsTotal === 'number' && detail.PairsTotal > 0 && typeof detail.PairsDone === 'number';
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Note One Detail Into This Render's Memory
+    // ------------------------------------------------------------
+    // A render starts when a working detail follows an idle one (a promote is the
+    // same render, so it keeps its place). Stage 2's place is half way through the
+    // view in hand, so the first view already shows movement.
+    //
+    // Stage 3 is weighted by where its time goes. Timed on the Kitchen Lantern in
+    // v0.10.8 (04-Dec-2026): the cut-line search took about 2.6 s and the three
+    // views' clips about 0.3 s between them. So the search fills the first
+    // Stage3SearchShare of the bar (config, 0.85) pair by pair, and the clips share
+    // the rest view by view. A render whose cut lines were already found (no search) spreads the
+    // clips over the whole bar.
+    function VghLantern__ProgressStrip__NoteDetail(detail, previous) {
+        const words  =  VghLantern__ProgressStrip__Words;
+        if (!detail || detail.IsWorking !== true || !words) return;
+
+        const share   =  words.Stage3SearchShare;
+        const render  =  (previous && previous.IsWorking === true)
+            ? VghLantern__ProgressStrip__Render
+            : { Stage2Fill : 0, Stage3Fill : 0, Stage3Started : false, SearchSeen : false };
+
+        if (detail.Stage === 2 && detail.ViewLabel) {
+            render.Stage2Fill  =  Math.max(render.Stage2Fill, VghLantern__ProgressStrip__Fraction(detail.Index - 0.5, detail.Total));
+        }
+
+        if (detail.Stage === 3 && detail.IsWaiting !== true) {
+            let place  =  0;
+
+            if (VghLantern__ProgressStrip__HasPairs(detail)) {
+                render.SearchSeen  =  true;
+                place  =  share * (detail.PairsDone / detail.PairsTotal);
+            } else if (typeof detail.Index === 'number' && typeof detail.Total === 'number' && detail.Total > 0) {
+                const clipPart  =  VghLantern__ProgressStrip__Fraction(detail.Index - 0.5, detail.Total);
+                place  =  render.SearchSeen ? share + (1 - share) * clipPart : clipPart;
+            }
+
+            render.Stage2Fill     =  1;                                       // <-- Stage 2 is over once stage 3 works
+            render.Stage3Started  =  true;
+            render.Stage3Fill     =  Math.max(render.Stage3Fill, VghLantern__ProgressStrip__Fraction(place, 1));
+        }
+
+        VghLantern__ProgressStrip__Render  =  render;
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | The Words and Bar for One Stage of a Render
     // ------------------------------------------------------------
-    // Stage 2 places the bar half way through the view in hand, so the first view
-    // already shows movement. Stage 3 follows the cut-line search pair by pair.
+    // Only the wait BEFORE any stage-3 work reads "Lines drawn, cut lines to follow"
+    // with the bar resting full in grey. The waits between views keep the stage-3
+    // look, so the bar never flips colour and back.
     function VghLantern__ProgressStrip__StageView(detail) {
-        const words  =  VghLantern__ProgressStrip__Words;
+        const words   =  VghLantern__ProgressStrip__Words;
+        const render  =  VghLantern__ProgressStrip__Render;
 
-        if (detail.Stage === 3 && detail.IsWaiting === true) {
+        if (detail.Stage === 3 && detail.IsWaiting === true && !render.Stage3Started) {
             return { Kind : KIND_WAITING, Words : words.Stage2DoneText, Fill : 1 };
         }
         if (detail.Stage === 3) {
-            const hasPairs  =  typeof detail.PairsTotal === 'number' && detail.PairsTotal > 0;
+            const isSearching  =  detail.IsWaiting !== true && VghLantern__ProgressStrip__HasPairs(detail);
             return {
                 Kind  : KIND_STAGE3,
-                Words : hasPairs ? VghLantern__ProgressStrip__Fill(words.Stage3Text, detail) : words.Stage3PreparingText,
-                Fill  : VghLantern__ProgressStrip__Fraction(detail.PairsDone, detail.PairsTotal)
+                Words : isSearching ? VghLantern__ProgressStrip__Fill(words.Stage3Text, detail) : words.Stage3PreparingText,
+                Fill  : render.Stage3Fill
             };
         }
 
@@ -266,7 +340,7 @@ import {
         return {
             Kind  : KIND_STAGE2,
             Words : hasView ? VghLantern__ProgressStrip__Fill(words.Stage2Text, detail) : words.Stage2PreparingText,
-            Fill  : hasView ? VghLantern__ProgressStrip__Fraction(detail.Index - 0.5, detail.Total) : 0
+            Fill  : render.Stage2Fill
         };
     }
     // ------------------------------------------------------------
@@ -494,14 +568,15 @@ import {
     // the fade, each ending in one more apply; any other event stops them.
     function VghLantern__ProgressStrip__OnWorking(ev) {
         const detail  =  (ev && ev.detail) ? ev.detail : null;
+        VghLantern__ProgressStrip__NoteDetail(detail, VghLantern__ProgressStrip__Detail);
         VghLantern__ProgressStrip__Detail  =  detail;
         VghLantern__ProgressStrip__ClearEndTimers();
 
         if (detail && detail.IsWorking === false && detail.Outcome === OUTCOME_COMPLETE && VghLantern__ProgressStrip__Words) {
             const words  =  VghLantern__ProgressStrip__Words;
             VghLantern__ProgressStrip__EndAt      =  performance.now();
-            VghLantern__ProgressStrip__HoldTimer  =  window.setTimeout(VghLantern__ProgressStrip__QueueApply, words.UpToDateHoldMs);
-            VghLantern__ProgressStrip__FadeTimer  =  window.setTimeout(VghLantern__ProgressStrip__QueueApply, words.UpToDateHoldMs + words.FadeMs);
+            VghLantern__ProgressStrip__HoldTimer  =  window.setTimeout(VghLantern__ProgressStrip__OnHoldEnded, words.UpToDateHoldMs);
+            VghLantern__ProgressStrip__FadeTimer  =  window.setTimeout(VghLantern__ProgressStrip__OnFadeEnded, words.UpToDateHoldMs + words.FadeMs);
         } else {
             VghLantern__ProgressStrip__EndAt  =  0;
         }
@@ -518,6 +593,21 @@ import {
         window.clearTimeout(VghLantern__ProgressStrip__FadeTimer);
         VghLantern__ProgressStrip__HoldTimer  =  0;
         VghLantern__ProgressStrip__FadeTimer  =  0;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTIONS | The Green Hold and the Fade Have Ended
+    // ------------------------------------------------------------
+    // Each forgets its own timer first, so Stats counts only timers still to run.
+    function VghLantern__ProgressStrip__OnHoldEnded() {
+        VghLantern__ProgressStrip__HoldTimer  =  0;
+        VghLantern__ProgressStrip__QueueApply();
+    }
+
+    function VghLantern__ProgressStrip__OnFadeEnded() {
+        VghLantern__ProgressStrip__FadeTimer  =  0;
+        VghLantern__ProgressStrip__QueueApply();
     }
     // ------------------------------------------------------------
 
@@ -654,7 +744,10 @@ import {
         const published  =  window[HANDLE_NAME];
         if (published && typeof published.VghLantern__ProjectedEdges__WorkingDetail === 'function') {
             const current  =  published.VghLantern__ProjectedEdges__WorkingDetail();
-            if (current && current.IsWorking === true) VghLantern__ProgressStrip__Detail  =  current;
+            if (current && current.IsWorking === true) {
+                VghLantern__ProgressStrip__NoteDetail(current, VghLantern__ProgressStrip__Detail);
+                VghLantern__ProgressStrip__Detail  =  current;
+            }
         }
 
         VghLantern__ProgressStrip__Registry.push(handle);

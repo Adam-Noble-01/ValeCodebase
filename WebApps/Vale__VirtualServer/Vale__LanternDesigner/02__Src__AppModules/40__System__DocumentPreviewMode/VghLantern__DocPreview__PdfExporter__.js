@@ -34,6 +34,15 @@
    here needs to know that; the writer opens each page at the size its descriptor
    states.
 
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.8 - The PDF passes its reason to ForceRender
+                 ('Pdf'), so the working event says who asked for the render.
+                 After a promote, the outcome's Rendered also counts the views
+                 a joined render completed, so EnsureLineworkRendered's
+                 Rendered > 0 test still holds.
+
    ============================================================================= */
 
 // =============================================================================

@@ -116,6 +116,44 @@ ValeVision and ValeVision 3D.
   - The main thread pass is the fallback whenever the workers cannot run.
   - `VghLantern__ProjectedEdges__Debug.CutLines()` compares the two on the lantern last drawn.
   - `60__Dev__WebBuildUtils\VghLantern__DevCheck__CutLinesInWorkers__.mjs` proves it on every test lantern.
+- **The drawings in three stages (v0.10.8):** after an edit the 2D drawings fill in twice, driven by
+  `VghLantern__ProjectedEdges__Pipeline__.mjs`.
+  - Stage 1 is the editor's own redraw. Stage 2 draws every line but the cut lines, the view on screen first, in short
+    slices. Stage 3 finds the cut lines once the mouse, keys and wheel have been still for a second
+    (`VghLantern__ProjectedEdges__IdleWatch__.mjs`), in fewer workers and idle slices, and completes each view.
+    Orbiting or panning only delays it; only an edit cancels it.
+  - Stage 2's lines are painted on screen only. The exports, the stored linework and every document get complete
+    linework or none: Bootstrap lifts the partial lines and the raster preview out of every `ToSvgMarkup`.
+  - A render someone asks for (Render Lines, Alt+Shift+R, Download PDF, Preview and Send) runs both stages back to
+    back at full pace, and lifts an automatic render of the same shape already under way to that pace. Download PDF
+    now includes the projected linework even after Hide Lines, as Preview and Send already did.
+  - In `Na__ProjectedEdges__Config.json`, `Stages` sets each stage's slices and workers and the quiet time, and
+    `Render.RealtimeDebounceMs` is when stage 2 starts.
+  - The working event (`vghlantern-projectededges-working`) carries the stage, the view, the search's progress, the
+    reason and the outcome.
+  - `60__Dev__WebBuildUtils\VghLantern__DevCheck__StagedPipeline__.mjs` holds the staged drawings to the single pass
+    on every test lantern, and `VghLantern__ProjectedEdges__Debug.Digest()` hashes each view in the browser.
+- **The Drawing strip (v0.10.9):** a 2 px bar along the top of every 2D drawing (both Lantern Editor panes and the
+  Drawing Editor's three orthographic frames) says what the drawings are doing, its words in a small white pill under
+  its left end: the lines being drawn, the cut lines waiting or being added, then "Drawings up to date", which fades.
+  - A render someone asks for splits the bar and leads with who asked ("Full render", "For Preview", "For the PDF").
+    Paused, it turns red, "Drawings paused", adding "changes will draw when you press play" once an edit waits.
+  - It never takes a click and never reaches a document: it sits beside the Env2d drawing, never inside it, and the
+    PDF bake stage gets none.
+  - The module is `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__ProgressStrip__.mjs`,
+    fed by the working event; the 2D host and the sheet's ViewPlacement mount it. Its words, timings,
+    `Stage3SearchShare` and `ShowStrip` are in `Config__Progress` of `Na__ProjectedEdges__Config.json`.
+- **When drawings are saved (v0.10.10):** a 2D drawing is stored with the project when you leave the Lantern Editor,
+  press Ctrl+S, or ask for a render (Render Lines, Alt+Shift+R, Download PDF, Preview and Send), never after an
+  automatic redraw and never while the drawing is paused. Closing the tab in the middle of editing saves no drawing,
+  so it renders once when the project is next opened.
+  - After an edit, a stored drawing made for the shape before is dropped from the lantern, so slider autosaves stop
+    carrying it (`Persistence.StripStaleOnEdit`). The drawing stays in memory: editing back to that shape and leaving
+    stores it again.
+  - `VghLantern__ProjectedEdges__Pipeline__.mjs` holds `FlushStore` and `StripStaleBlock`;
+    `VghLantern__AppCore__Init__.js` calls the flush on leaving the editor and on Ctrl+S.
+  - Stage 2 starts 250 ms after the last edit (`Render.RealtimeDebounceMs`, was 160), so a slider drag starts one
+    render.
 - **Printed drawing QR codes** still open the General Drawing Terms page at `/t/` on GitHub Pages
   (`Na__Terms__Config.json`, `TermsQrBaseUrl`); it moves when GitHub Pages is retired.
 

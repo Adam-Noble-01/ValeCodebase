@@ -65,6 +65,12 @@
                  (trap 2); ForceRender(reason) names who asked; the public handle
                  gains WorkingDetail(); the input watch starts at boot. Debug
                  gains KeyCheck through the Pipeline's helpers.
+   04-Dec-2026 - Version 0.10.9 - One side-effect import: the Drawing strip
+                 (ProgressStrip) publishes its Mount, Unmount and Refresh.
+   04-Dec-2026 - Version 0.10.10 - Public handle gains FlushStore(reason,
+                 options), for leaving the Lantern Editor and saving; a
+                 lanternUpdated listener drops a stored block made for another
+                 shape (Pipeline StripStaleBlock), so autosaves stop carrying it.
 
    ============================================================================= */
 
@@ -103,6 +109,8 @@ import {
     VghLantern__ProjectedEdges__Pipeline__IsAutoRenderHeld,
     VghLantern__ProjectedEdges__Pipeline__IsRenderWorking,
     VghLantern__ProjectedEdges__Pipeline__WorkingDetail,
+    VghLantern__ProjectedEdges__Pipeline__FlushStore,
+    VghLantern__ProjectedEdges__Pipeline__StripStaleBlock,
     VGHLANTERN__PROJECTED_EDGES__WORKING_EVENT
 } from './VghLantern__ProjectedEdges__Pipeline__.mjs';
 
@@ -114,6 +122,7 @@ import {
 
 import { VghLantern__ProjectedEdges__SvgLayer__DetachTransient } from './VghLantern__ProjectedEdges__SvgLayer__.mjs';
 import { VghLantern__ProjectedEdges__IdleWatch__Start } from './VghLantern__ProjectedEdges__IdleWatch__.mjs';
+import './VghLantern__ProjectedEdges__ProgressStrip__.mjs';                     // <-- v0.10.9: publishes the Drawing strip for the 2D host and the sheet
 
 // =============================================================================
 // REGION | Projected Edges Bootstrap
@@ -397,8 +406,31 @@ import { VghLantern__ProjectedEdges__IdleWatch__Start } from './VghLantern__Proj
 
         // A copy of the last WORKING detail (v0.10.8): the stage, the view, the
         // phase, the wait and the hold, for a listener mounted mid-render.
-        VghLantern__ProjectedEdges__WorkingDetail : VghLantern__ProjectedEdges__Pipeline__WorkingDetail
+        VghLantern__ProjectedEdges__WorkingDetail : VghLantern__ProjectedEdges__Pipeline__WorkingDetail,
+
+        // Store the complete linework on the project's lanterns now (v0.10.10). An
+        // automatic render no longer stores; Init calls this on leaving the Lantern
+        // Editor and on Ctrl+S, ProjectActions before a metadata save. Options
+        // { MarkDirty : false } when the caller saves straight afterwards. Returns
+        // the number of lanterns stored; never renders, never waits, never throws.
+        VghLantern__ProjectedEdges__FlushStore : VghLantern__ProjectedEdges__Pipeline__FlushStore
     };
+
+    // A STORED BLOCK MADE FOR ANOTHER SHAPE LEAVES WITH THE EDIT (v0.10.10).
+    //
+    // An edit changes the lantern in place and its block, made for the shape before,
+    // would ride every autosave until the next store although nothing can use it.
+    // StateManager emits lanternUpdated in the same task as the edit, and the
+    // autosave it schedules runs later, so the block is gone before the save
+    // serialises the project. StateManager is a classic script, loaded before any
+    // module runs; without it there is nothing to listen to and nothing to strip.
+    (function() {
+        const stateManager  =  window.VghLantern__AppCore__StateManager;
+        if (!stateManager || typeof stateManager.VghLantern__StateManager__On !== 'function') return;
+        stateManager.VghLantern__StateManager__On('lanternUpdated', function(lantern) {
+            VghLantern__ProjectedEdges__Pipeline__StripStaleBlock(lantern);
+        });
+    })();
 
     // The toolbar button waits for config, because its labels and its very presence
     // are config values. The render hook above deliberately does not.

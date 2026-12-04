@@ -132,6 +132,10 @@
        WorkingDetail()                                       a copy of the last WORKING detail
        IsExplicitRenderWorking()                             a render somebody asked for, or
                                                              one promoted, is running (v0.10.8)
+       FlushStore(reason, options)                           store complete linework on the
+                                                             project's lanterns (v0.10.10)
+       StripStaleBlock(lantern)                              drop a stored block another shape
+                                                             made, after an edit (v0.10.10)
        Debug                                                 console helpers, including
                                                              Diff(a, b) to hold one
                                                              backend against another,
@@ -165,6 +169,13 @@
                  against each other), and RestoreStored skipping a block made for
                  another shape without deserialising it. The v0.10.2 queue
                  guarantees, the v0.10.4 holds and the v0.10.7 capture are kept.
+   04-Dec-2026 - Version 0.10.10 - Linework is stored when it is asked for, not
+                 after every render (see STORING): an automatic render only fills
+                 the cache; FlushStore writes the blocks on leaving the Lantern
+                 Editor, on Ctrl+S, on a metadata save and at the end of every
+                 explicit render. StripStaleBlock removes, after an edit, a block
+                 made for another shape, so slider autosaves stop carrying it.
+                 StoreOnLantern takes markDirty. Never stores while paused.
 
    ============================================================================= */
 
@@ -283,7 +294,6 @@ import {
     const VghLantern__ProjectedEdges__Pipeline__StageCache    =  new Map();   // <-- 'lantern' to a staged THREE.Group with primed bounds trees
     const VghLantern__ProjectedEdges__Pipeline__LiveSurfaces  =  new Set();   // <-- Surfaces that can be repainted without a re-render
     const VghLantern__ProjectedEdges__Pipeline__RestoredKeys   =  new Set();  // <-- Lanterns already offered their stored linework, so it is tried once
-    const VghLantern__ProjectedEdges__Pipeline__StoredLanterns =  new Set();  // <-- Scratch, so one render writes each lantern's block once
 
     let   VghLantern__ProjectedEdges__Pipeline__IsShown       =  false;       // <-- Runtime visibility, not a config value
     let   VghLantern__ProjectedEdges__Pipeline__IsWorking     =  false;       // <-- A render is in progress
@@ -1362,6 +1372,9 @@ import {
         if (jobs.length === 0) {
             VghLantern__ProjectedEdges__Pipeline__IsShown  =  true;
             VghLantern__ProjectedEdges__Pipeline__Refresh();
+            // An export or a press that finds the drawing already complete still
+            // stores it (v0.10.10): an automatic render no longer does.
+            if (!isAuto) VghLantern__ProjectedEdges__Pipeline__FlushStore('Explicit', { MarkDirty : true });
             return { Rendered : 0, Total : 0, Keys : [] };
         }
 
@@ -1414,16 +1427,15 @@ import {
                 await VghLantern__ProjectedEdges__Pipeline__RunSinglePass(jobs, options, signal, done);
             }
 
-            // Written once, after every view - after stage 3 in a staged render, so
-            // only complete linework is ever stored (trap 3) - rather than per view:
-            // the block holds the whole set and rewriting it three times would
-            // schedule three autosaves of a project that is about to change again.
-            jobs.forEach(function(job) {
-                if (VghLantern__ProjectedEdges__Pipeline__StoredLanterns.has(job.StageKey)) return;
-                VghLantern__ProjectedEdges__Pipeline__StoredLanterns.add(job.StageKey);
-                VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(job.Lantern, job.StageKey);
-            });
-            VghLantern__ProjectedEdges__Pipeline__StoredLanterns.clear();
+            // Stored once, after every view - after stage 3 in a staged render, so
+            // only complete linework is ever stored (trap 3) - and since v0.10.10 only
+            // by a render somebody asked for, or one a request promoted: those are
+            // the exports, the hotkey and the button, which want the drawing kept.
+            // An automatic render only fills the cache; FlushStore writes it when
+            // the person leaves the Lantern Editor or saves (see STORING).
+            if (!VghLantern__ProjectedEdges__Pipeline__IsAutoRender) {
+                VghLantern__ProjectedEdges__Pipeline__FlushStore('Explicit', { MarkDirty : true });
+            }
 
             outcome  =  'Complete';
         } catch (renderError) {
@@ -2255,7 +2267,10 @@ import {
     // from the live lantern, so it is stored only while the two keys still agree.
     // Otherwise the result stays cached under its own key and the file is left
     // alone: the render for the shape the lantern has now will store that one.
-    function VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(lantern, stageKey) {
+    //
+    // markDirty (v0.10.10) is false when the caller saves straight afterwards (Ctrl+S),
+    // so the write does not also queue an autosave of the same project.
+    function VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(lantern, stageKey, markDirty) {
         const persistence  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Persistence');
         if (persistence.Enabled === false || !lantern) return false;
         if (!VghLantern__ProjectedEdges__Pipeline__IsProjectLantern(lantern)) return false;
@@ -2278,7 +2293,7 @@ import {
             lantern[VghLantern__ProjectedEdges__LineworkStore__BlockName()]  =  block;
 
             const state  =  window.VghLantern__AppCore__StateManager;
-            if (state && typeof state.VghLantern__StateManager__MarkDirty === 'function') {
+            if (markDirty !== false && state && typeof state.VghLantern__StateManager__MarkDirty === 'function') {
                 state.VghLantern__StateManager__MarkDirty();
             }
 
@@ -2287,6 +2302,119 @@ import {
             return true;
         } catch (storeError) {
             console.warn('[VghLantern ProjectedEdges] Could not store linework with the project:', storeError);
+            return false;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Store Complete Linework on the Project's Lanterns
+    // ------------------------------------------------------------
+    // STORING (04-Dec-2026, v0.10.10, the progressive renderer's Build 5). Until
+    // v0.10.9 every complete render stored its block (up to MaxKilobytes) and marked
+    // the project dirty, so every slider run ended in an autosave carrying it. Now an
+    // automatic render only fills the result cache, and this writes the blocks when
+    // they are wanted: on leaving the Lantern Editor, on Ctrl+S and a metadata save
+    // (the callers in Init and ProjectActions), and at the end of an explicit render.
+    //
+    // It works from the cache, not from a list of renders, so a shape reached again
+    // by editing back to it is stored too. For each lantern the open project holds:
+    // its live key, every enabled view of that key complete in the result cache, and
+    // a block that is missing or made for another shape. It never starts a render,
+    // never waits for one, and stores nothing while any hold stands (the Lantern
+    // Editor's pause): a paused pane shows a snapshot, not the lantern being edited.
+    //
+    // reason is for the console only ('LeaveEditor', 'Save', 'Explicit'). options:
+    // { MarkDirty : false } when the caller saves straight afterwards. Returns the
+    // number of lanterns stored. Nothing here throws.
+    export function VghLantern__ProjectedEdges__Pipeline__FlushStore(reason, options) {
+        try {
+            if (VghLantern__ProjectedEdges__Pipeline__ResultCache.size === 0) return 0;
+            if (VghLantern__ProjectedEdges__Pipeline__AutoHolds.size > 0) return 0;
+
+            const persistence  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Persistence');
+            if (persistence.Enabled === false) return 0;
+
+            const state     =  window.VghLantern__AppCore__StateManager;
+            if (!state || typeof state.VghLantern__StateManager__GetState !== 'function') return 0;
+            const project   =  state.VghLantern__StateManager__GetState().currentProject;
+            const lanterns  =  project ? project['VghLantern__ProjectFile__Lanterns'] : null;
+            if (!Array.isArray(lanterns)) return 0;
+
+            const configured  =  VghLantern__ProjectedEdges__ConfigAccess__Section('Meta').Views;
+            const viewKeys    =  (Array.isArray(configured) ? configured : []).filter(function(viewKey) {
+                return VghLantern__ProjectedEdges__ConfigAccess__IsViewEnabled(viewKey) &&
+                       VghLantern__ProjectedEdges__Projector__IsViewSupported(viewKey);
+            });
+            if (viewKeys.length === 0) return 0;
+
+            const markDirty  =  !(options && options.MarkDirty === false);
+            const blockName  =  VghLantern__ProjectedEdges__LineworkStore__BlockName();
+            let   stored     =  0;
+
+            lanterns.forEach(function(lantern) {
+                if (!lantern || typeof lantern !== 'object') return;
+
+                const stageKey  =  VghLantern__ProjectedEdges__Pipeline__StageKey(lantern);
+                if (stageKey === null) return;
+
+                const complete  =  viewKeys.every(function(viewKey) {
+                    return VghLantern__ProjectedEdges__Pipeline__ResultCache.has(viewKey + '|' + stageKey);
+                });
+                if (!complete) return;
+
+                const block  =  lantern[blockName];
+                if (block && block.Meta &&
+                    block.Meta.LanternFingerprint === VghLantern__ProjectedEdges__LineworkStore__Fingerprint(stageKey)) return;
+
+                if (VghLantern__ProjectedEdges__Pipeline__StoreOnLantern(lantern, stageKey, markDirty)) stored++;
+            });
+
+            if (stored > 0 && VghLantern__ProjectedEdges__ConfigAccess__LogTimings()) {
+                console.log('[VghLantern ProjectedEdges] FlushStore (' + reason + '): stored ' + stored + ' lantern(s).');
+            }
+            return stored;
+        } catch (flushError) {
+            console.warn('[VghLantern ProjectedEdges] FlushStore failed; nothing is lost but a stored drawing:', flushError);
+            return 0;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Drop a Stored Block Made for Another Shape, After an Edit
+    // ------------------------------------------------------------
+    // v0.10.10. An edit changes the lantern in place, and its stored block, made for
+    // the shape before, stays on it: it is ignored on load (RestoreStored compares
+    // its fingerprint), yet every autosave still sent it, up to MaxKilobytes a
+    // lantern on each slider step. Called on every lanternUpdated (Bootstrap), it
+    // deletes the PROPERTY from the open project's lantern and never touches the
+    // block object, which a paused snapshot may still hold by reference. The drawing
+    // itself stays in the result cache, so editing back to the stored shape and then
+    // leaving the editor stores it again (FlushStore). Config
+    // Persistence.StripStaleOnEdit false keeps the old behaviour. Returns true when a
+    // block was dropped. Nothing here throws.
+    export function VghLantern__ProjectedEdges__Pipeline__StripStaleBlock(lantern) {
+        try {
+            if (!lantern || typeof lantern !== 'object') return false;
+
+            const blockName  =  VghLantern__ProjectedEdges__LineworkStore__BlockName();
+            const block      =  lantern[blockName];
+            if (!block) return false;
+
+            if (VghLantern__ProjectedEdges__ConfigAccess__Section('Persistence').StripStaleOnEdit !== true) return false;
+            if (!VghLantern__ProjectedEdges__Pipeline__IsProjectLantern(lantern)) return false;
+
+            const stageKey  =  VghLantern__ProjectedEdges__Pipeline__StageKey(lantern);
+            if (stageKey === null) return false;
+
+            const meta  =  block.Meta;
+            if (meta && meta.LanternFingerprint === VghLantern__ProjectedEdges__LineworkStore__Fingerprint(stageKey)) return false;
+
+            delete lantern[blockName];
+            return true;
+        } catch (stripError) {
+            console.warn('[VghLantern ProjectedEdges] Could not check the stored block after an edit:', stripError);
             return false;
         }
     }

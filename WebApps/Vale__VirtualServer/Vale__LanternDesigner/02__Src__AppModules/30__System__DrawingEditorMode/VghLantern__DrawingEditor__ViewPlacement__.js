@@ -36,6 +36,13 @@
    camera is now given the frame's aspect and the buffer is sized from the frame's
    paper millimetres, so the image fills its rectangle exactly on both.
 
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.9 - The Drawing strip on each orthographic frame body,
+                 mounted with its surface and unmounted in DisposeAll; never on the
+                 PDF bake stage.
+
    ============================================================================= */
 
 // =============================================================================
@@ -75,9 +82,18 @@ const VghLantern__DrawingEditor__ViewPlacement = (function() {
     // ------------------------------------------------------------
 
 
+    // MODULE CONSTANTS | The PDF Bake Stage, Which Never Carries a Drawing Strip
+    // ------------------------------------------------------------
+    // Spelled here and kept in step with HOST_ELEMENT_ID in
+    // VghLantern__DrawingEditor__SheetBaker__.js, which keeps it private.
+    const SELECTOR_BAKE_STAGE     =  '#VghLantern__DrawingEditor__BakeStage';
+    // ------------------------------------------------------------
+
+
     // MODULE VARIABLES | Live Orthographic Surfaces Keyed by Slot
     // ------------------------------------------------------------
     let VghLantern__ViewPlacement__Surfaces  =  {};                           // <-- slotKey -> Env2d surface
+    let VghLantern__ViewPlacement__Strips    =  {};                           // <-- slotKey -> v0.10.9 Drawing strip handle
     // ------------------------------------------------------------
 
 
@@ -203,6 +219,25 @@ const VghLantern__DrawingEditor__ViewPlacement = (function() {
     // ------------------------------------------------------------
 
 
+    // SUB FUNCTION | Mount the Drawing Strip on a Sheet Frame Body
+    // ------------------------------------------------------------
+    // v0.10.9. Reference: 02__Src__AppModules/27__System__ProjectedEdges2d/
+    // VghLantern__ProjectedEdges__ProgressStrip__.mjs. The strip is a sibling of the
+    // Env2d root, never inside it, so ToSvgMarkup and the PDF never see it. The bake
+    // stage is skipped outright: it is offscreen and only ever serialised.
+    function VghLantern__ViewPlacement__MountStrip(slotKey, bodyElement, viewKey) {
+        var Strip  =  window.VghLantern__ProjectedEdges__ProgressStrip;
+        if (!Strip || typeof Strip.VghLantern__ProjectedEdges__ProgressStrip__Mount !== 'function') return;
+        if (!bodyElement || !bodyElement.closest) return;
+        if (bodyElement.closest(SELECTOR_BAKE_STAGE)) return;
+
+        Strip.VghLantern__ProjectedEdges__ProgressStrip__Unmount(VghLantern__ViewPlacement__Strips[slotKey]);
+        VghLantern__ViewPlacement__Strips[slotKey]  =
+            Strip.VghLantern__ProjectedEdges__ProgressStrip__Mount(bodyElement, { Scope : 'Sheet', ViewKey : viewKey });
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | Place One Orthographic View
     // ------------------------------------------------------------
     async function VghLantern__ViewPlacement__PlaceOrthographic(placement, bodyElement, geometry, lantern) {
@@ -217,6 +252,7 @@ const VghLantern__DrawingEditor__ViewPlacement = (function() {
             if (surface) Env2d.VghLantern__Env2d__RenderPipeline__Dispose(surface);
             surface  =  VghLantern__ViewPlacement__MountStaticSurface(bodyElement, slot.ViewKey || slot.Key);
             VghLantern__ViewPlacement__Surfaces[slot.Key]  =  surface;
+            if (surface) VghLantern__ViewPlacement__MountStrip(slot.Key, bodyElement, slot.ViewKey || slot.Key);
         }
 
         if (!surface) return false;
@@ -793,6 +829,15 @@ const VghLantern__DrawingEditor__ViewPlacement = (function() {
             }
         }
         VghLantern__ViewPlacement__Surfaces  =  {};
+
+        var Strip  =  window.VghLantern__ProjectedEdges__ProgressStrip;
+        if (Strip && typeof Strip.VghLantern__ProjectedEdges__ProgressStrip__Unmount === 'function') {
+            for (slotKey in VghLantern__ViewPlacement__Strips) {
+                if (!Object.prototype.hasOwnProperty.call(VghLantern__ViewPlacement__Strips, slotKey)) continue;
+                Strip.VghLantern__ProjectedEdges__ProgressStrip__Unmount(VghLantern__ViewPlacement__Strips[slotKey]);
+            }
+        }
+        VghLantern__ViewPlacement__Strips  =  {};
 
         if (Env3d && VghLantern__ViewPlacement__SnapshotSurface) {
             Env3d.VghLantern__Env3d__RenderPipeline__Dispose(VghLantern__ViewPlacement__SnapshotSurface);

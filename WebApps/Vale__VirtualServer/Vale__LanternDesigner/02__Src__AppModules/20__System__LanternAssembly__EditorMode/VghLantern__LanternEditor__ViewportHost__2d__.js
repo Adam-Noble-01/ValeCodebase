@@ -69,6 +69,9 @@
    04-Dec-2026 - Version 0.10.8 - The working event now carries progress too, so
                  the toggle's listener repaints only when IsWorking flips; the
                  sweep behaves exactly as before.
+   04-Dec-2026 - Version 0.10.9 - The Drawing strip: mounted on both panes in
+                 Mount, unmounted in Dispose, and refreshed when the pause starts
+                 or ends and when the first edit waits behind it.
 
    ============================================================================= */
 
@@ -174,6 +177,8 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     let VghLantern__ViewportHost2d__ActiveResize      =  null;               // <-- Live dual-share drag state
     let VghLantern__ViewportHost2d__HasEqualisedOnce  =  false;              // <-- Framing settled; later redraws leave the user's zoom alone
     let VghLantern__ViewportHost2d__IsFitQueued       =  false;              // <-- Coalesces framing requests onto one frame
+    let VghLantern__ViewportHost2d__PrimaryStrip      =  null;               // <-- v0.10.9 Drawing strip handle on the primary pane
+    let VghLantern__ViewportHost2d__SecondaryStrip    =  null;               // <-- v0.10.9 Drawing strip handle on the secondary pane
     // ------------------------------------------------------------
 
 
@@ -653,6 +658,7 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
             VghLantern__ViewportHost2d__IsDrawingPaused =  true;
             if (canHold) ProjectedEdges.VghLantern__ProjectedEdges__SetAutoRenderHeld(PAUSE_HOLD_REASON, true);
             VghLantern__ViewportHost2d__ApplyPauseButtonState();
+            VghLantern__ViewportHost2d__RefreshStrips();
             return;
         }
 
@@ -661,6 +667,7 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
         VghLantern__ViewportHost2d__HasHeldChanges  =  false;
         if (canHold) ProjectedEdges.VghLantern__ProjectedEdges__SetAutoRenderHeld(PAUSE_HOLD_REASON, false);
         VghLantern__ViewportHost2d__ApplyPauseButtonState();
+        VghLantern__ViewportHost2d__RefreshStrips();
 
         void VghLantern__ViewportHost2d__Redraw();
     }
@@ -679,6 +686,70 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
     // ------------------------------------------------------------
     function VghLantern__ViewportHost2d__HasPendingDrawingChanges() {
         return VghLantern__ViewportHost2d__IsDrawingPaused && VghLantern__ViewportHost2d__HasHeldChanges;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Pause State the Drawing Strip Reads
+    // ------------------------------------------------------------
+    // v0.10.9. The pause lives here, never in the Pipeline (which is only held), so
+    // each editor strip asks this host whenever it repaints.
+    function VghLantern__ViewportHost2d__ReadStripPauseState() {
+        return {
+            IsPaused       : VghLantern__ViewportHost2d__IsDrawingPaused,
+            HasWaitingEdit : VghLantern__ViewportHost2d__HasPendingDrawingChanges()
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Mount the Drawing Strip on Both Panes
+    // ------------------------------------------------------------
+    // v0.10.9. Reference: 02__Src__AppModules/27__System__ProjectedEdges2d/
+    // VghLantern__ProjectedEdges__ProgressStrip__.mjs. The panes were just rebuilt by
+    // innerHTML, so the old strips have gone with them; the module sweeps its list.
+    // The lower pane is mounted even when hidden: its strip waits, unsized, and
+    // catches up when the pane is shown.
+    function VghLantern__ViewportHost2d__MountStrips() {
+        var Strip  =  window.VghLantern__ProjectedEdges__ProgressStrip;
+        if (!Strip || typeof Strip.VghLantern__ProjectedEdges__ProgressStrip__Mount !== 'function') return;
+
+        VghLantern__ViewportHost2d__UnmountStrips();
+        VghLantern__ViewportHost2d__PrimaryStrip  =  Strip.VghLantern__ProjectedEdges__ProgressStrip__Mount(
+            VghLantern__ViewportHost2d__PrimaryCanvas,
+            { Scope : 'Editor', ViewKey : VghLantern__ViewportHost2d__PrimaryViewKey, ReadPauseState : VghLantern__ViewportHost2d__ReadStripPauseState }
+        );
+        VghLantern__ViewportHost2d__SecondaryStrip  =  Strip.VghLantern__ProjectedEdges__ProgressStrip__Mount(
+            VghLantern__ViewportHost2d__SecondaryCanvas,
+            { Scope : 'Editor', ViewKey : VghLantern__ViewportHost2d__SecondaryViewKey, ReadPauseState : VghLantern__ViewportHost2d__ReadStripPauseState }
+        );
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Unmount Both Drawing Strips
+    // ------------------------------------------------------------
+    function VghLantern__ViewportHost2d__UnmountStrips() {
+        var Strip  =  window.VghLantern__ProjectedEdges__ProgressStrip;
+        if (Strip && typeof Strip.VghLantern__ProjectedEdges__ProgressStrip__Unmount === 'function') {
+            Strip.VghLantern__ProjectedEdges__ProgressStrip__Unmount(VghLantern__ViewportHost2d__PrimaryStrip);
+            Strip.VghLantern__ProjectedEdges__ProgressStrip__Unmount(VghLantern__ViewportHost2d__SecondaryStrip);
+        }
+        VghLantern__ViewportHost2d__PrimaryStrip    =  null;
+        VghLantern__ViewportHost2d__SecondaryStrip  =  null;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Ask the Drawing Strips to Re-read the Pause
+    // ------------------------------------------------------------
+    // The pause and a held edit never reach the Pipeline, so no working event tells
+    // the strips; this does.
+    function VghLantern__ViewportHost2d__RefreshStrips() {
+        var Strip  =  window.VghLantern__ProjectedEdges__ProgressStrip;
+        if (Strip && typeof Strip.VghLantern__ProjectedEdges__ProgressStrip__Refresh === 'function') {
+            Strip.VghLantern__ProjectedEdges__ProgressStrip__Refresh();
+        }
     }
     // ------------------------------------------------------------
 
@@ -741,7 +812,10 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
             return;
         }
 
-        VghLantern__ViewportHost2d__HasHeldChanges  =  true;
+        if (!VghLantern__ViewportHost2d__HasHeldChanges) {
+            VghLantern__ViewportHost2d__HasHeldChanges  =  true;
+            VghLantern__ViewportHost2d__RefreshStrips();                       // <-- First held edit: the strip adds "changes will draw ..."
+        }
     }
     // ------------------------------------------------------------
 
@@ -1310,6 +1384,7 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
         VghLantern__ViewportHost2d__PrimarySurface  =  VghLantern__ViewportHost2d__MountSurfaceInto(
             VghLantern__ViewportHost2d__PrimaryCanvas, activeViewKey
         );
+        VghLantern__ViewportHost2d__MountStrips();                             // <-- v0.10.9: the Drawing strip on both panes
 
         if (VghLantern__ViewportHost2d__IsDualVisible) {
             await VghLantern__ViewportHost2d__ApplyDualVisibility(true);
@@ -1347,6 +1422,7 @@ const VghLantern__LanternEditor__ViewportHost__2d = (function() {
             VghLantern__ViewportHost2d__DisposeSurface(VghLantern__ViewportHost2d__PrimarySurface);
         VghLantern__ViewportHost2d__SecondarySurface  =
             VghLantern__ViewportHost2d__DisposeSurface(VghLantern__ViewportHost2d__SecondarySurface);
+        VghLantern__ViewportHost2d__UnmountStrips();
 
         VghLantern__ViewportHost2d__PrimaryCanvas    =  null;
         VghLantern__ViewportHost2d__SecondaryCanvas  =  null;

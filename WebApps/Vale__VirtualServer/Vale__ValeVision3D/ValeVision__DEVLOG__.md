@@ -1,6 +1,29 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.27 - 04-Dec-2026 - The Scene Inspector's Window: Drag the Dividers to Size the Tree and the Selection
+### Adam, 04-Dec-2026, with a picture of the window on 64260 at 1920 wide: "Update the UI, i cant resize portions of it see? see i cant make the element on the left wider so its hard to see it see?"
+### Ported from TrueVision3D v2.190.15 by `SiTwinSync__.py` (four files of folder 72)
+
+**What was wrong:**
+- The window's three panes had fixed widths: the tree could not be made wider to read long names, nor the Selection.
+- In a window opened under 1900 px and then made wider or maximised, the tree's rows took the wide window's four figure columns while its header and grid stayed at two, so the figures were drawn on top of each other (his picture).
+
+**Now:**
+- **Two dividers in the window.** The line between the tree and the view, and the line between the view and the Selection, drag (a col-resize cursor, blue on hover); double-click puts a pane back to its own width. The widths are remembered with the layout (`windowTreeWidthPx`, `windowDetailsWidthPx`) and come back after Dock and Pop Out. The view never goes under 420 px, the tree never under 360, the Selection stays between 240 and 640. Under 1240 px only the tree's divider shows. Docked, the panel's left edge drags as before.
+- **The tree's header is painted again whenever its columns change,** so header, grid and rows always agree.
+
+**Changed:**
+- `72__System__SceneInspector/Na__SceneInspector__Shell__.js`, `__Styles__Shell__.css`, `__View__Tree__.js` 0.0.1 -> 0.0.2, `__AppConfig__.json` 0.0.2 (`SceneInspector__Shell__SplitTreeMinPx`, `SplitViewMinPx`, `SplitDetailsMinPx`, `SplitDetailsMaxPx`): TrueVision's, copied by the tool.
+- The service worker is not changed: it is network first and lists no files.
+
+**Differences from TrueVision kept:** only the seams file.
+
+**Checked:** `SiTwinSync --check`: PASS. `vv3d_check changed`: syntax and JSON clean, every import and imported name resolves; `lint`: 0 undeclared names. On sandbox 8042 (`64135__Washington`, AppAdmin), by a real mouse in the popped-out window at 1920 x 1080: the tree dragged from 544 to 764 px and the Selection from 300 to 420, both kept after Dock and Pop Out, a double-click put the tree back to 544; header cells 4, row cells 4, no figure over another, none cut; no script problem. `accept_vv.py 64135__Washington` again (17:21 to 17:24): 38 PASS, 0 FAIL.
+
+**Not checked:** the window really resized by hand from narrow to wide (the test window cannot be resized by the tool: the header was proved by telling the window it is 1920 wide, in TrueVision); a phone or tablet (the Dev Tools menu is not shown there).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.26 - 04-Dec-2026 - The Scene Inspector, TrueVision's Twin: Docked or in Its Own Window, Five Views, and Nothing of It for a Client
 ### Adam asked for TrueVision first: TrueVision stays the master and ValeVision is a copy kept level by a tool (the Scene Inspector pop-out upgrade, MANAGER__SceneInspectorUpgrade__TrueVisionAndValeVision, datum v0.0.5 section 13)
 ### Ported from TrueVision3D v2.190.14 (its folder 72 as frozen at 15:11 on 04-Dec-2026, the last copy made at 15:40)

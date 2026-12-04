@@ -40,6 +40,14 @@
    snapshot. Dragging a slider in the editor and then switching to this mode would
    queue a backlog of full sheet rebuilds, so redraws coalesce.
 
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   04-Dec-2026 - Version 0.10.11 - A sheet built on screen asks for its projected
+                 linework at once (ForceRender('Sheet'), not awaited): someone
+                 looking at the sheet is a request, so the cut lines no longer wait
+                 for the mouse to rest.
+
    ============================================================================= */
 
 // =============================================================================
@@ -84,6 +92,7 @@ const VghLantern__DrawingEditor__SheetManager = (function() {
     // ------------------------------------------------------------
     const REDRAW_DEBOUNCE_MS  =  180;                                         // <-- Coalesces geometry event storms into one sheet rebuild
     const MESSAGE_NO_LANTERN  =  'Select a lantern in the Lantern Editor to compose a drawing sheet.';
+    const LINEWORK_REASON     =  'Sheet';                                     // <-- v0.10.11: the working event's Reason; the strip's lead is ExplicitLead.Sheet
 
     const ZOOM_MIN            =  0.25;                                        // <-- Widest zoom-out of the sheet
     const ZOOM_MAX            =  4;                                           // <-- Tightest zoom-in of the sheet
@@ -686,6 +695,30 @@ const VghLantern__DrawingEditor__SheetManager = (function() {
     // ------------------------------------------------------------
 
 
+    // SUB FUNCTION | Ask for the Sheet's Projected Linework Now
+    // ------------------------------------------------------------
+    // v0.10.11. The frames' Env2d renders reach the projection only as automatic
+    // syncs, whose cut lines wait for the mouse and keys to rest; a person looking
+    // at the sheet is a request. ForceRender lifts a render under way to the
+    // explicit pace, or starts the one still owed; it costs a promise when the
+    // linework is already in hand. Only when the Drawing Editor is on screen: the
+    // headless compose for Preview and Send asks for its own ('Preview'). Not
+    // awaited, so the sheet never waits for it, and a failure is only logged.
+    function VghLantern__SheetManager__RequestLinework() {
+        if (!VghLantern__SheetManager__IsModeVisible()) return;
+
+        var ProjectedEdges  =  window.VghLantern__ProjectedEdges;
+        if (!ProjectedEdges || typeof ProjectedEdges.VghLantern__ProjectedEdges__ForceRender !== 'function') return;
+
+        Promise.resolve(ProjectedEdges.VghLantern__ProjectedEdges__ForceRender(LINEWORK_REASON))
+            .catch(function(renderError) {
+                if (renderError && renderError.name === 'AbortError') return;      // <-- An edit or a Cancel ended it: nothing to report
+                console.error('[VghLantern__DrawingEditor__SheetManager] Sheet linework render failed:', renderError);
+            });
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Build and Populate the Sheet
     // ------------------------------------------------------------
     async function VghLantern__DrawingEditor__SheetManager__Render() {
@@ -752,6 +785,7 @@ const VghLantern__DrawingEditor__SheetManager = (function() {
                 );
             }
 
+            VghLantern__SheetManager__RequestLinework();
             return true;
         } catch (e) {
             console.error('[VghLantern__DrawingEditor__SheetManager] Sheet render failed:', e);

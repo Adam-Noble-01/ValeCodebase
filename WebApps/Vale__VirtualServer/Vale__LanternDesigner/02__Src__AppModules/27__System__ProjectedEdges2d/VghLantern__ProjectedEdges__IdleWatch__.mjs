@@ -73,6 +73,9 @@
        04-Dec-2026 - Version 0.10.8
        - Created for the staged pipeline: the input watch, the pace, the quiet wait
          and the idle slices.
+       04-Dec-2026 - Version 0.10.11
+       - A pointer move counts only with a button held: hovering over a drawing no
+         longer holds the cut lines back. Keys, the wheel and pointerdown still count.
 
    ============================================================================= */
 
@@ -113,7 +116,12 @@ import {
 
     // HELPER FUNCTION | Note the Time of an Input Event
     // ------------------------------------------------------------
-    function VghLantern__ProjectedEdges__IdleWatch__NoteInput() {
+    // v0.10.11: a pointer move counts only with a button held (a drag, an orbit, a
+    // pan, a slider). A mouse resting on or crossing the page is someone reading
+    // the drawing, and it held the cut lines back for as long as it moved (Adam,
+    // 04-Dec-2026: the Drawing Editor "hangs for ages and feels like its stuck").
+    function VghLantern__ProjectedEdges__IdleWatch__NoteInput(ev) {
+        if (ev && ev.type === 'pointermove' && !ev.buttons) return;
         VghLantern__ProjectedEdges__IdleWatch__LastInput  =  performance.now();
     }
     // ------------------------------------------------------------

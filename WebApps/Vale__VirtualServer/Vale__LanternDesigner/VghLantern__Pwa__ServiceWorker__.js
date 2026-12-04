@@ -22,7 +22,7 @@
 
    ============================================================================= */
 
-var VGHLANTERN_SW_VERSION = '2026-12-04-5';
+var VGHLANTERN_SW_VERSION = '2026-12-04-6';
 var VGHLANTERN_SW_SHELL   = 'vghlantern-shell-' + VGHLANTERN_SW_VERSION;
 
 self.addEventListener('install', function() { self.skipWaiting(); });

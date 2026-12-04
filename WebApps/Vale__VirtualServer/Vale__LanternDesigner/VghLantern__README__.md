@@ -119,7 +119,7 @@ ValeVision and ValeVision 3D.
 - **The drawings in three stages (v0.10.8):** after an edit the 2D drawings fill in twice, driven by
   `VghLantern__ProjectedEdges__Pipeline__.mjs`.
   - Stage 1 is the editor's own redraw. Stage 2 draws every line but the cut lines, the view on screen first, in short
-    slices. Stage 3 finds the cut lines once the mouse, keys and wheel have been still for a second
+    slices. Stage 3 finds the cut lines once a held mouse button, the keys and the wheel have been still for a second
     (`VghLantern__ProjectedEdges__IdleWatch__.mjs`), in fewer workers and idle slices, and completes each view.
     Orbiting or panning only delays it; only an edit cancels it.
   - Stage 2's lines are painted on screen only. The exports, the stored linework and every document get complete
@@ -154,6 +154,11 @@ ValeVision and ValeVision 3D.
     `VghLantern__AppCore__Init__.js` calls the flush on leaving the editor and on Ctrl+S.
   - Stage 2 starts 250 ms after the last edit (`Render.RealtimeDebounceMs`, was 160), so a slider drag starts one
     render.
+- **The Drawing Editor asks for its lines (v0.10.11):** a mouse only moving over a drawing no longer holds the cut
+  lines back; only a drag, the keys or the wheel do (`VghLantern__ProjectedEdges__IdleWatch__.mjs`). A sheet built
+  on screen in the Drawing Editor asks for its linework at once, `ForceRender('Sheet')` from
+  `VghLantern__DrawingEditor__SheetManager__.js`, not awaited, and the strip leads with "For the sheet"
+  (`Config__Progress.ExplicitLead.Sheet`).
 - **Printed drawing QR codes** still open the General Drawing Terms page at `/t/` on GitHub Pages
   (`Na__Terms__Config.json`, `TermsQrBaseUrl`); it moves when GitHub Pages is retired.
 

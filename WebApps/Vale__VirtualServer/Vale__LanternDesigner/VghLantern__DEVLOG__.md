@@ -3,6 +3,63 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.11 - 04-Dec-2026
+### FIX | The Drawing Editor no longer waits for the mouse to rest before its cut lines
+
+Adam, 04-Dec-2026: "The drawing editor now hangs for ages when switching tabs, the live drawing system is really
+smooth though. If the drawing isnt ready when you click the tab isnt there meant to be a loading screen? is everything
+wired up as its meant to be?" Then: "the hang is from the main configurator (where it has the menu with the configs,
+3d preview and 2x 2d drawings), i then try to click the actual Vale Drawing page tab and it hangs for ages and feels
+like its stuck". His order on the fix: "Apply the fix", and "Don't worry about any more testing."
+
+---
+
+#### WHAT WAS WRONG
+
+- Stage 3 (the cut lines) waits for a quiet second, and `IdleWatch` counted every `pointermove` as input. A mouse
+  resting on or crossing the sheet, someone reading the drawing, held the cut lines back for as long as it moved.
+- Opening the Drawing Editor was never a request: the sheet's drawings reached the renderer only as automatic
+  redraws, so they got idle slices and the quiet wait, not the full pace of a render someone asked for.
+- The page itself was not stuck: the panel paints in about 0.3 to 0.4 s; the strip showed "Lines drawn, cut lines to
+  follow" until the mouse stopped.
+
+---
+
+#### WHAT CHANGED
+
+- **`VghLantern__ProjectedEdges__IdleWatch__.mjs`:** a pointer move counts only with a button held (a drag, an orbit,
+  a pan, a slider). Keys, the wheel and `pointerdown` still count.
+- **`VghLantern__DrawingEditor__SheetManager__.js`:** when the Drawing Editor is on screen, a built sheet asks for its
+  linework at once with `ForceRender('Sheet')`, not awaited, so the sheet appears as before and the lines follow at
+  full pace. The headless Preview compose keeps its own request ('Preview').
+- **`Na__ProjectedEdges__Config.json`:** `Config__Progress.ExplicitLead.Sheet` "For the sheet", so the strip leads with
+  it; the description names the new Reason.
+- The release lines: AppVersion 0.10.11, service worker '2026-12-04-6'.
+
+---
+
+#### TESTED ON THE PC
+
+- `node --check` on the two changed scripts; the JSON parses; ASCII only, no control bytes.
+- One timed run each way of Adam's case, nothing more (his order): `time_drawing_editor.py`, headless Edge on an
+  agent testing server (port 8045, sandbox data), the Kitchen Lantern, an edit, then a click on DRAWING EDITOR with
+  the mouse moving over the page for 8 s. Cut lines complete after the click: **12.3 s with v0.10.10, 3.25 s with
+  v0.10.11**, the mouse still moving. The strip showed it as a requested render (the split bar) and ended "ready".
+- Not run: the test suites, the dev checks, a hand test in a real browser, Adam's own machine or data.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__IdleWatch__.mjs`
+- `02__Src__AppModules\30__System__DrawingEditorMode\VghLantern__DrawingEditor__SheetManager__.js`
+- `02__Src__AppModules\27__System__ProjectedEdges2d\Na__ProjectedEdges__Config.json`
+- `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json`
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `VghLantern__DEVLOG__.md`, `VghLantern__README__.md`
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.10 - 04-Dec-2026
 ### PERFORMANCE | Progressive renderer Build 5: when drawings are saved, and the start time
 

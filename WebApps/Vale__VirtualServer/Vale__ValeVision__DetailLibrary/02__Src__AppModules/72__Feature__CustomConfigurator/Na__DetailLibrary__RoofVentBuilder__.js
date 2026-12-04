@@ -60,11 +60,15 @@
         maxAngleManualDeg       : 12.5,
         etrTrunnionUvMm         : [-538.7297, -21.8366],                        // <-- ROT_ETR_MOTOR
         etrClevisClosedUvMm     : [-513.2982, 23.9731],                         // <-- ROT_ETR_CLEVIS
-        etrPerpEccentricityMm   : -11.5,
-        etrChainPitchMm         : 11.5,
-        etrThroatDistMm         : 24.0,
-        etrChainLinkCount       : 16,                                           // <-- 16 x 11.5 = 184 mm covers full 173.4 mm exposed chain at 17.5 deg
-        r8BracketMountUvMm      : [-560.0, 28.9731],
+        etrTrunnionLeftXMm      : -132.0,                                       // <-- Modeller 5 30_2051 exact X on ROT_ETR_MOTOR
+        etrTrunnionRightXMm     : 146.0,                                        // <-- Modeller 5 30_2052 exact X on ROT_ETR_MOTOR
+        etrPerpEccentricityMm   : -11.5,                                        // <-- Z_throat = +11.500 mm on 30_2053
+        etrChainPitchMm         : 11.5,                                         // <-- 11.50 mm pitch along -Y_local_SU on 30_2054
+        etrLeadNoseLengthMm     : 16.5,                                         // <-- Rear fork pin at Y_local_SU = +16.50 mm on 30_2055
+        etrThroatDistMm         : 41.5,                                         // <-- Chain exit spigot face at Y_local_SU = -41.50 mm on 30_2053
+        etrCasingRearLimitMm    : 33.0,                                         // <-- Rear interior wall limit inside 83.0 mm motor casing
+        etrChainLinkCount       : 16,                                           // <-- 28.00 + 15 * 11.50 = 200.5 mm covers full 17.5 deg stroke into throat
+        r8BracketMountUvMm      : [-559.95, 28.9731],                           // <-- 0.05 mm clear of PRF-12 & 30_2056 (+4.95 mm top face)
         manTrunnionUvMm         : [-552.0, -50.4281],                           // <-- ROT_MAN_TRUNNION (+4.48 mm room-side stand-off)
         manClevisClosedUvMm     : [-542.0, 18.0096],                            // <-- ROT_MAN_CLEVIS
         manThreadLeadMm         : 2.0,
@@ -668,6 +672,10 @@
         const verts = geom.Geometry__VerticesMm;
         let minX = Infinity;
         let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        let minZ = Infinity;
+        let maxZ = -Infinity;
         let minS = Infinity;
         let maxS = -Infinity;
         const D  = Na__DlRoofVent__DOWN_SLOPE_SU;
@@ -676,14 +684,20 @@
             const v = verts[i];
             if (v[0] < minX) minX = v[0];
             if (v[0] > maxX) maxX = v[0];
+            if (v[1] < minY) minY = v[1];
+            if (v[1] > maxY) maxY = v[1];
+            if (v[2] < minZ) minZ = v[2];
+            if (v[2] > maxZ) maxZ = v[2];
             const sProj = v[1] * D[1] + v[2] * D[2];
             if (sProj < minS) minS = sProj;
             if (sProj > maxS) maxS = sProj;
         }
 
-        const midX     = 0.5 * (minX + maxX);
-        const midS     = 0.5 * (minS + maxS);
-        const halfTgtW = Math.max(40.0, targetWidthMm) * 0.5;
+        const midX       = 0.5 * (minX + maxX);
+        const midY       = 0.5 * (minY + maxY);
+        const midS       = 0.5 * (minS + maxS);
+        const isFlatInXy = (maxZ - minZ) < 45.0;
+        const halfTgtW   = Math.max(40.0, targetWidthMm) * 0.5;
 
         // Centre X around [-halfTgtW, +halfTgtW] while preserving exact warm-edge spacer borders
         const mapPoint = (pt) => {
@@ -694,10 +708,17 @@
                 : Na__DlRoofVent__Round3(halfTgtW - (maxX - vx));
 
             if (Math.abs(deltaSlopeMm) >= 0.05) {
-                const sProj = pt[1] * D[1] + pt[2] * D[2];
-                if (sProj > midS) {
-                    pt[1] = Na__DlRoofVent__Round3(pt[1] + deltaSlopeMm * D[1]);
-                    pt[2] = Na__DlRoofVent__Round3(pt[2] + deltaSlopeMm * D[2]);
+                if (isFlatInXy) {
+                    // Modeller 4 flat-in-XY DGU (+Y = up-slope, -Y = down-slope): extend cill half along -Y
+                    if (pt[1] < midY) {
+                        pt[1] = Na__DlRoofVent__Round3(pt[1] - deltaSlopeMm);
+                    }
+                } else {
+                    const sProj = pt[1] * D[1] + pt[2] * D[2];
+                    if (sProj > midS) {
+                        pt[1] = Na__DlRoofVent__Round3(pt[1] + deltaSlopeMm * D[1]);
+                        pt[2] = Na__DlRoofVent__Round3(pt[2] + deltaSlopeMm * D[2]);
+                    }
                 }
             }
         };
@@ -1370,7 +1391,19 @@
 
             if (derivedAsst['44_1001'] || templates.sashDguNode) {
                 let dguRef = '44_1001';
+                let dguFlatLocal = false;
                 if (derivedAsst['44_1001']) {
+                    const g0 = derivedAsst['44_1001'].DetailAsset__Record__Geometry3d;
+                    const v0 = (g0 && Array.isArray(g0.Geometry__VerticesMm)) ? g0.Geometry__VerticesMm : [];
+                    if (v0.length > 0) {
+                        let zMin = Infinity;
+                        let zMax = -Infinity;
+                        for (let vi = 0; vi < v0.length; vi++) {
+                            if (v0[vi][2] < zMin) zMin = v0[vi][2];
+                            if (v0[vi][2] > zMax) zMax = v0[vi][2];
+                        }
+                        dguFlatLocal = (zMax - zMin) < 45.0 && Math.abs(zMin) < 10.0;
+                    }
                     dguRef = '44_1001__CFG_W' + Math.round(sashPaneW * 10) + '_S' + Math.round(deltaSlopeMm);
                     if (!derivedAsst[dguRef]) {
                         derivedAsst[dguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1001'], sashPaneW, deltaSlopeMm);
@@ -1378,7 +1411,10 @@
                 }
                 const basePos = (templates.sashDguNode && Array.isArray(templates.sashDguNode.Node__PositionSuMm))
                     ? [sashMidX, templates.sashDguNode.Node__PositionSuMm[1], templates.sashDguNode.Node__PositionSuMm[2]]
-                    : [sashMidX, 0.0, 0.0];
+                    : (dguFlatLocal ? Na__DlRoofVent__PointAtXuv(datumOriginSu, sashMidX, -582.0, 55.9731) : [sashMidX, 0.0, 0.0]);
+                const baseRot = (templates.sashDguNode && Array.isArray(templates.sashDguNode.Node__RotationSuDeg))
+                    ? templates.sashDguNode.Node__RotationSuDeg
+                    : (dguFlatLocal ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0] : [0.0, 0.0, 0.0]);
                 nextNodes.push({
                     Node__Uid             : 'CFG-RV-SASH-DGU-' + idxStr,
                     Node__ParentUid       : sashUid,
@@ -1387,7 +1423,7 @@
                     Node__Label           : '20.4mm Stepped Roof Vent DGU (Bay ' + (b + 1) + ' · ' + Math.round(sashPaneW) + 'mm)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : basePos,
-                    Node__RotationSuDeg   : (templates.sashDguNode && templates.sashDguNode.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : baseRot,
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [Na__DlRoofVent__Round3(sashMidX * 0.12), 0.0, 210.0]
                 });
@@ -1400,7 +1436,19 @@
                 const hostPaneW  = Math.max(60.0, hostGlassR - hostGlassL);
                 const hostMidX   = Na__DlRoofVent__Round3(0.5 * (hostGlassL + hostGlassR));
                 let hDguRef      = '44_1004';
+                let hFlatLocal   = false;
                 if (derivedAsst['44_1004']) {
+                    const g0 = derivedAsst['44_1004'].DetailAsset__Record__Geometry3d;
+                    const v0 = (g0 && Array.isArray(g0.Geometry__VerticesMm)) ? g0.Geometry__VerticesMm : [];
+                    if (v0.length > 0) {
+                        let zMin = Infinity;
+                        let zMax = -Infinity;
+                        for (let vi = 0; vi < v0.length; vi++) {
+                            if (v0[vi][2] < zMin) zMin = v0[vi][2];
+                            if (v0[vi][2] > zMax) zMax = v0[vi][2];
+                        }
+                        hFlatLocal = (zMax - zMin) < 45.0 && Math.abs(zMin) < 5.0;
+                    }
                     hDguRef = '44_1004__CFG_W' + Math.round(hostPaneW * 10);
                     if (!derivedAsst[hDguRef]) {
                         derivedAsst[hDguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1004'], hostPaneW, 0.0);
@@ -1408,8 +1456,11 @@
                 }
                 let hBasePos = (templates.hostDguNode && Array.isArray(templates.hostDguNode.Node__PositionSuMm))
                     ? [hostMidX, templates.hostDguNode.Node__PositionSuMm[1], templates.hostDguNode.Node__PositionSuMm[2]]
-                    : [hostMidX, 0.0, 0.0];
+                    : (hFlatLocal ? Na__DlRoofVent__PointAtXuv(datumOriginSu, hostMidX, -612.0, 8.05) : [hostMidX, 0.0, 0.0]);
                 hBasePos = Na__DlRoofVent__AddSlopeDelta(hBasePos, deltaSlopeMm);
+                const hBaseRot = (templates.hostDguNode && Array.isArray(templates.hostDguNode.Node__RotationSuDeg))
+                    ? templates.hostDguNode.Node__RotationSuDeg
+                    : (hFlatLocal ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0] : [0.0, 0.0, 0.0]);
                 nextNodes.push({
                     Node__Uid             : 'CFG-RV-HOST-DGU-' + idxStr,
                     Node__ParentUid       : hostUid,
@@ -1418,7 +1469,7 @@
                     Node__Label           : '28.4mm Fixed Lower Roof DGU (Bay ' + (b + 1) + ' · ' + Math.round(hostPaneW) + 'mm)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : hBasePos,
-                    Node__RotationSuDeg   : (templates.hostDguNode && templates.hostDguNode.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : hBaseRot,
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, -110.0, 45.0]
                 });
@@ -1426,8 +1477,9 @@
         }
 
         // 7. Mount Top-Hung Concealed Hinges (30_2071 Kerb Leaf + 30_2072 Sash Leaf; 2 pairs for 1/2-bay, 3 pairs for 3-bay)
-        const hingeInset = Math.min(C.hingeCornerInsetMm, Math.max(70.0, halfW - 65.0));
-        const hingeXs    = bays === 3
+        const slopeFrameRot = [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0];
+        const hingeInset    = Math.min(C.hingeCornerInsetMm, Math.max(70.0, halfW - 65.0));
+        const hingeXs       = bays === 3
             ? [Na__DlRoofVent__Round3(-halfW + hingeInset), 0.0, Na__DlRoofVent__Round3(halfW - hingeInset)]
             : [Na__DlRoofVent__Round3(-halfW + hingeInset), Na__DlRoofVent__Round3(halfW - hingeInset)];
 
@@ -1445,7 +1497,7 @@
                     Node__Label           : 'Top-Hung Roof Vent Hinge Kerb Leaf #' + (h + 1),
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : templates.hingeKerb ? [xH, templates.hingeKerb.Node__PositionSuMm[1], templates.hingeKerb.Node__PositionSuMm[2]] : hPos.slice(),
-                    Node__RotationSuDeg   : (templates.hingeKerb && templates.hingeKerb.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : (templates.hingeKerb && templates.hingeKerb.Node__RotationSuDeg) || slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 40.0, -30.0]
                 });
@@ -1459,7 +1511,7 @@
                     Node__Label           : 'Top-Hung Roof Vent Hinge Sash Leaf #' + (h + 1),
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : templates.hingeSash ? [xH, templates.hingeSash.Node__PositionSuMm[1], templates.hingeSash.Node__PositionSuMm[2]] : hPos.slice(),
-                    Node__RotationSuDeg   : (templates.hingeSash && templates.hingeSash.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : (templates.hingeSash && templates.hingeSash.Node__RotationSuDeg) || slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 20.0, 55.0]
                 });
@@ -1496,16 +1548,16 @@
                         : 'CAD R8 Gusseted Sash Actuator Bracket (150mm Ali)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : r8Pos,
-                    Node__RotationSuDeg   : (r8Tmpl && r8Tmpl.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : (r8Tmpl && r8Tmpl.Node__RotationSuDeg) || slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, 65.0]
                 });
             }
 
-            // 8B. Left & Right Kerb Trunnion Brackets (30_2051 & 30_2052)
+            // 8B. Left (-132.0 mm) & Right (+146.0 mm) Kerb Trunnion Brackets (30_2051 & 30_2052) in [22.5, 0, 0] slope frame
             [
-                ['30_2051', 'CFG-RV-ETR-TRUN-L', 'ETR Left Kerb Trunnion Bracket',  -138.0],
-                ['30_2052', 'CFG-RV-ETR-TRUN-R', 'ETR Right Kerb Trunnion Bracket', 152.0]
+                ['30_2051', 'CFG-RV-ETR-TRUN-L', 'ETR Left Kerb Trunnion Bracket',  C.etrTrunnionLeftXMm],
+                ['30_2052', 'CFG-RV-ETR-TRUN-R', 'ETR Right Kerb Trunnion Bracket', C.etrTrunnionRightXMm]
             ].forEach(([refId, uid, lbl, defaultX]) => {
                 const tmpl = templates.etrNodesByRef.get(refId);
                 if (!derivedAsst[refId] && !tmpl) return;
@@ -1520,18 +1572,43 @@
                     Node__Label           : lbl,
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : basePos,
-                    Node__RotationSuDeg   : (tmpl && tmpl.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [defaultX < 0 ? -45.0 : 45.0, 0.0, -75.0]
                 });
             });
 
-            // 8C. Pivoting ETR Motor Body (30_2053) at ROT_ETR_MOTOR
-            const motorUid  = 'CFG-RV-ETR-MOTOR';
-            const motorTmpl = templates.etrNodesByRef.get('30_2053');
-            const motorPos  = motorTmpl && Array.isArray(motorTmpl.Node__PositionSuMm)
+            // 8C. Pivoting ETR Motor Body (30_2053) & Sash Clevis Bracket (30_2056) Positions
+            const motorUid   = 'CFG-RV-ETR-MOTOR';
+            const motorTmpl  = templates.etrNodesByRef.get('30_2053');
+            const motorPos   = motorTmpl && Array.isArray(motorTmpl.Node__PositionSuMm)
                 ? Na__DlRoofVent__AddSlopeDelta(motorTmpl.Node__PositionSuMm.slice(), deltaSlopeMm)
                 : pTrunnionEtr.slice();
+
+            const clevisUid  = 'CFG-RV-ETR-CLEVIS';
+            const clevisTmpl = templates.etrNodesByRef.get('30_2056');
+            const clevisPos  = clevisTmpl && Array.isArray(clevisTmpl.Node__PositionSuMm)
+                ? Na__DlRoofVent__AddSlopeDelta(clevisTmpl.Node__PositionSuMm.slice(), deltaSlopeMm)
+                : pClevisEtr.slice();
+
+            // Exact closed-pose ETR motor/chain X-rotation matching Modeller 5's -Y_local_SU chain & +Z_throat = +11.500 mm:
+            //   R_x(psi_0 + 22.5 - 180.0 deg)  (= -83.8584 deg at standard set-out)
+            const dEtrY0         = clevisPos[1] - motorPos[1];
+            const dEtrZ0         = clevisPos[2] - motorPos[2];
+            const duEtr0         = dEtrY0 * Na__DlRoofVent__UP_SLOPE_SU[1] + dEtrZ0 * Na__DlRoofVent__UP_SLOPE_SU[2];
+            const dvEtr0         = dEtrY0 * Na__DlRoofVent__ROOF_NORMAL_SU[1] + dEtrZ0 * Na__DlRoofVent__ROOF_NORMAL_SU[2];
+            const distEtr0       = Math.hypot(duEtr0, dvEtr0);
+            const psi0Rad        = Math.atan2(dvEtr0, duEtr0) + Math.asin(
+                Math.max(-1.0, Math.min(1.0, (-C.etrPerpEccentricityMm) / Math.max(1e-6, distEtr0)))
+            );
+            const etrClosedRotX  = Math.round((((psi0Rad * 180.0) / Math.PI) + Na__DlRoofVent__PITCH_DEG - 180.0) * 10000) / 10000;
+            const etrChainFrameR = [etrClosedRotX, 0.0, 0.0];
+            const dChain0Su      = [
+                0.0,
+                Math.cos(psi0Rad) * Na__DlRoofVent__UP_SLOPE_SU[1] + Math.sin(psi0Rad) * Na__DlRoofVent__ROOF_NORMAL_SU[1],
+                Math.cos(psi0Rad) * Na__DlRoofVent__UP_SLOPE_SU[2] + Math.sin(psi0Rad) * Na__DlRoofVent__ROOF_NORMAL_SU[2]
+            ];
+
             if (derivedAsst['30_2053'] || motorTmpl) {
                 nextNodes.push({
                     Node__Uid             : motorUid,
@@ -1541,18 +1618,13 @@
                     Node__Label           : 'ETR Chain Actuator Motor Casing (278mm)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : motorPos,
-                    Node__RotationSuDeg   : (motorTmpl && motorTmpl.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : etrChainFrameR.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 25.0, -135.0]
                 });
             }
 
-            // 8D. Sash Clevis Bracket (30_2056) inside VentSashLeaf at ROT_ETR_CLEVIS
-            const clevisUid  = 'CFG-RV-ETR-CLEVIS';
-            const clevisTmpl = templates.etrNodesByRef.get('30_2056');
-            const clevisPos  = clevisTmpl && Array.isArray(clevisTmpl.Node__PositionSuMm)
-                ? Na__DlRoofVent__AddSlopeDelta(clevisTmpl.Node__PositionSuMm.slice(), deltaSlopeMm)
-                : pClevisEtr.slice();
+            // 8D. Sash Clevis Bracket (30_2056) inside VentSashLeaf at ROT_ETR_CLEVIS with [22.5, 0, 0] slope rotation
             if (derivedAsst['30_2056'] || clevisTmpl) {
                 nextNodes.push({
                     Node__Uid             : clevisUid,
@@ -1562,29 +1634,17 @@
                     Node__Label           : 'ETR Sash Slotted Clevis Bracket',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : clevisPos,
-                    Node__RotationSuDeg   : (clevisTmpl && clevisTmpl.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, 35.0]
                 });
             }
 
-            // Closed-pose unit chain exit direction in SU mm for self-calibrating chain links
-            const psi0SlopeDeg = 73.642;
-            const psi0Rad      = (psi0SlopeDeg * Math.PI) / 180.0;
-            const dChain0Su    = [
-                0.0,
-                Math.cos(psi0Rad) * Na__DlRoofVent__UP_SLOPE_SU[1] + Math.sin(psi0Rad) * Na__DlRoofVent__ROOF_NORMAL_SU[1],
-                Math.cos(psi0Rad) * Na__DlRoofVent__UP_SLOPE_SU[2] + Math.sin(psi0Rad) * Na__DlRoofVent__ROOF_NORMAL_SU[2]
-            ];
-
-            // 8E. Chain Lead Nose Connector (30_2055) at ROT_ETR_CLEVIS
+            // 8E. Chain Lead Nose Connector (30_2055) at ROT_ETR_CLEVIS (rear coupling pin at Y_local_SU = +16.50 mm)
             let leadUid    = null;
             const leadTmpl = templates.etrNodesByRef.get('30_2055');
             if (derivedAsst['30_2055'] || leadTmpl) {
                 leadUid = 'CFG-RV-ETR-NOSE';
-                const leadRot = leadTmpl && Array.isArray(leadTmpl.Node__RotationSuDeg)
-                    ? leadTmpl.Node__RotationSuDeg.slice()
-                    : [Na__DlRoofVent__SolveLocalShaftRotXDeg(derivedAsst['30_2055'], [0.0, -dChain0Su[1], -dChain0Su[2]]), 0.0, 0.0];
                 nextNodes.push({
                     Node__Uid             : leadUid,
                     Node__ParentUid       : kerbUid,
@@ -1593,20 +1653,17 @@
                     Node__Label           : 'ETR Stainless Chain Lead Nose Connector',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : clevisPos.slice(),
-                    Node__RotationSuDeg   : leadRot,
+                    Node__RotationSuDeg   : etrChainFrameR.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 10.0, -55.0]
                 });
             }
 
-            // 8F. Rigid Duplex Push-Chain Links (30_2054, 16 instances at 11.5 mm pitch)
+            // 8F. Rigid Duplex Push-Chain Links (30_2054, 16 instances at 28.00 + k * 11.50 mm behind ROT_ETR_CLEVIS)
             const chainLinkUids = [];
             const baseLinkTmpl  = templates.etrLinks[0] || null;
             if (derivedAsst['30_2054'] || baseLinkTmpl) {
-                const linkRot = baseLinkTmpl && Array.isArray(baseLinkTmpl.Node__RotationSuDeg)
-                    ? baseLinkTmpl.Node__RotationSuDeg.slice()
-                    : [Na__DlRoofVent__SolveLocalShaftRotXDeg(derivedAsst['30_2054'], dChain0Su), 0.0, 0.0];
-                const leadLen = leadUid ? C.etrChainPitchMm : 0.0;
+                const leadLen = leadUid ? C.etrLeadNoseLengthMm : 0.0;
 
                 for (let k = 0; k < C.etrChainLinkCount; k++) {
                     const lUid   = 'CFG-RV-ETR-LINK-' + String(k + 1).padStart(2, '0');
@@ -1624,7 +1681,7 @@
                         Node__Label           : 'ETR Rigid Stainless Push-Chain Link #' + (k + 1),
                         Node__Quantity        : 1,
                         Node__PositionSuMm    : lPos,
-                        Node__RotationSuDeg   : linkRot.slice(),
+                        Node__RotationSuDeg   : etrChainFrameR.slice(),
                         Node__Scale           : [1.0, 1.0, 1.0],
                         Node__ExplodeOffsetMm : [0.0, 15.0, Na__DlRoofVent__Round3(-65.0 - k * 4.0)]
                     });
@@ -1638,7 +1695,7 @@
                 if (derivedAsst['30_2002'] || sensTmpl) {
                     const sPos = sensTmpl && Array.isArray(sensTmpl.Node__PositionSuMm)
                         ? adjustPointForSize(sensTmpl.Node__PositionSuMm)
-                        : Na__DlRoofVent__PointAtXuv(datumOriginSu, halfW - 54.0, -52.0, 95.373);
+                        : Na__DlRoofVent__PointAtXuv(datumOriginSu, halfW - 54.0, -52.0, 95.45);
                     nextNodes.push({
                         Node__Uid             : 'CFG-RV-ETR-SENSOR',
                         Node__ParentUid       : sashUid,
@@ -1647,7 +1704,7 @@
                         Node__Label           : 'ETR Exterior Sash Rain Sensor',
                         Node__Quantity        : 1,
                         Node__PositionSuMm    : sPos,
-                        Node__RotationSuDeg   : (sensTmpl && sensTmpl.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                        Node__RotationSuDeg   : (sensTmpl && sensTmpl.Node__RotationSuDeg) || slopeFrameRot.slice(),
                         Node__Scale           : [1.0, 1.0, 1.0],
                         Node__ExplodeOffsetMm : [45.0, 0.0, 195.0]
                     });
@@ -1688,21 +1745,16 @@
                 Mech__UpSlopeSuVector      : Na__DlRoofVent__UP_SLOPE_SU.slice(),
                 Mech__PerpEccentricityMm   : C.etrPerpEccentricityMm,
                 Mech__ChainPitchMm         : C.etrChainPitchMm,
-                Mech__LeadNoseLengthMm     : leadUid ? C.etrChainPitchMm : 0.0,
-                Mech__ThroatDistMm         : C.etrThroatDistMm
+                Mech__LeadNoseLengthMm     : leadUid ? C.etrLeadNoseLengthMm : 0.0,
+                Mech__ThroatDistMm         : C.etrThroatDistMm,
+                Mech__CasingRearLimitMm    : C.etrCasingRearLimitMm
             });
             activeOpenerCalloutUid    = motorUid;
             activeOpenerCalloutAnchor = motorPos.slice();
         } else {
-            // Manual Brass Wind-Up Screwjack (CAD R4 & R6: 30_2061..30_2064)
+            // Manual Brass Wind-Up Screwjack (Modeller 6 30_2061..30_2064, CAD R4 & R6)
             const pTrunnionMan = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.manTrunnionUvMm[0] - deltaSlopeMm, C.manTrunnionUvMm[1]);
             const pClevisMan   = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.manClevisClosedUvMm[0] - deltaSlopeMm, C.manClevisClosedUvMm[1]);
-            const downRodSu    = [
-                0.0,
-                pTrunnionMan[1] - pClevisMan[1],
-                pTrunnionMan[2] - pClevisMan[2]
-            ];
-            const upRodSu      = [0.0, -downRodSu[1], -downRodSu[2]];
 
             const baseUid   = 'CFG-RV-MAN-BASE';
             const barrelUid = 'CFG-RV-MAN-BARREL';
@@ -1721,6 +1773,14 @@
                 ? Na__DlRoofVent__AddSlopeDelta(tSashBr.Node__PositionSuMm.slice(), deltaSlopeMm)
                 : pClevisMan.slice();
 
+            const dManY0        = clevPos[1] - trunPos[1];
+            const dManZ0        = clevPos[2] - trunPos[2];
+            const duMan0        = dManY0 * Na__DlRoofVent__UP_SLOPE_SU[1] + dManZ0 * Na__DlRoofVent__UP_SLOPE_SU[2];
+            const dvMan0        = dManY0 * Na__DlRoofVent__ROOF_NORMAL_SU[1] + dManZ0 * Na__DlRoofVent__ROOF_NORMAL_SU[2];
+            const manPsi0Rad    = Math.atan2(dvMan0, duMan0);
+            const manClosedRotX = Math.round((((manPsi0Rad * 180.0) / Math.PI) + Na__DlRoofVent__PITCH_DEG - 90.0) * 10000) / 10000;
+            const manRodFrameR  = [manClosedRotX, 0.0, 0.0];
+
             if (derivedAsst['30_2061'] || tBase) {
                 nextNodes.push({
                     Node__Uid             : baseUid,
@@ -1732,16 +1792,13 @@
                     Node__PositionSuMm    : tBase && Array.isArray(tBase.Node__PositionSuMm)
                         ? Na__DlRoofVent__AddSlopeDelta(tBase.Node__PositionSuMm.slice(), deltaSlopeMm)
                         : trunPos.slice(),
-                    Node__RotationSuDeg   : (tBase && tBase.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, -35.0, -75.0]
                 });
             }
 
             if (derivedAsst['30_2062'] || tBarrel) {
-                const barrelRot = tBarrel && Array.isArray(tBarrel.Node__RotationSuDeg)
-                    ? tBarrel.Node__RotationSuDeg.slice()
-                    : [Na__DlRoofVent__SolveLocalShaftRotXDeg(derivedAsst['30_2062'], upRodSu), 0.0, 0.0];
                 nextNodes.push({
                     Node__Uid             : barrelUid,
                     Node__ParentUid       : kerbUid,
@@ -1750,16 +1807,13 @@
                     Node__Label           : 'Manual Brass Winder Trunnion Swivel Barrel',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : trunPos.slice(),
-                    Node__RotationSuDeg   : barrelRot,
+                    Node__RotationSuDeg   : manRodFrameR.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, -15.0, -105.0]
                 });
             }
 
             if (derivedAsst['30_2063'] || tRod) {
-                const rodRot = tRod && Array.isArray(tRod.Node__RotationSuDeg)
-                    ? tRod.Node__RotationSuDeg.slice()
-                    : [Na__DlRoofVent__SolveLocalShaftRotXDeg(derivedAsst['30_2063'], downRodSu), 0.0, 0.0];
                 nextNodes.push({
                     Node__Uid             : rodUid,
                     Node__ParentUid       : kerbUid,
@@ -1768,7 +1822,7 @@
                     Node__Label           : 'Manual 16mm Brass Threaded Screwjack Rod & Winding Eye',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : clevPos.slice(),
-                    Node__RotationSuDeg   : rodRot,
+                    Node__RotationSuDeg   : manRodFrameR.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, -165.0]
                 });
@@ -1783,7 +1837,7 @@
                     Node__Label           : 'Manual Brass Winder Sash Pivot Bracket',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : clevPos.slice(),
-                    Node__RotationSuDeg   : (tSashBr && tSashBr.Node__RotationSuDeg) || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, 45.0]
                 });

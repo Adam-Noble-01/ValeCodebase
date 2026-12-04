@@ -362,12 +362,15 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 
     // HELPER FUNCTION | Solve Roof Vent ETR Chain Actuator Closed-Loop 3D Linkage
     // ------------------------------------------------------------
-    // Analytical sagittal closed-loop solver with -11.500 mm perpendicular chain
-    // throat eccentricity:
+    // Analytical sagittal closed-loop solver aligned to Modeller 5's released
+    // 30_2053 / 30_2054 / 30_2055 local SketchUp axes:
+    //   - Local +X_SU (+X_Three) = trunnion / clevis pin axis (+axisT)
+    //   - Local -Y_SU (+Z_Three) = chain exit vector +dChain(theta)
+    //   - Local +Z_SU (+Y_Three) = throat offset vector -nPerp(theta) (+11.500 mm)
     //   psi(theta) = atan2(dv, du) + asin(clamp(-perpEccMm / D, -1, 1))
     // Keeps motor throat aimed dead straight at P_clevis(theta) with 0.000 mm
-    // clevis drift and marches rigid 30_2054 links + 30_2055 nose connector
-    // with zero vertex stretching, hiding links retracted past s_k < -p_link.
+    // clevis drift and marches 30_2055 (rear fork pin at +16.50 mm) + rigid
+    // 30_2054 links (11.50 mm pitch at 28.00 + k * 11.50 mm) with zero twist.
     // ------------------------------------------------------------
     function Na__DlKinematics__SolveEtrChainActuator(mech, ctx) {
         const motorEntry    = mech.motorBodyUid ? ctx.nodeMap.get(mech.motorBodyUid) : null;
@@ -393,23 +396,24 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         const deltaPsi  = psiRad - mech.psi0Rad;
         const alongMm   = Math.sqrt(Math.max(0.0, distMm * distMm - eccMm * eccMm));
 
-        const qDeltaPsi = new THREE.Quaternion().setFromAxisAngle(mech.axisT, deltaPsi);
-
-        // 1. Pitch swivelling motor body (30_2053) around trunnion X-axis ROT_ETR_MOTOR
-        if (motorEntry && mech.motorRestWorldQuat) {
-            const mOffset   = mech.motorRestWorldPos.clone().sub(pTrunnion).applyQuaternion(qDeltaPsi);
-            const mPosWorld = pTrunnion.clone().add(mOffset);
-            const mQuat     = qDeltaPsi.clone().multiply(mech.motorRestWorldQuat);
-            Na__DlKinematics__SetNodeWorldPose(motorEntry, mPosWorld, mQuat);
-        }
-
         // Unit chain line-of-action vector pointing from motor throat straight into P_clevis(theta)
-        const dChain = mech.basisU.clone().multiplyScalar(Math.cos(psiRad))
+        const dChain    = mech.basisU.clone().multiplyScalar(Math.cos(psiRad))
             .addScaledVector(mech.basisV, Math.sin(psiRad))
             .normalize();
-        const nPerp  = new THREE.Vector3().crossVectors(mech.axisT, dChain).normalize();
+        const nPerp     = new THREE.Vector3().crossVectors(mech.axisT, dChain).normalize();
+        const yThroat   = nPerp.clone().negate();                               // <-- Three.js +Y = SU +Z (+11.500 mm throat offset)
 
-        // Exact analytical verification of clevis convergence (0.000 mm drift)
+        const mEtrBasis = new THREE.Matrix4().makeBasis(mech.axisT, yThroat, dChain);
+        if (mech.localFrameInvMat) mEtrBasis.multiply(mech.localFrameInvMat);
+        const qEtrPose  = new THREE.Quaternion().setFromRotationMatrix(mEtrBasis);
+
+        // 1. Pitch swivelling motor body (30_2053) coaxially around ROT_ETR_MOTOR X-axis
+        if (motorEntry) {
+            const mPosWorld = pTrunnion.clone().addScaledVector(mech.axisT, mech.motorLateralOffsetM || 0.0);
+            Na__DlKinematics__SetNodeWorldPose(motorEntry, mPosWorld, qEtrPose);
+        }
+
+        // Exact analytical verification of throat-to-clevis convergence (0.000 mm drift)
         const latM      = deltaM.dot(mech.axisT);
         const pFoot     = pTrunnion.clone()
             .addScaledVector(mech.axisT, latM)
@@ -417,36 +421,34 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         const pTipCheck = pFoot.clone().addScaledVector(dChain, alongMm * 0.001);
         const driftMm   = pTipCheck.distanceTo(pClevis) * 1000.0;
 
-        // 2. Seat chain lead nose connector (30_2055) directly on moving sash clevis pin P_clevis(theta)
+        // 2. Seat chain lead nose connector (30_2055) at P_clevis(theta) (front bore [0,0,0], rear pin Y_SU = +16.50 mm)
         if (leadEntry) {
-            const leadQuat = mech.leadRestWorldQuat
-                ? qDeltaPsi.clone().multiply(mech.leadRestWorldQuat)
-                : qDeltaPsi;
-            Na__DlKinematics__SetNodeWorldPose(leadEntry, pClevis, leadQuat);
+            Na__DlKinematics__SetNodeWorldPose(leadEntry, pClevis, qEtrPose);
             leadEntry.object3d.visible  = true;
             leadEntry.hiddenByMechanism = false;
         }
 
-        // 3. March rigid push-chain links (30_2054, 11.5 mm pitch) from P_clevis(theta) into motor throat
-        const pitchMm     = mech.chainPitchMm;
-        const leadLenMm   = mech.leadNoseLengthMm;
-        const exposedMm   = alongMm - mech.throatDistMm;
-        const linkUids    = mech.chainLinkUids || [];
-        let visibleLinks  = 0;
+        // 3. March rigid push-chain links (30_2054, 11.50 mm pitch) at 28.00 + k * 11.50 mm behind P_clevis(theta)
+        const pitchMm      = mech.chainPitchMm;
+        const leadLenMm    = mech.leadNoseLengthMm;
+        const exposedMm    = alongMm - mech.throatDistMm;
+        const rearLimitMm  = mech.casingRearLimitMm;
+        const linkUids     = mech.chainLinkUids || [];
+        let visibleLinks   = 0;
 
         for (let k = 0; k < linkUids.length; k++) {
             const lnkEntry = ctx.nodeMap.get(linkUids[k]);
             if (!lnkEntry) continue;
 
-            const distBehindClevisMm = leadLenMm + (k + 1) * pitchMm;
-            const sOutwardFromThroat = exposedMm - distBehindClevisMm;
-            const shouldShow         = sOutwardFromThroat >= -pitchMm;
+            const distRearBehindClevisMm  = leadLenMm + (k + 1) * pitchMm;      // <-- 16.50 + (k + 1) * 11.50 = 28.00 + k * 11.50 mm
+            const distFrontBehindClevisMm = leadLenMm + k * pitchMm;            // <-- Front coupling bore at Y_local_SU = -11.50 mm
+            const sFrontOutwardFromThroat = exposedMm - distFrontBehindClevisMm;
+            const uRearFromTrunnionMm     = alongMm - distRearBehindClevisMm;
+            const shouldShow              = (sFrontOutwardFromThroat >= -pitchMm) && (uRearFromTrunnionMm >= -rearLimitMm);
 
             if (shouldShow) {
-                const pLinkWorld = pClevis.clone().addScaledVector(dChain, -(distBehindClevisMm * 0.001));
-                const restQuat   = mech.linkRestWorldQuats[k] || mech.motorRestWorldQuat || new THREE.Quaternion();
-                const qLinkWorld = qDeltaPsi.clone().multiply(restQuat);
-                Na__DlKinematics__SetNodeWorldPose(lnkEntry, pLinkWorld, qLinkWorld);
+                const pLinkWorld = pClevis.clone().addScaledVector(dChain, -(distRearBehindClevisMm * 0.001));
+                Na__DlKinematics__SetNodeWorldPose(lnkEntry, pLinkWorld, qEtrPose);
                 lnkEntry.object3d.visible  = true;
                 lnkEntry.hiddenByMechanism = false;
                 visibleLinks++;
@@ -467,14 +469,14 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 
     // HELPER FUNCTION | Solve Roof Vent Manual Brass Screwjack Closed-Loop 3D Linkage
     // ------------------------------------------------------------
-    // Matches Vale CAD R4 & R6 verbatim:
-    // - 30_2062 (OuterSleeve__SwivelBarrel) pitches around ROT_MAN_TRUNNION X-axis
-    //   toward P_clevis(theta).
-    // - 30_2064 (SashBracket__PivotMount) pitches around P_clevis(theta) toward
-    //   ROT_MAN_TRUNNION.
-    // - 30_2063 (ThreadedRod__WithHookEye) seats at P_clevis(theta), aims straight
-    //   down through ROT_MAN_TRUNNION, and spins axially by
-    //   (L(theta) - L(0)) / 2.0 * 2 * Math.PI (2.0 mm thread lead).
+    // Aligned to Modeller 6's released 30_2061..2064 definitions (CAD R4 & R6):
+    // - 30_2062 (OuterSleeve__SwivelBarrel, bore along +Z_SU / +Y_Three) pitches
+    //   around ROT_MAN_TRUNNION X-axis toward P_clevis(theta).
+    // - 30_2064 (SashBracket__PivotMount) rides flush on VentSashLeaf at
+    //   P_clevis(theta) (or pitches if Mech__PitchSashBracket is set).
+    // - 30_2063 (ThreadedRod__WithHookEye, spindle along -Z_SU / -Y_Three) seats
+    //   at P_clevis(theta), aims straight down through ROT_MAN_TRUNNION, and spins
+    //   axially by (L(theta) - L(0)) / 2.0 * 2 * Math.PI (2.0 mm thread lead).
     // ------------------------------------------------------------
     function Na__DlKinematics__SolveManualScrewjack(mech, ctx) {
         const barrelEntry     = mech.outerBarrelUid ? ctx.nodeMap.get(mech.outerBarrelUid) : null;
@@ -500,27 +502,33 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         const dvMm      = vecM.dot(mech.basisV) * 1000.0;
         const psiRad    = Math.atan2(dvMm, duMm);
         const deltaPsi  = psiRad - mech.psi0Rad;
-        const qDeltaPsi = new THREE.Quaternion().setFromAxisAngle(mech.axisT, deltaPsi);
+
+        // Exact orthonormal basis: +X_Three = +axisT, +Y_Three (+Z_SU) = +uHat, +Z_Three (-Y_SU) = axisT x uHat
+        const zBarrel   = new THREE.Vector3().crossVectors(mech.axisT, uHat).normalize();
+        const qBarrel   = new THREE.Quaternion().setFromRotationMatrix(
+            new THREE.Matrix4().makeBasis(mech.axisT, uHat, zBarrel)
+        );
 
         // 1. Pitch brass trunnion swivel barrel (30_2062) cleanly around ROT_MAN_TRUNNION X-axis
-        if (barrelEntry && mech.barrelRestWorldQuat) {
-            const bOffset   = mech.barrelRestWorldPos.clone().sub(pTrunnion).applyQuaternion(qDeltaPsi);
-            const bPosWorld = pTrunnion.clone().add(bOffset);
-            const bQuat     = qDeltaPsi.clone().multiply(mech.barrelRestWorldQuat);
-            Na__DlKinematics__SetNodeWorldPose(barrelEntry, bPosWorld, bQuat);
+        if (barrelEntry) {
+            const bPosWorld = pTrunnion.clone().addScaledVector(mech.axisT, mech.barrelLateralOffsetM || 0.0);
+            Na__DlKinematics__SetNodeWorldPose(barrelEntry, bPosWorld, qBarrel);
         }
 
-        // 2. Pitch sash pivot mount (30_2064) around P_clevis(theta) to aim down at ROT_MAN_TRUNNION
-        if (sashClevisEntry && mech.sashClevisRestWorldQuat && !mech.lockSashBracket) {
-            const sQuat = qDeltaPsi.clone().multiply(mech.sashClevisRestWorldQuat);
-            Na__DlKinematics__SetNodeWorldPose(sashClevisEntry, pClevis, sQuat);
+        // 2. Optional world-pitching clevis link (default false: 30_2064 L-angle stays flush on VentSashLeaf)
+        if (sashClevisEntry && mech.pitchSashBracket) {
+            Na__DlKinematics__SetNodeWorldPose(sashClevisEntry, pClevis, qBarrel);
         }
 
         // 3. Seat threaded rod + hook eye (30_2063) at P_clevis(theta), aim through trunnion & spin axially
         const extMm   = lenMm - mech.closedLengthMm;
         const spinRad = (extMm / mech.threadLeadMm) * Math.PI * 2.0;
-        if (spindleEntry && mech.spindleRestWorldQuat) {
-            const qAimed   = qDeltaPsi.clone().multiply(mech.spindleRestWorldQuat);
+        if (spindleEntry) {
+            const ySpindle = mech.spindlePointsPositiveZ ? downAxis : uHat;
+            const zSpindle = new THREE.Vector3().crossVectors(mech.axisT, ySpindle).normalize();
+            const qAimed   = new THREE.Quaternion().setFromRotationMatrix(
+                new THREE.Matrix4().makeBasis(mech.axisT, ySpindle, zSpindle)
+            );
             const qSpin    = new THREE.Quaternion().setFromAxisAngle(downAxis, spinRad);
             const qSpindle = qSpin.multiply(qAimed);
             Na__DlKinematics__SetNodeWorldPose(spindleEntry, pClevis, qSpindle);
@@ -1200,12 +1208,13 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     clevisClosedWorldM = suPointToWorldM(mRec.Mech__SashClevisClosedSuMm);
                 }
 
-                const perpEccMm = Number.isFinite(Number(mRec.Mech__PerpEccentricityMm)) ? Number(mRec.Mech__PerpEccentricityMm) : -11.5;
-                const pitchMm   = Number.isFinite(Number(mRec.Mech__ChainPitchMm)) ? Number(mRec.Mech__ChainPitchMm) : 11.5;
-                const leadLenMm = Number.isFinite(Number(mRec.Mech__LeadNoseLengthMm))
+                const perpEccMm   = Number.isFinite(Number(mRec.Mech__PerpEccentricityMm)) ? Number(mRec.Mech__PerpEccentricityMm) : -11.5;
+                const pitchMm     = Number.isFinite(Number(mRec.Mech__ChainPitchMm)) ? Number(mRec.Mech__ChainPitchMm) : 11.5;
+                const leadLenMm   = Number.isFinite(Number(mRec.Mech__LeadNoseLengthMm))
                     ? Number(mRec.Mech__LeadNoseLengthMm)
-                    : (leadUid ? pitchMm : 0.0);
-                const throatMm  = Number.isFinite(Number(mRec.Mech__ThroatDistMm)) ? Number(mRec.Mech__ThroatDistMm) : 24.0;
+                    : (leadUid ? 16.5 : 0.0);
+                const throatMm    = Number.isFinite(Number(mRec.Mech__ThroatDistMm)) ? Number(mRec.Mech__ThroatDistMm) : 41.5;
+                const rearLimitMm = Number.isFinite(Number(mRec.Mech__CasingRearLimitMm)) ? Number(mRec.Mech__CasingRearLimitMm) : 33.0;
 
                 const d0M     = clevisClosedWorldM.clone().sub(trunnionWorldM);
                 const du0Mm   = d0M.dot(basis.basisU) * 1000.0;
@@ -1214,26 +1223,22 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 const psi0Rad = Math.atan2(dv0Mm, du0Mm) + Math.asin(Math.max(-1.0, Math.min(1.0, (-perpEccMm) / Math.max(1e-6, dist0Mm))));
                 const along0  = Math.sqrt(Math.max(0.0, dist0Mm * dist0Mm - perpEccMm * perpEccMm));
 
-                const motorRestPos  = new THREE.Vector3();
-                const motorRestQuat = new THREE.Quaternion();
+                let motorLateralOffsetM = 0.0;
                 if (motorEntry && motorEntry.object3d) {
-                    motorEntry.object3d.getWorldPosition(motorRestPos);
-                    motorEntry.object3d.getWorldQuaternion(motorRestQuat);
+                    const mRestPos = new THREE.Vector3();
+                    motorEntry.object3d.getWorldPosition(mRestPos);
+                    motorLateralOffsetM = mRestPos.sub(trunnionWorldM).dot(basis.axisT);
                 }
 
-                let leadRestQuat = null;
-                if (leadEntry && leadEntry.object3d) {
-                    leadRestQuat = new THREE.Quaternion();
-                    leadEntry.object3d.getWorldQuaternion(leadRestQuat);
+                // Optional custom local chain/throat axis override (defaults to Modeller 5's -Y_SU chain & +Z_SU throat = identity in Three.js)
+                let localFrameInvMat = null;
+                if (Array.isArray(mRec.Mech__ChainLocalSuVector) || Array.isArray(mRec.Mech__ThroatUpLocalSuVector)) {
+                    const lChain  = Na__DlCoords__SuAxisToThreeUnit(mRec.Mech__ChainLocalSuVector || [0.0, -1.0, 0.0]);
+                    const lThroat = Na__DlCoords__SuAxisToThreeUnit(mRec.Mech__ThroatUpLocalSuVector || [0.0, 0.0, 1.0]);
+                    const lAxisX  = new THREE.Vector3().crossVectors(lThroat, lChain).normalize();
+                    const lThrtOr = new THREE.Vector3().crossVectors(lChain, lAxisX).normalize();
+                    localFrameInvMat = new THREE.Matrix4().makeBasis(lAxisX, lThrtOr, lChain).transpose();
                 }
-
-                const linkRestQuats = linkUids.map((uid) => {
-                    const le = sceneCtx ? sceneCtx.nodeMap.get(uid) : null;
-                    if (!le || !le.object3d) return null;
-                    const q = new THREE.Quaternion();
-                    le.object3d.getWorldQuaternion(q);
-                    return q;
-                });
 
                 const mechObj = {
                     id                  : mRec.Mech__Id || 'MECH-RV-ETR',
@@ -1253,12 +1258,11 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     chainPitchMm        : pitchMm,
                     leadNoseLengthMm    : leadLenMm,
                     throatDistMm        : throatMm,
+                    casingRearLimitMm   : rearLimitMm,
                     psi0Rad             : psi0Rad,
                     along0Mm            : along0,
-                    motorRestWorldPos   : motorRestPos,
-                    motorRestWorldQuat  : motorRestQuat,
-                    leadRestWorldQuat   : leadRestQuat,
-                    linkRestWorldQuats  : linkRestQuats,
+                    motorLateralOffsetM : motorLateralOffsetM,
+                    localFrameInvMat    : localFrameInvMat,
                     strokeMm            : 0.0,
                     exposedStrokeMm     : Math.round((along0 - throatMm) * 1000) / 1000,
                     motorPitchDeltaDeg  : 0.0,
@@ -1311,23 +1315,22 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     ? Number(mRec.Mech__ThreadLeadMm)
                     : 2.0;
 
-                const barrelRestPos  = new THREE.Vector3();
-                const barrelRestQuat = new THREE.Quaternion();
+                let barrelLateralOffsetM = 0.0;
                 if (barrelEntry && barrelEntry.object3d) {
-                    barrelEntry.object3d.getWorldPosition(barrelRestPos);
-                    barrelEntry.object3d.getWorldQuaternion(barrelRestQuat);
+                    const bRestPos = new THREE.Vector3();
+                    barrelEntry.object3d.getWorldPosition(bRestPos);
+                    barrelLateralOffsetM = bRestPos.sub(trunnionWorldM).dot(basis.axisT);
                 }
 
-                let spindleRestQuat = null;
-                if (spindleEntry && spindleEntry.object3d) {
-                    spindleRestQuat = new THREE.Quaternion();
-                    spindleEntry.object3d.getWorldQuaternion(spindleRestQuat);
-                }
-
-                let sashClevisRestQuat = null;
-                if (sashClevisEntry && sashClevisEntry.object3d) {
-                    sashClevisRestQuat = new THREE.Quaternion();
-                    sashClevisEntry.object3d.getWorldQuaternion(sashClevisRestQuat);
+                // Detect if a custom spindle asset extends along +Z_SU instead of Modeller 6's canonical -Z_SU
+                let spindlePointsPositiveZ = false;
+                if (spindleEntry && spindleEntry.assetDoc && spindleEntry.assetDoc.DetailAsset__Record__Geometry3d) {
+                    const vts = spindleEntry.assetDoc.DetailAsset__Record__Geometry3d.Geometry__VerticesMm || [];
+                    if (vts.length > 0) {
+                        let sumZ = 0.0;
+                        for (let vi = 0; vi < vts.length; vi++) sumZ += Number(vts[vi][2]) || 0.0;
+                        spindlePointsPositiveZ = (sumZ / vts.length) > 10.0;
+                    }
                 }
 
                 const mechObj = {
@@ -1347,11 +1350,9 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     psi0Rad                 : psi0Rad,
                     closedLengthMm          : closedLen,
                     threadLeadMm            : threadLead,
-                    lockSashBracket         : Boolean(mRec.Mech__LockSashBracketToSash),
-                    barrelRestWorldPos      : barrelRestPos,
-                    barrelRestWorldQuat     : barrelRestQuat,
-                    spindleRestWorldQuat    : spindleRestQuat,
-                    sashClevisRestWorldQuat : sashClevisRestQuat,
+                    pitchSashBracket        : Boolean(mRec.Mech__PitchSashBracket),
+                    barrelLateralOffsetM    : barrelLateralOffsetM,
+                    spindlePointsPositiveZ  : spindlePointsPositiveZ,
                     rodLengthMm             : Math.round(closedLen * 1000) / 1000,
                     rodExtensionMm          : 0.0,
                     barrelPitchDeltaDeg     : 0.0,

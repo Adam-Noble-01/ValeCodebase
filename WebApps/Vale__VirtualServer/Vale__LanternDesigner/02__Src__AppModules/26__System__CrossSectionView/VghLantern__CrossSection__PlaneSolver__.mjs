@@ -40,6 +40,26 @@
 
    ---------------------------------------------------------------------------
 
+   THE CUT POSITION (v0.10.12)
+
+   Each cut can now be slid along its own normal by the 3D View's Cut Position
+   slider. The position is millimetres from the lantern's centre, measured the
+   same way as the forward offset (positive = deeper into the kept half), so the
+   configured forward offset is simply where a cut starts. Range() gives the
+   slider its ends: the lantern's plan extent along the normal, less a small
+   clearance so the cut never leaves the model.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   08-Dec-2026 - v0.10.12
+   - Solve takes an optional position in mm from centre; Range gives the Cut
+     Position slider its ends and its starting value.
+
+   05-Aug-2026 - Initial port from ValeVision3D 41__System__CrossSectionView.
+
+   ---------------------------------------------------------------------------
+
    WHICH HALF IS KEPT
 
    A section plane's normal points at the half that SURVIVES. Both normals here
@@ -170,22 +190,59 @@ import {
 // REGION | Public API
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Which World Axis a Named Cut Is Square To
+    // ------------------------------------------------------------
+    // A lateral cut travels along the long way, so its normal is the SHORT
+    // horizontal axis. A longitudinal cut travels across the short way, so its
+    // normal is the LONG horizontal axis. Everything else follows from that.
+    function VghLantern__CrossSection__PlaneSolver__CutsAcrossWorldX(extents, orientationKey) {
+        const longAxisIsWorldX  =  extents.SpanXmm >= extents.SpanYmm;
+
+        return (orientationKey === VghLantern__CrossSection__PlaneSolver__Longitudinal)
+            ? longAxisIsWorldX
+            : !longAxisIsWorldX;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Cut Position Slider's Ends and Starting Value
+    // ------------------------------------------------------------
+    // Returns { MinMm, MaxMm, DefaultMm } in millimetres from the lantern's centre
+    // along the cut's own normal, or null when the surface holds no model. The
+    // ends are the plan extent along that normal, less the configured clearance.
+    export function VghLantern__CrossSection__PlaneSolver__Range(surface, orientationKey) {
+        const extents  =  VghLantern__CrossSection__PlaneSolver__Extents(surface);
+        if (!extents) return null;
+
+        const spanMm     =  VghLantern__CrossSection__PlaneSolver__CutsAcrossWorldX(extents, orientationKey)
+            ? extents.SpanXmm
+            : extents.SpanYmm;
+        const clearance  =  VghLantern__CrossSection__ConfigAccess__RequireNumber('Position', 'EndClearanceMm');
+        const reachMm    =  Math.max(0, (spanMm / 2) - clearance);
+        const startMm    =  VghLantern__CrossSection__PlaneSolver__ForwardOffsetMm(orientationKey);
+
+        return {
+            MinMm     : -reachMm,
+            MaxMm     :  reachMm,
+            DefaultMm :  Math.min(reachMm, Math.max(-reachMm, startMm))
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Solve the Cut Plane for a Named Orientation
     // ------------------------------------------------------------
-    // Returns { Plane, LongAxis } or null when the surface holds no model.
-    // Plane is a THREE.Plane in world space whose normal points at the kept half.
-    export function VghLantern__CrossSection__PlaneSolver__Solve(surface, orientationKey) {
+    // Returns { Plane, LongAxis, PositionMm } or null when the surface holds no
+    // model. Plane is a THREE.Plane in world space whose normal points at the kept
+    // half. positionMm is millimetres from the lantern's centre along that normal;
+    // anything but a number means the configured starting position, and a number
+    // is held inside Range's ends.
+    export function VghLantern__CrossSection__PlaneSolver__Solve(surface, orientationKey, positionMm) {
         const extents  =  VghLantern__CrossSection__PlaneSolver__Extents(surface);
         if (!extents) return null;
 
         const longAxisIsWorldX  =  extents.SpanXmm >= extents.SpanYmm;
-
-        // A lateral cut travels along the long way, so its normal is the SHORT
-        // horizontal axis. A longitudinal cut travels across the short way, so its
-        // normal is the LONG horizontal axis. Everything else follows from that.
-        const cutsAcrossWorldX  =  (orientationKey === VghLantern__CrossSection__PlaneSolver__Longitudinal)
-            ? longAxisIsWorldX
-            : !longAxisIsWorldX;
+        const cutsAcrossWorldX  =  VghLantern__CrossSection__PlaneSolver__CutsAcrossWorldX(extents, orientationKey);
 
         const source  =  cutsAcrossWorldX ? NORMAL_ACROSS_X : NORMAL_ACROSS_Z;
         const normal  =  new THREE.Vector3(source.x, source.y, source.z);
@@ -194,17 +251,20 @@ import {
             extents.CentreWorld.x, extents.CentreWorld.y, extents.CentreWorld.z
         );
 
-        // Pushed forward along the normal, off the dead-centre singularity - see
-        // "THE FORWARD OFFSET" at the top of this file.
-        const forwardOffsetWorld  =  VghLantern__Env3d__ConfigAccess__MmToWorld(
-            VghLantern__CrossSection__PlaneSolver__ForwardOffsetMm(orientationKey));
-        centre.addScaledVector(normal, forwardOffsetWorld);
+        // Pushed along the normal: by default the configured forward offset, off the
+        // dead-centre singularity (see "THE FORWARD OFFSET" at the top of this file).
+        const range     =  VghLantern__CrossSection__PlaneSolver__Range(surface, orientationKey);
+        const offsetMm  =  (typeof positionMm === 'number' && isFinite(positionMm))
+            ? Math.min(range.MaxMm, Math.max(range.MinMm, positionMm))
+            : range.DefaultMm;
+        centre.addScaledVector(normal, VghLantern__Env3d__ConfigAccess__MmToWorld(offsetMm));
 
         const plane  =  new THREE.Plane().setFromNormalAndCoplanarPoint(normal, centre);
 
         return {
-            Plane    : plane,
-            LongAxis : longAxisIsWorldX ? 'x' : 'z'                          // <-- Reported for diagnostics, not used to draw
+            Plane      : plane,
+            LongAxis   : longAxisIsWorldX ? 'x' : 'z',                       // <-- Reported for diagnostics, not used to draw
+            PositionMm : offsetMm
         };
     }
     // ------------------------------------------------------------

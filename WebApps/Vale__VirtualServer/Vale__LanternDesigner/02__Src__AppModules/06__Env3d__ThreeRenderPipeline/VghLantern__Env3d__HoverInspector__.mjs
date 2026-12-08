@@ -27,6 +27,8 @@
        drag            suppressed - a pointer that has travelled past the click
                        tolerance is orbiting, not inspecting
        click           pins the current target, locking highlight and panel
+                       (a click on a roof vent's moving part opens or shuts the
+                       vent instead, and never pins: v0.10.17)
        click again     releases that pin
        click nothing   releases any pin
        Escape          releases any pin
@@ -60,6 +62,11 @@ import { VghLantern__Env3d__PickIndex__Resolve, VghLantern__Env3d__PickIndex__In
 import { VghLantern__CrossSection__IsPointClipped } from '../26__System__CrossSectionView/VghLantern__CrossSection__SystemLogic__.mjs';
 import { VghLantern__Env3d__HighlightLayer__Apply, VghLantern__Env3d__HighlightLayer__Clear } from './VghLantern__Env3d__HighlightLayer__.mjs';
 import { VghLantern__Env3d__InspectStats__Describe } from './VghLantern__Env3d__InspectStats__.mjs';
+import {
+    VghLantern__Env3d__RoofVents__Describe,
+    VghLantern__Env3d__RoofVents__ResolvePick,
+    VghLantern__Env3d__RoofVents__HandlePick
+} from './VghLantern__Env3d__MeshBuilder__RoofVents__.mjs';
 
 // =============================================================================
 // REGION | 3D Hover Inspector Module
@@ -148,9 +155,15 @@ import { VghLantern__Env3d__InspectStats__Describe } from './VghLantern__Env3d__
             return;
         }
 
+        // A roof vent is described by its own builder (InspectStats knows only
+        // the Lantern's own parts), and carries the Detail Library's hover prompt
+        // ("Click to open") for the vent's moving parts (R12); null otherwise.
+        const ventDescription  =  VghLantern__Env3d__RoofVents__Describe(surface, pick);
+
         state.OnTargetChanged({
             Pick        : pick,
-            Description : VghLantern__Env3d__InspectStats__Describe(pick, surface.LastSkeleton, surface.LastLantern),
+            Description : ventDescription || VghLantern__Env3d__InspectStats__Describe(pick, surface.LastSkeleton, surface.LastLantern),
+            RoofVent    : ventDescription ? VghLantern__Env3d__RoofVents__ResolvePick(surface, pick.HitObject) : null,
             IsPinned    : isPinned === true,
             PointerX    : state.PointerClientX,
             PointerY    : state.PointerClientY
@@ -242,9 +255,17 @@ import { VghLantern__Env3d__InspectStats__Describe } from './VghLantern__Env3d__
     // ------------------------------------------------------------
     function VghLantern__Env3d__HoverInspector__HandleClick(surface) {
         const state  =  surface.InspectorState;
-        if (!VghLantern__Env3d__ConfigAccess__RequireBoolean('HoverInspector', 'PinOnClick')) return;
+        const pick   =  VghLantern__Env3d__HoverInspector__PickAtPointer(surface);
 
-        const pick  =  VghLantern__Env3d__HoverInspector__PickAtPointer(surface);
+        // A roof vent takes the click before the pin does (seam map: a click
+        // already means pin). The panel is told again so its state and prompt
+        // read the new direction; a pin on something else is left as it was.
+        if (pick && VghLantern__Env3d__RoofVents__HandlePick(surface, pick.HitObject)) {
+            if (!state.PinnedPick) VghLantern__Env3d__HoverInspector__Notify(surface, pick, false);
+            return;
+        }
+
+        if (!VghLantern__Env3d__ConfigAccess__RequireBoolean('HoverInspector', 'PinOnClick')) return;
 
         if (!pick) {
             VghLantern__Env3d__HoverInspector__ReleasePin(surface);

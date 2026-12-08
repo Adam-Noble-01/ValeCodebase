@@ -39,6 +39,24 @@
    key; its appearance comes from this system's own config. Every caveat that
    factory documents about the addon applies here too and is honoured the same way.
 
+   ---------------------------------------------------------------------------
+
+   WHY THE PROFILE LINE IS DRAWN NEARER THE CAMERA (v0.10.12)
+
+   The fill and the line now sit 0.02 and 0.01 mm behind the cut, right on the
+   members' own walls (1.2 and 0.4 mm before, which let those walls stand in
+   front of them: cracks in the fill and a profile broken into dashes). At that
+   depth the line would fight the fill and the walls for the same pixels, so the
+   line material carries a polygon offset (Appearance LineDepthBiasUnits) that
+   draws it a few depth steps nearer the camera, whatever the distance. The fat
+   line is drawn as triangles, so the offset applies to it.
+
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   08-Dec-2026 - v0.10.12 - The profile line's polygon offset (above).
+   05-Aug-2026 - Initial port from ValeVision3D 41__System__CrossSectionView.
+
    ============================================================================= */
 
 import * as THREE from 'three';
@@ -113,7 +131,8 @@ import {
     function VghLantern__CrossSection__CapFactory__OutlineMaterial() {
         const colourHex  =  VghLantern__CrossSection__ConfigAccess__RequireString('Appearance', 'LineColour');
         const widthPx    =  VghLantern__CrossSection__ConfigAccess__RequireNumber('Appearance', 'LineWidthPx');
-        const cacheKey   =  colourHex + '|' + widthPx;
+        const biasUnits  =  VghLantern__CrossSection__ConfigAccess__RequireNumber('Appearance', 'LineDepthBiasUnits');
+        const cacheKey   =  colourHex + '|' + widthPx + '|' + biasUnits;
 
         if (VghLantern__CrossSection__CapFactory__OutlineCache[cacheKey]) {
             return VghLantern__CrossSection__CapFactory__OutlineCache[cacheKey];
@@ -131,6 +150,13 @@ import {
             transparent : false,
             toneMapped  : false
         });
+
+        // Nearer the camera by a few depth steps, so the line never breaks up against
+        // the fill 0.01 mm behind it or the member walls it runs along. Depth steps
+        // rather than millimetres, because depth precision falls away with distance.
+        material.polygonOffset        =  biasUnits !== 0;
+        material.polygonOffsetFactor  =  0;
+        material.polygonOffsetUnits   =  biasUnits;
 
         material.name  =  'VghLantern__CrossSection__Profile__' + colourHex;
         material.userData.VghLantern__Shared  =  true;

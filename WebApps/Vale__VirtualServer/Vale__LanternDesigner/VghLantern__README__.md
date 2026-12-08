@@ -159,6 +159,27 @@ ValeVision and ValeVision 3D.
   on screen in the Drawing Editor asks for its linework at once, `ForceRender('Sheet')` from
   `VghLantern__DrawingEditor__SheetManager__.js`, not awaited, and the strip leads with "For the sheet"
   (`Config__Progress.ExplicitLead.Sheet`).
+- **The 3D View's clean cut face (v0.10.12):** the Detail Library's section fill. Each part is cut on its own
+  (`VghLantern__CrossSection__CapGeometry__.mjs`), so every member keeps its own outline and fill; detail-scale
+  tolerances (0.05 mm weld, 0.05 mm2 minimum loop); the fill and line sit 0.02 and 0.01 mm behind the cut, the line
+  drawn nearer the camera (`Na__CrossSection__Config.json`). The Cross Section section has a **Cut Position** slider
+  and typed box (mm from the lantern's centre) that moves the cut live, one cut a frame.
+- **Roof vent cards (v0.10.14):** the Ventilation section is one question with three section cards, No Vent, ETR Vent
+  or Manual Winder (`VghLantern__AppData__RoofVentOpenerDiagrams__.js`), stored as
+  `Lantern__Ventilation__Config__OpenerType`: `none`, or the Detail Library's `etr` / `manual`. Under a vent, a Vent
+  Bays pill (1, 2 or 3 bays, 2 by default, the Detail Library's `VentBays`); under ETR, a Fitted / Actuator Only pill
+  for the rain sensor and thermostat (control type `segmented`). The takeoff lists one Roof Vent (`44_3001`) named for
+  the choice, and a vent spanning more bays than there are panes along the ridge is an error. Old designs are carried
+  across by the validator.
+- **Roof vents from the Detail Library (v0.10.15 to v0.10.20):** ETR and Manual Winder vents are the Detail
+  Library's own `44_3001`, never copied. One solve places them
+  (`04__MathUtils__LanternGeometry\VghLantern__Geometry__RoofVentPlacement__.js`) from the record's set-out rules,
+  read through the Detail Library API after sign-in (`02__AppData\VghLantern__AppData__RoofVentRulesLoader__.js`):
+  centred on the ridge, edges on glaze bars, 1 or 2 per side, Both Sides or one side, the Vale standard two ETR vents
+  of 2 bays. A change the vent cannot take is refused with a notice; below 15 degrees is a warning. The bars and
+  glass under a vent follow it. In 3D each vent is built by the Detail Library's shared runtime
+  (`80__System__SsotSharedRuntime`) and opens and shuts on a click; the drawings, the takeoff, the specification
+  and the SketchUp export all read the same solve.
 - **Printed drawing QR codes** still open the General Drawing Terms page at `/t/` on GitHub Pages
   (`Na__Terms__Config.json`, `TermsQrBaseUrl`); it moves when GitHub Pages is retired.
 

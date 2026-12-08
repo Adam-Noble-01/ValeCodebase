@@ -5,7 +5,7 @@
 # FILE       : Na__LanternDesignerMcp__Server__Main__.py
 # PURPOSE    : Start the Vale Lantern Designer MCP server on stdio so an agent
 #              can create projects, configure roof lanterns, solve geometry,
-#              export v1.3.0 SketchUp build JSON payloads, smoke-test the
+#              export v1.3.1 SketchUp build JSON payloads, smoke-test the
 #              isolated testing server, and import into SketchUp 2027 via
 #              Na__ValeLantern.
 # CREATED    : 25-Nov-2026

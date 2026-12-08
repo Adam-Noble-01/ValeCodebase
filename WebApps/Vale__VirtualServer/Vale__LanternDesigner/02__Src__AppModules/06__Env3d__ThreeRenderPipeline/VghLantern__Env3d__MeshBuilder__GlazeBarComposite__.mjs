@@ -79,6 +79,19 @@
    The bar records carry the datum polyline; the adjustments are applied here
    per part at build time. Bars with no eaves end (transoms) are untouched.
 
+   A BAR'S OWN TRIM (08-Dec-2026, v0.10.17, roof vents)
+
+   A bar the vent placement changed carries TrimProfileId (placement contract
+   v1.4, section 9): the flanking and stopped bars of a roof vent take the 70 mm
+   trim 45_2032 whatever the lantern's own trim depth. Bars with no
+   TrimProfileId, or one equal to the lantern's own trim, build in the lantern
+   trim mesh exactly as before. Each other trim asset gets its own merged mesh
+   (VghLantern__Env3d__GlazeBar__trim__<assetId>), its faces from the loader's
+   ResolveTrimPartForAsset, the same trim finish, its own pick spans and its own
+   summary entry. A trim that cannot be resolved falls back to the lantern's,
+   with a warning. A lantern with no changed bars builds the same meshes, names
+   and spans as before.
+
    KNOWN LIMITATION - RIDGE AND HIP END CUTS
 
    The UPPER end of a bar is still extruded square across its own axis. Where a
@@ -87,6 +100,9 @@
    matter of telling it which plane to use, not of rebuilding. The hip and ridge
    assemblies now publish exactly those planes for their own end cuts, which is
    half the answer already sitting there.
+
+   DEVELOPMENT LOG:
+   08-Dec-2026 - v0.10.17 - A bar's own trim (TrimProfileId) in its own mesh.
 
    ============================================================================= */
 
@@ -382,39 +398,95 @@ import {
         const finishes    =  VghLantern__Env3d__GlazeBarComposite__BarFinishes(lantern);
         summary.BarCount  =  bars.length;
 
-        let p, part, material, spans, mesh;
+        let p, t, part, runs, material, spans, mesh;
 
         for (p = 0; p < PART_ORDER.length; p++) {
             part  =  VghLantern__Env3d__GlazeBarComposite__FindPart(parts, PART_ORDER[p]);
             if (!part || !part.Faces || part.Faces.length === 0) continue;
 
+            // One run for the core and the cap. The trim splits by each bar's own
+            // trim asset; the lantern's own trim keeps the original mesh name.
+            runs  =  (part.PartKey === PART_TRIM)
+                ? await VghLantern__Env3d__GlazeBarComposite__TrimRuns(Loader, part, bars, summary.Warnings)
+                : [{ Part : part, Bars : bars, MeshName : 'VghLantern__Env3d__GlazeBar__' + part.PartKey }];
+
             material  =  VghLantern__Env3d__GlazeBarComposite__MaterialForPart(part.PartKey, finishes);
-            spans     =  [];
-            mesh      =  VghLantern__Env3d__GlazeBarComposite__BuildPartMesh(
-                part.PartKey, part.Faces, bars, material,
-                'VghLantern__Env3d__GlazeBar__' + part.PartKey,
-                spans
-            );
-            if (!mesh) continue;
 
-            VghLantern__Env3d__GlazeBarComposite__StampUserData(mesh, part,
-                VghLantern__Env3d__GlazeBarComposite__FinishForPart(part.PartKey, finishes));
-            VghLantern__Env3d__PickIndex__Register(mesh, 'member', 'glazeBar__' + part.PartKey, spans, VghLantern__Env3d__PickIndex__ModeTriangle);
-            targetGroup.add(mesh);
+            for (t = 0; t < runs.length; t++) {
+                spans  =  [];
+                mesh   =  VghLantern__Env3d__GlazeBarComposite__BuildPartMesh(
+                    part.PartKey, runs[t].Part.Faces, runs[t].Bars, material, runs[t].MeshName, spans);
+                if (!mesh) continue;
 
-            summary.Parts.push({
-                PartKey          : part.PartKey,
-                PartName         : part.PartName,
-                AssetId          : part.AssetId,
-                ElementType      : part.ElementType,
-                SpecMaterial     : part.SpecMaterial,
-                SectionAreaSqMm  : part.SectionAreaSqMm,
-                BuiltBarCount    : spans.length
-            });
+                VghLantern__Env3d__GlazeBarComposite__StampUserData(mesh, runs[t].Part,
+                    VghLantern__Env3d__GlazeBarComposite__FinishForPart(part.PartKey, finishes));
+                VghLantern__Env3d__PickIndex__Register(mesh, 'member', 'glazeBar__' + part.PartKey, spans, VghLantern__Env3d__PickIndex__ModeTriangle);
+                targetGroup.add(mesh);
+
+                summary.Parts.push({
+                    PartKey          : part.PartKey,
+                    PartName         : runs[t].Part.PartName,
+                    AssetId          : runs[t].Part.AssetId,
+                    ElementType      : runs[t].Part.ElementType,
+                    SpecMaterial     : runs[t].Part.SpecMaterial,
+                    SectionAreaSqMm  : runs[t].Part.SectionAreaSqMm,
+                    BuiltBarCount    : spans.length
+                });
+            }
         }
 
         if (summary.Parts.length === 0) summary.Warnings.push('No glaze bar part produced geometry.');
         return summary;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Split the Bars by the Trim Each One Takes (v0.10.17)
+    // ------------------------------------------------------------
+    // Answers [{ Part, Bars, MeshName }]: first the lantern's own trim with every
+    // bar that has no TrimProfileId of its own (or names the lantern's), under the
+    // mesh name it always had; then one run per other trim asset, in the order the
+    // bars first name them. A trim the loader cannot resolve sends its bars back
+    // to the lantern's trim, with a warning, so no bar is ever dropped.
+    async function VghLantern__Env3d__GlazeBarComposite__TrimRuns(Loader, lanternTrim, bars, warningsOut) {
+        const ownBars    =  [];
+        const byAsset    =  new Map();
+        let b, assetId;
+
+        for (b = 0; b < bars.length; b++) {
+            assetId  =  bars[b] ? bars[b].TrimProfileId : '';
+            if (!assetId || assetId === lanternTrim.AssetId) {
+                ownBars.push(bars[b]);
+                continue;
+            }
+            if (!byAsset.has(assetId)) byAsset.set(assetId, []);
+            byAsset.get(assetId).push(bars[b]);
+        }
+
+        const runs     =  [];
+        const resolve  =  Loader.VghLantern__GlazeBarSystemLoader__ResolveTrimPartForAsset;
+
+        for (const entry of byAsset) {
+            let trimPart  =  null;
+            if (typeof resolve === 'function') {
+                try {
+                    trimPart  =  await resolve(entry[0]);
+                } catch (error) {
+                    trimPart  =  null;
+                }
+            }
+            if (!trimPart || !trimPart.Faces || trimPart.Faces.length === 0) {
+                warningsOut.push('Glaze bar trim ' + entry[0] + ' could not be resolved - ' + entry[1].length + ' bar(s) keep the lantern trim.');
+                for (b = 0; b < entry[1].length; b++) ownBars.push(entry[1][b]);
+                continue;
+            }
+            runs.push({ Part : trimPart, Bars : entry[1], MeshName : 'VghLantern__Env3d__GlazeBar__' + PART_TRIM + '__' + entry[0] });
+        }
+
+        if (ownBars.length > 0) {
+            runs.unshift({ Part : lanternTrim, Bars : ownBars, MeshName : 'VghLantern__Env3d__GlazeBar__' + PART_TRIM });
+        }
+        return runs;
     }
     // ------------------------------------------------------------
 

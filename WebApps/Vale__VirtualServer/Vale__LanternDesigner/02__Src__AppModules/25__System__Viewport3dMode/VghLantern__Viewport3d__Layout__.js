@@ -20,6 +20,9 @@
      siblings and shades the rest of the model back.
    - Attaches the 3D measure tool (28__System__MeasureTool3d) and feeds its
      reports to the menu's Measure section and to Viewport3d__MeasureBar.
+   - Roof vents (v0.10.17): services the menu's Open All Vents button, keeps the
+     Roof Vents group in step from the pipeline's vents-changed window event,
+     and shows the Detail Library's own hover chip over a vent's moving part.
    - Rebuilds the model whenever geometry is re-solved, and resizes the drawing
      buffer whenever the mode is entered or the window changes size.
    - Classic script; it waits for the ESM bootstrap to publish the pipeline rather
@@ -47,6 +50,12 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   08-Dec-2026 - Version 0.10.17 - Roof vents: the Open All Vents button, the Roof
+                 Vents group kept in step by the vents-changed event, and the
+                 Detail Library's hover chip, made on first need.
+   08-Dec-2026 - Version 0.10.12 - The Cut Position slider: a drag is coalesced to
+                 one cut a frame through its own frame coalescer, and the slider is
+                 kept in step whenever the cut or the model changes.
    04-Dec-2026 - Version 0.10.6 - Solves rebuild through the frame coalescer, and
                  not at all while this mode is hidden.
 
@@ -94,6 +103,12 @@ const VghLantern__Viewport3d__Layout = (function() {
     let VghLantern__Viewport3dLayout__IsMounting    =  false;                 // <-- Prevents a second mount while the ESM stack resolves
     let VghLantern__Viewport3dLayout__ResizeTimerId =  null;                  // <-- Pending debounced resize handle
     let VghLantern__Viewport3dLayout__Coalescer     =  null;                  // <-- v0.10.6 frame coalescer handle, made on first use
+    let VghLantern__Viewport3dLayout__CutCoalescer  =  null;                  // <-- v0.10.12 one cut a frame while the Cut Position slider moves
+    let VghLantern__Viewport3dLayout__CutWantedMm   =  null;                  // <-- The latest position the slider asked for
+    let VghLantern__Viewport3dLayout__VentListener  =  null;                  // <-- v0.10.17 the vents-changed window listener, while mounted
+    let VghLantern__Viewport3dLayout__VentChip      =  null;                  // <-- The Detail Library's hover chip, once made
+    let VghLantern__Viewport3dLayout__VentChipState =  'none';                // <-- 'none' | 'loading' | 'ready' | 'failed'
+    let VghLantern__Viewport3dLayout__VentPayload   =  null;                  // <-- The last inspector payload, for a chip that lands late
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -187,6 +202,11 @@ const VghLantern__Viewport3d__Layout = (function() {
                 VghLantern__Viewport3dLayout__SyncSectionMode();
             },
 
+            OnSectionPosition: function(positionMm) {
+                VghLantern__Viewport3dLayout__CutWantedMm  =  (typeof positionMm === 'number') ? positionMm : null;
+                VghLantern__Viewport3dLayout__RequestCut();
+            },
+
             OnLanternSelected: function(lanternIndex) {
                 var StateManager  =  window.VghLantern__AppCore__StateManager;
                 if (!StateManager || typeof lanternIndex !== 'number' || isNaN(lanternIndex)) return;
@@ -224,6 +244,19 @@ const VghLantern__Viewport3d__Layout = (function() {
                 var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
                 if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__ClearMeasurements) return;
                 pipeline.VghLantern__Env3d__RenderPipeline__ClearMeasurements(VghLantern__Viewport3dLayout__Surface);
+            },
+
+            OnRoofVents: function() {
+                var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+                if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__OpenAllVents) return;
+
+                // One button: any vent open (or opening) shuts them all, else all open.
+                if (pipeline.VghLantern__Env3d__RenderPipeline__AnyVentOpen(VghLantern__Viewport3dLayout__Surface)) {
+                    pipeline.VghLantern__Env3d__RenderPipeline__ShutAllVents(VghLantern__Viewport3dLayout__Surface);
+                } else {
+                    pipeline.VghLantern__Env3d__RenderPipeline__OpenAllVents(VghLantern__Viewport3dLayout__Surface);
+                }
+                VghLantern__Viewport3dLayout__SyncRoofVents();
             }
         };
     }
@@ -275,6 +308,7 @@ const VghLantern__Viewport3d__Layout = (function() {
             VghLantern__Viewport3dLayout__Surface,
             function(payload) {
                 Panel.VghLantern__Viewport3d__InspectorPanel__Show(payload);
+                VghLantern__Viewport3dLayout__UpdateVentChip(payload);       // <-- v0.10.17 the Detail Library's prompt over a vent
             }
         );
 
@@ -439,6 +473,140 @@ const VghLantern__Viewport3d__Layout = (function() {
         Controls.VghLantern__Viewport3d__Controls__SetActiveSectionMode(
             pipeline.VghLantern__Env3d__RenderPipeline__GetSectionMode(VghLantern__Viewport3dLayout__Surface)
         );
+
+        if (pipeline.VghLantern__Env3d__RenderPipeline__GetSectionPosition && Controls.VghLantern__Viewport3d__Controls__SetSectionPosition) {
+            Controls.VghLantern__Viewport3d__Controls__SetSectionPosition(
+                pipeline.VghLantern__Env3d__RenderPipeline__GetSectionPosition(VghLantern__Viewport3dLayout__Surface)
+            );
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Push the Surface's Roof Vents Out to the Overlay (v0.10.17)
+    // ------------------------------------------------------------
+    // Asked of the pipeline, never remembered here: how many vents are drawn,
+    // whether any is open, and the notice to show ('' for none).
+    function VghLantern__Viewport3dLayout__SyncRoofVents() {
+        var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+        var Controls  =  window.VghLantern__Viewport3d__Controls;
+        if (!pipeline || !Controls || !VghLantern__Viewport3dLayout__Surface) return;
+        if (!pipeline.VghLantern__Env3d__RenderPipeline__CountVents || !Controls.VghLantern__Viewport3d__Controls__SetRoofVents) return;
+
+        var surface  =  VghLantern__Viewport3dLayout__Surface;
+        Controls.VghLantern__Viewport3d__Controls__SetRoofVents({
+            VentCount : pipeline.VghLantern__Env3d__RenderPipeline__CountVents(surface),
+            AnyOpen   : pipeline.VghLantern__Env3d__RenderPipeline__AnyVentOpen(surface),
+            Notice    : pipeline.VghLantern__Env3d__RenderPipeline__GetRoofVentNotice(surface)
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Listen for This Surface's Vents Changing (v0.10.17)
+    // ------------------------------------------------------------
+    // The pipeline fires one window event whenever a surface's vents are built,
+    // cleared, opened or shut. Other surfaces (the editor's 3D panel, sheet
+    // viewports) fire it too, so only this mode's surface is heeded.
+    function VghLantern__Viewport3dLayout__ListenForVents(pipeline) {
+        if (VghLantern__Viewport3dLayout__VentListener) return;
+        if (!pipeline || !pipeline.VghLantern__Env3d__RenderPipeline__RoofVentsChangedEvent) return;
+
+        var eventName  =  pipeline.VghLantern__Env3d__RenderPipeline__RoofVentsChangedEvent();
+        var listener   =  function(ev) {
+            if (!ev || !ev.detail || ev.detail.Surface !== VghLantern__Viewport3dLayout__Surface) return;
+            VghLantern__Viewport3dLayout__SyncRoofVents();
+        };
+        window.addEventListener(eventName, listener);
+        VghLantern__Viewport3dLayout__VentListener  =  { EventName : eventName, Listener : listener };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Show or Hide the Vent Hover Chip for an Inspector Payload
+    // ------------------------------------------------------------
+    // The chip is the Detail Library runtime's own, so it is made only when a
+    // vent is first hovered (a lantern with no vents never loads it). While it
+    // loads the latest payload is kept, and shown once it lands.
+    function VghLantern__Viewport3dLayout__UpdateVentChip(payload) {
+        var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+        if (!pipeline || !pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt) return;
+
+        VghLantern__Viewport3dLayout__VentPayload  =  payload || null;
+
+        if (VghLantern__Viewport3dLayout__VentChipState === 'ready') {
+            pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(VghLantern__Viewport3dLayout__VentChip, payload);
+            return;
+        }
+        if (VghLantern__Viewport3dLayout__VentChipState !== 'none') return;  // <-- Loading, or failed (no chip, no retry storm)
+
+        var wantsChip  =  !!(payload && payload.RoofVent && payload.RoofVent.PromptText);
+        if (!wantsChip) return;
+
+        VghLantern__Viewport3dLayout__VentChipState  =  'loading';
+        pipeline.VghLantern__Env3d__RenderPipeline__CreateVentHoverPrompt(document.body).then(function(chip) {
+            if (!chip) {
+                VghLantern__Viewport3dLayout__VentChipState  =  'failed';
+                return;
+            }
+            if (!VghLantern__Viewport3dLayout__Surface) {                     // <-- Disposed while it loaded
+                chip.Dispose();
+                VghLantern__Viewport3dLayout__VentChipState  =  'none';
+                return;
+            }
+            VghLantern__Viewport3dLayout__VentChip       =  chip;
+            VghLantern__Viewport3dLayout__VentChipState  =  'ready';
+            pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(chip, VghLantern__Viewport3dLayout__VentPayload);
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Hide the Vent Hover Chip
+    // ------------------------------------------------------------
+    function VghLantern__Viewport3dLayout__HideVentChip() {
+        VghLantern__Viewport3dLayout__VentPayload  =  null;
+        if (VghLantern__Viewport3dLayout__VentChip) VghLantern__Viewport3dLayout__VentChip.Hide();
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Move the Cut to Where the Slider Last Asked (v0.10.12)
+    // ------------------------------------------------------------
+    // Run by the cut's own frame coalescer: however many steps a drag reports in a
+    // frame, the cut is redrawn once, at the latest of them.
+    function VghLantern__Viewport3dLayout__ApplyCutPosition() {
+        var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+        if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__SetSectionPosition) return;
+
+        pipeline.VghLantern__Env3d__RenderPipeline__SetSectionPosition(
+            VghLantern__Viewport3dLayout__Surface, VghLantern__Viewport3dLayout__CutWantedMm);
+        VghLantern__Viewport3dLayout__SyncSectionMode();
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Ask for the Cut to Move, At Most Once a Frame (v0.10.12)
+    // ------------------------------------------------------------
+    // Reference: 02__Src__AppModules/03__AppUtils/VghLantern__AppUtils__FrameCoalescer__.js
+    // Its own handle, apart from the model's: a cut never waits on a rebuild's
+    // queue, and a rebuild re-derives the cut at the held position anyway.
+    function VghLantern__Viewport3dLayout__RequestCut() {
+        var Coalescer  =  window.VghLantern__AppUtils__FrameCoalescer;
+        if (!Coalescer) {
+            VghLantern__Viewport3dLayout__ApplyCutPosition();                 // <-- Utility missing: move it at once
+            return;
+        }
+
+        if (!VghLantern__Viewport3dLayout__CutCoalescer) {
+            VghLantern__Viewport3dLayout__CutCoalescer  =  Coalescer.VghLantern__FrameCoalescer__Create({
+                Name      : 'Viewport3d cut position',
+                Redraw    : VghLantern__Viewport3dLayout__ApplyCutPosition,
+                IsVisible : VghLantern__Viewport3dLayout__IsOnScreen
+            });
+        }
+
+        Coalescer.VghLantern__FrameCoalescer__Request(VghLantern__Viewport3dLayout__CutCoalescer);
     }
     // ------------------------------------------------------------
 
@@ -485,6 +653,7 @@ const VghLantern__Viewport3d__Layout = (function() {
         );
 
         VghLantern__Viewport3dLayout__RefreshSetOutLegend();                  // <-- Key and checks follow every rebuild
+        VghLantern__Viewport3dLayout__SyncRoofVents();                        // <-- And the Roof Vents group (the event covers changes between)
     }
     // ------------------------------------------------------------
 
@@ -523,6 +692,7 @@ const VghLantern__Viewport3d__Layout = (function() {
         VghLantern__Viewport3dLayout__AttachInspector();                      // <-- Before the first draw, so the model is pickable as soon as it lands
         VghLantern__Viewport3dLayout__AttachMeasure();
         VghLantern__Viewport3dLayout__AttachSetOutLegend();
+        VghLantern__Viewport3dLayout__ListenForVents(pipeline);               // <-- v0.10.17 before the first draw, which builds the vents
         VghLantern__Viewport3dLayout__Subscribe();
         await VghLantern__Viewport3d__Layout__Redraw();
     }
@@ -688,6 +858,15 @@ const VghLantern__Viewport3d__Layout = (function() {
         if (window.VghLantern__Viewport3d__MeasureBar) {
             window.VghLantern__Viewport3d__MeasureBar.VghLantern__Viewport3d__MeasureBar__Dispose();
         }
+        if (VghLantern__Viewport3dLayout__VentListener) {
+            window.removeEventListener(VghLantern__Viewport3dLayout__VentListener.EventName,
+                                       VghLantern__Viewport3dLayout__VentListener.Listener);
+            VghLantern__Viewport3dLayout__VentListener  =  null;
+        }
+        if (VghLantern__Viewport3dLayout__VentChip) VghLantern__Viewport3dLayout__VentChip.Dispose();
+        VghLantern__Viewport3dLayout__VentChip       =  null;
+        VghLantern__Viewport3dLayout__VentChipState  =  'none';
+        VghLantern__Viewport3dLayout__VentPayload    =  null;
 
         VghLantern__Viewport3dLayout__Surface  =  null;
     }
@@ -708,6 +887,7 @@ const VghLantern__Viewport3d__Layout = (function() {
         var ConfigLoaderForDispose  =  window.VghLantern__AppCore__ConfigLoader;
         VghLantern__Viewport3dLayout__StopMeasuring();                        // <-- First, so the inspector it resumes is then cleared
         VghLantern__Viewport3dLayout__ClearInspector();
+        VghLantern__Viewport3dLayout__HideVentChip();                         // <-- The chip is on document.body: never left over another tab
         if (ConfigLoaderForDispose.VghLantern__ConfigLoader__RequireBoolean(
                 modeConfig, 'DisposeOnModeExit',
                 'Na__Env3d__Config.json -> VghLantern__Env3d__Config__DedicatedViewportMode')) {

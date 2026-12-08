@@ -64,6 +64,9 @@
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   08-Dec-2026 - Version 0.10.19 - MODEL_BUILD_TOKEN bumped to v9: the roof vents
+                 are staged, so a lantern with an opener chosen draws differently
+                 under the same stage key, and every stored drawing renders again.
    04-Dec-2026 - Version 0.10.7 - MODEL_BUILD_TOKEN bumped to v8 with no change to
                  the staged geometry, so every stored drawing renders again once
                  and any drawing v0.10.6 stored under the wrong key is replaced.
@@ -128,7 +131,12 @@
     // (04-Dec-2026), so only projects edited on a development PC running it can
     // hold one. The cost is one render per stored lantern, the first time each
     // project is opened.
-    const MODEL_BUILD_TOKEN  =  '2026-12-04-stage-key-at-sync-v8';
+    // 08-Dec-2026 (v0.10.19): the Detail Library's roof vents are staged, shut and
+    // without their seals and foam strips (R14). A lantern saved since v0.10.14
+    // with an opener chosen keeps its stage key but now gains vents, and its
+    // shortened panes and cut bars, so its stored drawing is no longer the
+    // lantern. Lanterns without vents draw as before and render once again.
+    const MODEL_BUILD_TOKEN  =  '2026-12-08-roof-vents-v9';
     // ------------------------------------------------------------
 
 

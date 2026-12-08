@@ -107,8 +107,19 @@
        },
        SetOut   : { ...see below... },
        Bars     : [ { Id, Role, SlopeKey, Start, End, LengthMm, EavesEnd } ],
-       Warnings : []
+       Warnings : [],
+       BarChanges    : the roof vent solve's BarChanges, applied (empty with no vent),
+       VentPlacement : the roof vent solve's result, or null
    }
+
+   Roof vents (placement contract v1.4 section 9, v1.5 section 10) add to a bar:
+       VentId          : the vent that changed it (every changed bar),
+       StoppedByVentId : on a stopped bar; End and LengthMm then stop at the
+                         kerb's bottom, a square cut, not the ridge,
+       TrimProfileId   : the bar's own trim asset id, over the lantern's trim;
+                         resolve it with GlazeBarSystemLoader__ResolveTrimPartForAsset.
+   An into-eaves vent's inner bars are removed. LayoutBase returns { SetOut, Bars }
+   before any vent change, for the solve when its caller has no bar set.
 
    Bar roles : 'glazingBar' | 'transom'
    EavesEnd  : 'start' | 'end' | null - which endpoint sits on the eaves datum
@@ -667,6 +678,77 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Roof Vent Bar Changes (placement contract v1.2, section 7)
+// -----------------------------------------------------------------------------
+// A roof vent sits over the lantern's own bars. The placement solve
+// (VghLantern__Geometry__RoofVentPlacement) decides what changes and this
+// layout applies it before it returns, so 3D, the cutting list, the drawings and
+// the export all get the same bars without re-deriving anything:
+//
+//     Stop          a bar inside the vent keeps its eaves end and stops at the
+//                   kerb's bottom (TopDsMm up the slope from the eaves datum)
+//     Remove        into eaves: the kerb reaches the eaves, nothing is left
+//     TrimOverride  the flanking and stopped bars take the deeper vent trim
+//
+// With no placement module, no rules or no vent requested, the bars are
+// exactly as they were before vents existed.
+// -----------------------------------------------------------------------------
+
+    // SUB FUNCTION | Apply the Vent Placement's Bar Changes in Place
+    // ------------------------------------------------------------
+    // Returns the placement result (or null) so the caller can publish it.
+    // TopDsMm is measured along the bar from its eaves end, which for a long
+    // slope common is exactly the distance up the datum slope from the eaves
+    // datum line (the bar IS that line in plan section).
+    function VghLantern__GlazeBarLayout__ApplyVentChanges(bars, skeleton, lantern, setOut) {
+        var Placement  =  window.VghLantern__Geometry__RoofVentPlacement;
+        if (!Placement || !Placement.VghLantern__RoofVentPlacement__IsVentRequested(lantern)) return null;
+
+        var placed  =  Placement.VghLantern__RoofVentPlacement__Solve(lantern, skeleton, { SetOut : setOut, Bars : bars });
+        if (!placed || !placed.Enabled || !placed.BarChanges.length) return placed;
+
+        var byId  =  {};
+        var i;
+        for (i = 0; i < bars.length; i++) byId[bars[i].Id] = bars[i];
+
+        var removeIds  =  {};
+        var change, bar, start, end, len, f;
+        for (i = 0; i < placed.BarChanges.length; i++) {
+            change  =  placed.BarChanges[i];
+            bar     =  byId[change.BarId];
+            if (!bar) continue;
+
+            if (change.Kind === Placement.VGHLANTERN__ROOFVENT__CHANGE_STOP && bar.EavesEnd === 'start') {
+                start  =  bar.Start;
+                end    =  bar.End;
+                len    =  bar.LengthMm;
+                if (!(change.TopDsMm > 0) || change.TopDsMm >= len) continue;  // <-- Nothing to stop: leave the bar whole
+                f      =  change.TopDsMm / len;
+                bar.End          =  { x : start.x + (end.x - start.x) * f,
+                                      y : start.y + (end.y - start.y) * f,
+                                      z : start.z + (end.z - start.z) * f };
+                bar.LengthMm     =  change.TopDsMm;
+                bar.VentId           =  change.VentId;
+                bar.StoppedByVentId  =  change.VentId;                       // <-- Its top end is the kerb's bottom, cut square, not the ridge
+            } else if (change.Kind === Placement.VGHLANTERN__ROOFVENT__CHANGE_REMOVE) {
+                removeIds[change.BarId]  =  true;
+            } else if (change.Kind === Placement.VGHLANTERN__ROOFVENT__CHANGE_TRIM) {
+                bar.VentId         =  change.VentId;                         // <-- Every changed bar names its vent (placement contract v1.4, 9.1)
+                bar.TrimProfileId  =  change.TrimProfileId;                  // <-- Per-bar trim asset id, over the lantern's TrimOptionId; resolve it with GlazeBarSystemLoader__ResolveTrimPartForAsset
+            }
+        }
+
+        for (i = bars.length - 1; i >= 0; i--) {
+            if (removeIds[bars[i].Id]) bars.splice(i, 1);
+        }
+        return placed;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Set-Out Warnings
 // -----------------------------------------------------------------------------
 
@@ -719,14 +801,14 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
 // REGION | Public Layout Entry Point
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Lay Glazing Bars onto a Solved Skeleton
+    // SUB FUNCTION | Build the Bars and the Set-Out, Before Any Roof Vent
     // ------------------------------------------------------------
-    function VghLantern__GlazeBarLayout__Layout(skeleton, lantern) {
-        if (!skeleton || !skeleton.Meta || !lantern) return null;
-
+    // The one place the bars are made. Layout adds the vent changes on top;
+    // LayoutBase hands the same bars to the roof vent solve when its caller has
+    // no bar set, so both see the very same transoms and stations.
+    function VghLantern__GlazeBarLayout__BuildBase(skeleton, lantern) {
         var barsCfg  =  lantern['Lantern__GlazingBars__Config'] || {};
         var frame    =  VghLantern__GlazeBarLayout__ReadFrame(skeleton);
-        var warnings =  [];
         var bars     =  [];
 
         var modeKey  =  VghLantern__GlazeBarLayout__ResolveModeKey(barsCfg['Lantern__GlazingBars__Config__SetOutMode']);
@@ -777,6 +859,51 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
             EndPaneTrimmed       : trim.Trimmed
         };
 
+        return {
+            Frame           : frame,
+            Division        : division,
+            Stations        : stations,
+            HipEndStations  : hipEndStations,
+            TransomEnabled  : transomEnabled,
+            SetOut          : setOut,
+            Bars            : bars
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Bar Set Before Any Roof Vent
+    // ------------------------------------------------------------
+    // { SetOut, Bars } exactly as Layout builds them, transoms and the trimmed
+    // end pane included, with no vent change applied. For the roof vent solve
+    // when its caller passes no bar set (placement contract v1.5, VALIDATOR V1).
+    function VghLantern__GlazeBarLayout__LayoutBase(skeleton, lantern) {
+        if (!skeleton || !skeleton.Meta || !lantern) return null;
+        var base  =  VghLantern__GlazeBarLayout__BuildBase(skeleton, lantern);
+        return { SetOut : base.SetOut, Bars : base.Bars };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Lay Glazing Bars onto a Solved Skeleton
+    // ------------------------------------------------------------
+    function VghLantern__GlazeBarLayout__Layout(skeleton, lantern) {
+        if (!skeleton || !skeleton.Meta || !lantern) return null;
+
+        var base            =  VghLantern__GlazeBarLayout__BuildBase(skeleton, lantern);
+        var frame           =  base.Frame;
+        var division        =  base.Division;
+        var stations        =  base.Stations;
+        var hipEndStations  =  base.HipEndStations;
+        var transomEnabled  =  base.TransomEnabled;
+        var setOut          =  base.SetOut;
+        var bars            =  base.Bars;
+        var warnings        =  [];
+
+        // Roof vents: stop, remove and re-trim the bars under and beside them
+        // BEFORE the totals, so every length below already includes them.
+        var ventPlacement  =  VghLantern__GlazeBarLayout__ApplyVentChanges(bars, skeleton, lantern, setOut);
+
         VghLantern__GlazeBarLayout__CollectWarnings(frame, division, setOut, warnings);
 
         var totalBarLength      =  0;
@@ -800,9 +927,11 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
                 TransomEnabled          : transomEnabled,
                 TotalTransomLengthMm    : totalTransomLength
             },
-            SetOut    : setOut,
-            Bars      : bars,
-            Warnings  : warnings
+            SetOut         : setOut,
+            Bars           : bars,
+            Warnings       : warnings,
+            BarChanges     : (ventPlacement && ventPlacement.Enabled) ? ventPlacement.BarChanges : [],   // <-- As the solve returned them (placement contract v1.4, 9.1)
+            VentPlacement  : ventPlacement                                   // <-- The placement these bars were cut for, or null (no vents asked for, or no placement module)
         };
     }
     // ------------------------------------------------------------
@@ -818,6 +947,7 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
     // ------------------------------------------------------------
     return {
         VghLantern__GlazeBarLayout__Layout            : VghLantern__GlazeBarLayout__Layout,
+        VghLantern__GlazeBarLayout__LayoutBase        : VghLantern__GlazeBarLayout__LayoutBase,
         VghLantern__GlazeBarLayout__ResolveModeKey    : VghLantern__GlazeBarLayout__ResolveModeKey,
         VghLantern__GlazeBarLayout__ResolveDivision   : VghLantern__GlazeBarLayout__ResolveDivision,
         VghLantern__GlazeBarLayout__Mode01__Stations  : VghLantern__GlazeBarLayout__Mode01__Stations,

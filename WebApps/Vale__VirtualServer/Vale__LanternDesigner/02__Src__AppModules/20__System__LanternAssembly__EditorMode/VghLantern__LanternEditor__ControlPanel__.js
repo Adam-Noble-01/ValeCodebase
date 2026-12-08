@@ -72,6 +72,7 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
     const CSS_SECTION_CHEVRON =  'VghLantern__ControlPanel__SectionChevron';
     const CSS_CONTROL         =  'VghLantern__ControlPanel__Control';
     const CSS_CONTROL_LABEL   =  'VghLantern__ControlPanel__ControlLabel';
+    const CSS_LABEL_WITH_TIP  =  'VghLantern__ControlPanel__ControlLabel--tip';  // <-- A label carrying the Vale "i" (v0.10.14)
     const CSS_CONTROL_ROW     =  'VghLantern__ControlPanel__ControlRow';
     const CSS_CONTROL_HINT    =  'VghLantern__ControlPanel__ControlHint';
     const CSS_SLIDER          =  'VghLantern__ControlPanel__Slider';
@@ -115,6 +116,11 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
     const CSS_CARD_INFO       =  'VghLantern__ControlPanel__CardInfo';
     const CSS_READ_ONLY       =  'VghLantern__ControlPanel__Control--readOnly';
     const CSS_ATTENTION       =  'VghLantern__ControlPanel__Attention';
+    const CSS_SEGMENTED       =  'VghLantern__ControlPanel__Segmented';
+    const CSS_SEGMENTED_BTN   =  'VghLantern__ControlPanel__SegmentedButton';
+    const CSS_SEGMENTED_ON    =  'VghLantern__ControlPanel__SegmentedButton--selected';
+    const CSS_DISABLED        =  'VghLantern__ControlPanel__Control--disabled';   // <-- Greyed with a note: roof vents on a pyramid (v0.10.16)
+    const CSS_CONTROL_STATUS  =  'VghLantern__ControlPanel__ControlStatus';      // <-- One short status line: a forced vent bay count (v0.10.16)
     // ------------------------------------------------------------
 
 
@@ -122,7 +128,7 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
     // ------------------------------------------------------------
     const ATTR_SECTION  =  'data-vgh-section';                               // <-- Section key on headers
     const ATTR_CONTROL  =  'data-vgh-control';                               // <-- Descriptor key on inputs
-    const ATTR_ROLE     =  'data-vgh-role';                                  // <-- slider | numeric | toggle | select | text | button | card
+    const ATTR_ROLE     =  'data-vgh-role';                                  // <-- slider | numeric | toggle | select | text | button | card (cards and segmented buttons)
     const ATTR_VALUE    =  'data-vgh-value';                                 // <-- Option value carried by a card
     const ATTR_BLOCK    =  'data-vgh-control-block';                         // <-- Descriptor key on a control's whole block, for RevealControl
     const ATTR_COLLAPSIBLE  =  'data-vgh-collapsible';                       // <-- Collapsible group key on its header button
@@ -392,7 +398,7 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
     // The same value and the same option source as a select, shown as pictures.
     // Choosing a finial is a visual decision, and a dropdown of product names
     // asks the user to hold a shape in their head that the app already knows.
-    function VghLantern__ControlPanel__BuildCards(descriptor, currentValue) {
+    function VghLantern__ControlPanel__BuildCards(descriptor, currentValue, isDisabled, disabledValues) {
         var Descriptors  =  window.VghLantern__LanternEditor__ControlDescriptors;
         if (!Descriptors) return '';
 
@@ -436,6 +442,18 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
         }
 
         html  +=  '</div>';
+
+        // A greyed strip keeps its pictures and its tick, so what was chosen
+        // still reads; only the buttons stop answering (v0.10.16, R8).
+        if (isDisabled === true) {
+            html  =  html.replace(/<button type="button"/g, '<button type="button" disabled aria-disabled="true"');
+        } else if (Array.isArray(disabledValues)) {
+            // Only the named cards grey; the others still answer (DisabledValuesWhen).
+            for (var d = 0; d < disabledValues.length; d++) {
+                var valueAttr  =  ' ' + ATTR_VALUE + '="' + VghLantern__ControlPanel__Escape(disabledValues[d]) + '"';
+                html  =  html.split(valueAttr).join(valueAttr + ' disabled aria-disabled="true"');
+            }
+        }
 
         // Same contract as the select: a stored value the library no longer
         // holds must say so, otherwise the strip just reads as "nothing chosen".
@@ -508,6 +526,41 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
                    +      VghLantern__ControlPanel__Escape(selected) + '" is not in the current palette.</p>';
         }
 
+        return html;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB HELPER FUNCTION | Build a Segmented Either-Or Control (v0.10.13)
+    // ------------------------------------------------------------
+    // A short choice that needs no picture (the ETR rain sensor fitted or not):
+    // the options side by side as one pill, the chosen one filled. Each button
+    // carries the card role and value, so the delegated card click commits it
+    // and nothing new is bound. The same control as the Detail Library's.
+    function VghLantern__ControlPanel__BuildSegmented(descriptor, currentValue, isDisabled, disabledValues) {
+        var Descriptors  =  window.VghLantern__LanternEditor__ControlDescriptors;
+        if (!Descriptors) return '';
+
+        var options   =  Descriptors.VghLantern__ControlDescriptors__ResolveOptions(descriptor);
+        var selected  =  String(currentValue === null || currentValue === undefined ? '' : currentValue);
+        var keyAttr   =  VghLantern__ControlPanel__Escape(descriptor.Key);
+
+        var html  =  '<div class="' + CSS_SEGMENTED + '" role="radiogroup">';
+        for (var i = 0; i < options.length; i++) {
+            var isOn   =  String(options[i].Value) === selected;
+            var isOff  =  isDisabled === true || options[i].Disabled === true   // <-- The whole control greyed, or one option (v0.10.16)
+                       || (Array.isArray(disabledValues) && disabledValues.indexOf(String(options[i].Value)) >= 0);
+            html  +=  '<button type="button"'
+                   +      ' class="' + CSS_SEGMENTED_BTN + (isOn ? ' ' + CSS_SEGMENTED_ON : '') + '"'
+                   +      ' ' + ATTR_CONTROL + '="' + keyAttr + '"'
+                   +      ' ' + ATTR_ROLE + '="card"'
+                   +      ' ' + ATTR_VALUE + '="' + VghLantern__ControlPanel__Escape(options[i].Value) + '"'
+                   +      (isOff ? ' disabled aria-disabled="true"' : '')
+                   +      ' aria-pressed="' + (isOn ? 'true' : 'false') + '">'
+                   +      VghLantern__ControlPanel__Escape(options[i].Label)
+                   +  '</button>';
+        }
+        html  +=  '</div>';
         return html;
     }
     // ------------------------------------------------------------
@@ -614,6 +667,20 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
 
         var currentValue  =  Descriptors.VghLantern__ControlDescriptors__ReadValue(lantern, descriptor);
 
+        // The value shown may differ from the one stored: the roof vent side
+        // actually used when the stored one is not on this lantern (v0.10.16).
+        if (descriptor.DisplayValue) {
+            try { currentValue  =  descriptor.DisplayValue(lantern); }
+            catch (e) { console.warn('[VghLantern__ControlPanel] DisplayValue threw for ' + descriptor.Key + ':', e); }
+        }
+
+        var disabledNote  =  Descriptors.VghLantern__ControlDescriptors__DisabledNote(descriptor, lantern);
+        var isDisabled    =  disabledNote !== '';
+        var statusText    =  isDisabled ? '' : Descriptors.VghLantern__ControlDescriptors__StatusText(descriptor, lantern);
+        var disabledValues  =  (!isDisabled && typeof Descriptors.VghLantern__ControlDescriptors__DisabledValues === 'function')
+            ? Descriptors.VghLantern__ControlDescriptors__DisabledValues(descriptor, lantern)
+            : [];
+
         if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeExpandable) {
             return VghLantern__ControlPanel__BuildExpandable(descriptor, lantern, currentValue);
         }
@@ -628,9 +695,11 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
         } else if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeSelect) {
             inputHtml  =  VghLantern__ControlPanel__BuildSelect(descriptor, currentValue);
         } else if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeCards) {
-            inputHtml  =  VghLantern__ControlPanel__BuildCards(descriptor, currentValue);
+            inputHtml  =  VghLantern__ControlPanel__BuildCards(descriptor, currentValue, isDisabled, disabledValues);
         } else if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeSwatchCards) {
             inputHtml  =  VghLantern__ControlPanel__BuildSwatchCards(descriptor, currentValue);
+        } else if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeSegmented) {
+            inputHtml  =  VghLantern__ControlPanel__BuildSegmented(descriptor, currentValue, isDisabled, disabledValues);
         } else if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeText
                 || descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeTextarea) {
             inputHtml  =  VghLantern__ControlPanel__BuildTextField(descriptor, currentValue);
@@ -638,12 +707,24 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
             inputHtml  =  VghLantern__ControlPanel__BuildSlider(descriptor, currentValue, isReadOnly);
         }
 
-        var html  =  '<div class="' + CSS_CONTROL + ' ' + CSS_CONTROL + '--' + descriptor.Type + (isReadOnly ? ' ' + CSS_READ_ONLY : '') + '"'
+        // A control explains itself with the Vale "i" beside its label, never a
+        // paragraph under it (L099): the words live in Na__InfoTooltip__Config.json.
+        var InfoTooltip  =  window.VghLantern__AppCore__InfoTooltip;
+        var labelTip     =  (descriptor.InfoTip && InfoTooltip)
+            ? InfoTooltip.VghLantern__InfoTooltip__IconMarkup(descriptor.InfoTip, descriptor.Label, '')
+            : '';
+
+        var html  =  '<div class="' + CSS_CONTROL + ' ' + CSS_CONTROL + '--' + descriptor.Type + (isReadOnly ? ' ' + CSS_READ_ONLY : '')
+                  +      (isDisabled ? ' ' + CSS_DISABLED : '') + '"'
                   +      ' ' + ATTR_BLOCK + '="' + VghLantern__ControlPanel__Escape(descriptor.Key) + '">';
-        html     +=      '<span class="' + CSS_CONTROL_LABEL + '">' + VghLantern__ControlPanel__Escape(descriptor.Label) + '</span>';
+        html     +=      '<span class="' + CSS_CONTROL_LABEL + (labelTip ? ' ' + CSS_LABEL_WITH_TIP : '') + '">'
+                  +          VghLantern__ControlPanel__Escape(descriptor.Label) + labelTip + '</span>';
         html     +=      inputHtml;
         if (descriptor.Hint) {
             html  +=     '<p class="' + CSS_CONTROL_HINT + '">' + VghLantern__ControlPanel__Escape(descriptor.Hint) + '</p>';
+        }
+        if (disabledNote || statusText) {
+            html  +=     '<p class="' + CSS_CONTROL_STATUS + '">' + VghLantern__ControlPanel__Escape(disabledNote || statusText) + '</p>';
         }
         html     +=  '</div>';
         return html;
@@ -1069,6 +1150,34 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
     // ------------------------------------------------------------
 
 
+    // SUB FUNCTION | Show a Refused Change's Blocking Notice
+    // ------------------------------------------------------------
+    // One button: nothing to decide, the change has simply not been made. The
+    // words come from the section's config (the roof vent: R6). Each message is
+    // escaped here because the shared modal sets its body as markup.
+    function VghLantern__ControlPanel__ShowRefusal(refusal) {
+        if (!refusal) return;
+
+        var lines  =  [];
+        if (refusal.Intro) lines.push(VghLantern__ControlPanel__Escape(refusal.Intro));
+        var messages  =  refusal.Messages || [];
+        for (var i = 0; i < messages.length; i++) lines.push(VghLantern__ControlPanel__Escape(messages[i]));
+
+        var ConfirmModal  =  window.VghLantern__AppCore__ConfirmModal;
+        if (ConfirmModal && typeof ConfirmModal.VghLantern__ConfirmModal__Alert === 'function') {
+            ConfirmModal.VghLantern__ConfirmModal__Alert({
+                Title   : refusal.Title,
+                Message : lines.join('<br>'),
+                OkLabel : refusal.ConfirmLabel
+            });
+            return;
+        }
+
+        console.warn('[VghLantern__ControlPanel] Change refused:', refusal);   // <-- No modal loaded: the change is still refused
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | Commit a Control Value to the Active Lantern
     // ------------------------------------------------------------
     // The one write path in the editor. Everything downstream - the solve, both
@@ -1084,6 +1193,20 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
 
         var lantern  =  VghLantern__ControlPanel__ActiveLantern();
         if (!lantern) return;
+
+        // The gate (v0.10.16, R6): a control with a CommitCheck has its change
+        // judged on a COPY of the lantern before WriteValue touches the live
+        // one. A refusal opens the blocking notice, redraws the panel so the
+        // pill or card shows the stored value again, and stores nothing.
+        if (descriptor.CommitCheck) {
+            var gate  =  Descriptors.VghLantern__ControlDescriptors__CheckCommit(lantern, descriptor, rawValue);
+            if (!gate.DidChange) return;
+            if (!gate.Allowed) {
+                VghLantern__ControlPanel__ShowRefusal(gate.Refusal);
+                VghLantern__ControlPanel__ScheduleRedraw();
+                return;
+            }
+        }
 
         var result  =  Descriptors.VghLantern__ControlDescriptors__WriteValue(lantern, descriptor, rawValue);
         if (!result.DidChange) return;

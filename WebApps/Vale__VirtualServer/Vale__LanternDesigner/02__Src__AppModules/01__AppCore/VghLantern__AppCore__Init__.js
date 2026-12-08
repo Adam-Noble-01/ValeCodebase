@@ -110,6 +110,7 @@
         if (InteriorJoinerySystemLoader)  pending.push(InteriorJoinerySystemLoader.VghLantern__InteriorJoinerySystemLoader__LoadIndex());
         if (RidgeSystemLoader)            pending.push(RidgeSystemLoader.VghLantern__RidgeSystemLoader__LoadIndex());
         if (HipSystemLoader)              pending.push(HipSystemLoader.VghLantern__HipSystemLoader__LoadIndex());
+        if (window.VghLantern__AppData__RoofVentRulesLoader) pending.push(window.VghLantern__AppData__RoofVentRulesLoader.VghLantern__RoofVentRulesLoader__LoadRules());   // <-- Roof vent rules from the Detail Library (44_3001); never rejects, so a failed load only turns vents off
         await Promise.all(pending);
     }
     // ------------------------------------------------------------

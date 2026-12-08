@@ -2,7 +2,7 @@
     "VghLantern__Application__Config": {
         "VghLantern__Application__Config__Description": "Core application identity, version, and global paths for the VghLantern Roof Lantern Designer. This file is the single source of truth for app-wide settings; system specific settings live in each system folder and are merged over this file by AppCore ConfigLoader.",
         "VghLantern__Application__Config__AppName": "VghLantern Roof Lantern Designer",
-        "VghLantern__Application__Config__AppVersion": "0.10.11",
+        "VghLantern__Application__Config__AppVersion": "0.10.20",
         "VghLantern__Application__Config__PublicUrl": "https://app.valegardenhouses.com/lantern-designer/",
         "VghLantern__Application__Config__ApiBase": "api/",
         "VghLantern__Application__Config__ProjectDataHome": "Vale__Projects__MasterLibrary/ValeProjects__<year>/<project id>/LanternDesigner/VghLantern__ProjectFile__<project id>__.json",
@@ -96,10 +96,9 @@
                 "Lantern__InteriorJoinery__Config__EavesTrimFinish": "Farrow and Ball Ammonite"
             },
             "Lantern__Ventilation__Config": {
-                "Lantern__Ventilation__Config__Enabled": false,
-                "Lantern__Ventilation__Config__VentComponentId": "",
-                "Lantern__Ventilation__Config__VentCount": 0,
-                "Lantern__Ventilation__Config__OperationType": ""
+                "Lantern__Ventilation__Config__OpenerType": "none",
+                "Lantern__Ventilation__Config__VentBays": 2,
+                "Lantern__Ventilation__Config__RainSensorAndThermostat": "on"
             },
             "Lantern__FinishAndGlazing__Config": {
                 "Lantern__FinishAndGlazing__Config__FrameFinish": "Anthracite Grey",

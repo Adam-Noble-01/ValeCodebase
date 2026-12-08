@@ -146,6 +146,9 @@
            WidthMm, LengthMm, AreaSqMm                  the top pane (OuterOutline)
            UnitWidthMm, UnitLengthMm, UnitAreaSqMm      the unit at full thickness
            CornerAnglesDegrees                          interior angles of OuterOutline2d
+           UnderVentId    the vent a shortened pane sits under, when it does
+           BesideVentId   D26: the vent a full-height pane stands beside, cut on a vent
+                          edge with no bar (an end station at a ridge block's face)
        } ],
        Types : [ { Code, TypeIndex, Quantity, PanelIds, Outline2d, OuterOutline2d,
                    Edges, WidthMm, LengthMm, AreaSqMm, UnitWidthMm, UnitLengthMm,
@@ -184,6 +187,7 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
     const EDGE_KIND_HIP      =  'hip';
     const EDGE_KIND_RIDGE    =  'ridge';
     const EDGE_KIND_EAVES    =  'eaves';
+    const EDGE_KIND_VENT     =  'vent';                                      // <-- The head of a shortened pane under a roof vent (placement contract v1.1, 6.4)
 
     // Roof glazing Unit, one of Vale's standard part codes beside T for a cut length
     // (Adam, 20-Oct-2026: "change the codes from gz as the standard to RU"). A
@@ -806,9 +810,97 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | The Roof Vents' Glazing Cuts, From the Placement Solve
+    // ------------------------------------------------------------
+    // The placement solve is the only place a vent position is decided; this
+    // layout calls it itself (contract 6.4). Null when there is no placement
+    // module, no vent asked for, no rules or a blocked vent: the panels are then
+    // cut exactly as they were before vents existed.
+    function VghLantern__GlazingPanelLayout__VentCuts(skeleton, barSet, lantern) {
+        var Placement  =  window.VghLantern__Geometry__RoofVentPlacement;
+        if (!Placement || !lantern || !Placement.VghLantern__RoofVentPlacement__IsVentRequested(lantern)) return null;
+
+        // The placement the bars were cut for when the bar set carries it, so the
+        // glass and the bars always agree; otherwise solve over this bar set.
+        var placed  =  (barSet && barSet.hasOwnProperty('VentPlacement'))
+            ? barSet.VentPlacement
+            : Placement.VghLantern__RoofVentPlacement__Solve(lantern, skeleton, barSet);
+        if (!placed || !placed.Enabled) return null;
+
+        var cuts  =  [];
+        var i, v;
+        for (i = 0; i < placed.Vents.length; i++) {
+            v  =  placed.Vents[i];
+            cuts.push({
+                VentId           : v.Id,
+                SlopeKey         : v.GlazingCut.Slope,
+                LongAxis         : placed.LongAxis,
+                LongAxisStartMm  : v.GlazingCut.LongAxisStartMm,
+                LongAxisEndMm    : v.GlazingCut.LongAxisEndMm,
+                LowerPaneTopDsMm : v.GlazingCut.LowerPaneTopDsMm,
+                NoLowerPane      : v.GlazingCut.NoLowerPane === true
+            });
+        }
+        return cuts;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | This Slope's Vents, With Their Span in the Glass Plane
+    // ------------------------------------------------------------
+    // The vent's long-axis edges are model points on the ridge; projecting them
+    // into this face's own frame gives the span in the same x the dividers use,
+    // whichever way the face looks and whichever axis the ridge runs along.
+    function VghLantern__GlazingPanelLayout__FaceVents(face, frame, skeleton, ventCuts) {
+        if (!ventCuts || !ventCuts.length) return [];
+        var ridgeZ  =  Number(skeleton.Meta.RidgeLevelMm);
+        var out     =  [];
+        var i, c, a, b;
+        for (i = 0; i < ventCuts.length; i++) {
+            c  =  ventCuts[i];
+            if (c.SlopeKey !== face.SlopeKey) continue;
+            a  =  VghLantern__GlazingPanelLayout__To2d(frame, c.LongAxis === 'y'
+                ? { x : 0, y : c.LongAxisStartMm, z : ridgeZ } : { x : c.LongAxisStartMm, y : 0, z : ridgeZ });
+            b  =  VghLantern__GlazingPanelLayout__To2d(frame, c.LongAxis === 'y'
+                ? { x : 0, y : c.LongAxisEndMm, z : ridgeZ } : { x : c.LongAxisEndMm, y : 0, z : ridgeZ });
+            out.push({ VentId : c.VentId, MinX : Math.min(a.x, b.x), MaxX : Math.max(a.x, b.x),
+                       LowerPaneTopDsMm : c.LowerPaneTopDsMm, NoLowerPane : c.NoLowerPane });
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Vent Over a Strip, or Null
+    // ------------------------------------------------------------
+    // A strip is under a vent when the vent covers any of it. Found by position,
+    // never by StripIndex (contract 6.4). Most vents run bar to bar, so they cover
+    // whole strips; a vent edge on an end station at a ridge block's face (D26)
+    // has no bar, so it covers part of a strip, and Low / High say which sides of
+    // the strip run on past the vent. The end strips run out to the hips: they
+    // are open-ended here.
+    function VghLantern__GlazingPanelLayout__StripVent(faceVents, dividers, strip) {
+        if (!faceVents.length) return null;
+        var lo  =  strip === 0 ? -Infinity : dividers[strip - 1].Position;
+        var hi  =  strip === dividers.length ? Infinity : dividers[strip].Position;
+        var i, v;
+        for (i = 0; i < faceVents.length; i++) {
+            v  =  faceVents[i];
+            if (hi <= v.MinX + LEVEL_TOLERANCE_MM || lo >= v.MaxX - LEVEL_TOLERANCE_MM) continue;   // <-- No overlap
+            return {
+                Vent : v,
+                Low  : lo < v.MinX - LEVEL_TOLERANCE_MM,                    // <-- The strip runs on below the vent's low edge
+                High : hi > v.MaxX + LEVEL_TOLERANCE_MM                     // <-- ... and above its high edge
+            };
+        }
+        return null;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Cut One Solved Slope Into Its Panels
     // ------------------------------------------------------------
-    function VghLantern__GlazingPanelLayout__CutFace(face, skeleton, barSet, numbers, warnings) {
+    function VghLantern__GlazingPanelLayout__CutFace(face, skeleton, barSet, numbers, warnings, ventCuts) {
         var meta      =  skeleton.Meta || {};
         var eavesMm   =  Number(meta.EavesLevelMm);
         var points3d  =  VghLantern__GlazingPanelLayout__CleanFacePoints(face.Points);
@@ -849,33 +941,59 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
         var dividers  =  members.Dividers;
         var transoms  =  members.Transoms;
         var panels    =  [];
-        var strip, row, cuts, unitRing, outerRing, lipRing;
+        var faceVents =  VghLantern__GlazingPanelLayout__FaceVents(face, frame, skeleton, ventCuts);
+        var strip, row, cuts, unitRing, outerRing, lipRing, under, vent, pieces, k, panel;
 
         // Strip k lies between divider k-1 and divider k; the first and last run
         // out to the hips, which is where the triangular end pieces come from.
         for (strip = 0; strip <= dividers.length; strip++) {
+            under  =  VghLantern__GlazingPanelLayout__StripVent(faceVents, dividers, strip);
+            vent   =  under ? under.Vent : null;
+
+            // The pieces of this strip: the whole strip with no vent; under a vent,
+            // the shortened pane under it (none into eaves, where the kerb runs to
+            // the eaves) and, where the strip runs on past a vent edge with no bar
+            // (D26), a full-height pane beside the vent cut on that edge.
+            pieces  =  [];
+            if (!vent) {
+                pieces.push({ Cuts : [], UnderVentId : '', BesideVentId : '' });
+            } else {
+                if (!vent.NoLowerPane) {
+                    pieces.push({ UnderVentId : vent.VentId, BesideVentId : '', Cuts : [ { Kind : EDGE_KIND_VENT, Nx : 0, Ny : -1, C : -vent.LowerPaneTopDsMm } ]
+                        .concat(under.Low  ? [ { Kind : EDGE_KIND_VENT, Nx : 1,  Ny : 0, C : vent.MinX } ]  : [])
+                        .concat(under.High ? [ { Kind : EDGE_KIND_VENT, Nx : -1, Ny : 0, C : -vent.MaxX } ] : []) });
+                }
+                if (under.Low)  pieces.push({ UnderVentId : '', BesideVentId : vent.VentId, Cuts : [ { Kind : EDGE_KIND_VENT, Nx : -1, Ny : 0, C : -vent.MinX } ] });
+                if (under.High) pieces.push({ UnderVentId : '', BesideVentId : vent.VentId, Cuts : [ { Kind : EDGE_KIND_VENT, Nx : 1,  Ny : 0, C : vent.MaxX } ] });
+            }
+
             for (row = 0; row <= transoms.length; row++) {
-                cuts  =  boundaryCuts.slice();
+                for (k = 0; k < pieces.length; k++) {
+                    cuts  =  boundaryCuts.concat(pieces[k].Cuts);
 
-                if (strip > 0)               cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_BAR, dividers[strip - 1], 1,  frame, numbers, false));
-                if (strip < dividers.length) cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_BAR, dividers[strip],     -1, frame, numbers, false));
-                if (row > 0)                 cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_TRANSOM, transoms[row - 1], 1,  frame, numbers, true));
-                if (row < transoms.length)   cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_TRANSOM, transoms[row],     -1, frame, numbers, true));
+                    if (strip > 0)               cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_BAR, dividers[strip - 1], 1,  frame, numbers, false));
+                    if (strip < dividers.length) cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_BAR, dividers[strip],     -1, frame, numbers, false));
+                    if (row > 0)                 cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_TRANSOM, transoms[row - 1], 1,  frame, numbers, true));
+                    if (row < transoms.length)   cuts.push(VghLantern__GlazingPanelLayout__MemberCut(EDGE_KIND_TRANSOM, transoms[row],     -1, frame, numbers, true));
 
-                // A transom row above the bottom never reaches the eaves, so only
-                // the bottom row has an eaves edge to step.
-                unitRing   =  VghLantern__GlazingPanelLayout__CutCell(startRing, cuts, unitEavesCut);
-                if (unitRing.length === 0) continue;
+                    // A transom row above the bottom never reaches the eaves, so only
+                    // the bottom row has an eaves edge to step.
+                    unitRing   =  VghLantern__GlazingPanelLayout__CutCell(startRing, cuts, unitEavesCut);
+                    if (unitRing.length === 0) continue;
 
-                outerRing  =  VghLantern__GlazingPanelLayout__CutCell(startRing, cuts, outerEavesCut);
-                if (outerRing.length === 0) outerRing  =  unitRing;
+                    outerRing  =  VghLantern__GlazingPanelLayout__CutCell(startRing, cuts, outerEavesCut);
+                    if (outerRing.length === 0) outerRing  =  unitRing;
 
-                lipRing    =  (numbers.OuterPaneOversails && outerExtensionMm > unitExtensionMm)
-                    ? VghLantern__GlazingPanelLayout__CutCell(outerRing, [], lipCut)
-                    : [];
+                    lipRing    =  (numbers.OuterPaneOversails && outerExtensionMm > unitExtensionMm)
+                        ? VghLantern__GlazingPanelLayout__CutCell(outerRing, [], lipCut)
+                        : [];
 
-                panels.push(VghLantern__GlazingPanelLayout__DescribePanel(face, frame, strip, row,
-                    unitRing, outerRing, lipRing, cuts.concat([unitEavesCut, outerEavesCut])));
+                    panel  =  VghLantern__GlazingPanelLayout__DescribePanel(face, frame, strip, row,
+                        unitRing, outerRing, lipRing, cuts.concat([unitEavesCut, outerEavesCut]));
+                    if (pieces[k].UnderVentId)  panel.UnderVentId   =  pieces[k].UnderVentId;    // <-- The shortened pane stays the lantern's own glazing (R10)
+                    if (pieces[k].BesideVentId) panel.BesideVentId  =  pieces[k].BesideVentId;   // <-- D26: the full-height pane beside a vent edge with no bar
+                    panels.push(panel);
+                }
             }
         }
 
@@ -1074,8 +1192,8 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
     // ------------------------------------------------------------
     // @param skeleton  SolvedSkeleton
     // @param barSet    GlazeBarSet from VghLantern__Geometry__GlazeBarLayout
-    // @param lantern   The lantern block (unused today; taken so a per-lantern
-    //                  glazing choice can reach the cut without a signature change)
+    // @param lantern   The lantern block: its roof vents shorten the panes under
+    //                  them (placement contract v1.1, 6.4; R10)
     // @return          GlazingPanelSet, or null when there is nothing to cut
     function VghLantern__GlazingPanelLayout__Layout(skeleton, barSet, lantern) {
         if (!skeleton || !skeleton.Meta || !Array.isArray(skeleton.Faces)) return null;
@@ -1083,14 +1201,16 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
         var numbers   =  VghLantern__GlazingPanelLayout__Interface();
         var warnings  =  [];
         var panels    =  [];
-        var i, face, facePanels, j;
+        var ventCuts  =  VghLantern__GlazingPanelLayout__VentCuts(skeleton, barSet, lantern);
+        var i, face, facePanels, j, underVent = 0;
 
         for (i = 0; i < skeleton.Faces.length; i++) {
             face  =  skeleton.Faces[i];
             if (!face || face.Role !== FACE_ROLE_GLAZING || !Array.isArray(face.Points)) continue;
 
-            facePanels  =  VghLantern__GlazingPanelLayout__CutFace(face, skeleton, barSet, numbers, warnings);
+            facePanels  =  VghLantern__GlazingPanelLayout__CutFace(face, skeleton, barSet, numbers, warnings, ventCuts);
             for (j = 0; j < facePanels.length; j++) {
+                if (facePanels[j].UnderVentId) underVent++;
                 facePanels[j].Ordinal  =  j + 1;
                 facePanels[j].Id       =  ID_PREFIX + face.Id + '__' + (j + 1 < 10 ? '0' : '') + (j + 1);
                 panels.push(facePanels[j]);
@@ -1115,7 +1235,9 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
                     GlazeBar : numbers.BarWebHalfWidthMm,
                     Hip      : numbers.HipWebHalfWidthMm,
                     Ridge    : numbers.RidgeWebHalfWidthMm
-                }
+                },
+                VentCuts               : ventCuts || [],                     // <-- One per vent, from the placement solve; empty when no vent is placed
+                UnderVentPanelCount    : underVent
             },
             Panels   : panels,
             Types    : types,

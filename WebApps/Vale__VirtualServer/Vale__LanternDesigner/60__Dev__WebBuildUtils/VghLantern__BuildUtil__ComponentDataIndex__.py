@@ -76,15 +76,11 @@ CATEGORY_RULES = {
         "TypeToken"    : "Cresting",
         "SortOrder"    : 30,
         "Description"  : "Repeating decorative cresting running along the ridge."
-    },
-    "60__Roof__Ventilation": {
-        "CategoryName" : "Ventilation",
-        "Role"         : "vent",
-        "TypeToken"    : "Vent",
-        "SortOrder"    : 40,
-        "Description"  : "Opening roof vents replacing a glazing pane on a slope."
     }
 }
+# 60__Roof__Ventilation and its "vent" role were retired 08-Dec-2026 (v0.10.14):
+# the roof vent is the Detail Library's configurable 44_3001, chosen on the
+# Ventilation cards, not a component from this library.
 
 SKIP_FILE_PREFIXES = ("VghLantern__ComponentDataIndex",)
 SKIP_FOLDER_NAMES  = ("3dAssets__Glb",)

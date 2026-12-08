@@ -79,7 +79,8 @@ import { VghLantern__Env3d__SceneGroupSet__Solid3d } from './VghLantern__Env3d__
         glazing          : 'PickGlazing',                                    // <-- Solved glazing faces
         base             : 'PickBase',                                       // <-- Builders upstand and base frame prisms
         component        : 'PickComponents',                                 // <-- Placed GLB finials, bases, cresting
-        interiorJoinery  : 'PickInteriorJoinery'                             // <-- Cornice, packer and eaves trim ring
+        interiorJoinery  : 'PickInteriorJoinery',                            // <-- Cornice, packer and eaves trim ring
+        roofVent         : 'PickComponents'                                  // <-- Detail Library roof vents, one per holder (v0.10.17): a placed component, so the same switch
     };
     // ------------------------------------------------------------
 

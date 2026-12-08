@@ -17,6 +17,11 @@
    - fetch() is backed by the local filesystem inside Vale__LanternDesigner so
      every system loader (base frame, ridge, hip, glaze bar, interior joinery,
      component and profile libraries) runs its real load and stitch path.
+   - Roof vents (08-Dec-2026): the vent rules come from the Detail Library
+     record on disk, and the vent geometry from the Detail Library's own
+     resolve module and bundle reader, imported from its app folder beside
+     this one (never copied). Without them a lantern that asks for a vent
+     exports without one, and the payload's Warnings say why.
    - Reads one JSON request object from stdin and writes one JSON reply object
      to stdout. Diagnostics go to stderr only so stdout stays valid JSON.
 
@@ -31,7 +36,7 @@
      solve            Solve one lantern (SkeletonSolver, GlazeBarLayout,
                       GlazingPanelLayout, SettingOutModel, QuantityTakeoff).
      export_sketchup  Run VghLantern__SketchUpExport__PayloadBuilder__Build()
-                      and return the complete v1.2.0 SketchUp build payload,
+                      and return the complete v1.3.1 SketchUp build payload,
                       suggested filename, part counts, and warnings.
 
    ============================================================================= */
@@ -51,6 +56,15 @@ const NA_APP_DIR = path.resolve(__dirname, '..');
 const NA_MOD_DIR = path.join(NA_APP_DIR, '02__Src__AppModules');
 
 const NA_MAIN_CONFIG_REL = '02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json';
+
+// Roof vents (08-Dec-2026, Lantern 0.10.20). The rules come from the Detail Library record on disk
+// (its Source__NodeRecordPath) and the vent geometry from the Detail Library's own runtime modules,
+// imported where they live: never a copy (the SSOT rule).
+const NA_VENT_RULES_CONFIG_REL = '02__Src__AppModules/02__AppData/VghLantern__AppData__RoofVentRules__Config__.json';
+const NA_VENT_ENV3D_CONFIG_REL = '02__Src__AppModules/06__Env3d__ThreeRenderPipeline/Na__Env3d__RoofVents__Config.json';
+const NA_DL_APP_DIR            = path.resolve(NA_APP_DIR, '..', 'Vale__ValeVision__DetailLibrary');
+const NA_DL_BUNDLE_FROM_DISK   = '81__Testing__NodeUnitTests/Na__DetailLibrary__BundleFromDisk__.mjs';
+const NA_DL_RESOLVE_MODULE     = 'Na__DetailLibrary__SsotRuntime__Resolve__.js';
 
 const NA_SYSTEM_CONFIG_OVERLAYS = [
     '02__Src__AppModules/02__AppData/VghLantern__AppData__UserMenuConfig__Defaults__.json',
@@ -95,6 +109,7 @@ const NA_SCRIPT_MODULES = [
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js',
+    '04__MathUtils__LanternGeometry/VghLantern__Geometry__RoofVentPlacement__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarLayout__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazingPanelLayout__.js',
     '04__MathUtils__LanternGeometry/VghLantern__Geometry__PlanSizeBasis__.js',
@@ -114,6 +129,7 @@ const NA_SCRIPT_MODULES = [
     '02__AppData/VghLantern__AppData__RidgeHipDepthTable__.js',
     '02__AppData/VghLantern__AppData__RidgeSystemLoader__.js',
     '02__AppData/VghLantern__AppData__HipSystemLoader__.js',
+    '02__AppData/VghLantern__AppData__RoofVentRulesLoader__.js',
 
     // SketchUp Export pipeline
     '80__System__SketchUpExport/VghLantern__SketchUpExport__SweepGeometry__.js',
@@ -123,6 +139,7 @@ const NA_SCRIPT_MODULES = [
     '80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__RidgeAndHips__.js',
     '80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__JoineryAndComponents__.js',
     '80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__SettingOut__.js',
+    '80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__RoofVents__.js',
     '80__System__SketchUpExport/VghLantern__SketchUpExport__PayloadBuilder__.js'
 ];
 
@@ -283,6 +300,8 @@ function Na__BootSandbox() {
         });
     };
 
+    sandbox.VghLantern__SketchUpExport__DetailLibraryHost = Na__DetailLibraryHost();
+
     vm.createContext(sandbox);
     for (const rel of NA_SCRIPT_MODULES) {
         const full = path.join(NA_MOD_DIR, rel);
@@ -317,6 +336,48 @@ async function Na__WarmSystemIndexes(sandbox) {
             }
         }
     }
+    Na__UseVentRulesFromDisk(sandbox);
+}
+
+// The vent rules, read from the Detail Library record on disk and handed to the loader, which in
+// Node has no API to fetch from. Without them the solve reports the rules unavailable, and a lantern
+// that asks for a vent exports without one, with a warning.
+function Na__UseVentRulesFromDisk(sandbox) {
+    const Rules = sandbox.VghLantern__AppData__RoofVentRulesLoader;
+    if (!Rules || typeof Rules.VghLantern__RoofVentRulesLoader__UseRecord !== 'function') return;
+    try {
+        const config = JSON.parse(fs.readFileSync(path.join(NA_APP_DIR, NA_VENT_RULES_CONFIG_REL), 'utf8'));
+        const source = config.VghLantern__RoofVentRules__Config.VghLantern__RoofVentRules__Config__Source;
+        const record = JSON.parse(fs.readFileSync(path.join(NA_APP_DIR, source.Source__NodeRecordPath), 'utf8'));
+        Rules.VghLantern__RoofVentRulesLoader__UseRecord(record, config, { ValeId: source.Source__ValeId, ContentSha256: '', Source: 'disk' });
+    } catch (err) {
+        process.stderr.write('[lantern-engine] roof vent rules not loaded: ' + err.message + '\n');
+    }
+}
+
+// The Detail Library host the roof vent encoder asks for its geometry: the Detail Library's own
+// resolve module and its on-disk bundle reader, imported from the Detail Library app folder (a
+// sibling of this app) on first use. The fetch always runs first, so the resolve stays synchronous.
+function Na__DetailLibraryHost() {
+    const { pathToFileURL } = require('url');
+    let modules = null;
+    const load = async () => {
+        if (modules) return modules;
+        const env3d   = JSON.parse(fs.readFileSync(path.join(NA_APP_DIR, NA_VENT_ENV3D_CONFIG_REL), 'utf8'));
+        const runtime = env3d.VghLantern__Env3d__RoofVents__Config.VghLantern__Env3d__RoofVents__Config__Runtime;
+        const folder  = String(runtime.RuntimeFolder || '').split('/').filter(Boolean);
+        const disk    = await import(pathToFileURL(path.join(NA_DL_APP_DIR, NA_DL_BUNDLE_FROM_DISK)).href);
+        const resolve = await import(pathToFileURL(path.join(NA_DL_APP_DIR, ...folder, NA_DL_RESOLVE_MODULE)).href);
+        modules = { disk, resolve };
+        return modules;
+    };
+    return {
+        FetchBundle: async (valeId) => (await load()).disk.Na__DlTest__BundleFromDisk(valeId),
+        ResolveDetailSuMm: (bundle, params) => {
+            if (!modules) throw new Error('Detail Library runtime not loaded before the resolve');
+            return modules.resolve.Na__DlSsot__ResolveDetailSuMm(bundle, params);
+        }
+    };
 }
 
 // endregion -------------------------------------------------------------------

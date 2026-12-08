@@ -2,6 +2,116 @@
 
 ---
 
+## ValeVision Detail Library v0.7.16 - 08-Dec-2026
+
+### The SSOT Shared Runtime: Other Apps Show a Detail, Open and Shut It, Without Copying a Line
+Adam, 08-Dec-2026: "we will port all current made profiles and items to the main Vale Detail library as that now is the new SSOT eveything should be pulling from, so for this roof light feature build out the systems to enable that i.e a api if one does not exist already ... ensure ytou pull from the SSOT and do not duplicate code".
+
+1. **New `02__Src__AppModules/80__System__SsotSharedRuntime/`:** one runtime that fetches a detail (`FetchBundle`, with
+   opener, lean and exclude), resolves it in SketchUp mm (no three.js, Node-safe), builds it as a three.js `Object3D`
+   with the host's own materials, and drives its kinematics (`CreateKinematicsRig`: open, shut, toggle, pick, click,
+   `IsMoving`), with the Detail Library's own hover chip. Files: Loader, Resolve, SceneBuild, KinematicsRig,
+   HoverPrompt, Styles and the one Index every host imports. The Lantern Designer's roof vents use it; nothing is
+   copied.
+2. **The viewer runs on it, with no visible change:** `15__System__ObjectLibraryLoader/Na__DetailLibrary__SceneBuilder__.js`
+   (527 to 283 lines) and `25__System__DetailKinematics/Na__DetailLibrary__Kinematics__.js` (1,827 to 465 lines) are now
+   host adapters over the runtime; every name the viewer's other modules import is still exported. The same numbers in
+   every state (`44_3001` ETR and Manual, `21_1001` pegs), the same prompts and clicks.
+3. **Node rotations compose T*Rz*Ry*Rx*S,** the order the SketchUp exporter writes; the old Euler order differed only
+   for a node turned about X together with Y or Z, and no library assembly has one.
+4. **The detail's node groups sit under one Root group** in `modelRoot`.
+5. **The GLB copies wait for the runtime** (Adam's ruling R18): made at this publish for the 18 heavy parts the
+   roof vent record names, re-proved, and taken out again before the push. On the copies the Lantern Designer's
+   drawings drew those parts without their authored edges (the lean path loads the lines GLB for the 3D View's edge
+   lines only), and the plan lost 48 to 84 segments inside each vent. Every bundle goes with its parts inline until
+   the lean path carries the authored edges. The payload test strips the `Geometry__Glb*` fields from its
+   throwaway copy, so it runs on a library with or without copies.
+6. **Checked:** `vvdl_check` OK (42 ES modules, 166 JSON, 4 assemblies); the Node tests 68 of 68 (AnnotationModel 29,
+   ProfileSweep 5, RoofVentRules 20, SsotRuntime 14), re-run by the MANAGER; the bare runtime page and the viewer's
+   clicks in headless Edge; before and after shots the same but for edge speckle and the carousel's fade.
+
+---
+
+## ValeVision Detail Library v0.7.15 - 08-Dec-2026
+
+### API: Other Apps Can Pull a Detail From the Library, Stamped, Lean and Only the Parts They Need
+Adam, 08-Dec-2026: "we will port all current made profiles and items to the main Vale Detail library as that now is the new SSOT eveything should be pulling from, so for this roof light feature build out the systems to enable that i.e a api if one does not exist already ... ensure ytou pull from the SSOT and do not duplicate code".
+
+1. **A version stamp on everything:** every manifest item and bundle carries `versionStamp` { ValeId, ContentSha256,
+   ApprovedOn, Status, SchemaVersion }. `ContentSha256` covers the record and every part file it hydrates, so a saved
+   design can record exactly which version it used, and it is the same however the bundle is asked for.
+2. **Bundle options:** `?opener=etr|manual` sends the common parts plus that opener's (from the record's
+   `Configurator__OpenerAssetRefs`); `?lean=1` sends heavy parts as GLB copies instead of inline arrays
+   (`Geometry__Mode` `GlbLean`); `?include_under_review=0` asks for Approved Standard only; `?parts=record` sends the
+   record and its stamp only, for an app that needs only the set-out rules; `?exclude=45_,47_,44_1004` leaves out parts
+   by Vale ID or prefix (the record is never trimmed, the stamp unchanged). Without options a bundle is as before.
+   Client links still open only Approved Standard details.
+3. **GLB copies, made on the PC at publish time:** new `60__Dev__WebBuildUtils/DetailLibrary__BuildUtil__GlbCopies__.py`
+   (the JSON stays the master): mesh and lines GLBs in three.js metres, one primitive per DataLib material, with hashes;
+   a stale copy is never served. The lines GLB keeps every edge with its authored flags. Each copy carries
+   `Geometry__GlbMaterials` and `Geometry__VertexMeanMm`; writing the fields changes only the `Geometry3d` key lines of
+   the asset JSON.
+4. **Sizes:** `44_3001` is 16.1 MB full, 3.0 MB lean for the ETR vent plus 1.0 MB of GLBs, and 1.7 MB as the Lantern
+   asks for it (ETR, its own parts excluded).
+5. **Files:** new `Server__Api/Api__ValeVision__DetailLibrary/DetailLibrary__Api__SsotPayload__.py`. **Restart the API
+   after the push** (Server Manager 0.17.4 does it).
+6. **Checked:** `60__Dev__WebBuildUtils/DetailLibrary__BuildUtil__SsotPayload__Test__.py`, 74 checks on a throwaway copy.
+
+---
+
+## ValeVision Detail Library v0.7.14 - 08-Dec-2026
+
+### Roof Vent `44_3001`: Its Set-Out Rules in the Record, Into Eaves, the Sensor Codes and Any Pitch
+Adam, 08-Dec-2026, on the roof vent details: "There should only be one? check for outdated details from the early protoype and discard them using only the latest details", and on pitch: "any pitch, warning below 15 degres".
+
+1. **The record holds the rules** (`44_3001` Meta__Version 0.0.4 to 0.0.10): `Configurator__SetOutRules` (schema 1: the
+   pitch range, bays, minimum widths by bays and opener, the kerb up the slope, into eaves, the stopped bar formula,
+   the trim override map, the opening angles, the ETR bracket by bays, the ridge datum, the host pane under the vent,
+   and `SetOut__SensorAndControl`: rain sensor `30_2002`, thermostat `30_2003`), `Configurator__OpenerAssetRefs`
+   (common 40, ETR 10, Manual 6) and `Configurator__OpenerProductRefs`. Callouts CAL-1 to CAL-6 are out again.
+   `SetOut__IntoEaves.MaxOverrunPastEavesMm` 40 is provisional (its note says so).
+2. **The builder reads them:** `72__Feature__CustomConfigurator/Na__DetailLibrary__RoofVentBuilder__.js` and the vent
+   menu take every set-out number from the record (no typed 17.5, 475, 380, 1700, 631, 79, 481, 71, 28, 622, 328,
+   30_2002 or 30_2003 left), and the width slider's minimum follows the opener. A record without
+   `SetOut__SensorAndControl` is refused, so **the record and the builder ship together.**
+3. **Into Eaves** (`IntoEaves`, off or on, default off): an 85 mm bottom rail (the derived profile `44_2003__CFG_IE85`,
+   drawn from its ring, never from its GLB), stiles to 645 mm, and nothing below the vent. Off is bit-identical to
+   before.
+4. **Finishes pass through:** a finish key the record does not list is kept and reported (`unknownFinishKeys`), no
+   longer reset to Anthracite; `ApplyFinishes` also rewrites `Geometry__GlbMaterials` on a lean bundle.
+5. **Opener Mechanism cards:** `Na__DetailLibrary__RoofVentOpenerGraphics__.js` regenerated, the Manual re-baked at the
+   record's 17.5 degrees (Rev 04 Item 1) and both cards baked from the same record state. The generator (vector skill,
+   `Graphic__DetailLibrary__RoofVentOpeners.generator`) reads the angles and the hinge from the record and refuses a
+   bake taken at any other angle.
+6. **Any pitch** (`PitchDeg`, 10 to 45 degrees, default 22.5, step 0.5; the record's `SetOut__PitchMinDeg`,
+   `SetOut__PitchMaxDeg` and `SetOut__CanonicalPitchDeg`, Meta__Version 0.0.9). The builder stays pure and host-free:
+   at any other pitch it turns every vent node rigidly about the ridge datum line and slides it down the new slope by
+   s0(theta) - s0(22.5), where s0(theta) = (28 + 45 sin theta) / cos theta. The ridge (`47_2021`, `47_2001`, `47_2202`,
+   `47_2201`) stays; the ridge lead (`44_2021`, `44_2022`, `44_2023`, the saddle `44_1006`) and the block `47_2101`
+   bend to the new slope as derived profiles (`__CFG_P<pitch x 100>`); plumb ends stay on their plumb planes; above
+   22.5 the gable bar tenons `44_2024` take level seat cuts, and below about 21 degrees the hinge-bay lead `44_2023`
+   is dressed over the kerb hinge leaf `30_2071`, 0.5 mm clear. The hinge pivot turns with the vent. The menu has a
+   Roof Pitch slider and box, and the badge shows the pitch when it is not 22.5. One limit, a question for Adam: from
+   10.0 to 10.8 degrees the kerb hinge leaf touches the ridge alicap curl (at most 18.74 mm2 of section, under 2 mm
+   deep), because the vent rises up the slope against the fixed ridge as the pitch drops. A host that leaves the ridge
+   parts out of its bundle (the Lantern's `?exclude=`) gets the builder's ring-only stand-ins, now dressed and split
+   too, so the vent builds at every pitch there as well.
+7. **The outermost part's inset** (`SetOut__OutermostPartInsetMm` 2.7, record 0.0.10): how far inside its outer
+   glaze bar centre the vent's outermost own part, the stile side lead `44_2008`, stops along the ridge, the same at
+   every width, bay count, pitch and opener. A lantern that stops a vent at a ridge block reads it. A new Node test
+   (`RoofVentInset`, 8 tests) builds the vent at each bay count, at three widths and three pitches (10, 22.5 and 45),
+   with both openers and run into the eaves, and proves it.
+8. **Checked:** Into Eaves off, and 22.5 degrees, bit-identical to the committed builder (22 cases by the
+   builder's own check, 14 re-run by the MANAGER, worst difference 0); clevis drift 0.000 mm at 12, 22.5 and 40,
+   ETR and Manual, open and shut; every non-ridge node rigid from 11 to 45; a section clash scan from 11 to 45
+   finds nothing the 22.5 detail does not already have; the vent built on the bundle the Lantern asks for (its own
+   exclude lists, read from its config) from 10 to 45 degrees, both openers, into eaves off and on; the Node tests 98
+   of 98 (AnnotationModel 29, ProfileSweep 5, RoofVentInset 8, RoofVentPitch 22, RoofVentRules 20, SsotRuntime 14),
+   re-run by the MANAGER at 19:35; `vvdl_check` OK (42 ES modules, 44 Node syntax-checked, 166 JSON, 4 assemblies).
+   The VALIDATOR's gates passed, but for its FAIL at 10 degrees (the touch in point 6), which is with Adam.
+
+---
+
 ## ValeVision Detail Library v0.7.13 - 08-Dec-2026
 
 ### API: A Save Can No Longer Empty the Library Index, and the Health Check Says When the Service Needs a Restart

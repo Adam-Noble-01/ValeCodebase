@@ -230,6 +230,64 @@ const VghLantern__AppUtils__ProjectSchemaValidator = (function() {
     // ------------------------------------------------------------
 
 
+    // MODULE CONSTANTS | Roof Vent (v0.10.14)
+    // ------------------------------------------------------------
+    // One choice, OpenerType: 'none', or the Detail Library's own 'etr' and
+    // 'manual'. VentBays is the Detail Library's too: the glazing bays the vent
+    // spans, 1 to 3, the double vent the standard. Old designs are carried
+    // across, never defaulted: a design with vents switched off is No Vent,
+    // and the old dropdown words keep what they meant (Thermostatic Actuator
+    // was an ETR with its sensor and thermostat, Electric Actuator one
+    // without). Vents switched on with no opener ever chosen stay unchosen ('')
+    // until someone picks a card.
+    const SCHEMA__VENT_OPENER_NONE          =  'none';
+    const SCHEMA__VENT_OPENERS              =  ['none', 'etr', 'manual'];
+    const SCHEMA__DEFAULT_VENT_BAYS         =  2;                            // <-- Detail Library 44_3001 default: the 900 mm double vent
+    const SCHEMA__MIN_VENT_BAYS             =  1;
+    const SCHEMA__MAX_VENT_BAYS             =  3;
+    const SCHEMA__DEFAULT_VENT_RAIN_SENSOR  =  'on';                         // <-- ETR rain sensor and Vale 100-T thermostat fitted
+
+    // v0.10.16, the roof vents built in from the Detail Library. VentsPerSide
+    // is 1 (the default: Adam, 08-Dec-2026, "default is a single vent each
+    // side of the roof") or 2 on a very large lantern. VentSides is Both, or
+    // one long slope: front / back when the ridge runs Left to Right, left /
+    // right when a deep lantern turns it (the placement solve remaps a side
+    // the shape does not have; the stored word is kept). Old designs never
+    // stated either, so they take the defaults. DetailLibraryVersion is the
+    // Detail Library version the vents were built from (R16): written by the
+    // app, never defaulted, kept as stored when it is well formed and dropped
+    // only when it is not an object.
+    const SCHEMA__DEFAULT_VENTS_PER_SIDE    =  1;
+    const SCHEMA__MIN_VENTS_PER_SIDE        =  1;
+    const SCHEMA__MAX_VENTS_PER_SIDE        =  2;
+    const SCHEMA__DEFAULT_VENT_SIDES        =  'both';
+    const SCHEMA__VENT_SIDES                =  ['both', 'front', 'back', 'left', 'right'];
+    const SCHEMA__VENT_DL_VERSION_FIELDS    =  ['ValeId', 'ContentSha256', 'ApprovedOn', 'Status', 'FetchedOn'];
+    const SCHEMA__LEGACY_VENT_OPERATIONS    =  {
+        'manual'                : { OpenerType : 'manual', RainSensorAndThermostat : '' },
+        'etr'                   : { OpenerType : 'etr',    RainSensorAndThermostat : '' },
+        'Manual Winder'         : { OpenerType : 'manual', RainSensorAndThermostat : '' },
+        'Electric Actuator'     : { OpenerType : 'etr',    RainSensorAndThermostat : 'off' },
+        'Thermostatic Actuator' : { OpenerType : 'etr',    RainSensorAndThermostat : 'on' }
+    };
+    // ------------------------------------------------------------
+
+
+    // MODULE CONSTANTS | Retired Ventilation Fields (v0.10.14)
+    // ------------------------------------------------------------
+    // The Opening Vents tick box (Enabled), the Vent Type dropdown
+    // (VentComponentId: no vent component was ever in the library), the Number
+    // of Vents slider (VentCount) and the old opener word (OperationType). What
+    // they said is carried into OpenerType first, then they are stripped.
+    const SCHEMA__RETIRED_VENT_FIELDS       =  [
+        'Lantern__Ventilation__Config__Enabled',
+        'Lantern__Ventilation__Config__VentComponentId',
+        'Lantern__Ventilation__Config__VentCount',
+        'Lantern__Ventilation__Config__OperationType'
+    ];
+    // ------------------------------------------------------------
+
+
     // MODULE CONSTANTS | Schema Version
     // ------------------------------------------------------------
     const SCHEMA__CURRENT_VERSION         =  '1.0.0';                        // <-- Bump when a migration is introduced
@@ -801,10 +859,69 @@ const VghLantern__AppUtils__ProjectSchemaValidator = (function() {
         var didMutate  =  false;
         var ventCfg    =  lantern['Lantern__Ventilation__Config'];
 
-        if (VghLantern__SchemaValidator__ApplyBoolField(ventCfg, 'Lantern__Ventilation__Config__Enabled', false)) didMutate  =  true;
-        if (VghLantern__SchemaValidator__ApplyStringField(ventCfg, 'Lantern__Ventilation__Config__VentComponentId', '')) didMutate  =  true;
-        if (VghLantern__SchemaValidator__ApplyIntField(ventCfg, 'Lantern__Ventilation__Config__VentCount', 0, 0, 24)) didMutate  =  true;
-        if (VghLantern__SchemaValidator__ApplyStringField(ventCfg, 'Lantern__Ventilation__Config__OperationType', '')) didMutate  =  true;
+        // v0.10.14: the tick box, dropdown, slider and opener word become one
+        // OpenerType. Only a design saved before then lacks it.
+        if (typeof ventCfg['Lantern__Ventilation__Config__OpenerType'] !== 'string') {
+            var wasOn    =  ventCfg['Lantern__Ventilation__Config__Enabled'] === true;
+            var opWord   =  String(ventCfg['Lantern__Ventilation__Config__OperationType'] || '');
+            var legacy   =  Object.prototype.hasOwnProperty.call(SCHEMA__LEGACY_VENT_OPERATIONS, opWord)
+                              ? SCHEMA__LEGACY_VENT_OPERATIONS[opWord] : null;
+
+            ventCfg['Lantern__Ventilation__Config__OpenerType']  =  !wasOn ? SCHEMA__VENT_OPENER_NONE
+                                                                 :  (legacy ? legacy.OpenerType : '');
+            if (wasOn && legacy && legacy.RainSensorAndThermostat) {
+                ventCfg['Lantern__Ventilation__Config__RainSensorAndThermostat']  =  legacy.RainSensorAndThermostat;
+            }
+            didMutate  =  true;
+        }
+
+        for (var i = 0; i < SCHEMA__RETIRED_VENT_FIELDS.length; i++) {
+            if (SCHEMA__RETIRED_VENT_FIELDS[i] in ventCfg) {
+                delete ventCfg[SCHEMA__RETIRED_VENT_FIELDS[i]];
+                didMutate  =  true;
+            }
+        }
+
+        // An opener this version does not know is left as it is, never
+        // defaulted: the panel then ticks no card, and the takeoff counts none.
+        // '' is the same: vents once switched on, no opener ever chosen.
+        if (SCHEMA__VENT_OPENERS.indexOf(ventCfg['Lantern__Ventilation__Config__OpenerType']) === -1
+                && ventCfg['Lantern__Ventilation__Config__OpenerType'] !== '') {
+            console.warn('[VghLantern__SchemaValidator] Unknown roof vent opener kept as stored: '
+                + ventCfg['Lantern__Ventilation__Config__OpenerType']);
+        }
+
+        if (VghLantern__SchemaValidator__ApplyIntField(ventCfg, 'Lantern__Ventilation__Config__VentBays',
+                SCHEMA__DEFAULT_VENT_BAYS, SCHEMA__MIN_VENT_BAYS, SCHEMA__MAX_VENT_BAYS)) didMutate  =  true;
+        if (VghLantern__SchemaValidator__ApplyStringField(ventCfg, 'Lantern__Ventilation__Config__RainSensorAndThermostat', SCHEMA__DEFAULT_VENT_RAIN_SENSOR)) didMutate  =  true;
+        if (ventCfg['Lantern__Ventilation__Config__RainSensorAndThermostat'] !== 'on'
+                && ventCfg['Lantern__Ventilation__Config__RainSensorAndThermostat'] !== 'off') {
+            ventCfg['Lantern__Ventilation__Config__RainSensorAndThermostat']  =  SCHEMA__DEFAULT_VENT_RAIN_SENSOR;
+            didMutate  =  true;
+        }
+
+        // v0.10.16: how many vents per side and which sides.
+        if (VghLantern__SchemaValidator__ApplyIntField(ventCfg, 'Lantern__Ventilation__Config__VentsPerSide',
+                SCHEMA__DEFAULT_VENTS_PER_SIDE, SCHEMA__MIN_VENTS_PER_SIDE, SCHEMA__MAX_VENTS_PER_SIDE)) didMutate  =  true;
+        if (SCHEMA__VENT_SIDES.indexOf(ventCfg['Lantern__Ventilation__Config__VentSides']) === -1) {
+            ventCfg['Lantern__Ventilation__Config__VentSides']  =  SCHEMA__DEFAULT_VENT_SIDES;
+            didMutate  =  true;
+        }
+
+        // v0.10.16: the Detail Library version record is the app's to write.
+        // Each of its fields is a string; anything else is not a record.
+        var dlKey      =  'Lantern__Ventilation__Config__DetailLibraryVersion';
+        if (dlKey in ventCfg) {
+            var dlRecord  =  ventCfg[dlKey];
+            if (!dlRecord || typeof dlRecord !== 'object' || Array.isArray(dlRecord)) {
+                delete ventCfg[dlKey];
+                didMutate  =  true;
+            } else {
+                for (var f = 0; f < SCHEMA__VENT_DL_VERSION_FIELDS.length; f++) {
+                    if (VghLantern__SchemaValidator__ApplyStringField(dlRecord, SCHEMA__VENT_DL_VERSION_FIELDS[f], '')) didMutate  =  true;
+                }
+            }
+        }
 
         return didMutate;
     }

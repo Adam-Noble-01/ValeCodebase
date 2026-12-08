@@ -41,10 +41,32 @@
 
    ---------------------------------------------------------------------------
 
+   THE ROOF VENTS (v0.10.19, R14)
+
+   The vent is the Detail Library's, never drawn here. MeshBuilder__RoofVents
+   builds it through the shared runtime as the 3D View does, but with Purpose
+   'Drawing': a fresh build, shut, never rigged or picked, so a vent opened in
+   the 3D View cannot reach a drawing, and without the seals and foam strips
+   that builder's config lists (DrawingExcludeValeIds: one home, never copied
+   here). Its sash glass is stamped Glazing, so it draws its edges and hides
+   nothing, as the lantern's own glass does (GlazingOccludes). Nothing it builds
+   is shared with the 3D View's vents, which that view disposes on a rebuild.
+
+   A vent the design asks for that could not be built (the rules, the runtime
+   or the bundle not reached, no access, a failed build) leaves the stage
+   INCOMPLETE. Drawn, it would look finished; stored on the lantern under its
+   key, it would outlive the fault. So the pipeline refuses such a stage
+   (IncompleteReason). No vent asked for, a pyramid, a solve with placement
+   errors or the vents' master switch off is a complete stage: the 3D View
+   shows no vent there either.
+
+   ---------------------------------------------------------------------------
+
    PUBLIC API:
        Build(skeleton, barSet, lantern)  -> Promise<THREE.Group>
        PrimeBoundsTrees(stage, yieldMs)  -> Promise<count of BVHs built>
        CountTriangles(group)             -> total triangle count, for cost logging
+       IncompleteReason(stage)           -> '' or why the stage must not be drawn
 
    ---------------------------------------------------------------------------
 
@@ -63,6 +85,13 @@
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   08-Dec-2026 - Version 0.10.19 - The roof vents are staged (R14), last, where the
+                 pipeline builds them, behind Model.IncludeRoofVents: the Detail
+                 Library's own vent as a Drawing build (shut, unrigged, without its
+                 seals and foam strips). A vent the design asks for that could not
+                 be built marks the stage incomplete, and IncompleteReason says why.
+                 The runtime's authored edge flags, where it gives them, become the
+                 extractor's VghLantern__AuthoredEdges. Fat lines are never staged.
    04-Dec-2026 - Version 0.10.7 - No change to the code. A note at PrimeBoundsTrees
                  says why it still runs while the cut lines are found in the workers:
                  skipping it was tried and removed, because it changed the drawings.
@@ -85,6 +114,16 @@ import { VghLantern__Env3d__MeshBuilder__RidgeBlock__Build }         from '../06
 import { VghLantern__Env3d__MeshBuilder__RidgeEndCap__Build }        from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__RidgeEndCap__.mjs';
 import { VghLantern__Env3d__MeshBuilder__GlazeBarEndCap__Build }     from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__GlazeBarEndCap__.mjs';
 import { VghLantern__Env3d__ComponentLoader__Glb__Build }            from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__ComponentLoader__Glb__.mjs';
+import {
+    VghLantern__Env3d__MeshBuilder__RoofVents__Build,
+    VghLantern__Env3d__RoofVents__PurposeDrawing
+} from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__RoofVents__.mjs';
+import {
+    VghLantern__Env3d__MeshJson__EDGE_ALWAYS,
+    VghLantern__Env3d__MeshJson__EDGE_SILHOUETTE,
+    VghLantern__Env3d__MeshJson__EDGE_NEVER,
+    VghLantern__Env3d__MeshJson__USERDATA_EDGES
+} from '../06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__ComponentLoader__MeshJson__.mjs';
 
 import { VghLantern__ProjectedEdges__ConfigAccess__Section } from './VghLantern__ProjectedEdges__ConfigAccess__.mjs';
 import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLantern__ProjectedEdges__Scheduler__.mjs';
@@ -92,6 +131,25 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
 // =============================================================================
 // REGION | Projected Edges Model Stage Module
 // =============================================================================
+
+// -----------------------------------------------------------------------------
+// REGION | Module Constants
+// -----------------------------------------------------------------------------
+
+    // MODULE CONSTANTS | The Roof Vents on the Stage
+    // ------------------------------------------------------------
+    // The flag bits are the Detail Library runtime's (SsotRuntime SceneBuild,
+    // AuthoredEdges.Flags: 1 soft, 2 smooth, 4 hidden, 8 displayed).
+    const USERDATA_STAGE_VENTS     =  'VghLantern__RoofVents';               // <-- stage.userData: { IsComplete, Reason, Summary }
+    const USERDATA_DL_IDENTITY     =  'Na__DlSsot';                          // <-- The runtime's identity block on every mesh it builds
+    const AUTHORED_FLAG_SOFT       =  1;
+    const AUTHORED_FLAG_HIDDEN     =  4;
+    const AUTHORED_FLAG_DISPLAYED  =  8;
+    const WARN_RULES_UNAVAILABLE   =  'VentRulesUnavailable';                // <-- Placement contract 6.7: the solve's own warning code
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
 
 // -----------------------------------------------------------------------------
 // REGION | Stage Construction
@@ -149,8 +207,122 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
             await VghLantern__Env3d__ComponentLoader__Glb__Build(stage, skeleton, lantern);
         }
 
+        // THE ROOF VENTS | Last, as the pipeline builds them. The builder is the
+        // 3D View's, called as a Drawing build (see THE ROOF VENTS above); it
+        // never throws, and its summary goes on the stage so the pipeline can
+        // refuse a stage that lost a vent.
+        if (model.IncludeRoofVents === true) {
+            const ventSummary  =  await VghLantern__Env3d__MeshBuilder__RoofVents__Build(
+                stage, skeleton, barSet, lantern, { Purpose : VghLantern__Env3d__RoofVents__PurposeDrawing }
+            );
+            VghLantern__ProjectedEdges__ModelStage__NoteRoofVents(stage, ventSummary);
+            VghLantern__ProjectedEdges__ModelStage__AttachAuthoredEdges(stage);
+        }
+
         VghLantern__ProjectedEdges__ModelStage__HideUnprojectable(stage);
         return stage;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Why a Staged Model Must Not Be Drawn, or ''
+    // ------------------------------------------------------------
+    // '' for every stage built without the vents, and for one whose vents are
+    // all in (or rightly absent). Otherwise the reason, for the pipeline's error.
+    export function VghLantern__ProjectedEdges__ModelStage__IncompleteReason(stage) {
+        const vents  =  (stage && stage.userData) ? stage.userData[USERDATA_STAGE_VENTS] : null;
+        if (!vents || vents.IsComplete === true) return '';
+        return vents.Reason || 'the roof vents could not be staged';
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Judge Whether Every Vent the Design Asks For Is Staged
+    // ------------------------------------------------------------
+    // Complete when the solve gave no vents for a reason the 3D View shares (none
+    // asked for, a pyramid, placement errors, the master switch off), or every
+    // vent it gave was built. Incomplete when the rules were not reached
+    // (VentRulesUnavailable), when the runtime or the bundle was not
+    // (RuntimeUnavailable, NoAccess), or when any vent failed to build.
+    function VghLantern__ProjectedEdges__ModelStage__NoteRoofVents(stage, summary) {
+        const reasons  =  [];
+        const solve    =  summary ? summary.Solve : null;
+
+        if (!summary) {
+            reasons.push('the roof vent builder gave no summary');
+        } else {
+            if (solve && solve.Requested === true && solve.RulesLoaded !== true) {
+                const warnings  =  Array.isArray(solve.Warnings) ? solve.Warnings : [];
+                let   rulesText =  'the roof vent rules could not be loaded from the Detail Library';
+                for (let i = 0; i < warnings.length; i++) {
+                    if (warnings[i] && warnings[i].Code === WARN_RULES_UNAVAILABLE && warnings[i].Message) rulesText  =  warnings[i].Message;
+                }
+                reasons.push(rulesText);
+            }
+            if (summary.Enabled === true && summary.BuiltCount < summary.VentCount) {
+                reasons.push(summary.BuiltCount + ' of ' + summary.VentCount + ' roof vents were built');
+            }
+            const errors  =  Array.isArray(summary.Errors) ? summary.Errors : [];
+            for (let i = 0; i < errors.length; i++) reasons.push(String(errors[i]));
+            if (summary.Notice && errors.length === 0) reasons.push(summary.Notice);
+        }
+
+        stage.userData[USERDATA_STAGE_VENTS]  =  {
+            IsComplete : reasons.length === 0,
+            Reason     : reasons.join('; '),
+            Summary    : summary || null
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Hand the Runtime's Authored Edges to the Edge Extractor
+    // ------------------------------------------------------------
+    // The Detail Library runtime can keep each part's SketchUp edge flags on its
+    // mesh (userData.Na__DlSsot.AuthoredEdges: Positions in the mesh's own
+    // position space, six to an edge, and one Flags byte an edge). The extractor
+    // reads the author's decisions from geometry.userData.VghLantern__AuthoredEdges,
+    // which the MeshJson loader writes for the lantern's own components, so they
+    // are translated here by that loader's rule (EdgeDrawMode). A mesh without
+    // them falls back to the angle threshold, as every swept section does. Only
+    // meshes the runtime built carry the identity block, so nothing of the
+    // lantern's own is touched; a clone shares its geometry, so once is enough.
+    function VghLantern__ProjectedEdges__ModelStage__AttachAuthoredEdges(stage) {
+        stage.traverse(function(object3d) {
+            if (object3d.isMesh !== true || !object3d.geometry) return;
+
+            const identity  =  object3d.userData ? object3d.userData[USERDATA_DL_IDENTITY] : null;
+            const authored  =  identity ? identity.AuthoredEdges : null;
+            if (!authored || !authored.Positions || !authored.Flags) return;
+
+            const geometry  =  object3d.geometry;
+            if (geometry.userData[VghLantern__Env3d__MeshJson__USERDATA_EDGES]) return;
+
+            const count   =  Math.min(authored.Flags.length, Math.floor(authored.Positions.length / 6));
+            const coords  =  new Float64Array(count * 6);
+            const modes   =  new Uint8Array(count);
+
+            for (let e = 0; e < count; e++) {
+                for (let k = 0; k < 6; k++) coords[(e * 6) + k]  =  Math.fround(authored.Positions[(e * 6) + k]);
+                modes[e]  =  VghLantern__ProjectedEdges__ModelStage__AuthoredMode(authored.Flags[e]);
+            }
+
+            geometry.userData[VghLantern__Env3d__MeshJson__USERDATA_EDGES]  =  { Coords : coords, Modes : modes };
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | One Runtime Edge Flag Byte as a Draw Mode
+    // ------------------------------------------------------------
+    // The MeshJson loader's rule, word for word: hidden never draws; not
+    // displayed, or soft, draws only where the outline breaks; anything else
+    // always draws. Smooth alone does not demote an edge.
+    function VghLantern__ProjectedEdges__ModelStage__AuthoredMode(flags) {
+        if ((flags & AUTHORED_FLAG_HIDDEN) !== 0)    return VghLantern__Env3d__MeshJson__EDGE_NEVER;
+        if ((flags & AUTHORED_FLAG_DISPLAYED) === 0) return VghLantern__Env3d__MeshJson__EDGE_SILHOUETTE;
+        if ((flags & AUTHORED_FLAG_SOFT) !== 0)      return VghLantern__Env3d__MeshJson__EDGE_SILHOUETTE;
+        return VghLantern__Env3d__MeshJson__EDGE_ALWAYS;
     }
     // ------------------------------------------------------------
 
@@ -171,6 +343,11 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
     //                   Nothing to project, and a zero triangle BVH is a needless
     //                   edge case to leave lying about.
     //
+    //   FAT LINES       LineSegments2 is a Mesh to three.js: one quad a segment,
+    //                   placed by its shader. The Detail Library draws its edge
+    //                   lines this way, so a vent built with them shown would put
+    //                   every quad into the drawing (v0.10.19).
+    //
     // Hidden rather than removed, because visibility is precisely the flag the
     // collector reads, and hiding leaves the scene graph intact for anyone reading
     // it in a debugger. Everything touched here was created by this build - the GLB
@@ -180,7 +357,7 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
             const geometry  =  object3d.geometry;
             if (!geometry) return;
 
-            if (object3d.isMesh !== true) {
+            if (object3d.isMesh !== true || object3d.isLineSegments2 === true) {
                 object3d.visible  =  false;
                 return;
             }

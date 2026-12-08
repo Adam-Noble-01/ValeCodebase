@@ -26,6 +26,7 @@ from pathlib import Path
 from flask import Blueprint, g, jsonify, request
 
 import DetailLibrary__Api__Core__ as dl_core
+import DetailLibrary__Api__SsotPayload__ as dl_ssot
 from ValeShared__Activity__ import Na__Activity__Record
 from ValeShared__Auth__ import Na__Auth__CurrentUser, Na__Auth__Ranks, Na__Auth__Require
 
@@ -352,14 +353,18 @@ def _strip_for_client(bundle: dict) -> dict:
         assets[aid] = acopy
 
     return {
-        'ok'         : True,
-        'clientMode' : True,
-        'detailId'   : bundle.get('detailId'),
-        'tier'       : bundle.get('tier'),
-        'customDemo' : bundle.get('customDemo'),
-        'record'     : record,
-        'assets'     : assets,
-        'resources'  : []
+        'ok'           : True,
+        'clientMode'   : True,
+        'detailId'     : bundle.get('detailId'),
+        'tier'         : bundle.get('tier'),
+        'customDemo'   : bundle.get('customDemo'),
+        'versionStamp' : bundle.get('versionStamp'),
+        'opener'       : bundle.get('opener'),
+        'exclude'      : bundle.get('exclude'),
+        'lean'         : bundle.get('lean'),
+        'record'       : record,
+        'assets'       : assets,
+        'resources'    : []
     }
 
 # endregion -------------------------------------------------------------------
@@ -455,8 +460,10 @@ def get_ssot_manifest():
     if 'roof' in shelf_filter or 'roofing & glazing' in shelf_filter:
         shelf_filter.update({'roof', 'roofing & glazing'})
 
-    base_static = '/detail-library/10__ObjectLibrary__ValeStandards'
+    base_static = dl_ssot.BASE_STATIC_URL
     manifest_items = []
+    all_items   = idx.get('ObjectLibrary__MasterIndex__Items') or []
+    items_by_id = {it.get('Item__ValeId'): it for it in all_items if isinstance(it, dict)}
 
     if not raw_tiers or any(t != 'resource' for t in raw_tiers):
         for it in (idx.get('ObjectLibrary__MasterIndex__Items') or []):
@@ -505,7 +512,8 @@ def get_ssot_manifest():
                 'sizeMm'       : it.get('Item__SizeMm'),
                 'updatedDate'  : it.get('Item__ApprovedOn') or '',
                 'dataUrl'      : f'{base_static}/{data_path}' if data_path else None,
-                'thumbnailUrl' : f'{base_static}/{thumb_rel}' if thumb_rel else None
+                'thumbnailUrl' : f'{base_static}/{thumb_rel}' if thumb_rel else None,
+                'versionStamp' : dl_ssot.version_stamp(it, items_by_id, lib_root)  # <-- Lantern R16: what a saved design records
             })
 
     include_resources = (not raw_tiers) or ('resource' in raw_tiers)
@@ -543,6 +551,22 @@ def get_detail_bundle(vale_id: str):
 
     is_client = getattr(g, 'na_detail_access', '') == 'client'
     user = Na__Auth__CurrentUser()
+
+    # SSOT payload options (Lantern Designer roof vents, 08-Dec-2026): ?opener=etr|manual, ?lean=1,
+    # ?include_under_review=0 (a consumer asking for Approved Standard only; staff default unchanged)
+    opener_param = (request.args.get('opener') or '').strip().lower()
+    if opener_param and opener_param not in dl_ssot.OPENER_VALUES:
+        return jsonify({'ok': False, 'error': f'opener must be one of {", ".join(dl_ssot.OPENER_VALUES)}'}), 400
+    want_lean = dl_ssot.flag_true(request.args.get('lean'))
+    exclude_param = dl_ssot.parse_exclude(request.args.get('exclude'))
+    if exclude_param is None:
+        return jsonify({'ok': False, 'error': 'exclude must be a comma list of ValeIds or id prefixes (45_, 44_1004)'}), 400
+    parts_param = (request.args.get('parts') or 'all').strip().lower()
+    if parts_param not in ('all', 'record'):
+        return jsonify({'ok': False, 'error': 'parts must be all or record'}), 400
+    if dl_ssot.flag_false(request.args.get('include_under_review')) and item.get('Item__Status') != 'Approved Standard':
+        return jsonify({'ok': False, 'error': 'This detail is not an Approved Standard (include_under_review=0).'}), 403
+
     if item.get('Item__Status') != 'Approved Standard':
         # Clients see only Approved Standard; staff see what their level allows (Under Review from Employee up).
         if is_client or (not _user_is_manager_or_up(user) and item.get('Item__Status') not in _statuses_visible_to(user)):
@@ -585,6 +609,28 @@ def get_detail_bundle(vale_id: str):
 
     assets: dict[str, dict] = {}
     tier = item.get('Item__Tier')
+
+    if parts_param == 'record':
+        # Record only (?parts=record): a consumer that needs the rules at boot (the Lantern reads
+        # Configurator__SetOutRules) without the parts. Same gates as the full bundle; stamp over the full set.
+        rec_only = {
+            'ok'           : True,
+            'clientMode'   : False,
+            'detailId'     : vale_id,
+            'tier'         : tier,
+            'customDemo'   : custom_demo,
+            'parts'        : 'record',
+            'itemMeta'     : item,
+            'versionStamp' : dl_ssot.version_stamp(item, items_by_id, lib_root, record if tier == 'assembly' else None),
+            'opener'       : None,
+            'exclude'      : None,
+            'lean'         : None,
+            'record'       : record,
+            'assets'       : {},
+            'resources'    : [],
+            'sourceFiles'  : []
+        }
+        return jsonify(_strip_for_client(rec_only) if is_client else rec_only)
 
     if tier in ('component', 'product', 'profile'):
         assets[vale_id] = record
@@ -632,17 +678,26 @@ def get_detail_bundle(vale_id: str):
                 'bytes'    : dl_core.fs_path(sf).stat().st_size
             })
 
+    stamp = dl_ssot.version_stamp(item, items_by_id, lib_root, record if tier == 'assembly' else None)
+    opener_report  = dl_ssot.apply_opener_filter(record, assets, opener_param) if opener_param else None
+    exclude_report = dl_ssot.apply_exclude(assets, exclude_param, vale_id) if exclude_param else None
+    lean_report    = dl_ssot.apply_lean(assets, lib_root) if want_lean else None
+
     bundle = {
-        'ok'          : True,
-        'clientMode'  : False,
-        'detailId'    : vale_id,
-        'tier'        : tier,
-        'customDemo'  : custom_demo,
-        'itemMeta'    : item,
-        'record'      : record,
-        'assets'      : assets,
-        'resources'   : idx.get('ObjectLibrary__MasterIndex__Resources') or [],
-        'sourceFiles' : source_files
+        'ok'           : True,
+        'clientMode'   : False,
+        'detailId'     : vale_id,
+        'tier'         : tier,
+        'customDemo'   : custom_demo,
+        'itemMeta'     : item,
+        'versionStamp' : stamp,
+        'opener'       : opener_report,
+        'exclude'      : exclude_report,
+        'lean'         : lean_report,
+        'record'       : record,
+        'assets'       : assets,
+        'resources'    : idx.get('ObjectLibrary__MasterIndex__Resources') or [],
+        'sourceFiles'  : source_files
     }
 
     if is_client:

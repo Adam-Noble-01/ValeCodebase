@@ -185,6 +185,18 @@ import {
     const USERDATA_SPEC_MATERIAL  =  'VghLantern__SpecMaterial';             // <-- Stamped from the profile library by every assembly builder
     // ------------------------------------------------------------
 
+
+    // MODULE CONSTANTS | The Roof Vents (v0.10.17)
+    // ------------------------------------------------------------
+    // A roof vent is one holder over a Detail Library node tree that mixes
+    // aluminium, timber, glass, seals and ironmongery, so in this group alone the
+    // switch goes down to each mesh (stamped by the vent host adapter). The
+    // visibility the runtime gave a mesh is remembered the first time, so a part
+    // it hid (its edge lines, an excluded node) is never shown by a view.
+    const ROOF_VENT_GROUP             =  VghLantern__Env3d__SceneGroup.Solid3d__RoofVents;
+    const USERDATA_RUNTIME_VISIBLE    =  'VghLantern__RoofVentRuntimeVisible';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -264,6 +276,26 @@ import {
 // REGION | View Application
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Apply a View Inside the Roof Vent Holders
+    // ------------------------------------------------------------
+    // Every solid mesh under a holder is judged by its own stamp; the holders and
+    // the runtime's own groups are left as they are. Line2 and LineSegments2
+    // extend Mesh, so they are skipped by name: they are never solid parts.
+    function VghLantern__Env3d__ElementFilter__ApplyToRoofVents(group, view) {
+        group.traverse(function (node) {
+            if (!node.isMesh || node.isLine2 || node.isLineSegments2) return;
+            if (node.userData[USERDATA_RUNTIME_VISIBLE] === undefined) {
+                node.userData[USERDATA_RUNTIME_VISIBLE]  =  node.visible;
+            }
+            node.visible  =  node.userData[USERDATA_RUNTIME_VISIBLE] &&
+                VghLantern__Env3d__ElementFilter__Admits(view,
+                    VghLantern__Env3d__ElementFilter__TypeOf(node, ROOF_VENT_GROUP),
+                    VghLantern__Env3d__ElementFilter__SpecMaterialOf(node));
+        });
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Apply an Element View to a Surface
     // ------------------------------------------------------------
     // Idempotent and safe to call on every render, which is what makes the view
@@ -272,7 +304,7 @@ import {
     // Only the immediate children of each solid group are switched. Visibility in
     // Three is inherited, so hiding a top-level part mesh hides everything under
     // it, and touching every descendant would cost a full traverse to achieve the
-    // same thing.
+    // same thing. The one exception is the roof vent group (see above).
     export function VghLantern__Env3d__ElementFilter__Apply(surface, viewKey) {
         if (!surface || !surface.Groups) return;
 
@@ -288,6 +320,11 @@ import {
             groupName  =  VghLantern__Env3d__SceneGroupSet__Solid3d[g];
             group      =  surface.Groups[groupName];
             if (!group) continue;
+
+            if (groupName === ROOF_VENT_GROUP) {
+                VghLantern__Env3d__ElementFilter__ApplyToRoofVents(group, view);
+                continue;
+            }
 
             for (i = 0; i < group.children.length; i++) {
                 child         =  group.children[i];

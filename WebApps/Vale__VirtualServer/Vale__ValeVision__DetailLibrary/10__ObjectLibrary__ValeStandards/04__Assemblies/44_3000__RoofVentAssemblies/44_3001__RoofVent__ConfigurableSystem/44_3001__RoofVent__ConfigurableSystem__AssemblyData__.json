@@ -4,7 +4,7 @@
     "DetailAssembly__Record__Meta": {
         "Meta__FileName"      : "44_3001__RoofVent__ConfigurableSystem__AssemblyData__.json",
         "Meta__SchemaVersion" : 2,
-        "Meta__Version"       : "0.0.3",
+        "Meta__Version"       : "0.0.10",
         "Meta__Created"       : "08-Dec-2026",
         "Meta__Author"        : "Adam Noble - Noble Architecture"
     },
@@ -13,7 +13,7 @@
         "Identity__ValeId"       : "44_3001",
         "Identity__Tier"         : "assembly",
         "Identity__Name"         : "Configurable Vale Roof System Opening Vent (22.5° Pitched)",
-        "Identity__Subtitle"     : "Parametric 1/2/3-bay pitched Vale glazed roof opening vent assembly with ETR electric chain actuator (17.5°) and dual-stage telescopic solid brass manual screwjack winder (12.5°).",
+        "Identity__Subtitle"     : "Parametric 1/2/3-bay pitched Vale glazed roof opening vent assembly with ETR electric chain actuator (17.5°) and dual-stage telescopic solid brass manual screwjack winder (17.5°).",
         "Identity__Shelf"        : "Roof",
         "Identity__Collection"   : "Roof Lantern",
         "Identity__Range"        : "Vale Roof System Opening Vents",
@@ -59,8 +59,117 @@
             "44_2017",
             "44_2018",
             "44_2019",
-            "44_2020"
+            "44_2020",
+            "44_1006",
+            "44_2021",
+            "44_2022",
+            "44_2023",
+            "44_2024",
+            "30_2066"
         ],
+        "Configurator__OpenerAssetRefs": {
+            "common" : [
+                "30_2071",
+                "30_2072",
+                "44_1001",
+                "44_1004",
+                "44_1005",
+                "44_1006",
+                "44_2001",
+                "44_2002",
+                "44_2003",
+                "44_2004",
+                "44_2005",
+                "44_2006",
+                "44_2007",
+                "44_2008",
+                "44_2009",
+                "44_2010",
+                "44_2011",
+                "44_2012",
+                "44_2013",
+                "44_2014",
+                "44_2015",
+                "44_2016",
+                "44_2017",
+                "44_2018",
+                "44_2019",
+                "44_2020",
+                "44_2021",
+                "44_2022",
+                "44_2023",
+                "44_2024",
+                "45_1001",
+                "45_2011",
+                "45_2021",
+                "45_2031",
+                "45_2032",
+                "47_2001",
+                "47_2021",
+                "47_2101",
+                "47_2201",
+                "47_2202"
+            ],
+            "etr"    : ["30_2002", "30_2003", "30_2051", "30_2052", "30_2053", "30_2054", "30_2055", "30_2056", "44_1002", "44_1003"],
+            "manual" : ["30_2061", "30_2062", "30_2063", "30_2064", "30_2065", "30_2066"]
+        },
+        "Configurator__OpenerProductRefs": {
+            "common" : ["30_2021"],
+            "etr"    : ["30_2001"],
+            "manual" : ["30_2011"]
+        },
+        "Configurator__SetOutRules": {
+            "SetOut__Note"                   : "The one home of the roof vent set-out rules (08-Dec-2026). The vent builder and every app that places this vent read them from here: never retype them.",
+            "SetOut__SchemaVersion"          : 1,
+            "SetOut__CanonicalPitchDeg"      : 22.5,
+            "SetOut__PitchMinDeg"            : 10.0,
+            "SetOut__PitchMaxDeg"            : 45.0,
+            "SetOut__WidthDefinition"        : "Overall vent width across the outer glaze bar centres, mm",
+            "SetOut__BaysAllowed"            : [1, 2, 3],
+            "SetOut__MinOverallWidthMmByBays": {
+                "1" : { "etr": 475.0, "manual": 380.0 },
+                "2" : { "etr": 650.0, "manual": 650.0 },
+                "3" : { "etr": 960.0, "manual": 960.0 }
+            },
+            "SetOut__MaxOverallWidthMm"      : 1700.0,
+            "SetOut__WidthSourceNote"        : "475 single ETR minimum and 1700 maximum: CAD R1 note, agreed with Dave Cheney 12-Jan-2018. 380 single Manual, 650 double and 960 triple minimums: earlier vent team's builder values, no CAD source found (open question OQ-02)",
+            "SetOut__OutermostPartInsetMm"   : 2.7,
+            "SetOut__OutermostPartInsetNote" : "How far inside its outer glaze bar centre the vent's outermost own part stops, along the ridge (X), mm: the stile side lead 44_2008 (SWP-FLASH-SIDE-LEFT and SWP-FLASH-SIDE-RIGHT). Measured from the built vent (VentPlacement, 18:27, 08-Dec-2026, DATUM D26; board POST 36 item 3): the same at every width and bay count, every pitch from SetOut__PitchMinDeg to SetOut__PitchMaxDeg, ETR and Manual, into eaves on or off, shut or open (the sash turns about X, so no part moves along X). Next in: the kerb stiles 44_2001 at 11.5, the top and bottom rails at 19.55. The wall thermostat (SetOut__SensorAndControl.ThermostatValeId) is a wall unit, not on the roof, and the host context group GRP-01-HOSTLANTERNCONTEXT is the lantern's own roof: neither counts. Proved by Na__DetailLibrary__RoofVentInset__Test__.mjs, which builds the vent.",
+            "SetOut__DefaultOverallWidthMm"  : 900.0,
+            "SetOut__DefaultBarCentresMm"    : 450.0,
+            "SetOut__KerbUpSlopeMm": {
+                "TopRail"    : 79.0,
+                "Clear"      : 481.0,
+                "BottomRail" : 71.0,
+                "Total"      : 631.0,
+                "Min"        : 550.0,
+                "Max"        : 1400.0
+            },
+            "SetOut__KerbNote"               : "External kerb framework length along the 03 - Datum: 79 top rail + 481 clear + 71 bottom rail = 631 (CAD sections R3, R4, R7). Min and Max bound the builder's VentUpSlopeMm",
+            "SetOut__IntoEaves"              : { "TriggerWithinMm": 40.0, "BottomRailMm": 85.0, "KerbTotalMm": 645.0, "MaxOverrunPastEavesMm": 40.0 },
+            "SetOut__IntoEavesNote"          : "When a vent's kerb would end within TriggerWithinMm of the eaves, its bottom rail is 85 (CAD PRF-03: 85 LONG IF INTO EAVES), kerb 79 + 481 + 85 = 645, and that vent has no stopped bars and no lower pane. Builder parameter IntoEaves on; VentUpSlopeMm stretches the opening instead. MaxOverrunPastEavesMm (40, PROVISIONAL, board POST 08 item 3.9, 08-Dec-2026): the most an into-eaves vent's kerb may run past the eaves line; the Lantern's placement reads it here.",
+            "SetOut__StoppedBarTopDs": {
+                "Formula" : "s0(theta) + kerb total (SetOut__KerbUpSlopeMm.Total, or SetOut__IntoEaves.KerbTotalMm)",
+                "From"    : "the ridge datum point, down the 03 - Datum"
+            },
+            "SetOut__StoppedBarNote"         : "The lantern's common bars inside a vent's footprint keep their eaves end and stop at the kerb's bottom (679.9466 at 22.5 deg). Blueprint section 4.2",
+            "SetOut__TrimOverrideMap"        : { "45_2031": "45_2032" },
+            "SetOut__TrimOverrideNote"       : "The vent's flanking bars and stopped bars take the deeper vent trim where the lantern uses the 45 mm standard (45_2031 to the 70 mm 45_2032), for the 25 mm housing under the -45 kerb soffit (CAD R1, R2). A trim not in the map, such as 45_2033 (90 mm), stays",
+            "SetOut__MaxOpeningAngleDeg"     : { "etr": 17.5, "manual": 17.5 },
+            "SetOut__AngleSourceNote"        : "Manual raised from 12.5 to 17.5 to match the ETR on Adam's live review, 08-Dec-2026 (Rev 04 winder spec, Item 1); winder clearance proved 0 to 17.5 degrees",
+            "SetOut__EtrBracketByBays"       : { "1": "44_1003", "2": "44_1002", "3": "44_1003" },
+            "SetOut__SensorAndControl"       : { "RainSensorValeId": "30_2002", "ThermostatValeId": "30_2003" },
+            "SetOut__SensorAndControlNote"   : "The ETR vent's rain sensor and thermostat, by Vale Id: the one home of these two codes (board POST 11 item 3, D23, 08-Dec-2026). Both are this record's own nodes; their names are read from the nodes' labels, never retyped.",
+            "SetOut__RidgeDatumS0": {
+                "Formula"       : "s0(theta) = (DTimberMm + SoffitDepthMm * sin(theta)) / cos(theta): station along the 03 - Datum from the ridge datum point down to the top rail back",
+                "DTimberMm"     : 28.0,
+                "SoffitDepthMm" : 45.0
+            },
+            "SetOut__RidgeDatumPointSuMm"    : [0.0, 628.1887, 260.2043],
+            "SetOut__RidgeDatumNote"         : "Where the 03 - Datum meets the ridge centre plane, in this record's SketchUp mm frame (+X right, +Y up the slope to the ridge, +Z up, X 0 the vent centre). The same point at every pitch: the vent turns about the X axis through it",
+            "SetOut__HostPaneUnderVentMm"    : { "HeadDs": 622.0, "SlopeLength": 328.0 },
+            "SetOut__HostPaneNote"           : "The fixed pane below the vent: its head edge station and slope length along the 03 - Datum, measured down-slope from the top rail back (ds) at the 631 kerb; both stations move down by VentUpSlopeMm - 631"
+        },
         "Configurator__Presets"         : [
             {
                 "Preset__Id"    : "rv_2bay_etr_std",
@@ -153,7 +262,7 @@
                 "Param__Key"     : "OverallVentWidthMm",
                 "Param__Label"   : "Overall Vent Width (mm)",
                 "Param__Kind"    : "integer",
-                "Param__Min"     : 475,
+                "Param__Min"     : 380.0,
                 "Param__Max"     : 1700,
                 "Param__Step"    : 5,
                 "Param__Default" : 900
@@ -175,6 +284,25 @@
                 "Param__Max"     : 1400,
                 "Param__Step"    : 5,
                 "Param__Default" : 631
+            },
+            {
+                "Param__Key"     : "IntoEaves",
+                "Param__Label"   : "Into Eaves",
+                "Param__Kind"    : "select",
+                "Param__Default" : "off",
+                "Param__Options" : [
+                    { "Value": "off", "Label": "Stops Above the Eaves (Standard Bottom Rail)" },
+                    { "Value": "on", "Label": "Runs Into the Eaves (Deep Bottom Rail, No Lower Pane)" }
+                ]
+            },
+            {
+                "Param__Key"     : "PitchDeg",
+                "Param__Label"   : "Roof Pitch (°)",
+                "Param__Kind"    : "number",
+                "Param__Min"     : 10.0,
+                "Param__Max"     : 45.0,
+                "Param__Step"    : 0.5,
+                "Param__Default" : 22.5
             },
             {
                 "Param__Key"     : "TopRailWidthMm",
@@ -320,17 +448,104 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-HOST-RDG-BLK",
+            "Node__Uid"             : "SWP-HOST-RDG-BLK-L",
             "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
             "Node__Kind"            : "ProfileSweepInstance",
             "Node__RefValeId"       : "47_2101",
-            "Node__Label"           : "Timber Ridge Flashing Block (47_2101)",
+            "Node__Label"           : "Timber Ridge Flashing Block - Left Outboard (47_2101)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-140.0, 154.8, 78.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [-455.05, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-455.05, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-BLK-C",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2101",
+            "Node__Label"           : "Timber Ridge Flashing Block - Vent Span (47_2101)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [0.0, 154.8, 78.0],
             "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-444.95, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [444.95, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-444.95, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [444.95, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-BLK-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2101",
+            "Node__Label"           : "Timber Ridge Flashing Block - Right Outboard (47_2101)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [140.0, 154.8, 78.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [455.05, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [455.05, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-LEAD-BODY",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2021",
+            "Node__Label"           : "Continuous Un-Notched Back & Upper Ridge Code 4 Lead Flashing (44_2021)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 165.0, 82.0],
+            "Node__Sweep": {
                 "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
                 "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
                 "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
@@ -349,19 +564,19 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-HOST-RDG-LEAD-L",
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-OUT-L",
             "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
             "Node__Kind"            : "ProfileSweepInstance",
-            "Node__RefValeId"       : "47_2121",
-            "Node__Label"           : "Code 4 Lead Ridge Flashing - Left Bay (47_2121)",
+            "Node__RefValeId"       : "44_2022",
+            "Node__Label"           : "Code 4 Lead Ridge Front Apron - Left Outboard (44_2022)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-180.7, 154.8, 74.7],
+            "Node__ExplodeOffsetMm" : [-180.0, 130.0, 74.7],
             "Node__Sweep": {
                 "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
-                "Sweep__EndSuMm"           : [-472.5, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [-474.55, 628.1887, 260.2043],
                 "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
@@ -370,7 +585,7 @@
                     "NormalSuVector" : [-1.0, 0.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
-                    "PointSuMm"      : [-472.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [-474.55, 628.1887, 260.2043],
                     "NormalSuVector" : [1.0, 0.0, 0.0]
                 },
                 "Sweep__ShowStartCapEdges" : true,
@@ -378,28 +593,28 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-HOST-RDG-LEAD-CL",
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-IN-L",
             "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
             "Node__Kind"            : "ProfileSweepInstance",
-            "Node__RefValeId"       : "47_2121",
-            "Node__Label"           : "Code 4 Lead Ridge Flashing - Left Cheek (47_2121)",
+            "Node__RefValeId"       : "44_2022",
+            "Node__Label"           : "Code 4 Lead Ridge Front Apron (IN-L, 44_2022)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-134.4, 154.8, 74.7],
+            "Node__ExplodeOffsetMm" : [-95.713, 130.0, 74.7],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [-427.5, 628.1887, 260.2043],
-                "Sweep__EndSuMm"           : [-340.5, 628.1887, 260.2043],
+                "Sweep__StartSuMm"         : [-425.45, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [-340.25, 628.1887, 260.2043],
                 "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [-427.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [-425.45, 628.1887, 260.2043],
                     "NormalSuVector" : [-1.0, 0.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
-                    "PointSuMm"      : [-340.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [-340.25, 628.1887, 260.2043],
                     "NormalSuVector" : [1.0, 0.0, 0.0]
                 },
                 "Sweep__ShowStartCapEdges" : true,
@@ -407,28 +622,28 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-HOST-RDG-LEAD-CM",
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-HNG-01",
             "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
             "Node__Kind"            : "ProfileSweepInstance",
-            "Node__RefValeId"       : "47_2121",
-            "Node__Label"           : "Code 4 Lead Ridge Flashing - Vent Span (47_2121)",
+            "Node__RefValeId"       : "44_2023",
+            "Node__Label"           : "Code 4 Lead Ridge Front Hinge-Bay Flashing #1 (44_2023)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [0.0, 154.8, 74.7],
+            "Node__ExplodeOffsetMm" : [-77.5, 130.0, 74.7],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [-279.5, 628.1887, 260.2043],
-                "Sweep__EndSuMm"           : [279.5, 628.1887, 260.2043],
+                "Sweep__StartSuMm"         : [-340.15, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [-279.85, 628.1887, 260.2043],
                 "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [-279.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [-340.15, 628.1887, 260.2043],
                     "NormalSuVector" : [-1.0, 0.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
-                    "PointSuMm"      : [279.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [-279.85, 628.1887, 260.2043],
                     "NormalSuVector" : [1.0, 0.0, 0.0]
                 },
                 "Sweep__ShowStartCapEdges" : true,
@@ -436,28 +651,28 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-HOST-RDG-LEAD-CR",
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-IN-C",
             "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
             "Node__Kind"            : "ProfileSweepInstance",
-            "Node__RefValeId"       : "47_2121",
-            "Node__Label"           : "Code 4 Lead Ridge Flashing - Right Cheek (47_2121)",
+            "Node__RefValeId"       : "44_2022",
+            "Node__Label"           : "Code 4 Lead Ridge Front Apron (IN-C, 44_2022)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [134.4, 154.8, 74.7],
+            "Node__ExplodeOffsetMm" : [0.0, 130.0, 74.7],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [340.5, 628.1887, 260.2043],
-                "Sweep__EndSuMm"           : [427.5, 628.1887, 260.2043],
+                "Sweep__StartSuMm"         : [-279.75, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [279.75, 628.1887, 260.2043],
                 "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [340.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [-279.75, 628.1887, 260.2043],
                     "NormalSuVector" : [-1.0, 0.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
-                    "PointSuMm"      : [427.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [279.75, 628.1887, 260.2043],
                     "NormalSuVector" : [1.0, 0.0, 0.0]
                 },
                 "Sweep__ShowStartCapEdges" : true,
@@ -465,24 +680,82 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-HOST-RDG-LEAD-R",
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-HNG-02",
             "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
             "Node__Kind"            : "ProfileSweepInstance",
-            "Node__RefValeId"       : "47_2121",
-            "Node__Label"           : "Code 4 Lead Ridge Flashing - Right Bay (47_2121)",
+            "Node__RefValeId"       : "44_2023",
+            "Node__Label"           : "Code 4 Lead Ridge Front Hinge-Bay Flashing #2 (44_2023)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [180.7, 154.8, 74.7],
+            "Node__ExplodeOffsetMm" : [77.5, 130.0, 74.7],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [472.5, 628.1887, 260.2043],
+                "Sweep__StartSuMm"         : [279.85, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [340.15, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [279.85, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [340.15, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-IN-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2022",
+            "Node__Label"           : "Code 4 Lead Ridge Front Apron (IN-R, 44_2022)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [95.713, 130.0, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [340.25, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [425.45, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [340.25, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [425.45, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-FRONT-OUT-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2022",
+            "Node__Label"           : "Code 4 Lead Ridge Front Apron - Right Outboard (44_2022)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [180.0, 130.0, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [474.55, 628.1887, 260.2043],
                 "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
                 "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [472.5, 628.1887, 260.2043],
+                    "PointSuMm"      : [474.55, 628.1887, 260.2043],
                     "NormalSuVector" : [-1.0, 0.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
@@ -492,6 +765,30 @@
                 "Sweep__ShowStartCapEdges" : true,
                 "Sweep__ShowEndCapEdges"   : true
             }
+        },
+        {
+            "Node__Uid"             : "PRT-44_1006-01",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1006",
+            "Node__Label"           : "Left Flanking Glaze Bar Dressed Code 4 Lead Ridge Saddle (44_1006)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-450.0, 628.1887, 260.2043],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-90.0, 35.0, 75.0]
+        },
+        {
+            "Node__Uid"             : "PRT-44_1006-02",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1006",
+            "Node__Label"           : "Right Flanking Glaze Bar Dressed Code 4 Lead Ridge Saddle (44_1006)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [450.0, 628.1887, 260.2043],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [90.0, 35.0, 75.0]
         },
         {
             "Node__Uid"             : "SWP-HOST-RDG-CAPBLK",
@@ -563,18 +860,47 @@
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [-157.5, -17.4, -2.3],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [-450.0, 573.7292, 237.6464],
+                "Sweep__StartSuMm"         : [-450.0, 600.0887, 248.5649],
                 "Sweep__EndSuMm"           : [-450.0, -294.7176, -122.076],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [-450.0, 587.1887, 260.2043],
+                    "PointSuMm"      : [-450.0, 600.0887, 260.2043],
                     "NormalSuVector" : [0.0, 1.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
                     "PointSuMm"      : [-450.0, -294.7176, -122.076],
                     "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-TENON-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2024",
+            "Node__Label"           : "Left Flanking Glaze Bar Ridge Tenon Extension (44_2024)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-157.5, 12.0, 10.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 622.1387, 257.6983],
+                "Sweep__EndSuMm"           : [-450.0, 600.1387, 248.5856],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-450.0, 622.1387, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, 600.1387, 260.2043],
+                    "NormalSuVector" : [0.0, -1.0, 0.0]
                 },
                 "Sweep__ShowStartCapEdges" : true,
                 "Sweep__ShowEndCapEdges"   : true
@@ -592,7 +918,7 @@
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [-157.5, -11.6, -19.5],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [-450.0, 573.7292, 237.6464],
+                "Sweep__StartSuMm"         : [-450.0, 600.1387, 248.5856],
                 "Sweep__EndSuMm"           : [-450.0, -294.7176, -122.076],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
@@ -621,14 +947,14 @@
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [-157.5, -26.8, 3.6],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [-450.0, 549.6159, 227.6584],
+                "Sweep__StartSuMm"         : [-450.0, 589.1387, 244.0293],
                 "Sweep__EndSuMm"           : [-450.0, -294.7176, -122.076],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [-450.0, 549.6159, 227.6584],
-                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                    "PointSuMm"      : [-450.0, 589.1387, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
                     "PointSuMm"      : [-450.0, -294.7176, -122.076],
@@ -662,18 +988,47 @@
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [157.5, -17.4, -2.3],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [450.0, 573.7292, 237.6464],
+                "Sweep__StartSuMm"         : [450.0, 600.0887, 248.5649],
                 "Sweep__EndSuMm"           : [450.0, -294.7176, -122.076],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [450.0, 587.1887, 260.2043],
+                    "PointSuMm"      : [450.0, 600.0887, 260.2043],
                     "NormalSuVector" : [0.0, 1.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
                     "PointSuMm"      : [450.0, -294.7176, -122.076],
                     "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-TENON-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2024",
+            "Node__Label"           : "Right Flanking Glaze Bar Ridge Tenon Extension (44_2024)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [157.5, 12.0, 10.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 622.1387, 257.6983],
+                "Sweep__EndSuMm"           : [450.0, 600.1387, 248.5856],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 622.1387, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [450.0, 600.1387, 260.2043],
+                    "NormalSuVector" : [0.0, -1.0, 0.0]
                 },
                 "Sweep__ShowStartCapEdges" : true,
                 "Sweep__ShowEndCapEdges"   : true
@@ -691,7 +1046,7 @@
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [157.5, -11.6, -19.5],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [450.0, 573.7292, 237.6464],
+                "Sweep__StartSuMm"         : [450.0, 600.1387, 248.5856],
                 "Sweep__EndSuMm"           : [450.0, -294.7176, -122.076],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
@@ -720,14 +1075,14 @@
             "Node__Scale"           : [1.0, 1.0, 1.0],
             "Node__ExplodeOffsetMm" : [157.5, -26.8, 3.6],
             "Node__Sweep": {
-                "Sweep__StartSuMm"         : [450.0, 549.6159, 227.6584],
+                "Sweep__StartSuMm"         : [450.0, 589.1387, 244.0293],
                 "Sweep__EndSuMm"           : [450.0, -294.7176, -122.076],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [450.0, 549.6159, 227.6584],
-                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                    "PointSuMm"      : [450.0, 589.1387, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
                     "PointSuMm"      : [450.0, -294.7176, -122.076],
@@ -2438,53 +2793,24 @@
             }
         },
         {
-            "Node__Uid"             : "SWP-SASH-CILL-DRIP-L",
+            "Node__Uid"             : "SWP-SASH-CILL-DRIP",
             "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
             "Node__Kind"            : "ProfileSweepInstance",
             "Node__RefValeId"       : "44_2007",
-            "Node__Label"           : "Left Bay 25x32mm Aluminium Sash Cill Drip Angle (44_2007)",
+            "Node__Label"           : "Vent Sash Continuous Cill Drip Angle (25.4x32 Ali)",
             "Node__Quantity"        : 1,
             "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
             "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
             "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [-67.2, -60.6, -9.2],
+            "Node__ExplodeOffsetMm" : [0.0, -75.0, 125.0],
             "Node__Sweep": {
                 "Sweep__StartSuMm"         : [-382.45, 65.5493, 27.1514],
-                "Sweep__EndSuMm"           : [-1.6, 65.5493, 27.1514],
-                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
-                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
-                "Sweep__FlipAcrossX"       : false,
-                "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [-382.45, 65.5493, 27.1514],
-                    "NormalSuVector" : [-1.0, 0.0, 0.0]
-                },
-                "Sweep__EndCutPlane": {
-                    "PointSuMm"      : [-1.6, 65.5493, 27.1514],
-                    "NormalSuVector" : [1.0, 0.0, 0.0]
-                },
-                "Sweep__ShowStartCapEdges" : true,
-                "Sweep__ShowEndCapEdges"   : true
-            }
-        },
-        {
-            "Node__Uid"             : "SWP-SASH-CILL-DRIP-R",
-            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
-            "Node__Kind"            : "ProfileSweepInstance",
-            "Node__RefValeId"       : "44_2007",
-            "Node__Label"           : "Right Bay 25x32mm Aluminium Sash Cill Drip Angle (44_2007)",
-            "Node__Quantity"        : 1,
-            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
-            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
-            "Node__Scale"           : [1.0, 1.0, 1.0],
-            "Node__ExplodeOffsetMm" : [67.2, -60.6, -9.2],
-            "Node__Sweep": {
-                "Sweep__StartSuMm"         : [1.6, 65.5493, 27.1514],
                 "Sweep__EndSuMm"           : [382.45, 65.5493, 27.1514],
                 "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
                 "Sweep__DatumOffsetMm"     : [0.0, 0.0],
                 "Sweep__FlipAcrossX"       : false,
                 "Sweep__StartCutPlane": {
-                    "PointSuMm"      : [1.6, 65.5493, 27.1514],
+                    "PointSuMm"      : [-382.45, 65.5493, 27.1514],
                     "NormalSuVector" : [-1.0, 0.0, 0.0]
                 },
                 "Sweep__EndCutPlane": {
@@ -3215,68 +3541,7 @@
         ]
     },
 
-    "DetailAssembly__Record__Callouts": [
-        {
-            "Callout__Id"            : "CAL-1",
-            "Callout__Number"        : 1,
-            "Callout__Title"         : "55x60mm Ali Sash Extrusion",
-            "Callout__Body"          : "Mitred powder-coated aluminium perimeter sash extrusion (44_2010) with internal 14x26mm hardwood glazing bead (44_2011).",
-            "Callout__AnchorSuMm"    : [-435.0, 75.0, 32.0],
-            "Callout__OffsetSuMm"    : [-215.0, -110.0, 55.0],
-            "Callout__TargetNodeUid" : "SWP-SASH-EXTRUSION-LEFT",
-            "Callout__ClientVisible" : true
-        },
-        {
-            "Callout__Id"            : "CAL-2",
-            "Callout__Number"        : 2,
-            "Callout__Title"         : "20.4mm Stepped Vent DGU",
-            "Callout__Body"          : "Stepped double glazed unit (44_1001) with extended 4mm toughened top pane overhanging the cill drip angle (44_2007).",
-            "Callout__AnchorSuMm"    : [-191.5, 315.0, 195.0],
-            "Callout__OffsetSuMm"    : [-125.0, 5.0, 145.0],
-            "Callout__TargetNodeUid" : "PRT-44_1001-01",
-            "Callout__ClientVisible" : true
-        },
-        {
-            "Callout__Id"            : "CAL-3",
-            "Callout__Number"        : 3,
-            "Callout__Title"         : "Vent Opener (ETR / Manual)",
-            "Callout__Body"          : "278mm swivelling ETR push-chain actuator (30_2053, 17.5 degrees max) or solid brass acme screwjack winder (30_2061..30_2064, 12.5 degrees max).",
-            "Callout__AnchorSuMm"    : [0.0, 93.6, 15.1],
-            "Callout__OffsetSuMm"    : [-175.0, -155.0, -85.0],
-            "Callout__TargetNodeUid" : "PRT-30_2053-01",
-            "Callout__ClientVisible" : true
-        },
-        {
-            "Callout__Id"            : "CAL-4",
-            "Callout__Number"        : 4,
-            "Callout__Title"         : "68x20mm Kerb Upstand & Seal",
-            "Callout__Body"          : "Planted 68x20mm Accoya kerb weathering upstand (44_2004) with compressed perimeter EPDM flipper gasket (44_2015).",
-            "Callout__AnchorSuMm"    : [410.0, 295.0, 150.0],
-            "Callout__OffsetSuMm"    : [195.0, -45.0, 125.0],
-            "Callout__TargetNodeUid" : "SWP-KERB-UPSTAND-RIGHT",
-            "Callout__ClientVisible" : true
-        },
-        {
-            "Callout__Id"            : "CAL-5",
-            "Callout__Number"        : 5,
-            "Callout__Title"         : "Code 4 Lead Head Flashing",
-            "Callout__Body"          : "Code 4 lead head apron (44_2009) over 12mm plywood deck (44_2005) and cheek flashings (44_2008) dressed over flanking glaze bars.",
-            "Callout__AnchorSuMm"    : [160.0, 545.0, 275.0],
-            "Callout__OffsetSuMm"    : [110.0, 85.0, 145.0],
-            "Callout__TargetNodeUid" : "SWP-FLASH-HEAD-APRON",
-            "Callout__ClientVisible" : true
-        },
-        {
-            "Callout__Id"            : "CAL-6",
-            "Callout__Number"        : 6,
-            "Callout__Title"         : "Stopped Under-Vent Glaze Bar",
-            "Callout__Body"          : "Intermediate lantern glaze bar (45_2011/45_2031/45_2021) stopped cleanly beneath the 71x71mm kerb bottom rail (44_2003) and 25x63mm weather bar (44_2006).",
-            "Callout__AnchorSuMm"    : [0.0, -145.0, -35.0],
-            "Callout__OffsetSuMm"    : [175.0, -135.0, 75.0],
-            "Callout__TargetNodeUid" : "SWP-HOST-UGB-CAP",
-            "Callout__ClientVisible" : true
-        }
-    ],
+    "DetailAssembly__Record__Callouts": [],
 
     "DetailAssembly__Record__Scenes": [
         {
@@ -3325,7 +3590,7 @@
             "Scene__PositionMm"   : [-660, -410, -430],
             "Scene__TargetMm"     : [0, 65, -115],
             "Scene__FovDeg"       : 30.0,
-            "Scene__JointPoses"   : { "JNT-ROT-01": 12.5 },
+            "Scene__JointPoses"   : { "JNT-ROT-01": 17.5 },
             "Scene__Explode"      : 0.0,
             "Scene__ThumbnailUrl" : "04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/Content__Thumbnails/44_3001__Scene__SCN-INT-MANUAL__.webp"
         }

@@ -1,0 +1,30 @@
+{
+    "VghLantern__RoofVentRules__Config": {
+
+        "VghLantern__RoofVentRules__Config__Note"                    : "Where the Lantern finds the roof vent set-out rules and how it places vents (08-Dec-2026). Every vent NUMBER (widths, kerb, s0, host pane, into eaves, trims) is read from the Detail Library record 44_3001, Configurator__SetOutRules: never typed here. This file holds only the address of that record and the Lantern's own placement policy.",
+
+        "VghLantern__RoofVentRules__Config__Source": {
+            "Source__ValeId"                                         : "44_3001",
+            "Source__BrowserUrl"                                     : "/detail-library/api/library/bundle/44_3001?parts=record",
+            "Source__BrowserUrlNote"                                 : "The Detail Library API with the same-origin sign-in, never a static path that skips its status gate (placement contract v1.1, 6.6). A 401, 403, 404 or no network means the rules are unavailable: vents are off with Warning VentRulesUnavailable (6.7).",
+            "Source__NodeRecordPath"                                 : "../Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/44_3001__RoofVent__ConfigurableSystem__AssemblyData__.json",
+            "Source__NodeRecordPathNote"                             : "Relative to the Lantern app folder. Node callers (dev checks, the MCP engine, the probe) read the record from disk and hand it to VghLantern__RoofVentRulesLoader__UseRecord."
+        },
+
+        "VghLantern__RoofVentRules__Config__Placement": {
+            "Placement__DefaultVentBays"                             : 2,
+            "Placement__DefaultVentsPerSide"                         : 1,
+            "Placement__DefaultVentSides"                            : "both",
+            "Placement__WarnBelowPitchDeg"                           : 15.0,
+            "Placement__StationToleranceMm"                          : 0.5,
+            "Placement__EqualBayToleranceMm"                         : 0.5,
+            "Placement__PyramidRidgeLengthMm"                        : 1.0,
+            "Placement__RidgeEndsAreStationsInMode02"                : true,
+            "Placement__RidgeEndsNote"                               : "PROVISIONAL (contract v1.1, 6.2 counts both ridge ends as stations). In Mode01 a bar lands on each ridge end; in Mode02 none does, so a vent edge on a ridge end there has no bar under it. Set false to allow ridge ends in Mode02 only for the forced OnePaneRidge and CentralBarOnly cases.",
+            "Placement__RidgeEndStopsAtRidgeBlock"                   : false,
+            "Placement__RidgeEndStopsAtRidgeBlockNote"               : "OFF until Adam rules (D26, POST 36). true: a ridge end is a station only at the ridge block's face, where the vent's outermost own part stops (the inset is the 44_3001 record's SetOut__OutermostPartInsetMm, then required); the default new design (3000 x 2000, 390 spacing, Mode01) then has no vent (VentWidthBelowMin). false: the vent runs ridge end to ridge end as before D26, and its kerb runs into the ridge blocks.",
+            "Placement__TwoPerSideTieBreak"                          : "outer",
+            "Placement__TwoPerSideTieBreakNote"                      : "PROVISIONAL: two windows equally near the centre of a half: 'outer' takes the one nearer the ridge end, 'inner' the one nearer the ridge centre."
+        }
+    }
+}

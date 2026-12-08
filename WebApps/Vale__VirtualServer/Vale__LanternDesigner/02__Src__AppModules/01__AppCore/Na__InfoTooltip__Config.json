@@ -42,6 +42,56 @@
                 ]
             },
 
+            "roofVentOpener.none" : {
+                "Title"      : "No Vent",
+                "Paragraphs" : [
+                    "No opening vent: every glazing panel on the lantern is fixed."
+                ]
+            },
+
+            "roofVentOpener.etr" : {
+                "Title"      : "ETR Vent",
+                "Paragraphs" : [
+                    "A motorised chain actuator on the kerb pushes the sash open.",
+                    "It can carry a rain sensor and the Vale 100-T brass thermostat, so the vent closes itself when it rains.",
+                    "Choose Actuator Only below for the actuator without them."
+                ]
+            },
+
+            "roofVentOpener.manual" : {
+                "Title"      : "Manual Winder",
+                "Paragraphs" : [
+                    "A telescopic brass screwjack, opened by hand with a winding pole hooked into its eye.",
+                    "No power, no sensors."
+                ]
+            },
+
+            "roofVentBays" : {
+                "Title"      : "Vent Bays",
+                "Paragraphs" : [
+                    "How many glazing bays the vent spans, side by side between the glaze bars. It hangs from the ridge, centred on it.",
+                    "2 bays is the standard double vent. 3 bays is the triple vent, with two mullions in the sash. 1 bay is a single vent.",
+                    "A small lantern sets the bays itself: one pane at the ridge takes 1 bay, a central bar only takes 2.",
+                    "The vent's width limits come from the Detail Library. A choice outside them is refused and says why."
+                ]
+            },
+
+            "roofVentsPerSide" : {
+                "Title"      : "Vents Per Side",
+                "Paragraphs" : [
+                    "1 Per Side is the standard: one vent each side of the ridge.",
+                    "2 Per Side suits a very large lantern: one vent in each half of the ridge, both the same size."
+                ]
+            },
+
+            "roofVentSides" : {
+                "Title"      : "Vent Sides",
+                "Paragraphs" : [
+                    "Both Sides puts the vents on both long slopes, facing each other across the ridge.",
+                    "Choose one side to vent only that slope. The sides offered are the two long slopes this lantern has."
+                ]
+            },
+
             "measure3d.snapping" : {
                 "Title"      : "How Measuring Snaps",
                 "Paragraphs" : [
@@ -50,6 +100,15 @@
                     "Face to Face also snaps square to the first face (magenta), and measures to the second face's plane, so a gap between parallel faces is exact wherever you click.",
                     "Arrow keys lock as in SketchUp: Right red, Left green, Up blue, Down square. Shift holds the nearest axis; Alt measures free.",
                     "Click a value to select it. Delete removes it; Escape drops a point."
+                ]
+            },
+
+            "crossSection.position" : {
+                "Title"      : "Where the Cut Is",
+                "Paragraphs" : [
+                    "Millimetres from the lantern's centre line. 0 is dead centre.",
+                    "A larger number moves the cut away from you, deeper into the half that is kept.",
+                    "Drag the slider and the cut face follows it. Type a number and press Enter to put it exactly."
                 ]
             }
         }

@@ -51,6 +51,8 @@
             "IncludeGlazeBars"            : true,
             "IncludeGlazing"              : true,
             "IncludeComponents"           : true,
+            "IncludeRoofVents"            : true,
+            "IncludeRoofVentsNote"        : "The Detail Library's roof vents, staged last as the 3D View builds them, through the same builder as a Drawing build: fresh, shut, never rigged, without the seals and foam strips that builder's own config lists (R14). A vent the design asks for that cannot be built (the rules, the runtime or the bundle not reached, no access, a failed build) makes the render fail with the reason rather than draw, cache or store the lantern without it. False stages no vents: the shortened panes and cut bars still draw.",
             "GlazingOccludes"             : false,
             "GlazingOccludesNote"         : "Whether staged glazing HIDES what is behind it. Every other staged mesh is both an edge source and an occluder, and glass being double sided is never backface culled, so with this true the glass behaves as a solid wall: correct hidden line removal, and it deletes the ridge and hip beams, the internal joinery and every far side bar from the drawing. At 25 degrees the near slope of glass runs 214mm in front of the ridge beam at its own mid height, so there is nothing marginal about it. False keeps the glass drawing its own pane edges while excluding its triangles from the clip pass, which is what a drawing office does by putting glass on a layer the hidden line calculation ignores. This is the ONE case where the edge set and the occluder set deliberately differ; StageSampler reports both counts so the divergence is visible rather than assumed."
         },

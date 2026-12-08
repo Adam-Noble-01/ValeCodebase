@@ -25,9 +25,11 @@
        ApplyPreset(surface, key)        isometric / front / side / plan
        SetDisplayMode(surface, key)     solid3d / both / setOut
        SetSectionMode(surface, key)     none / lateral / longitudinal
+       SetSectionPosition(surface, mm)  slide the cut along its normal (v0.10.12)
        AttachInspector(surface, cb)     hover and pin model inspection
        AttachMeasure(surface, cb)       vertex and face measuring (the 3D View)
        Snapshot(surface, options)       PNG data URL for the drawing sheet
+       OpenAllVents / ShutAllVents      the roof vents' Open All button (v0.10.17)
        Dispose(surface)                 release the WebGL context
 
    ---------------------------------------------------------------------------
@@ -44,6 +46,16 @@
 
    Two surfaces can be alive at once - the Lantern Editor's toggleable 3D panel
    and the dedicated 3D View mode - each with its own camera state.
+
+   THE ROOF VENTS (v0.10.17)
+
+   The vents are Detail Library parts, built by its shared runtime into their
+   own group, which a rebuild does not clear (D19): MeshBuilder__RoofVents keeps
+   a vent whose inputs are unchanged and only places it again, so an open vent
+   stays open through an unrelated edit. They are built LAST, after the rest of
+   the model is drawn and shown, because the first build fetches the vent from
+   the Detail Library; Render resolves only once they are in, so a capture that
+   awaits Render includes them. Every capture shows them shut (R14).
 
    ============================================================================= */
 
@@ -115,6 +127,9 @@ import {
     VghLantern__CrossSection__List,
     VghLantern__CrossSection__Label,
     VghLantern__CrossSection__Refresh,
+    VghLantern__CrossSection__SetPosition,
+    VghLantern__CrossSection__GetPosition,
+    VghLantern__CrossSection__Stats,
     VghLantern__CrossSection__None
 } from '../26__System__CrossSectionView/VghLantern__CrossSection__SystemLogic__.mjs';
 
@@ -139,6 +154,25 @@ import {
     VghLantern__Measure3d__OnModelBuilt,
     VghLantern__Measure3d__OnViewChanged
 } from '../28__System__MeasureTool3d/VghLantern__Measure3d__SystemLogic__.mjs';
+
+import {
+    VghLantern__Env3d__MeshBuilder__RoofVents__Build,
+    VghLantern__Env3d__RoofVents__Clear,
+    VghLantern__Env3d__RoofVents__DisposeSurface,
+    VghLantern__Env3d__RoofVents__SetSettledHandler,
+    VghLantern__Env3d__RoofVents__OpenAll,
+    VghLantern__Env3d__RoofVents__ShutAll,
+    VghLantern__Env3d__RoofVents__AnyOpen,
+    VghLantern__Env3d__RoofVents__Count,
+    VghLantern__Env3d__RoofVents__VersionStamp,
+    VghLantern__Env3d__RoofVents__Notice,
+    VghLantern__Env3d__RoofVents__ShutForCapture,
+    VghLantern__Env3d__RoofVents__RestoreAfterCapture,
+    VghLantern__Env3d__RoofVents__CreateHoverPrompt,
+    VghLantern__Env3d__RoofVents__UpdateHoverPrompt,
+    VghLantern__Env3d__RoofVents__ChangedEventName
+} from './VghLantern__Env3d__MeshBuilder__RoofVents__.mjs';
+import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3d__RoofVents__HostAdapter__.mjs';
 
 // =============================================================================
 // REGION | 3D Render Pipeline Module
@@ -229,6 +263,7 @@ import {
         VghLantern__Env3d__HoverInspector__Detach(surface);                   // <-- Listeners outlive the canvas otherwise
         VghLantern__Measure3d__Detach(surface);                               // <-- And the measure tool's, and its overlay
         VghLantern__Env3d__RenderPipeline__SetEmptyState(surface, null);
+        VghLantern__Env3d__RoofVents__DisposeSurface(surface);                // <-- Stops their ticker and rigs before the groups go
         VghLantern__Env3d__SceneManager__Destroy(surface);
 
         const index  =  VghLantern__Env3d__RenderPipeline__Surfaces.indexOf(surface);
@@ -246,6 +281,7 @@ import {
             VghLantern__Env3d__RenderPipeline__Dispose(surfaces[i]);
         }
         VghLantern__Env3d__MaterialLibrary__DisposeAll();
+        VghLantern__Env3d__RoofVentsHost__DisposeAll();                        // <-- The vents' DataLib material cache
         VghLantern__Env3d__SetOut__LineFactory__DisposeMaterials();
         VghLantern__CrossSection__CapFactory__DisposeMaterials();
         VghLantern__Env3d__ComponentLoader__Glb__ClearCache();
@@ -303,11 +339,13 @@ import {
         // plane over nothing - which would take the ground grid with it and leave
         // the viewport looking broken rather than simply empty.
         if (!skeleton) {
+            VghLantern__Env3d__RoofVents__Clear(surface);                     // <-- Kept group: cleared here, not by ClearModelGroups
             VghLantern__Env3d__RenderPipeline__SetEmptyState(surface, MESSAGE_NO_MODEL);
             VghLantern__CrossSection__Refresh(surface);
             return;
         }
         if (skeleton.Meta && skeleton.Meta.IsValid === false) {
+            VghLantern__Env3d__RoofVents__Clear(surface);
             VghLantern__Env3d__RenderPipeline__SetEmptyState(surface, MESSAGE_INVALID);
             VghLantern__CrossSection__Refresh(surface);
             return;
@@ -410,6 +448,50 @@ import {
         // part way through the build, which awaits its parts one by one.
         VghLantern__Measure3d__OnModelBuilt(surface);
 
+        VghLantern__Env3d__SceneManager__Invalidate(surface);
+
+        // THE ROOF VENTS | Last, so the lantern above is on screen while the first
+        // build fetches the vent from the Detail Library. The solve is given the
+        // skeleton and bar set drawn here, so the vents sit on these bars (board
+        // POST 09). The surface properties are applied again once they are in.
+        const solidRoofVentsGroup  =  VghLantern__Env3d__SceneManager__GetGroup(surface, VghLantern__Env3d__SceneGroup.Solid3d__RoofVents);
+        const hadRoofVents         =  !!(solidRoofVentsGroup && solidRoofVentsGroup.children.length > 0);
+        surface.LastRoofVentSummary  =  await VghLantern__Env3d__MeshBuilder__RoofVents__Build(
+            solidRoofVentsGroup, skeleton, barSet, lantern, { Surface : surface }
+        );
+        if (surface.IsDestroyed) return;
+        VghLantern__Env3d__RoofVents__SetSettledHandler(surface, VghLantern__Env3d__RenderPipeline__OnVentsSettled);
+
+        const hasRoofVents  =  !!(solidRoofVentsGroup && solidRoofVentsGroup.children.length > 0);
+        if (hadRoofVents || hasRoofVents) VghLantern__Env3d__RenderPipeline__ReapplySurfaceState(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Re-Apply the Surface Properties After the Vents Change
+    // ------------------------------------------------------------
+    // The same tail as a full render, for the vent group alone: the element view
+    // switches meshes, the cut face is recomputed and the measure tool drops its
+    // mesh list. Cheap when no cut is on.
+    function VghLantern__Env3d__RenderPipeline__ReapplySurfaceState(surface) {
+        if (!surface || surface.IsDestroyed) return;
+        VghLantern__Env3d__DisplayMode__Apply(surface, VghLantern__Env3d__DisplayMode__Current(surface));
+        VghLantern__Env3d__ElementFilter__Apply(surface, VghLantern__Env3d__ElementFilter__Current(surface));
+        VghLantern__CrossSection__Refresh(surface);
+        VghLantern__Measure3d__OnModelBuilt(surface);
+        VghLantern__Env3d__SceneManager__Invalidate(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Once Every Vent Has Stopped Moving
+    // ------------------------------------------------------------
+    // The cut face and the measure snaps were computed with the vents where they
+    // were; they are recomputed once, when the motion ends, never per frame.
+    function VghLantern__Env3d__RenderPipeline__OnVentsSettled(surface) {
+        if (!surface || surface.IsDestroyed) return;
+        VghLantern__CrossSection__Refresh(surface);
+        VghLantern__Measure3d__OnModelBuilt(surface);
         VghLantern__Env3d__SceneManager__Invalidate(surface);
     }
     // ------------------------------------------------------------
@@ -695,6 +777,37 @@ import {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Slide the Cut Along Its Own Normal (v0.10.12)
+    // ------------------------------------------------------------
+    // Millimetres from the lantern's centre, positive deeper into the kept half;
+    // anything but a number returns the cut to its configured start. Redraws the
+    // cut face at once, so a caller dragging a slider should coalesce to one call a
+    // frame. Returns where the cut landed, or null when the surface is uncut.
+    export function VghLantern__Env3d__RenderPipeline__SetSectionPosition(surface, positionMm) {
+        const landedMm  =  VghLantern__CrossSection__SetPosition(surface, positionMm);
+        VghLantern__Measure3d__OnViewChanged(surface);                        // <-- A moved cut changes which faces can be measured
+        return landedMm;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Where the Cut Is and How Far It Can Slide
+    // ------------------------------------------------------------
+    // { Mode, PositionMm, MinMm, MaxMm, DefaultMm, StepMm }, or null when uncut.
+    export function VghLantern__Env3d__RenderPipeline__GetSectionPosition(surface) {
+        return VghLantern__CrossSection__GetPosition(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Last Cut's Counts and Time
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__GetSectionStats(surface) {
+        return VghLantern__CrossSection__Stats(surface);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Advance a Surface to the Next Cut State
     // ------------------------------------------------------------
     export function VghLantern__Env3d__RenderPipeline__CycleSectionMode(surface) {
@@ -875,6 +988,96 @@ import {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Roof Vents (v0.10.17)
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Open Every Roof Vent on a Surface (the 3D View's Open All Vents)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__OpenAllVents(surface) {
+        VghLantern__Env3d__RoofVents__OpenAll(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Shut Every Roof Vent on a Surface
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__ShutAllVents(surface) {
+        VghLantern__Env3d__RoofVents__ShutAll(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Whether Any Roof Vent Is Open (or Opening)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__AnyVentOpen(surface) {
+        return VghLantern__Env3d__RoofVents__AnyOpen(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Number of Roof Vents Drawn on a Surface
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__CountVents(surface) {
+        return VghLantern__Env3d__RoofVents__Count(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Detail Library Version the Vents Were Built From (R16)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__GetRoofVentVersionStamp(surface) {
+        return VghLantern__Env3d__RoofVents__VersionStamp(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Roof Vent Notice to Show ('' for none)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__GetRoofVentNotice(surface) {
+        return VghLantern__Env3d__RoofVents__Notice(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Last Roof Vent Build Summary on a Surface
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__GetRoofVentSummary(surface) {
+        return surface ? (surface.LastRoofVentSummary || null) : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Window Event Fired When a Surface's Vents Change
+    // ------------------------------------------------------------
+    // detail: { Surface, VentCount, AnyOpen, Notice, VersionStamp }. The 3D View
+    // listens for it to keep its Roof Vents group in step without polling.
+    export function VghLantern__Env3d__RenderPipeline__RoofVentsChangedEvent() {
+        return VghLantern__Env3d__RoofVents__ChangedEventName();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Make the Detail Library's Hover Chip for Vents (R12)
+    // ------------------------------------------------------------
+    // A promise of the runtime's own chip in containerEl, or null when the
+    // runtime cannot be reached.
+    export function VghLantern__Env3d__RenderPipeline__CreateVentHoverPrompt(containerEl) {
+        return VghLantern__Env3d__RoofVents__CreateHoverPrompt(containerEl);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Show or Hide the Vent Hover Chip for an Inspector Payload
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(chip, payload) {
+        VghLantern__Env3d__RoofVents__UpdateHoverPrompt(chip, payload);
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Snapshot Export
 // -----------------------------------------------------------------------------
 
@@ -896,6 +1099,7 @@ import {
 
         VghLantern__Env3d__DisplayMode__Apply(surface, VghLantern__Env3d__DisplayMode__Solid3d);
         VghLantern__CrossSection__Apply(surface, VghLantern__CrossSection__None);
+        VghLantern__Env3d__RoofVents__ShutForCapture(surface);                // <-- R14: a document always shows the vents shut
 
         return restore;
     }
@@ -905,6 +1109,7 @@ import {
     // HELPER FUNCTION | Return a Surface to the Condition the Reviewer Left It In
     // ------------------------------------------------------------
     function VghLantern__Env3d__RenderPipeline__EndCapture(surface, restore) {
+        VghLantern__Env3d__RoofVents__RestoreAfterCapture(surface);
         VghLantern__Env3d__DisplayMode__Apply(surface, restore.DisplayMode);
         VghLantern__CrossSection__Apply(surface, restore.SectionMode);
     }

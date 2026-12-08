@@ -6,16 +6,52 @@
    NAMESPACE  : VghLantern
    MODULE     : System - LanternEditor - Section - Ventilation
    AUTHOR     : Adam Noble - Noble Architecture
-   PURPOSE    : Declare the opening vent selection, count and operation controls
+   PURPOSE    : Declare the roof vent choice (the vent, its bays, how many per
+                side and which sides) and gate every change on the placement
+                solve, so a vent that will not fit is never stored
    CREATED    : 30-Jul-2026
+   UPDATED    : 08-Dec-2026 (v0.10.16, the roof vents built in from the Detail
+                Library)
 
    DESCRIPTION:
    - Emits the descriptor list for the Ventilation accordion section.
-   - The section is one expandable group because most lanterns are fixed light; an
-     unvented lantern shows a single row.
-   - Vent count feeds the specification takeoff and the warning system, which flags
-     a count that cannot be fitted into the available panes.
-   - Operation types are config-driven so adding an actuator range is a JSON edit.
+   - One choice, three cards: No Vent, ETR Vent, Manual Winder (v0.10.14,
+     Adam, 08-Dec-2026: "3 cards (Name like this too) No Vent | ETR Vent |
+     Manual Winder ... This removes the need for thge opening vents toggle
+     which looks super week"). The cards are drawn by
+     VghLantern__AppData__RoofVentOpenerDiagrams and store the Detail
+     Library's own OpenerType keys ('etr', 'manual'), or 'none'.
+   - Under a vent, in this order: the ETR's Rain Sensor & Thermostat pill
+     (the Detail Library's ShowSensorsAndControl), Vent Bays (1, 2 or 3),
+     Vents Per Side (1 or 2) and, LAST, Vent Sides: Both Sides plus the two
+     long slopes the lantern has, Front Only and Back Only when the ridge runs
+     Left to Right, Left Only and Right Only when a deep lantern turns it
+     (placement contract v1.1, D9). Adam, 08-Dec-2026: "an option last in the section to have
+     vents just one side of the lantern", and "each side of the roof may
+     have 2x 2bays sometimes ... default is a single vent each side".
+   - A new lantern is No Vent. Picking a vent on a lantern that had none
+     applies the Vale standard set from config (two vents, one each side of
+     the ridge, each two bays: R1).
+   - THE GATE (R6): every Ventilation control carries a CommitCheck. The
+     control panel writes the change into a copy of the lantern first and
+     asks the placement solve about the copy; any Error opens a clear modal
+     and the change is never stored. A size or pitch change made elsewhere
+     cannot be refused this way, so the warning system shows the same errors
+     (VghLantern__LanternEditor__WarningSystem).
+   - Bays forced by a small lantern (R4) show under Vent Bays with their
+     reason. On a pyramid (no ridge, R8) the ETR and Manual cards grey, the
+     controls under them are hidden and ONE short note sits under the
+     cards; No Vent stays pressable, so a vent stored before the lantern
+     became a pyramid can be cleared (VALIDATOR's presses, 08-Dec-2026:
+     the note had repeated under every control and No Vent was greyed
+     too). The stored choice is kept, never overwritten: the solve decides
+     what is built. The one exception is a single side the shape no longer
+     has (Front Only on a lantern turned deep): the pill shows the side
+     actually used, and the next Ventilation change stores it.
+   - Never a number of the vent's own here: width limits, kerb and set-out
+     are the Detail Library's (44_3001 Configurator__SetOutRules), read by
+     the placement solve (VghLantern__Geometry__RoofVentPlacement). Until
+     that module is loaded a stub answers: no errors, no forcing.
 
    ============================================================================= */
 
@@ -29,9 +65,452 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
 // REGION | Module Constants
 // -----------------------------------------------------------------------------
 
-    // MODULE CONSTANTS | Ventilation Block Name
+    // MODULE CONSTANTS | Ventilation Block and Fields
     // ------------------------------------------------------------
-    const VENT_BLOCK  =  'Lantern__Ventilation__Config';
+    const VENT_BLOCK         =  'Lantern__Ventilation__Config';
+    const FIELD_OPENER       =  'Lantern__Ventilation__Config__OpenerType';
+    const FIELD_BAYS         =  'Lantern__Ventilation__Config__VentBays';
+    const FIELD_SENSOR       =  'Lantern__Ventilation__Config__RainSensorAndThermostat';
+    const FIELD_PER_SIDE     =  'Lantern__Ventilation__Config__VentsPerSide';
+    const FIELD_SIDES        =  'Lantern__Ventilation__Config__VentSides';
+    const FIELD_DL_VERSION   =  'Lantern__Ventilation__Config__DetailLibraryVersion';
+    const OPENER_NONE        =  'none';
+    const OPENER_ETR         =  'etr';                                      // <-- VghLantern__AppData__RoofVentOpenerDiagrams' keys
+    const OPENER_MANUAL      =  'manual';
+    const SIDE_BOTH          =  'both';
+    const LONG_AXIS_X        =  'x';                                        // <-- Ridge runs Left to Right: the long slopes face Front and Back
+    // ------------------------------------------------------------
+
+
+    // MODULE CONSTANTS | The Single Sides on Each Long Axis
+    // ------------------------------------------------------------
+    // Front = model -Y, Back = +Y, Left = -X, Right = +X (Lantern note 03).
+    // A side stored for the other axis maps to its partner here, the same
+    // remap the placement solve makes (VentSideRemapped).
+    const SIDES_FOR_AXIS     =  {
+        'x' : [ { Value : 'front', Label : 'Front Only' }, { Value : 'back',  Label : 'Back Only'  } ],
+        'y' : [ { Value : 'left',  Label : 'Left Only'  }, { Value : 'right', Label : 'Right Only' } ]
+    };
+    const SIDE_PARTNER       =  { 'front' : 'left', 'back' : 'right', 'left' : 'front', 'right' : 'back' };
+    // ------------------------------------------------------------
+
+
+    // MODULE CONSTANTS | Collaborators Found on Window
+    // ------------------------------------------------------------
+    // The placement solve and its rules loader belong to the geometry brain
+    // and 02__AppData. Names as VentPlacement published them (08-Dec-2026);
+    // the contract's longer solve name is kept as a second lookup.
+    const PLACEMENT_GLOBAL        =  'VghLantern__Geometry__RoofVentPlacement';
+    const PLACEMENT_SOLVE_NAMES   =  ['VghLantern__RoofVentPlacement__Solve', 'VghLantern__Geometry__RoofVentPlacement__Solve'];
+    const RULES_GLOBAL            =  'VghLantern__AppData__RoofVentRulesLoader';
+    const RULES_GET_NAME          =  'VghLantern__RoofVentRulesLoader__GetRules';     // <-- null until loaded; the solve then reports VentRulesUnavailable
+    const CONFIG_KEY              =  'VghLantern__LanternEditor__Config__Ventilation';
+    const CONFIG_LABEL            =  'LanternEditor -> ' + CONFIG_KEY;           // <-- Names the block in a missing-key line
+    // ------------------------------------------------------------
+
+
+    // MODULE STATE | Last Solve for the Panel
+    // ------------------------------------------------------------
+    // One panel render asks several controls about the same lantern; the
+    // answer is kept against the solved objects and the vent block's own
+    // text, so it is reused until either changes.
+    var VghLantern__Section__Ventilation__LastSolve  =  null;
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Config and Lantern Readers
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Get the Ventilation Words and Standard Values
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__Config() {
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        var editorCfg     =  ConfigLoader ? (ConfigLoader.VghLantern__ConfigLoader__GetSection('LanternEditor') || {}) : {};
+        return editorCfg[CONFIG_KEY] || {};
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | One Required Word String from the Ventilation Config
+    // ------------------------------------------------------------
+    // The house Require pattern: '' and a loud console error when the key is
+    // missing, never a default typed here.
+    function VghLantern__Section__Ventilation__ConfigText(cfg, key) {
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        if (!ConfigLoader || typeof ConfigLoader.VghLantern__ConfigLoader__RequireString !== 'function') {
+            return (cfg && typeof cfg[key] === 'string') ? cfg[key] : '';
+        }
+        return ConfigLoader.VghLantern__ConfigLoader__RequireString(cfg, key, CONFIG_LABEL);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Read the Chosen Roof Vent
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__Opener(lantern) {
+        var block  =  lantern ? lantern[VENT_BLOCK] : null;
+        return block ? String(block[FIELD_OPENER] || '') : '';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Test Whether a Vent Is Fitted
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__HasVent(lantern) {
+        var opener  =  VghLantern__Section__Ventilation__Opener(lantern);
+        return opener === OPENER_ETR || opener === OPENER_MANUAL;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Bay Count as Its Pill Words
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__BaysWords(bays) {
+        return bays === 1 ? '1 Bay' : String(bays) + ' Bays';
+    }
+    // ------------------------------------------------------------
+
+    // HELPER FUNCTION | Which Way the Ridge Runs, 'x' or 'y'
+    // ------------------------------------------------------------
+    // From the solved skeleton (Meta.LongAxis); 'x' when nothing is solved
+    // yet, the Front and Back case every square-ish lantern starts as.
+    function VghLantern__Section__Ventilation__LongAxis(lantern) {
+        var skeleton  =  VghLantern__Section__Ventilation__Geometry(lantern).Skeleton;
+        var axis      =  skeleton && skeleton.Meta ? skeleton.Meta.LongAxis : '';
+        return axis === 'y' ? 'y' : LONG_AXIS_X;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Side Actually Used for a Stored Side
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__SideUsed(storedSide, longAxis) {
+        var side     =  String(storedSide || SIDE_BOTH);
+        var options  =  SIDES_FOR_AXIS[longAxis] || SIDES_FOR_AXIS[LONG_AXIS_X];
+        if (side === SIDE_BOTH) return SIDE_BOTH;
+        for (var i = 0; i < options.length; i++) {
+            if (options[i].Value === side) return side;
+        }
+        return SIDE_PARTNER[side] || SIDE_BOTH;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Vent Sides Pill Value Shown
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__DisplaySide(lantern) {
+        var block  =  (lantern && lantern[VENT_BLOCK]) || {};
+        return VghLantern__Section__Ventilation__SideUsed(block[FIELD_SIDES], VghLantern__Section__Ventilation__LongAxis(lantern));
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Placement Solve
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Solve One Lantern's Skeleton and Glaze Bars
+    // ------------------------------------------------------------
+    // The same two calls the sheet baker makes: the solvers are pure, so a
+    // candidate lantern gets the answer the editor would publish for it.
+    function VghLantern__Section__Ventilation__SolveGeometry(lantern) {
+        var SkeletonSolver  =  window.VghLantern__Geometry__SkeletonSolver;
+        var GlazeBarLayout  =  window.VghLantern__Geometry__GlazeBarLayout;
+        if (!SkeletonSolver || !lantern) return { Skeleton : null, BarSet : null };
+
+        var skeleton  =  SkeletonSolver.VghLantern__SkeletonSolver__Solve(lantern);
+        var barSet    =  (skeleton && GlazeBarLayout) ? GlazeBarLayout.VghLantern__GlazeBarLayout__Layout(skeleton, lantern) : null;
+        return { Skeleton : skeleton, BarSet : barSet };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Geometry for a Lantern, Reusing the Live Solve
+    // ------------------------------------------------------------
+    // The active lantern's solve is already published by the StateManager;
+    // any other lantern (a candidate copy, another tab) is solved here.
+    function VghLantern__Section__Ventilation__Geometry(lantern) {
+        var StateManager  =  window.VghLantern__AppCore__StateManager;
+        if (StateManager && typeof StateManager.VghLantern__StateManager__GetCurrentLantern === 'function'
+                && StateManager.VghLantern__StateManager__GetCurrentLantern() === lantern) {
+            var skeleton  =  StateManager.VghLantern__StateManager__GetSolvedSkeleton();
+            var barSet    =  StateManager.VghLantern__StateManager__GetSolvedBarSet();
+            if (skeleton) return { Skeleton : skeleton, BarSet : barSet };
+        }
+        return VghLantern__Section__Ventilation__SolveGeometry(lantern);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Find the Placement Solve Function
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__PlacementSolveFn() {
+        var Placement  =  window[PLACEMENT_GLOBAL];
+        if (!Placement) return null;
+        for (var i = 0; i < PLACEMENT_SOLVE_NAMES.length; i++) {
+            if (typeof Placement[PLACEMENT_SOLVE_NAMES[i]] === 'function') return Placement[PLACEMENT_SOLVE_NAMES[i]];
+        }
+        return null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Read the Detail Library Set-Out Rules
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__Rules() {
+        var Rules  =  window[RULES_GLOBAL];
+        return (Rules && typeof Rules[RULES_GET_NAME] === 'function') ? Rules[RULES_GET_NAME]() : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Stub Answer While the Placement Solve Is Absent
+    // ------------------------------------------------------------
+    // Shaped exactly like the contract's result, with no errors and no
+    // forcing, so the panel works before the solve lands and nothing is ever
+    // blocked on a guess. A pyramid is still known: its bar layout reports no
+    // panes along the ridge.
+    function VghLantern__Section__Ventilation__StubResult(lantern, barSet) {
+        var block       =  (lantern && lantern[VENT_BLOCK]) || {};
+        var ridgePanes  =  Number(((barSet && barSet.SetOut) || {}).RidgePaneCount) || 0;
+        var isPyramid   =  !!barSet && ridgePanes === 0;
+        var bays        =  Number(block[FIELD_BAYS]) || 0;
+
+        return {
+            Enabled          : VghLantern__Section__Ventilation__HasVent(lantern) && !isPyramid,
+            IsPyramid        : isPyramid,
+            OpenerType       : VghLantern__Section__Ventilation__Opener(lantern),
+            PitchDeg         : 0,
+            RequestedBays    : bays,
+            EffectiveBays    : bays,
+            BaysForcedReason : '',
+            VentSides        : String(block[FIELD_SIDES] || ''),
+            VentsPerSide     : Number(block[FIELD_PER_SIDE]) || 0,
+            Vents            : [],
+            Errors           : [],
+            Warnings         : [],
+            IsStub           : true
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Solve the Vent Placement for a Lantern
+    // ------------------------------------------------------------
+    // Skeleton and bar set are optional: given, they are used as they are
+    // (the warning system passes the live solve); missing, they are solved.
+    // A solve that throws is reported as a warning, never as a block: a fault
+    // in the geometry must not stop anybody editing.
+    function VghLantern__Section__Ventilation__SolvePlacement(lantern, skeleton, barSet) {
+        if (!lantern) return null;
+
+        if (!skeleton) {
+            var geometry  =  VghLantern__Section__Ventilation__Geometry(lantern);
+            skeleton  =  geometry.Skeleton;
+            barSet    =  geometry.BarSet;
+        }
+
+        var solveFn  =  VghLantern__Section__Ventilation__PlacementSolveFn();
+        if (!solveFn || !skeleton) return VghLantern__Section__Ventilation__StubResult(lantern, barSet);
+
+        try {
+            return solveFn(lantern, skeleton, barSet, VghLantern__Section__Ventilation__Rules())
+                || VghLantern__Section__Ventilation__StubResult(lantern, barSet);
+        } catch (e) {
+            console.warn('[VghLantern__Section__Ventilation] Roof vent placement solve threw:', e);
+            var failed  =  VghLantern__Section__Ventilation__StubResult(lantern, barSet);
+            failed.Warnings.push({ Code : 'VentSolveFailed', Message : 'The roof vent could not be placed: ' + (e && e.message ? e.message : e), Detail : null });
+            return failed;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Solve for the Panel, Reusing the Last Answer
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__PanelSolve(lantern) {
+        if (!lantern) return null;
+
+        var geometry   =  VghLantern__Section__Ventilation__Geometry(lantern);
+        var signature  =  JSON.stringify(lantern[VENT_BLOCK] || {});
+        var last       =  VghLantern__Section__Ventilation__LastSolve;
+
+        if (last && last.Lantern === lantern && last.Skeleton === geometry.Skeleton
+                && last.BarSet === geometry.BarSet && last.Signature === signature) {
+            return last.Result;
+        }
+
+        var result  =  VghLantern__Section__Ventilation__SolvePlacement(lantern, geometry.Skeleton, geometry.BarSet);
+        VghLantern__Section__Ventilation__LastSolve  =  {
+            Lantern   : lantern,
+            Skeleton  : geometry.Skeleton,
+            BarSet    : geometry.BarSet,
+            Signature : signature,
+            Result    : result
+        };
+        return result;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Gate, Notes and Standard Set
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Check a Candidate Lantern Before a Change Is Stored
+    // ------------------------------------------------------------
+    // Returns null to let the change through, or the words of the blocking
+    // one-button notice: { Title, Intro, Messages[], ConfirmLabel }.
+    function VghLantern__Section__Ventilation__CheckCandidate(candidateLantern) {
+        var result  =  VghLantern__Section__Ventilation__SolvePlacement(candidateLantern, null, null);
+        var errors  =  (result && result.Errors) || [];
+        if (errors.length === 0) return null;
+
+        var cfg       =  VghLantern__Section__Ventilation__Config();
+        var messages  =  [];
+        for (var i = 0; i < errors.length; i++) {
+            messages.push(String(errors[i].Message || errors[i].Code || ''));
+        }
+
+        return {
+            Title        : cfg.BlockTitle || '',
+            Intro        : cfg.BlockIntro || '',
+            Messages     : messages,
+            ConfirmLabel : cfg.BlockConfirmLabel || ''
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Pyramid Note, or '' When the Lantern Has a Ridge
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__PyramidNote(lantern) {
+        var result  =  VghLantern__Section__Ventilation__PanelSolve(lantern);
+        if (!result || result.IsPyramid !== true) return '';
+        return VghLantern__Section__Ventilation__Config().PyramidNote || '';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Vent Cards Greyed on a Pyramid, or None
+    // ------------------------------------------------------------
+    // Only the two vents grey: No Vent always answers, whatever the shape.
+    function VghLantern__Section__Ventilation__PyramidVentValues(lantern) {
+        return VghLantern__Section__Ventilation__PyramidNote(lantern) !== '' ? [OPENER_ETR, OPENER_MANUAL] : [];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Vent Chosen on a Lantern With a Ridge
+    // ------------------------------------------------------------
+    // The controls under the cards show only then: on a pyramid the one note
+    // under the cards says it all, never once per control.
+    function VghLantern__Section__Ventilation__ShowsVentControls(lantern) {
+        return VghLantern__Section__Ventilation__HasVent(lantern)
+            && VghLantern__Section__Ventilation__PyramidNote(lantern) === '';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Forced Bays Line Under Vent Bays, or ''
+    // ------------------------------------------------------------
+    // JSON trumps JS, words too: the line's template lives only in the
+    // Ventilation config. A typed fallback here had already drifted from it
+    // (RELEASE 6, MANAGER 08-Dec-2026). A missing key is logged by the
+    // ConfigLoader and the line names the key, so it reads as visibly wrong
+    // rather than quietly reworded.
+    function VghLantern__Section__Ventilation__ForcedBaysStatus(lantern) {
+        var result  =  VghLantern__Section__Ventilation__PanelSolve(lantern);
+        if (!result || result.Enabled !== true || !result.BaysForcedReason) return '';
+        if (result.EffectiveBays === result.RequestedBays) return '';
+
+        var cfg       =  VghLantern__Section__Ventilation__Config();
+        var reasons   =  cfg.ForcedBaysReasons || {};
+        var reason    =  reasons[result.BaysForcedReason] || result.BaysForcedReason;   // <-- An unknown reason shows its own code, never invented words
+        var template  =  VghLantern__Section__Ventilation__ConfigText(cfg, 'ForcedBaysTemplate');
+        if (template === '') return '[' + CONFIG_LABEL + ' -> ForcedBaysTemplate is missing]';
+
+        return template.replace('{bays}', VghLantern__Section__Ventilation__BaysWords(Number(result.EffectiveBays)))
+                       .replace('{reason}', reason);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | After Any Ventilation Control Is Written
+    // ------------------------------------------------------------
+    // Stores the side actually used, so a single side the lantern's shape no
+    // longer has is put right at the next Ventilation change (contract v1.1).
+    function VghLantern__Section__Ventilation__AfterVentWrite(lantern) {
+        var block  =  lantern ? lantern[VENT_BLOCK] : null;
+        if (!block || !(FIELD_SIDES in block)) return;
+
+        var used  =  VghLantern__Section__Ventilation__SideUsed(block[FIELD_SIDES], VghLantern__Section__Ventilation__LongAxis(lantern));
+        if (block[FIELD_SIDES] !== used) block[FIELD_SIDES]  =  used;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | After the Roof Vent Card Is Written
+    // ------------------------------------------------------------
+    // From No Vent (or a legacy unchosen '') to a vent: the Vale standard set
+    // from config (R1). Back to No Vent: the Detail Library version recorded
+    // for the vent goes with it, since nothing is built from it any more.
+    // Between the two vents the bays and sides are left as chosen.
+    function VghLantern__Section__Ventilation__AfterOpenerWrite(lantern, previousValue, nextValue) {
+        var block  =  lantern ? lantern[VENT_BLOCK] : null;
+        if (!block) return;
+
+        var wasVent  =  previousValue === OPENER_ETR || previousValue === OPENER_MANUAL;
+        var isVent   =  nextValue === OPENER_ETR || nextValue === OPENER_MANUAL;
+
+        if (!wasVent && isVent) {
+            var standard  =  VghLantern__Section__Ventilation__Config().StandardSet || {};
+            if (typeof standard.VentBays === 'number')     block[FIELD_BAYS]      =  standard.VentBays;
+            if (typeof standard.VentsPerSide === 'number') block[FIELD_PER_SIDE]  =  standard.VentsPerSide;
+            if (typeof standard.VentSides === 'string')    block[FIELD_SIDES]     =  standard.VentSides;
+        }
+
+        if (nextValue === OPENER_NONE && FIELD_DL_VERSION in block) {
+            delete block[FIELD_DL_VERSION];
+        }
+
+        VghLantern__Section__Ventilation__AfterVentWrite(lantern);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Record the Detail Library Version a Lantern's Vents Use
+    // ------------------------------------------------------------
+    // R16: each saved lantern records the vent version it was built from. The
+    // caller passes the stamp the shared runtime read from the bundle
+    // (Na__DlSsot__ReadVersionStamp); FetchedOn is added here. Returns true
+    // when the stored record changed, so the caller saves only then. A lantern
+    // without a vent records nothing.
+    function VghLantern__Section__Ventilation__RecordDetailLibraryVersion(lantern, stamp, fetchedOnIso) {
+        var block  =  lantern ? lantern[VENT_BLOCK] : null;
+        if (!block || !stamp || !VghLantern__Section__Ventilation__HasVent(lantern)) return false;
+
+        var stored  =  block[FIELD_DL_VERSION];
+        if (stored && stored.ValeId === String(stamp.ValeId || '') && stored.ContentSha256 === String(stamp.ContentSha256 || '')) {
+            return false;
+        }
+
+        block[FIELD_DL_VERSION]  =  {
+            ValeId        : String(stamp.ValeId || ''),
+            ContentSha256 : String(stamp.ContentSha256 || ''),
+            ApprovedOn    : String(stamp.ApprovedOn || ''),
+            Status        : String(stamp.Status || ''),
+            FetchedOn     : String(fetchedOnIso || new Date().toISOString())
+        };
+        return true;
+    }
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -43,41 +522,99 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
 
     // FUNCTION | Build the Ventilation Control Descriptors
     // ------------------------------------------------------------
-    function VghLantern__Section__Ventilation__Build() {
+    // Every control is gated by the same CommitCheck. On a pyramid the vent
+    // cards grey, the controls under them hide (DisabledWhen stays on them as
+    // the second line) and the note shows once, under the cards. The
+    // descriptors only name the hooks: the control panel
+    // runs them (VghLantern__LanternEditor__ControlPanel CommitValue).
+    function VghLantern__Section__Ventilation__Build(lantern) {
+        var sideOptions  =  [ { Value : SIDE_BOTH, Label : 'Both Sides', Disabled : false } ];
+        var singles      =  SIDES_FOR_AXIS[VghLantern__Section__Ventilation__LongAxis(lantern)];
+        for (var i = 0; i < singles.length; i++) {
+            sideOptions.push({ Value : singles[i].Value, Label : singles[i].Label, Disabled : false });
+        }
+
         return [
             {
-                Key      : 'ventilationEnabled',
-                Type     : 'expandable',
-                Label    : 'Opening Vents',
-                Block    : VENT_BLOCK,
-                Field    : 'Lantern__Ventilation__Config__Enabled',
-                Children : [
-                    {
-                        Key           : 'ventComponentId',
-                        Type          : 'select',
-                        Label         : 'Vent Type',
-                        Block         : VENT_BLOCK,
-                        Field         : 'Lantern__Ventilation__Config__VentComponentId',
-                        OptionsSource : 'components:vent'
-                    },
-                    {
-                        Key       : 'ventCount',
-                        Type      : 'slider',
-                        Label     : 'Number of Vents',
-                        Block     : VENT_BLOCK,
-                        Field     : 'Lantern__Ventilation__Config__VentCount',
-                        BoundsKey : 'VentCount',
-                        Unit      : 'off'
-                    },
-                    {
-                        Key           : 'ventOperationType',
-                        Type          : 'select',
-                        Label         : 'Operation',
-                        Block         : VENT_BLOCK,
-                        Field         : 'Lantern__Ventilation__Config__OperationType',
-                        OptionsSource : 'ventOperationTypes'
-                    }
-                ]
+                Key           : 'ventOpener',
+                Type          : 'cards',
+                Label         : 'Roof Vent',
+                Block         : VENT_BLOCK,
+                Field         : FIELD_OPENER,
+                OptionsSource : 'roofVentOpeners',
+                AllowEmpty    : false,                               // <-- No Vent is a card of its own, never a blank one
+                CardLayout    : 'diagram',
+                SelectedTick  : true,
+                DisabledValuesWhen : VghLantern__Section__Ventilation__PyramidVentValues,   // <-- No Vent always pressable (R8)
+                StatusWhen    : VghLantern__Section__Ventilation__PyramidNote,         // <-- The section's one pyramid note
+                CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
+                AfterWrite    : VghLantern__Section__Ventilation__AfterOpenerWrite
+            },
+            {
+                Key           : 'ventRainSensor',
+                Type          : 'segmented',
+                Label         : 'Rain Sensor & Thermostat',
+                Block         : VENT_BLOCK,
+                Field         : FIELD_SENSOR,
+                Options       : [
+                    { Value : 'on',  Label : 'Fitted',        Disabled : false },
+                    { Value : 'off', Label : 'Actuator Only', Disabled : false }
+                ],
+                VisibleWhen   : function(lantern) {
+                    return VghLantern__Section__Ventilation__Opener(lantern) === OPENER_ETR
+                        && VghLantern__Section__Ventilation__PyramidNote(lantern) === '';
+                },
+                DisabledWhen  : VghLantern__Section__Ventilation__PyramidNote,
+                CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
+                AfterWrite    : VghLantern__Section__Ventilation__AfterVentWrite
+            },
+            {
+                Key           : 'ventBays',
+                Type          : 'segmented',
+                Label         : 'Vent Bays',
+                InfoTip       : 'roofVentBays',
+                Block         : VENT_BLOCK,
+                Field         : FIELD_BAYS,
+                Options       : [
+                    { Value : 1, Label : '1 Bay',  Disabled : false },
+                    { Value : 2, Label : '2 Bays', Disabled : false },
+                    { Value : 3, Label : '3 Bays', Disabled : false }
+                ],
+                VisibleWhen   : VghLantern__Section__Ventilation__ShowsVentControls,
+                DisabledWhen  : VghLantern__Section__Ventilation__PyramidNote,
+                StatusWhen    : VghLantern__Section__Ventilation__ForcedBaysStatus,
+                CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
+                AfterWrite    : VghLantern__Section__Ventilation__AfterVentWrite
+            },
+            {
+                Key           : 'ventsPerSide',
+                Type          : 'segmented',
+                Label         : 'Vents Per Side',
+                InfoTip       : 'roofVentsPerSide',
+                Block         : VENT_BLOCK,
+                Field         : FIELD_PER_SIDE,
+                Options       : [
+                    { Value : 1, Label : '1 Per Side', Disabled : false },
+                    { Value : 2, Label : '2 Per Side', Disabled : false }
+                ],
+                VisibleWhen   : VghLantern__Section__Ventilation__ShowsVentControls,
+                DisabledWhen  : VghLantern__Section__Ventilation__PyramidNote,
+                CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
+                AfterWrite    : VghLantern__Section__Ventilation__AfterVentWrite
+            },
+            {
+                Key           : 'ventSides',                         // <-- LAST in the section (R3)
+                Type          : 'segmented',
+                Label         : 'Vent Sides',
+                InfoTip       : 'roofVentSides',
+                Block         : VENT_BLOCK,
+                Field         : FIELD_SIDES,
+                Options       : sideOptions,
+                VisibleWhen   : VghLantern__Section__Ventilation__ShowsVentControls,
+                DisabledWhen  : VghLantern__Section__Ventilation__PyramidNote,
+                DisplayValue  : VghLantern__Section__Ventilation__DisplaySide,
+                CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
+                AfterWrite    : VghLantern__Section__Ventilation__AfterVentWrite
             }
         ];
     }
@@ -93,7 +630,11 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     // PUBLIC API
     // ------------------------------------------------------------
     return {
-        VghLantern__Section__Ventilation__Build : VghLantern__Section__Ventilation__Build
+        VghLantern__Section__Ventilation__Build                       : VghLantern__Section__Ventilation__Build,
+        VghLantern__Section__Ventilation__SolvePlacement              : VghLantern__Section__Ventilation__SolvePlacement,
+        VghLantern__Section__Ventilation__CheckCandidate              : VghLantern__Section__Ventilation__CheckCandidate,
+        VghLantern__Section__Ventilation__SideUsed                    : VghLantern__Section__Ventilation__SideUsed,
+        VghLantern__Section__Ventilation__RecordDetailLibraryVersion  : VghLantern__Section__Ventilation__RecordDetailLibraryVersion
     };
 
 // endregion -------------------------------------------------------------------

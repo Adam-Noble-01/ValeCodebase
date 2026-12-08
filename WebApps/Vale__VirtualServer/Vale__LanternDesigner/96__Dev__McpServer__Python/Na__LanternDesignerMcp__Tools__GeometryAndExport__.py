@@ -3,7 +3,7 @@
 # =============================================================================
 #
 # FILE       : Na__LanternDesignerMcp__Tools__GeometryAndExport__.py
-# PURPOSE    : Solve lantern geometry without saving, export the v1.3.0
+# PURPOSE    : Solve lantern geometry without saving, export the v1.3.1
 #              SketchUp build payload JSON using the real app modules,
 #              import/reload/audit lanterns in SketchUp 2027 through Adam's
 #              Na__ValeLantern importer plugin, and finish MaxModel lantern
@@ -94,13 +94,13 @@ def Na__Tool__Solve(args):
 
 
 # -----------------------------------------------------------------------------
-# REGION | SketchUp Payload Export (v1.3.0 JSON)
+# REGION | SketchUp Payload Export (v1.3.1 JSON)
 # -----------------------------------------------------------------------------
 
 @Na__Core.Na__Tool(
     name='vgh_lantern_export_sketchup',
     title='Export Lantern SketchUp Build JSON',
-    description='Run VghLantern__SketchUpExport__PayloadBuilder__Build() on a project lantern using the real shipped JavaScript encoders and write the v1.3.0 SketchUp build JSON to disk, ready for Na__ValeLantern.na_import.',
+    description='Run VghLantern__SketchUpExport__PayloadBuilder__Build() on a project lantern using the real shipped JavaScript encoders and write the v1.3.1 SketchUp build JSON to disk, ready for Na__ValeLantern.na_import.',
     properties={
         'project': {'type': 'string', 'description': 'Library project id (e.g. 64481__Telfer-Smith).'},
         'target': {'type': 'string', 'enum': ['sandbox', 'real'], 'description': 'Which library to read the project from (default: sandbox).'},
@@ -445,7 +445,7 @@ end
     if not reply.get('ok'):
         raise Na__Core.Na__ToolError(
             'SketchUp import failed: %s' % (reply.get('error') or 'unknown error'),
-            'Check that SketchUp 2027 is open, Na__ValeLantern is loaded, and the JSON file is a valid v1.3.0 payload.',
+            'Check that SketchUp 2027 is open, Na__ValeLantern is loaded, and the JSON file is a valid v1.3.1 payload.',
         )
     data = json.loads(reply['result']['value'])
     data['sketchUpPid'] = info.get('pid')
@@ -467,7 +467,7 @@ end
     properties={
         'json_path': {
             'type': 'string',
-            'description': 'Full Windows path to the updated *__SketchUpBuild__.json v1.3.0 file.',
+            'description': 'Full Windows path to the updated *__SketchUpBuild__.json v1.3.1 file.',
         },
         'pid': {
             'type': 'integer',

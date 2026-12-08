@@ -26,6 +26,9 @@
      calls - that flow already works and was left untouched. New destructive
      actions elsewhere in the app should call this module instead of copying
      the modal wiring again.
+   - Alert() (08-Dec-2026, v0.10.16) is the one-button form: a notice with
+     nothing to decide, only an OK. First used when a roof vent change is
+     refused because the vent will not fit (the change is simply not made).
 
    ============================================================================= */
 
@@ -48,6 +51,7 @@ const VghLantern__AppCore__ConfirmModal = (function() {
     const MODAL_VISIBLE_CLASS  =  'VghLantern__Modal__Overlay--visible';
     const BTN_CANCEL_ID        =  'VghLantern__ConfirmModal__BtnCancel';
     const BTN_CONFIRM_ID       =  'VghLantern__ConfirmModal__BtnConfirm';
+    const BTN_OK_ID            =  'VghLantern__ConfirmModal__BtnOk';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -195,7 +199,40 @@ const VghLantern__AppCore__ConfirmModal = (function() {
 
     // PUBLIC API
     // ------------------------------------------------------------
+    // FUNCTION | Show a One-Button Notice
+    // ------------------------------------------------------------
+    // options : { Title, Message, OkLabel, OnClose }. Message is HTML, as in
+    // Show(): the caller escapes anything it did not write itself.
+    function VghLantern__ConfirmModal__Alert(options) {
+        var opts  =  options || {};
+
+        var root       =  document.getElementById(MODAL_ROOT_ID);
+        var titleEl    =  document.getElementById(MODAL_TITLE_ID);
+        var bodyEl     =  document.getElementById(MODAL_BODY_ID);
+        var actionsEl  =  document.getElementById(MODAL_ACTIONS_ID);
+        if (!root || !titleEl || !bodyEl || !actionsEl) return;
+
+        titleEl.textContent  =  opts.Title || 'Please Note';
+        bodyEl.innerHTML     =  '<p>' + (opts.Message || '') + '</p>';
+        actionsEl.innerHTML  =
+            '<button id="' + BTN_OK_ID + '" class="VghLantern__Modal__BtnPrimary">' +
+                VghLantern__ConfirmModal__Escape(opts.OkLabel || 'OK') + '</button>';
+
+        root.classList.add(MODAL_VISIBLE_CLASS);
+
+        var okBtn  =  document.getElementById(BTN_OK_ID);
+        if (okBtn) {
+            okBtn.addEventListener('click', function() {
+                VghLantern__ConfirmModal__Hide();
+                if (typeof opts.OnClose === 'function') opts.OnClose();
+            });
+            okBtn.focus();
+        }
+    }
+    // ------------------------------------------------------------
+
     return {
+        VghLantern__ConfirmModal__Alert  : VghLantern__ConfirmModal__Alert,
         VghLantern__ConfirmModal__Show   : VghLantern__ConfirmModal__Show,
         VghLantern__ConfirmModal__Prompt : VghLantern__ConfirmModal__Prompt,
         VghLantern__ConfirmModal__Hide   : VghLantern__ConfirmModal__Hide

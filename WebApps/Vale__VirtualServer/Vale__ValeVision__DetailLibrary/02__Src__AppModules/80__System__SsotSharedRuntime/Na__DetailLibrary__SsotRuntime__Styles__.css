@@ -1,0 +1,55 @@
+/* =============================================================================
+   VALEVISION DETAIL LIBRARY - SSOT SHARED RUNTIME: STYLES
+   =============================================================================
+
+   FILE       : Na__DetailLibrary__SsotRuntime__Styles__.css
+   MODULE     : SsotSharedRuntime - The Hover Chip Every Host Shows
+   AUTHOR     : Adam Noble - Noble Architecture
+   PURPOSE    : The Detail Library's own click-to-operate hover chip (navy
+                pill, sky-blue dot), for any host of the shared runtime. The
+                values are the Detail Library viewer's own
+                (Na__DetailLibrary__Styles__ViewerAndOutliner__.css), so the
+                chip looks the same in every app.
+   CREATED    : 08-Dec-2026
+
+   DEVELOPMENT LOG:
+   08-Dec-2026 - Detail Library v0.7.16 (the SSOT shared runtime)
+   - Created from the viewer's .na-dl-hover-prompt rules.
+
+   ============================================================================= */
+
+
+/* -----------------------------------------------------------------------------
+   REGION | Hover Chip
+   ----------------------------------------------------------------------------- */
+
+    .na-dl-hover-prompt {
+        position        : fixed;
+        pointer-events  : none;
+        z-index         : 60;
+        transform       : translate(14px, -50%);
+        background      : rgba(23, 43, 58, 0.92);
+        color           : #ffffff;
+        padding         : 6px 12px;
+        border-radius   : 999px;
+        font-size       : 12.5px;
+        font-weight     : 600;
+        box-shadow      : 0 4px 14px rgba(0, 0, 0, 0.22);
+        display         : inline-flex;
+        align-items     : center;
+        gap             : 7px;
+        white-space     : nowrap;
+    }
+
+    .na-dl-hover-prompt[hidden] {
+        display         : none;                                                 /* <-- The class's inline-flex would otherwise beat the hidden attribute in a host without a global [hidden] rule */
+    }
+
+    .na-dl-hover-prompt__dot {
+        width           : 8px;
+        height          : 8px;
+        border-radius   : 50%;
+        background      : #38bdf8;
+    }
+
+/* endregion ------------------------------------------------------------------- */

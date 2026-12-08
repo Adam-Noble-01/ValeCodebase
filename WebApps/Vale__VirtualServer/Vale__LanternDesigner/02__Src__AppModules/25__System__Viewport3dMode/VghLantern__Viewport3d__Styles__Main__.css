@@ -334,6 +334,74 @@
     /* ------------------------------------------------------------ */
 
 
+    /* GROUP | Cut Position, Shown Only While a Cut Is On (v0.10.12) */
+    /* ------------------------------------------------------------ */
+    /* The group is a flex column, which would override the hidden attribute's
+       own display: none, so hidden is restated here.                             */
+    .VghLantern__Viewport3d__CutPosition[hidden] {
+        display                            : none;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* GROUP | Roof Vents, Shown Only With Vents or a Notice (v0.10.17) */
+    /* ------------------------------------------------------------ */
+    /* Hidden is restated for the same reason as the Cut Position group's.      */
+    .VghLantern__Viewport3d__RoofVents[hidden],
+    .VghLantern__Viewport3d__MenuNotice[hidden] {
+        display                            : none;
+    }
+
+    .VghLantern__Viewport3d__MenuNotice {
+        display                            : block;
+        font-size                          : var(--Vale_FontSize_Small);
+        line-height                        : 1.4;
+        color                              : var(--Vale_TextSecondary);
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* INPUT | Slider With Its Typed Box, as the Lantern Editor's */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Viewport3d__MenuSliderRow {
+        display                            : flex;
+        align-items                        : center;
+        gap                                : 6px;
+    }
+
+    .VghLantern__Viewport3d__MenuSlider {
+        flex                               : 1 1 auto;
+        min-width                          : 0;
+        accent-color                       : var(--Vale_PrimaryBrand);
+        cursor                             : pointer;
+    }
+
+    .VghLantern__Viewport3d__MenuNumeric {
+        flex                               : 0 0 auto;
+        width                              : 64px;
+        padding                            : 4px 6px;
+        font-family                        : var(--Vale_FontFamily);
+        font-size                          : var(--Vale_FontSize_Small);
+        color                              : var(--Vale_TextPrimary);
+        text-align                         : right;
+        background-color                   : var(--Vale_BackgroundWhite);
+        border                             : 1px solid var(--Vale_BorderLight);
+        border-radius                      : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Viewport3d__MenuNumeric:focus {
+        outline                            : none;
+        border-color                       : var(--Vale_BorderPrimary);
+    }
+
+    .VghLantern__Viewport3d__MenuUnit {
+        flex                               : 0 0 auto;
+        font-size                          : var(--Vale_FontSize_Small);
+        color                              : var(--Vale_TextSecondary);
+    }
+    /* ------------------------------------------------------------ */
+
+
     /* READOUT | Skeleton Mode Label */
     /* ------------------------------------------------------------ */
     .VghLantern__Viewport3d__MenuReadout {

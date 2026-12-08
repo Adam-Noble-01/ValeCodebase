@@ -215,7 +215,8 @@ const VghLantern__AppData__ComponentIndexLoader = (function() {
 
     // FUNCTION | List Component Index Entries Suitable for a Placement Role
     // ------------------------------------------------------------
-    // Role is one of: finial | cresting | vent.
+    // Role is one of: finial | cresting (vent retired 08-Dec-2026: the roof
+    // vent is the Detail Library's 44_3001, chosen on the Ventilation cards).
     // Entries declare their applicable roles the same way profiles do, so the
     // editor filters option lists without hardcoding a category-to-role table.
     function VghLantern__ComponentIndexLoader__ListEntriesForRole(roleKey) {

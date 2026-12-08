@@ -34,6 +34,12 @@
        navigator.serviceWorker.controller.postMessage({ type: 'NA__DL_SW__Info' }, [port])
 
    DEVELOPMENT LOG:
+   08-Dec-2026 - Detail Library v0.7.16
+   - NA__DL_SW__VERSION stepped to v0.7.16 (the SSOT shared runtime: the new
+     80__System__SsotSharedRuntime modules, and SceneBuilder and Kinematics
+     now import them), so a warm client drops the v0.7.12 shell cache on
+     activate. v0.7.13 to v0.7.15 did not step it.
+
    08-Dec-2026 - Detail Library v0.7.12
    - NA__DL_SW__VERSION stepped to v0.7.12 (the Assembly Outliner window: four
      new 26__System__AssemblyOutliner modules, the PopOutWindow engine seam and
@@ -97,7 +103,7 @@
 // REGION | Names (the version steps with every Detail Library release)
 // -----------------------------------------------------------------------------
 
-var NA__DL_SW__VERSION   = 'v0.7.12';
+var NA__DL_SW__VERSION   = 'v0.7.16';
 var NA__DL_SW__PREFIX    = 'valedetaillibrary-';                               // <-- Only caches with this prefix are ever deleted here
 var NA__DL_SW__SHELL     = NA__DL_SW__PREFIX + 'shell-' + NA__DL_SW__VERSION;
 var NA__DL_SW__VENDOR    = NA__DL_SW__PREFIX + 'vendor-v1';                    // <-- Kept across releases: vendor paths carry their version

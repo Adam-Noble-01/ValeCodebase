@@ -13,10 +13,14 @@
    - The public face of the cross section system. Three states, one call to move
      between them, and no other module needs to know a plane exists.
    - Ported from ValeVision3D 41__System__CrossSectionView, reduced to the part a
-     lantern actually needs: that tool places arbitrary planes by clicking faces
-     and drags them live, because it sections whole buildings. A lantern is one
-     symmetrical object, so the two cuts worth having are computed outright and
-     there is nothing to drag.
+     lantern actually needs: that tool places arbitrary planes by clicking faces,
+     because it sections whole buildings. A lantern is one symmetrical object, so
+     the two cuts worth having are computed outright.
+   - Each cut can be slid along its own normal (v0.10.12, the 3D View's Cut
+     Position slider) and the cut face follows it live: each part is cut on its
+     own (CapGeometry), at detail-scale tolerances, in a few milliseconds per
+     part. Each cut keeps its own position on the surface, so switching between
+     the two, or a capture forcing the cut off and back, never loses it.
 
    ---------------------------------------------------------------------------
 
@@ -49,6 +53,18 @@
    must sit slightly behind the plane rather than proud of it - see the inset
    values in Na__CrossSection__Config.json.
 
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   08-Dec-2026 - v0.10.12
+   - The Detail Library's clean cut face (its v0.7.9): each part cut on its own
+     at 0.05 mm weld and 0.05 mm2 minimum loop, the fill and line 0.02 and
+     0.01 mm behind the cut (were 1.2 and 0.4), the line drawn nearer the camera.
+   - SetPosition / GetPosition: the Cut Position slider, held per cut.
+   - Stats: parts, loops, open chains, triangles, segments and milliseconds of
+     the last cut, for the dev checks and the report.
+   05-Aug-2026 - Initial port from ValeVision3D 41__System__CrossSectionView.
+
    ============================================================================= */
 
 import {
@@ -72,6 +88,7 @@ import {
 
 import {
     VghLantern__CrossSection__PlaneSolver__Solve,
+    VghLantern__CrossSection__PlaneSolver__Range,
     VghLantern__CrossSection__PlaneSolver__Lateral,
     VghLantern__CrossSection__PlaneSolver__Longitudinal
 } from './VghLantern__CrossSection__PlaneSolver__.mjs';
@@ -135,7 +152,13 @@ import {
     // ------------------------------------------------------------
     function VghLantern__CrossSection__State(surface) {
         if (!surface.CrossSectionState) {
-            surface.CrossSectionState  =  { Mode : VghLantern__CrossSection__None, Plane : null };
+            surface.CrossSectionState  =  {
+                Mode       : VghLantern__CrossSection__None,
+                Plane      : null,
+                PositionMm : {},                                             // <-- Per cut: the slider's last value, absent for the configured start
+                AppliedMm  : null,                                           // <-- Where the cut on screen actually is, after clamping
+                Stats      : null                                            // <-- The last cut's counts and time
+            };
         }
         return surface.CrossSectionState;
     }
@@ -168,7 +191,10 @@ import {
             surface, VghLantern__Env3d__GroundGridSuppressReason.Section, false
         );
 
-        VghLantern__CrossSection__State(surface).Plane  =  null;
+        const state  =  VghLantern__CrossSection__State(surface);
+        state.Plane      =  null;
+        state.AppliedMm  =  null;
+        state.Stats      =  null;
     }
     // ------------------------------------------------------------
 
@@ -185,7 +211,8 @@ import {
     // nothing behind - a stale clip plane over an empty scene would take the ground
     // grid with it and leave the viewport looking broken rather than empty.
     function VghLantern__CrossSection__DrawCut(surface, modeKey) {
-        const solved  =  VghLantern__CrossSection__PlaneSolver__Solve(surface, modeKey);
+        const state   =  VghLantern__CrossSection__State(surface);
+        const solved  =  VghLantern__CrossSection__PlaneSolver__Solve(surface, modeKey, state.PositionMm[modeKey]);
         if (!solved) return;                                                 // <-- No model on this surface yet
 
         const roots  =  [];
@@ -199,7 +226,8 @@ import {
         if (!hasGeometry) return;                                            // <-- Nothing built yet: stay uncut and wait for the rebuild
 
         const plane  =  solved.Plane;
-        VghLantern__CrossSection__State(surface).Plane  =  plane;
+        state.Plane      =  plane;
+        state.AppliedMm  =  solved.PositionMm;
 
         surface.Renderer.clippingPlanes  =  [plane];
         if (VghLantern__CrossSection__ConfigAccess__RequireBoolean('Feature', 'HideGroundGridWhenCut')) {
@@ -213,13 +241,26 @@ import {
         // renderer has had a frame in which to update them itself.
         surface.Scene.updateMatrixWorld(true);
 
-        const result  =  VghLantern__CrossSection__CapGeometry__Compute(roots, plane, {
+        const startedMs  =  performance.now();
+        const result     =  VghLantern__CrossSection__CapGeometry__Compute(roots, plane, {
             WeldToleranceWorld : VghLantern__Env3d__ConfigAccess__MmToWorld(
                                      VghLantern__CrossSection__ConfigAccess__RequireNumber('Tuning', 'WeldToleranceMm')),
             MinLoopAreaWorld   : VghLantern__CrossSection__Mm2ToWorld2(
                                      VghLantern__CrossSection__ConfigAccess__RequireNumber('Tuning', 'MinLoopAreaMm2')),
             MaxSegments        : VghLantern__CrossSection__ConfigAccess__RequireNumber('Tuning', 'MaxCrossingSegments')
         });
+
+        state.Stats  =  {
+            PositionMm      : solved.PositionMm,
+            Parts           : result.PartCount,
+            Loops           : result.LoopCount,
+            OpenChains      : result.OpenChainCount,
+            Segments        : result.SegmentCount,
+            FillTriangles   : result.FillPositions ? result.FillPositions.length / 9 : 0,
+            OutlineSegments : result.OutlinePositions ? result.OutlinePositions.length / 6 : 0,
+            Aborted         : result.Aborted,
+            Ms              : Math.round((performance.now() - startedMs) * 10) / 10
+        };
 
         if (result.Aborted) {
             console.warn('[VghLantern CrossSection] Cap recompute abandoned - the model exceeds the live segment budget. The cut is still applied, without its painted face.');
@@ -318,6 +359,72 @@ import {
         if (VghLantern__CrossSection__Current(surface) === VghLantern__CrossSection__None) return;
 
         VghLantern__CrossSection__Apply(surface, VghLantern__CrossSection__Current(surface));
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Slide the Current Cut Along Its Own Normal
+    // ------------------------------------------------------------
+    // positionMm is millimetres from the lantern's centre (PlaneSolver: positive is
+    // deeper into the kept half); anything but a number returns the cut to its
+    // configured start. Held per cut, then the cut is redrawn at once: the caller
+    // (the 3D View's slider) coalesces a drag to one call a frame. Uncut surfaces
+    // ignore it. Returns where the cut landed, after clamping, or null.
+    export function VghLantern__CrossSection__SetPosition(surface, positionMm) {
+        if (!surface || surface.IsDestroyed || !surface.Groups) return null;
+
+        const mode  =  VghLantern__CrossSection__Current(surface);
+        if (mode === VghLantern__CrossSection__None) return null;
+
+        const state  =  VghLantern__CrossSection__State(surface);
+        if (typeof positionMm === 'number' && isFinite(positionMm)) {
+            state.PositionMm[mode]  =  positionMm;
+        } else {
+            delete state.PositionMm[mode];
+        }
+
+        VghLantern__CrossSection__Apply(surface, mode);
+        return state.AppliedMm;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Where the Current Cut Is, and How Far It Can Slide
+    // ------------------------------------------------------------
+    // Returns { Mode, PositionMm, MinMm, MaxMm, DefaultMm, StepMm } for the cut on
+    // screen, or null when the surface is uncut or holds no model. Everything the
+    // Cut Position slider needs to draw itself.
+    export function VghLantern__CrossSection__GetPosition(surface) {
+        const mode  =  VghLantern__CrossSection__Current(surface);
+        if (mode === VghLantern__CrossSection__None) return null;
+
+        const range  =  VghLantern__CrossSection__PlaneSolver__Range(surface, mode);
+        if (!range) return null;
+
+        const state  =  VghLantern__CrossSection__State(surface);
+        const held   =  state.PositionMm[mode];
+
+        return {
+            Mode       : mode,
+            PositionMm : (typeof state.AppliedMm === 'number') ? state.AppliedMm
+                       : (typeof held === 'number') ? Math.min(range.MaxMm, Math.max(range.MinMm, held))
+                       : range.DefaultMm,
+            MinMm      : range.MinMm,
+            MaxMm      : range.MaxMm,
+            DefaultMm  : range.DefaultMm,
+            StepMm     : VghLantern__CrossSection__ConfigAccess__RequireNumber('Position', 'SliderStepMm')
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Last Cut's Counts and Time
+    // ------------------------------------------------------------
+    // { PositionMm, Parts, Loops, OpenChains, Segments, FillTriangles,
+    //   OutlineSegments, Aborted, Ms }, or null when uncut. Read by the dev checks.
+    export function VghLantern__CrossSection__Stats(surface) {
+        const state  =  surface ? surface.CrossSectionState : null;
+        return (state && state.Stats) ? state.Stats : null;
     }
     // ------------------------------------------------------------
 

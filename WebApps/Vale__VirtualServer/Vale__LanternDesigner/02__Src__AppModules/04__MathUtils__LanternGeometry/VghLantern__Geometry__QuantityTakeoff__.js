@@ -39,7 +39,7 @@
        Meta : {
            LanternId, LanternTitle, Quantity,
            RoofForm, WidthMm, DepthMm, PitchDegrees,
-           IsDerivedFromValidGeometry
+           IsDerivedFromValidGeometry, RoofVentsText
        },
        Linear     : [ { Key, Label, ProfileId, RunMmEach, LengthMEach,
                         LengthMTotal, MemberCount, CutTypes?,
@@ -48,7 +48,9 @@
                         CutLengthMm, CountEach, CountTotal,
                         LengthMEach, LengthMTotal } ],
        Areas      : [ { Key, Label, AreaSqMmEach, AreaSqMEach, AreaSqMTotal } ],
-       Components : [ { Key, Label, ComponentId, CountEach, CountTotal } ],
+       Components : [ { Key, Label, ComponentId, CountEach, CountTotal,
+                        VentId?, VentSide?, DetailLibraryValeId?,
+                        DetailLibraryStatus?, DetailLibraryContentSha256? } ],
        Totals     : { LinearMEach, LinearMTotal,
                       GlazingAreaSqMEach, GlazingAreaSqMTotal,
                       ComponentCountTotal },
@@ -85,6 +87,9 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
     const BLOCK_FINIALS       =  'Lantern__Finials__Config';
     const BLOCK_UPSTAND          =  'Lantern__BuildersUpstandAndBase__Config';
     const BLOCK_VENTILATION   =  'Lantern__Ventilation__Config';
+    const PART_TRIM           =  'trim';                                     // <-- The glaze bar system's trim part key
+    // The roof vent's code is never typed here: it is the Detail Library's own
+    // (the stored version stamp, else the vent rules), v0.10.18.
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -380,6 +385,88 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | One Trim Option as a Part, from the Loaded Index
+    // ------------------------------------------------------------
+    // Named as ResolveTrimPartForAsset names it ('<part> - <option label>'), with
+    // the index's own area and depth (VentPlacement, 17:05: "the same numbers are
+    // in GetPart('trim').Options"). Null when the index holds no such asset.
+    function VghLantern__QuantityTakeoff__TrimOptionPart(trimPart, assetId) {
+        var options  =  (trimPart && Array.isArray(trimPart.Options)) ? trimPart.Options : [];
+        var i;
+        for (i = 0; i < options.length; i++) {
+            if (options[i].AssetId !== assetId) continue;
+            return {
+                PartName        : trimPart.PartName + ' - ' + options[i].Label,
+                ElementType     : options[i].ElementType,
+                SpecMaterial    : options[i].SpecMaterial,
+                SectionAreaSqMm : options[i].SectionAreaSqMm,
+                DepthMm         : options[i].DepthMm
+            };
+        }
+        return null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Split Off the Bars That Carry Their Own Trim
+    // ------------------------------------------------------------
+    // Returns { Members, Groups }: Members keep the lantern's trim, each Group is
+    // { Part, Members } for one other trim asset. The trim part comes from the
+    // glaze bar system's own loader, never a second loader and never a guessed
+    // trim: its trim Options in the loaded index, so every build lists it the
+    // same way whatever has loaded, else the resolved part when cached
+    // (GetTrimPartForAssetSync, placement contract v1.4). A trim neither holds
+    // leaves its bars on the lantern's trim and says so in the warnings.
+    function VghLantern__QuantityTakeoff__SplitTrimOverrides(barPart, barMembers, warnings) {
+        var Loader   =  window.VghLantern__AppData__GlazeBarSystemLoader;
+        var getPart  =  Loader && Loader.VghLantern__GlazeBarSystemLoader__GetTrimPartForAssetSync;
+        var trimPart =  Loader ? Loader.VghLantern__GlazeBarSystemLoader__GetPart(PART_TRIM) : null;
+        var keep     =  [];
+        var groups   =  [];
+        var byAsset  =  {};
+        var missing  =  {};
+        var i, bar, assetId, part;
+
+        for (i = 0; i < barMembers.length; i++) {
+            bar      =  barMembers[i];
+            assetId  =  bar && bar.TrimProfileId ? String(bar.TrimProfileId) : '';
+
+            if (!assetId || assetId === barPart.AssetId) { keep.push(bar); continue; }
+
+            if (!byAsset[assetId] && !missing[assetId]) {
+                // The index first, in every build: the resolved part's area is measured
+                // from its loop and differs in the last digit (2216.83 against 2216.84),
+                // so reading the cache first would change the printed area with load timing.
+                part  =  VghLantern__QuantityTakeoff__TrimOptionPart(trimPart, assetId);
+                if (!part && typeof getPart === 'function') part  =  getPart(assetId);
+                if (part && Number(part.DepthMm) > 0) {
+                    byAsset[assetId]  =  {
+                        Part : {
+                            AssetId         : assetId,
+                            PartName        : part.PartName || ('Glazing Bar Trim ' + assetId),
+                            ElementType     : part.ElementType,
+                            SpecMaterial    : part.SpecMaterial,
+                            SectionAreaSqMm : part.SectionAreaSqMm,
+                            DepthMm         : Number(part.DepthMm)
+                        },
+                        Members : []
+                    };
+                    groups.push(byAsset[assetId]);
+                } else {
+                    missing[assetId]  =  true;
+                    if (warnings) warnings.push('Trim ' + assetId + ' (roof vent bars) is not in the glaze bar system, so those bars are listed with the lantern\'s trim.');
+                }
+            }
+
+            if (byAsset[assetId]) byAsset[assetId].Members.push(bar);
+            else keep.push(bar);
+        }
+
+        return { Members : keep, Groups : groups };
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Push an Area Row
     // ------------------------------------------------------------
     function VghLantern__QuantityTakeoff__PushArea(rows, key, label, areaSqMm, quantity) {
@@ -400,17 +487,210 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
 
     // HELPER FUNCTION | Push a Discrete Component Row
     // ------------------------------------------------------------
-    function VghLantern__QuantityTakeoff__PushComponent(rows, key, label, componentId, countEach, quantity) {
+    // componentName is given only for a part that is not in the component index
+    // (the roof vent, a Detail Library assembly); otherwise the index names it.
+    function VghLantern__QuantityTakeoff__PushComponent(rows, key, label, componentId, countEach, quantity, componentName) {
         if (countEach <= 0) return;
 
         rows.push({
             Key           : key,
             Label         : label,
             ComponentId   : componentId || '',
-            ComponentName : VghLantern__QuantityTakeoff__ComponentName(componentId),
+            ComponentName : componentName || VghLantern__QuantityTakeoff__ComponentName(componentId),
             CountEach     : countEach,
             CountTotal    : countEach * quantity
         });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Opener's Name, as Its Card Names It
+    // ------------------------------------------------------------
+    // Read from the module that draws the Ventilation cards; a headless solve
+    // without that module still gets the opener's key.
+    function VghLantern__QuantityTakeoff__OpenerName(opener) {
+        var openerName  =  opener;
+        var Diagrams    =  window.VghLantern__AppData__RoofVentOpenerDiagrams;
+        if (Diagrams) {
+            var options  =  Diagrams.VghLantern__RoofVentOpenerDiagrams__ListOpenerOptions();
+            for (var i = 0; i < options.length; i++) {
+                if (options[i].Value === opener) openerName  =  options[i].Label;
+            }
+        }
+        return openerName;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Vent Rules, or null When Not Loaded
+    // ------------------------------------------------------------
+    function VghLantern__QuantityTakeoff__VentRules() {
+        var RulesLoader  =  window.VghLantern__AppData__RoofVentRulesLoader;
+        return RulesLoader ? (RulesLoader.VghLantern__RoofVentRulesLoader__GetRules() || null) : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Detail Library Version a Lantern's Vents Use
+    // ------------------------------------------------------------
+    // The stamp stored on the lantern wins: it is rewritten only when the vent's
+    // content hash changes (R16), so an issued schedule never changes its text on
+    // a re-fetch. A lantern not yet stamped shows the rules' own stamp.
+    function VghLantern__QuantityTakeoff__VentVersion(lantern, solve) {
+        var stored  =  VghLantern__QuantityTakeoff__Read(lantern, BLOCK_VENTILATION, 'Lantern__Ventilation__Config__DetailLibraryVersion', null);
+        if (stored && typeof stored === 'object' && stored.ValeId) return stored;
+        return (solve && solve.DetailLibraryVersion) || null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Version Stamp as Schedule Text
+    // ------------------------------------------------------------
+    function VghLantern__QuantityTakeoff__VersionText(stamp) {
+        if (!stamp) return '';
+
+        var parts  =  ['Detail Library ' + String(stamp.ValeId || '')];
+        if (stamp.Status) parts.push(String(stamp.Status));
+        if (stamp.ContentSha256) parts.push(String(stamp.ContentSha256).replace(/^sha256:/i, '').slice(0, 8));
+        return parts.join(', ');
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Printed Note for a Detail That Is Not Approved
+    // ------------------------------------------------------------
+    // ', Detail Library Under Review' (its own status), or '' when Approved, so a
+    // document built on an unapproved detail says so (MANAGER, POST 18).
+    function VghLantern__QuantityTakeoff__UnapprovedText(stamp) {
+        var status  =  stamp && stamp.Status ? String(stamp.Status) : '';
+        if (!status || status.toLowerCase() === 'approved') return '';
+        return ', Detail Library ' + status;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Why a Requested Vent Is Not Listed
+    // ------------------------------------------------------------
+    // A vent the user asked for never drops off the schedule silently.
+    function VghLantern__QuantityTakeoff__VentNotListedWarning(solve) {
+        var prefix  =  'Roof vents not listed: ';
+        var i;
+
+        if (!solve) return prefix + 'the vent placement could not be solved.';
+        if (solve.IsPyramid) return prefix + 'a pyramid lantern has no ridge to take a vent.';
+        if (Array.isArray(solve.Errors) && solve.Errors.length > 0) {
+            return prefix + String(solve.Errors[0].Message || solve.Errors[0].Code || 'the vent does not fit.');
+        }
+        for (i = 0; Array.isArray(solve.Warnings) && i < solve.Warnings.length; i++) {
+            if (solve.Warnings[i] && solve.Warnings[i].Code === 'VentRulesUnavailable') {
+                return prefix + 'the Detail Library vent rules could not be loaded.';
+            }
+        }
+        return prefix + 'no vent could be placed.';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Lantern Schedule's Short Vent Line
+    // ------------------------------------------------------------
+    // '2 x ETR Vent', or '-' for none: counted from the vent rows themselves, so
+    // the schedule and the component table can never disagree.
+    function VghLantern__QuantityTakeoff__RoofVentsText(componentRows) {
+        var counts  =  {};
+        var order   =  [];
+        var i, name;
+
+        for (i = 0; i < componentRows.length; i++) {
+            name  =  componentRows[i].VentOpenerName;
+            if (!name) continue;
+            if (!counts[name]) { counts[name]  =  0; order.push(name); }
+            counts[name]  +=  componentRows[i].CountEach;
+        }
+        if (order.length === 0) return '-';
+
+        return order.map(function(n) { return counts[n] + ' x ' + n; }).join(', ');
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Push the Roof Vent Rows for One Lantern
+    // ------------------------------------------------------------
+    // One row per vent the placement solve returns (contract placement v1.1 to
+    // v1.5: this module reads Vents only and never re-derives a position). The
+    // row names the side the solve used, so a remapped side reads true. The
+    // sash glass is the vent's own Detail Library part and is listed with it,
+    // never as a roof glazing unit (D11). The rain sensor and thermostat are one
+    // each per lantern, from the one vent that carries them (D10).
+    function VghLantern__QuantityTakeoff__PushRoofVentRows(rows, warnings, skeleton, barSet, lantern, quantity) {
+        var Placement  =  window.VghLantern__Geometry__RoofVentPlacement;
+        if (!Placement) {
+            var opener  =  String(VghLantern__QuantityTakeoff__Read(lantern, BLOCK_VENTILATION, 'Lantern__Ventilation__Config__OpenerType', '') || '');
+            if (opener === 'etr' || opener === 'manual') warnings.push('Roof vents not listed: the vent placement module is not loaded.');
+            return;
+        }
+        if (!Placement.VghLantern__RoofVentPlacement__IsVentRequested(lantern)) return;
+
+        var solve  =  Placement.VghLantern__RoofVentPlacement__Solve(lantern, skeleton, barSet);
+        if (!solve || solve.Enabled !== true || !Array.isArray(solve.Vents) || solve.Vents.length === 0) {
+            warnings.push(VghLantern__QuantityTakeoff__VentNotListedWarning(solve));
+            return;
+        }
+
+        var rules        =  VghLantern__QuantityTakeoff__VentRules();
+        var stamp        =  VghLantern__QuantityTakeoff__VentVersion(lantern, solve);
+        var versionText  =  VghLantern__QuantityTakeoff__VersionText(stamp);
+        var valeId       =  (stamp && stamp.ValeId) || (rules && rules.ValeId) || '';
+        var sensorVent   =  null;
+        var i, vent, params, opener, bays, widthMm, spec, side, row;
+
+        for (i = 0; i < solve.Vents.length; i++) {
+            vent     =  solve.Vents[i];
+            params   =  vent.DetailParams || {};
+            opener   =  String(params.OpenerType || solve.OpenerType || '');
+            bays     =  Number(vent.Bays) || 0;
+            widthMm  =  Math.round(Number(vent.WidthAcrossOuterBarCentresMm) || 0);
+            side     =  String(vent.Side || '');
+            side     =  side ? side.charAt(0).toUpperCase() + side.slice(1) : '';
+
+            spec  =  VghLantern__QuantityTakeoff__OpenerName(opener) + ', ' + bays + (bays === 1 ? ' Bay' : ' Bays') +
+                     ', ' + widthMm + ' mm' + (vent.IntoEaves ? ', Into Eaves' : '') + ', with Sash Glazing';
+
+            // The printed name stays short (MANAGER, POST 18): the code is in its own
+            // column and the stamp rides on the row's data, so only a detail that is
+            // not Approved says so. The key keeps the whole stamp, so two versions
+            // never merge in the project roll-up.
+            VghLantern__QuantityTakeoff__PushComponent(rows,
+                'roofVent__' + vent.Id + '__' + spec + '__' + versionText,
+                'Roof Vent ' + vent.Id + (side ? ', ' + side : ''),
+                valeId, 1, quantity,
+                spec + VghLantern__QuantityTakeoff__UnapprovedText(stamp));
+
+            row  =  rows[rows.length - 1];
+            row.VentId                      =  vent.Id;
+            row.VentSide                    =  vent.Side || '';
+            row.VentOpenerName              =  VghLantern__QuantityTakeoff__OpenerName(opener);
+            row.DetailLibraryValeId         =  valeId;
+            row.DetailLibraryStatus         =  (stamp && stamp.Status) || '';
+            row.DetailLibraryContentSha256  =  (stamp && stamp.ContentSha256) || '';
+
+            if (!sensorVent && params.ShowSensorsAndControl === 'on') sensorVent  =  vent;
+        }
+
+        if (!sensorVent) return;
+
+        // The codes come from the Detail Library through the vent rules, never
+        // typed here; until the rules carry them the row has no code and says so.
+        var refs  =  rules && rules.SensorAndControl;
+        if (refs && refs.RainSensor && refs.RainSensor.ValeId && refs.Thermostat && refs.Thermostat.ValeId) {
+            VghLantern__QuantityTakeoff__PushComponent(rows, 'roofVentRainSensor__' + refs.RainSensor.ValeId,
+                'Roof Vent Rain Sensor', refs.RainSensor.ValeId, 1, quantity, String(refs.RainSensor.Name || ''));
+            VghLantern__QuantityTakeoff__PushComponent(rows, 'roofVentThermostat__' + refs.Thermostat.ValeId,
+                'Roof Vent Thermostat', refs.Thermostat.ValeId, 1, quantity, String(refs.Thermostat.Name || ''));
+        } else {
+            VghLantern__QuantityTakeoff__PushComponent(rows, 'roofVentSensorAndControl',
+                'Roof Vent Rain Sensor & Thermostat', '', 1, quantity, 'Fitted with ' + sensorVent.Id);
+            warnings.push('The roof vent rain sensor and thermostat are listed without codes: the Detail Library vent rules do not name them yet.');
+        }
     }
     // ------------------------------------------------------------
 
@@ -443,7 +723,7 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
 
     // SUB FUNCTION | Build Linear Section Rows from Skeleton and Bar Set
     // ------------------------------------------------------------
-    function VghLantern__QuantityTakeoff__BuildLinearRows(skeleton, barSet, lantern, quantity) {
+    function VghLantern__QuantityTakeoff__BuildLinearRows(skeleton, barSet, lantern, quantity, warnings) {
         var Solver  =  window.VghLantern__Geometry__SkeletonSolver;
         var rows    =  [];
 
@@ -577,13 +857,34 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
 
             for (partIndex = 0; partIndex < barParts.length; partIndex++) {
                 barPart   =  barParts[partIndex];
+
+                // A bar beside or under a roof vent may carry its own trim
+                // (Bar.TrimProfileId, placement contract v1.4): those bars get a
+                // trim row and cuts of their own, with that trim's name, area
+                // and depth (the plumb cut follows the depth). Every other bar
+                // takes the lantern's trim, as before.
+                var split  =  (barPart.PartKey === PART_TRIM)
+                    ? VghLantern__QuantityTakeoff__SplitTrimOverrides(barPart, barMembers, warnings)
+                    : { Members : barMembers, Groups : [] };
+
                 adjusted  =  VghLantern__QuantityTakeoff__AdjustedBarMembers(
-                    barPart.PartKey, barMembers, meta.EavesLevelMm, barPart.DepthMm);
+                    barPart.PartKey, split.Members, meta.EavesLevelMm, barPart.DepthMm);
 
                 VghLantern__QuantityTakeoff__PushLinear(rows, 'glazeBar__' + barPart.PartKey, barPart.PartName,
-                    barPart.AssetId, adjusted.TotalMm, barMembers.length, quantity,
+                    barPart.AssetId, adjusted.TotalMm, split.Members.length, quantity,
                     { SectionAreaSqMm : barPart.SectionAreaSqMm, ElementType : barPart.ElementType,
                       SpecMaterial : barPart.SpecMaterial, MemberList : adjusted.Members });
+
+                for (var groupIndex = 0; groupIndex < split.Groups.length; groupIndex++) {
+                    var group          =  split.Groups[groupIndex];
+                    var groupAdjusted  =  VghLantern__QuantityTakeoff__AdjustedBarMembers(
+                        barPart.PartKey, group.Members, meta.EavesLevelMm, group.Part.DepthMm);
+
+                    VghLantern__QuantityTakeoff__PushLinear(rows, 'glazeBar__' + barPart.PartKey + '__' + group.Part.AssetId,
+                        group.Part.PartName, group.Part.AssetId, groupAdjusted.TotalMm, group.Members.length, quantity,
+                        { SectionAreaSqMm : group.Part.SectionAreaSqMm, ElementType : group.Part.ElementType,
+                          SpecMaterial : group.Part.SpecMaterial, MemberList : groupAdjusted.Members });
+                }
 
                 VghLantern__QuantityTakeoff__PushLinear(rows, 'transom__' + barPart.PartKey, barPart.PartName + ' - Transom',
                     barPart.AssetId, barSet.Meta.TotalTransomLengthMm, transomMembers.length, quantity,
@@ -678,7 +979,7 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
 
     // SUB FUNCTION | Build Discrete Component Rows
     // ------------------------------------------------------------
-    function VghLantern__QuantityTakeoff__BuildComponentRows(skeleton, lantern, quantity) {
+    function VghLantern__QuantityTakeoff__BuildComponentRows(skeleton, barSet, lantern, quantity, warnings) {
         var rows  =  [];
 
         var finialsEnabled  =  VghLantern__QuantityTakeoff__Read(lantern, BLOCK_FINIALS, 'Lantern__Finials__Config__Enabled', false) === true;
@@ -690,13 +991,11 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
                 anchorCount, quantity);
         }
 
-        var ventEnabled  =  VghLantern__QuantityTakeoff__Read(lantern, BLOCK_VENTILATION, 'Lantern__Ventilation__Config__Enabled', false) === true;
-        if (ventEnabled) {
-            VghLantern__QuantityTakeoff__PushComponent(rows, 'ventilator', 'Ventilator',
-                VghLantern__QuantityTakeoff__Read(lantern, BLOCK_VENTILATION, 'Lantern__Ventilation__Config__VentComponentId', ''),
-                Number(VghLantern__QuantityTakeoff__Read(lantern, BLOCK_VENTILATION, 'Lantern__Ventilation__Config__VentCount', 0)) || 0,
-                quantity);
-        }
+        // ROOF VENTS | One row per placed vent, from the placement solve
+        // (v0.10.18; v0.10.14 listed one vent per lantern from the stored
+        // choice). The key carries the vent id, its spec and its Detail Library
+        // version, so a project's works order keeps unlike vents apart.
+        VghLantern__QuantityTakeoff__PushRoofVentRows(rows, warnings, skeleton, barSet, lantern, quantity);
 
         // One 12mm plywood hip end cap board per hip corner, closing the open
         // contoured hip assembly profile directly behind the sealed lead envelope.
@@ -751,9 +1050,9 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
             warnings.push('Geometry is invalid - quantities are indicative only.');
         }
 
-        var linearRows     =  VghLantern__QuantityTakeoff__BuildLinearRows(skeleton, barSet, lantern, quantity);
+        var linearRows     =  VghLantern__QuantityTakeoff__BuildLinearRows(skeleton, barSet, lantern, quantity, warnings);
         var areaRows       =  VghLantern__QuantityTakeoff__BuildAreaRows(skeleton, quantity);
-        var componentRows  =  VghLantern__QuantityTakeoff__BuildComponentRows(skeleton, lantern, quantity);
+        var componentRows  =  VghLantern__QuantityTakeoff__BuildComponentRows(skeleton, barSet, lantern, quantity, warnings);
 
         var linearMEach       =  0;
         var componentTotal    =  0;
@@ -775,7 +1074,8 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
                 WidthMm                     : VghLantern__QuantityTakeoff__Read(lantern, BLOCK_DIMENSIONS, 'Lantern__Dimensions__Config__WidthMm', 0),
                 DepthMm                     : VghLantern__QuantityTakeoff__Read(lantern, BLOCK_DIMENSIONS, 'Lantern__Dimensions__Config__DepthMm', 0),
                 PitchDegrees                : VghLantern__QuantityTakeoff__Round(skeleton.Meta.PitchDegrees, 1),
-                IsDerivedFromValidGeometry  : skeleton.Meta.IsValid === true
+                IsDerivedFromValidGeometry  : skeleton.Meta.IsValid === true,
+                RoofVentsText               : VghLantern__QuantityTakeoff__RoofVentsText(componentRows)
             },
             Linear      : linearRows,
             CuttingList : VghLantern__QuantityTakeoff__BuildCuttingListRows(linearRows),

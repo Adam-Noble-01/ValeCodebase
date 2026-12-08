@@ -173,7 +173,10 @@ these declarations, so no module hardcodes a category-to-role table.
 |---|---|
 | `finial` | `Lantern__Finials__Config__FinialComponentId` |
 | `cresting` | `Lantern__RidgeAndHips__Config__CrestingComponentId` |
-| `vent` | `Lantern__Ventilation__Config__VentComponentId` |
+
+The `vent` role was retired 08-Dec-2026 (v0.10.14) with the Vent Type dropdown, which no
+asset ever filled: the roof vent is the Detail Library's configurable `44_3001`, chosen on
+the editor's Ventilation cards (No Vent, ETR Vent, Manual Winder).
 
 The `finialBase` role was retired 12-Aug-2026 with the `45__Roof__RidgeCaps`
 folder. The block seating a finial onto the ridge is now the octagonal block

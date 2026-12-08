@@ -3,8 +3,8 @@
 
     "VghLantern__SketchUpExport__Config__Payload": {
         "SchemaName"         : "VghLantern__SketchUpExport__Payload",
-        "SchemaVersion"      : "1.3.0",
-        "SchemaVersionNote"  : "Bump the minor when a new part Kind or a new optional field is added; bump the major when an existing field changes meaning. The importer refuses a major it was not written against rather than building a wrong model quietly. 1.2.0 (20-Oct-2026, v0.9.0): the glazing assembly carries one prism per glazing panel plus a top pane oversail prism, with the panel code and sizes in new attributes; still prisms, so no importer change. 1.3.0 (26-Nov-2026, v0.10.3): hip blocking, 12mm plywood hip end cap board (tag VGH__15b__Hip__EndCapBoard) and sealed hip lead flashing export as closed manifold n-gon component definitions placed as instances across the four hips; still existing Kind instance, so no importer change.",
+        "SchemaVersion"      : "1.3.1",
+        "SchemaVersionNote"  : "Bump the minor when a new part Kind or a new optional field is added; bump the major when an existing field changes meaning. The importer refuses a major it was not written against rather than building a wrong model quietly. 1.2.0 (20-Oct-2026, v0.9.0): the glazing assembly carries one prism per glazing panel plus a top pane oversail prism, with the panel code and sizes in new attributes; still prisms, so no importer change. 1.3.0 (26-Nov-2026, v0.10.3): hip blocking, 12mm plywood hip end cap board (tag VGH__15b__Hip__EndCapBoard) and sealed hip lead flashing export as closed manifold n-gon component definitions placed as instances across the four hips; still existing Kind instance, so no importer change. 1.3.1 (08-Dec-2026, v0.10.20): roof vents, the Detail Library's 44_3001 parts placed by the vent solve, in a new 08__RoofVents assembly that is written only when the lantern asks for a vent. Three new optional fields: a definition face may carry its own MaterialKey (a part painted in two materials); an instance may carry GroupKey, GroupName and GroupAttributes (one group per vent, as linework already nests); instance axes may carry more decimals than CoordinateDecimals. An older importer ignores all three and still builds every part, painted its main material, loose in the assembly. Importer 1.7.1 reads them.",
         "Units"              : "mm",
         "CoordinateSpace"    : "Lantern model millimetres. Origin is the centre of the lantern footprint at builders upstand BASE level. +X is the width axis, +Y is the depth axis, +Z is vertically up. This is the SkeletonSolver convention unchanged, and it maps straight onto SketchUp's own Z-up axes with no swap.",
         "CoordinateDecimals" : 3,
@@ -22,6 +22,7 @@
         "IncludeGlazing"          : true,
         "IncludeInteriorJoinery"  : true,
         "IncludeComponents"       : true,
+        "IncludeRoofVents"        : true,
         "IncludeNote"             : "Each switch drops one assembly out of the payload entirely. They exist so a structural-only export can be produced without a second code path; the default is the full lantern, which is what the 3D viewport shows.",
         "SetModelUnitsToMillimetres" : false,
         "SetModelUnitsNote"          : "Left false because changing model options edits the user's own template. Turn it on only if every import is into a scratch model.",
@@ -39,7 +40,8 @@
         { "Key": "glazing",        "Name": "04__Glazing",        "SortOrder": 40, "Description": "Sealed unit slabs seated on the glaze bar bedding face." },
         { "Key": "interiorJoinery", "Name": "05__InteriorJoinery", "SortOrder": 50, "Description": "Cornice, plywood packer and eaves trim swept around the eaves datum ring." },
         { "Key": "components",     "Name": "06__Components",     "SortOrder": 60, "Description": "Finials and finial bases placed as component instances." },
-        { "Key": "settingOut",     "Name": "07__SettingOut",     "SortOrder": 70, "Role": "settingOut", "Description": "Datum levels, derivation triangles and member centrelines. Carries Role settingOut, which is what lets the importer offer it as a separate choice rather than always building it." }
+        { "Key": "settingOut",     "Name": "07__SettingOut",     "SortOrder": 70, "Role": "settingOut", "Description": "Datum levels, derivation triangles and member centrelines. Carries Role settingOut, which is what lets the importer offer it as a separate choice rather than always building it." },
+        { "Key": "roofVents",      "Name": "08__RoofVents",      "SortOrder": 80, "Description": "Roof vents: the Detail Library's 44_3001 parts, one group per vent, placed by the vent solve. Written only when the lantern asks for a vent." }
     ],
     "VghLantern__SketchUpExport__Config__AssembliesNote": "An assembly carrying Role 'settingOut' is construction linework rather than manufactured metal. The importer builds the two classes independently, so a lantern can come in as solids alone, as linework alone to check an existing model against, or as both.",
 
@@ -156,8 +158,74 @@
         "CornicePacker"      : "CornicePacker__{Side}",
         "EavesTrim"          : "EavesTrim__{Side}",
         "Finial"             : "Finial__{Role}__{Index}",
+        "RoofVentGroup"      : "RoofVent__{Side}__{Index}",
+        "RoofVentPart"       : "{ValeId}__{Label}",
+        "RoofVentDefinition" : "DL__{ValeId}__{Hash}",
+        "RoofVentNote"       : "RoofVentGroup names each vent's group ({Side} from the roof vent block's SideNames, {Index} the vent's place on its side, {Id} the solve's vent id). RoofVentPart names each Detail Library part by its Vale ID and node label. RoofVentDefinition names a shared definition by its Vale ID and a hash of its geometry and paint, so a definition is reused by name only where it is the same part painted the same way.",
         "SideNames"          : ["Front", "Right", "Back", "Left"],
         "SideNamesNote"      : "Datum ring side order as DatumRing returns it, winding counter clockwise viewed from above from the -X -Y corner. Front is the side running along +X at the -Y face."
+    },
+
+    "VghLantern__SketchUpExport__Config__RoofVents": {
+        "Env3dConfigPath"          : "02__Src__AppModules/06__Env3d__ThreeRenderPipeline/Na__Env3d__RoofVents__Config.json",
+        "Env3dConfigNote"          : "The 3D vent config is the one home of the Detail Library runtime location, the exclusion list (D2, D3) and the finish slot map (R11, D15). The export reads it, never copies it, so the 3D View and the SketchUp file leave out and paint the same parts. Relative to the app root.",
+        "LoaderModuleFile"         : "Na__DetailLibrary__SsotRuntime__Loader__.js",
+        "ResolveModuleFile"        : "Na__DetailLibrary__SsotRuntime__Resolve__.js",
+        "ResolveModuleNote"        : "The runtime's loader (FetchBundle) and resolve layer (runtime contract section 9), in the runtime folder the 3D vent config names. The 3D config names only the Index module the 3D View loads, which brings the scene build and three with it, so the export's two module names live here (VALIDATOR, 08-Dec-2026: the loader's name was once read from the 3D config, where it never was, so the app's export loaded no vents). A host object at window.VghLantern__SketchUpExport__DetailLibraryHost (the MCP's Node runner) is used instead when present.",
+        "LeanBundle"               : false,
+        "LeanBundleNote"           : "SketchUp needs every part's own vertices and faces. A lean bundle sends GLB copies in their place, which the export cannot read, so it asks for the full bundle.",
+        "AxisDecimals"             : 9,
+        "AxisDecimalsNote"         : "Decimals kept on each vent part's axes. The coordinate decimals (3) are right for positions in millimetres but leave a unit axis off by up to half a thousandth, a visible tilt on a part a metre from its origin.",
+        "WeldDecimals"             : 3,
+        "CoplanarDot"              : 0.99999,
+        "PlaneToleranceMm"         : 0.01,
+        "MinTriangleAreaMm2"       : 0.000001,
+        "AreaCheckTolerance"       : 0.000001,
+        "AreaCheckFloorMm2"        : 0.0001,
+        "GeometryNote"             : "How triangles become SketchUp faces. Corners closer than WeldDecimals are one vertex. Two triangles of one face record join one face when they share an edge, their normals agree to CoplanarDot and the far corner lies within PlaneToleranceMm of the plane. A joined face whose boundary loops do not add up to its triangles' area (AreaCheckTolerance of it, plus AreaCheckFloorMm2) is written as its triangles, diagonals soft and smooth, rather than guessed.",
+        "CarryEdgeMaterials"       : true,
+        "CarryEdgeMaterialsNote"   : "Keeps the Detail Library's own line colours (its MTE keys) on the vent's edges, as its two-way SketchUp route does. False leaves them to the importer's palette.",
+        "FinishKeyPrefix"          : "roofVentFinish__",
+        "LanternRoleMaterials"     : {
+            "Frame"         : { "FinishKind": "frame" },
+            "Component"     : { "FinishKind": "frame" },
+            "GlazeBarCap"   : { "FinishKind": "frame" },
+            "GlazeBarTrim"  : { "FinishKind": "joinery" },
+            "Glazing"       : { "MaterialKey": "glazing" },
+            "LeadFlashing"  : { "MaterialKey": "leadFlashing" },
+            "MillAluminium" : { "MaterialKey": "millAluminium" }
+        },
+        "LanternRoleMaterialsNote" : "The SketchUp side of each LanternRole the 3D vent config names. FinishKind makes a per lantern finish swatch, named after the finish exactly as the frame and joinery finishes are, so a vent in the lantern's own finish shares the lantern's swatch. MaterialKey reuses a fixed row of the material table. Any DataLib key becomes its own row with SsotMaterialId set, and the importer swaps in the DataLib swatch.",
+        "SideNames"                : { "front": "Front", "back": "Back", "left": "Left", "right": "Right" },
+        "Tags"                     : [
+            { "Key": "roofVentKerb",        "Name": "VGH__27__RoofVent__Kerb",        "ColorRgb": [ 56,  62,  66], "Visible": true, "ElementType": "Structural" },
+            { "Key": "roofVentSash",        "Name": "VGH__28__RoofVent__Sash",        "ColorRgb": [216, 214, 207], "Visible": true, "ElementType": "Structural" },
+            { "Key": "roofVentFlashing",    "Name": "VGH__29__RoofVent__Flashing",    "ColorRgb": [ 92,  96, 102], "Visible": true, "ElementType": "Flashing" },
+            { "Key": "roofVentGlazing",     "Name": "VGH__30__RoofVent__Glazing",     "ColorRgb": [230, 240, 255], "Visible": true, "ElementType": "Glazing" },
+            { "Key": "roofVentSeals",       "Name": "VGH__31__RoofVent__Seals",       "ColorRgb": [ 40,  40,  40], "Visible": true, "ElementType": "Trim" },
+            { "Key": "roofVentIronmongery", "Name": "VGH__32__RoofVent__Ironmongery", "ColorRgb": [181, 150,  66], "Visible": true, "ElementType": "Trim" }
+        ],
+        "TagsNote"                 : "Written into the payload only with the 08__RoofVents assembly, so a lantern without vents gains no empty tags.",
+        "TagRules"                 : [
+            { "TagKey": "roofVentGlazing",     "MaterialContains": ["__Glass__"] },
+            { "TagKey": "roofVentSeals",       "MaterialContains": ["__Seal__"] },
+            { "TagKey": "roofVentFlashing",    "MaterialContains": ["Lead"] },
+            { "TagKey": "roofVentIronmongery", "AssetTier": ["product"] },
+            { "TagKey": "roofVentSash",        "UnderMovingJoint": true },
+            { "TagKey": "roofVentKerb",        "Default": true }
+        ],
+        "TagRulesNote"             : "First rule that matches wins. Read from the Detail Library's own data, never a list of its codes: MaterialContains tests the part's main DataLib material key, AssetTier the part's Identity__Tier, UnderMovingJoint whether a joint of the record moves it (the sash), Default everything left (the kerb).",
+        "Notices"                  : {
+            "RulesUnavailable"     : "Roof vents were not exported: the vent rules could not be read from the Detail Library.",
+            "BlockedPrefix"        : "Roof vents were not exported: ",
+            "WarningPrefix"        : "Roof vents: ",
+            "PyramidNoVent"        : "Roof vents were not exported: a pyramid has no ridge, so it cannot take a roof vent.",
+            "NoVentsPlaced"        : "Roof vents were not exported: none could be placed on this lantern.",
+            "RuntimeUnavailable"   : "Roof vents could not be loaded from the Detail Library. The lantern was exported without them.",
+            "BadMatrixPrefix"      : "A roof vent was not exported (its placement is not a pure turn): ",
+            "ResolveFailedPrefix"  : "A roof vent could not be built from the Detail Library: ",
+            "EncoderNotLoaded"     : "Roof vents were not exported: the roof vent encoder is not loaded on this page."
+        }
     },
 
     "VghLantern__SketchUpExport__Config__Geometry": {

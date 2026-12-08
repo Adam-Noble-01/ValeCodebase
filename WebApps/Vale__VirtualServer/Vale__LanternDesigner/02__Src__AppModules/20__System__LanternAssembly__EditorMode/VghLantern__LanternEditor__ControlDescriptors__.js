@@ -33,7 +33,8 @@
      {
        Key           : 'widthMm',                       unique within its section
        Type          : 'slider' | 'toggle' | 'select' | 'expandable' | 'collapsible'
-                       | 'heading' | 'divider' | 'text' | 'textarea' | 'button',
+                       | 'heading' | 'divider' | 'text' | 'textarea' | 'button'
+                       | 'cards' | 'swatchCards' | 'segmented',
        Label         : 'Length',
        Block         : 'Lantern__Dimensions__Config',   lantern block name
        Field         : 'Lantern__Dimensions__Config__WidthMm',
@@ -50,11 +51,20 @@
        Children      : [ descriptors ],                 expandable / collapsible only
        SummaryFrom   : 'roofForm',                      collapsible only: the child whose value shows on the closed header
        Hint          : 'shown under the control',
+       InfoTip       : 'roofVentBays',                  the label's Vale "i": a key in Na__InfoTooltip__Config.json (v0.10.14)
        MaxLength     : 500,                             text / textarea only
        Rows          : 3,                                textarea only
        Variant       : 'danger',                         button styling hook
        Action        : function(lantern) -> void,        button only
        Confirm       : { Title, Message, ConfirmLabel }  button only, optional
+       DisabledWhen  : function(lantern) -> string,      cards / segmented: a non-empty note greys the control and refuses writes (v0.10.16)
+       DisabledValuesWhen : function(lantern) -> [values], cards / segmented: only these options grey and refuse writes;
+                                                          the rest stay pressable (v0.10.16, the vent cards on a pyramid)
+       StatusWhen    : function(lantern) -> string,      a short status line under the control, '' for none (v0.10.16)
+       CommitCheck   : function(candidate) -> null | { Title, Intro, Messages, ConfirmLabel },
+                                                          asked about a COPY of the lantern with the change made; an answer blocks the change (v0.10.16)
+       AfterWrite    : function(lantern, previousValue, nextValue) -> void, runs inside WriteValue after a real change (v0.10.16)
+       DisplayValue  : function(lantern) -> value,       cards / segmented: the value shown when it differs from the stored one (v0.10.16)
      }
 
    Only Key, Type and Label are mandatory. Everything else is optional and the
@@ -138,6 +148,7 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
     const TYPE_BUTTON       =  'button';                                     // <-- Fires an Action, holds no value
     const TYPE_CARDS        =  'cards';                                      // <-- Single choice shown as selectable preview cards
     const TYPE_SWATCH_CARDS =  'swatchCards';                                // <-- Single choice shown as colour / material swatches
+    const TYPE_SEGMENTED    =  'segmented';                                  // <-- Short either-or choice shown as one pill of words (v0.10.13)
     // ------------------------------------------------------------
 
 
@@ -343,9 +354,15 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
                 glazeCfg['VghLantern__Glazing__Options__Config__GlazingTints'], []);
         }
 
-        if (sourceName === 'ventOperationTypes') {
-            return VghLantern__ControlDescriptors__OptionsFromStrings(
-                editorCfg['VghLantern__LanternEditor__Config__VentOperationTypes'], []);
+        // The two roof vent openers, ETR chain actuator and manual brass winder
+        // (v0.10.13). Sourced from the module that draws their section cards,
+        // like the size bases: the choice is two pictures, and the stored keys
+        // are the Detail Library's own OpenerType values, ready for the roof
+        // vents being built in.
+        if (sourceName === 'roofVentOpeners') {
+            var VentOpeners  =  window.VghLantern__AppData__RoofVentOpenerDiagrams;
+            if (!VentOpeners) return [];
+            return VentOpeners.VghLantern__RoofVentOpenerDiagrams__ListOpenerOptions();
         }
 
         // The three finish palettes. One helper rather than three, because a
@@ -478,6 +495,7 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
             Field         : descriptor.Field || '',
             Unit          : descriptor.Unit || '',
             Hint          : descriptor.Hint || '',
+            InfoTip       : descriptor.InfoTip || '',
             BoundsKey     : descriptor.BoundsKey || '',
             Min           : bounds ? bounds.Min + boundsOffset : null,
             Max           : bounds ? bounds.Max + boundsOffset : null,
@@ -497,6 +515,12 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
             Action        : (typeof descriptor.Action === 'function') ? descriptor.Action : null,
             Confirm       : (descriptor.Confirm && typeof descriptor.Confirm === 'object') ? descriptor.Confirm : null,
             SummaryFrom   : descriptor.SummaryFrom || '',
+            DisabledWhen  : (typeof descriptor.DisabledWhen === 'function') ? descriptor.DisabledWhen : null,
+            DisabledValuesWhen : (typeof descriptor.DisabledValuesWhen === 'function') ? descriptor.DisabledValuesWhen : null,
+            StatusWhen    : (typeof descriptor.StatusWhen === 'function') ? descriptor.StatusWhen : null,
+            CommitCheck   : (typeof descriptor.CommitCheck === 'function') ? descriptor.CommitCheck : null,
+            AfterWrite    : (typeof descriptor.AfterWrite === 'function') ? descriptor.AfterWrite : null,
+            DisplayValue  : (typeof descriptor.DisplayValue === 'function') ? descriptor.DisplayValue : null,
             Children      : []
         };
 
@@ -546,6 +570,94 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | The Note That Greys a Control Out, or ''
+    // ------------------------------------------------------------
+    // DisabledWhen answers with the words to show, so a greyed control always
+    // says why (the roof vent cards on a pyramid). A rule that throws greys
+    // nothing: unlike read only, a disabled choice is a convenience, and a
+    // fault in it must not lock anybody out of a control.
+    function VghLantern__ControlDescriptors__DisabledNote(descriptor, lantern) {
+        if (!descriptor || !descriptor.DisabledWhen) return '';
+
+        try {
+            var note  =  descriptor.DisabledWhen(lantern);
+            return note ? String(note) : '';
+        } catch (e) {
+            console.warn('[VghLantern__ControlDescriptors] DisabledWhen threw for ' + descriptor.Key + ':', e);
+            return '';
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Options of a Control That Are Greyed, as Strings
+    // ------------------------------------------------------------
+    // DisabledValuesWhen greys some options and leaves the rest pressable: on
+    // a pyramid the ETR and Manual cards grey, while No Vent still clears a
+    // vent stored before the lantern became one (VALIDATOR, 08-Dec-2026). The
+    // values come back as strings, the form the markup carries. A rule that
+    // throws greys nothing, as DisabledNote.
+    function VghLantern__ControlDescriptors__DisabledValues(descriptor, lantern) {
+        if (!descriptor || !descriptor.DisabledValuesWhen) return [];
+
+        try {
+            var values  =  descriptor.DisabledValuesWhen(lantern);
+            if (!Array.isArray(values)) return [];
+            var out  =  [];
+            for (var i = 0; i < values.length; i++) out.push(String(values[i]));
+            return out;
+        } catch (e) {
+            console.warn('[VghLantern__ControlDescriptors] DisabledValuesWhen threw for ' + descriptor.Key + ':', e);
+            return [];
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Status Line Under a Control, or ''
+    // ------------------------------------------------------------
+    function VghLantern__ControlDescriptors__StatusText(descriptor, lantern) {
+        if (!descriptor || !descriptor.StatusWhen) return '';
+
+        try {
+            var text  =  descriptor.StatusWhen(lantern);
+            return text ? String(text) : '';
+        } catch (e) {
+            console.warn('[VghLantern__ControlDescriptors] StatusWhen threw for ' + descriptor.Key + ':', e);
+            return '';
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Ask a Descriptor Whether a Change May Be Stored
+    // ------------------------------------------------------------
+    // The change is made on a deep copy of the lantern first (a design is
+    // plain JSON, so a JSON round trip is an exact copy), and the copy is what
+    // CommitCheck judges. Returns { Allowed, Refusal, DidChange }: DidChange
+    // false means the write would change nothing, so nothing needs asking.
+    // A check that throws lets the change through: a fault in a check must
+    // never freeze a control.
+    function VghLantern__ControlDescriptors__CheckCommit(lantern, descriptor, rawValue) {
+        if (!descriptor || !descriptor.CommitCheck || !lantern) {
+            return { Allowed : true, Refusal : null, DidChange : true };
+        }
+
+        var candidate  =  JSON.parse(JSON.stringify(lantern));
+        var trial      =  VghLantern__ControlDescriptors__WriteValue(candidate, descriptor, rawValue);
+        if (!trial.DidChange) return { Allowed : true, Refusal : null, DidChange : false };
+
+        try {
+            var refusal  =  descriptor.CommitCheck(candidate);
+            return { Allowed : !refusal, Refusal : refusal || null, DidChange : true };
+        } catch (e) {
+            console.warn('[VghLantern__ControlDescriptors] CommitCheck threw for ' + descriptor.Key + ':', e);
+            return { Allowed : true, Refusal : null, DidChange : true };
+        }
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -571,6 +683,17 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
     function VghLantern__ControlDescriptors__CoerceValue(descriptor, rawValue) {
         if (descriptor.Type === TYPE_TOGGLE || descriptor.Type === TYPE_EXPANDABLE) {
             return rawValue === true || rawValue === 'true';
+        }
+
+        // A segmented pill stores its option's own value, typed as declared:
+        // Vent Bays keeps the number 2, the sensor pill the string 'on'. The
+        // clicked button only carries the value as attribute text.
+        if (descriptor.Type === TYPE_SEGMENTED) {
+            var pillOptions  =  VghLantern__ControlDescriptors__ResolveOptions(descriptor);
+            for (var p = 0; p < pillOptions.length; p++) {
+                if (String(pillOptions[p].Value) === String(rawValue)) return pillOptions[p].Value;
+            }
+            return String(rawValue === null || rawValue === undefined ? '' : rawValue);
         }
 
         // Cards are a select in every respect but presentation, so they share
@@ -625,8 +748,18 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
             return { DidChange : false, Value : block[descriptor.Field] };
         }
 
+        // A greyed control's buttons are disabled; this refuses any other route.
+        if (VghLantern__ControlDescriptors__DisabledNote(descriptor, lantern) !== '') {
+            return { DidChange : false, Value : block[descriptor.Field] };
+        }
+
         var nextValue  =  VghLantern__ControlDescriptors__CoerceValue(descriptor, rawValue);
         if (nextValue === null) return { DidChange : false, Value : block[descriptor.Field] };
+
+        // A greyed option's button is disabled; this refuses any other route.
+        if (VghLantern__ControlDescriptors__DisabledValues(descriptor, lantern).indexOf(String(nextValue)) >= 0) {
+            return { DidChange : false, Value : block[descriptor.Field] };
+        }
 
         if (block[descriptor.Field] === nextValue) {
             return { DidChange : false, Value : nextValue };
@@ -656,6 +789,10 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
         if (PlanSizeBasis && PlanSizeBasis.VghLantern__PlanSizeBasis__IsPlanSizeField(descriptor.Field)) {
             PlanSizeBasis.VghLantern__PlanSizeBasis__AfterFieldWrite(lantern, descriptor.Field, previousValue);
         }
+
+        // A section's own follow-on to its write (the roof vent standard set).
+        // Inside WriteValue, so a CommitCheck copy sees exactly what will be stored.
+        if (descriptor.AfterWrite) descriptor.AfterWrite(lantern, previousValue, nextValue);
 
         return { DidChange : true, Value : nextValue };
     }
@@ -751,11 +888,16 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
         VghLantern__ControlDescriptors__TypeButton      : TYPE_BUTTON,
         VghLantern__ControlDescriptors__TypeCards       : TYPE_CARDS,
         VghLantern__ControlDescriptors__TypeSwatchCards : TYPE_SWATCH_CARDS,
+        VghLantern__ControlDescriptors__TypeSegmented   : TYPE_SEGMENTED,
 
         VghLantern__ControlDescriptors__BuildSections   : VghLantern__ControlDescriptors__BuildSections,
         VghLantern__ControlDescriptors__Normalise       : VghLantern__ControlDescriptors__Normalise,
         VghLantern__ControlDescriptors__IsVisible       : VghLantern__ControlDescriptors__IsVisible,
         VghLantern__ControlDescriptors__IsReadOnly      : VghLantern__ControlDescriptors__IsReadOnly,
+        VghLantern__ControlDescriptors__DisabledNote    : VghLantern__ControlDescriptors__DisabledNote,
+        VghLantern__ControlDescriptors__DisabledValues  : VghLantern__ControlDescriptors__DisabledValues,
+        VghLantern__ControlDescriptors__StatusText      : VghLantern__ControlDescriptors__StatusText,
+        VghLantern__ControlDescriptors__CheckCommit     : VghLantern__ControlDescriptors__CheckCommit,
         VghLantern__ControlDescriptors__ResolveOptions  : VghLantern__ControlDescriptors__ResolveOptions,
         VghLantern__ControlDescriptors__ReadValue       : VghLantern__ControlDescriptors__ReadValue,
         VghLantern__ControlDescriptors__WriteValue      : VghLantern__ControlDescriptors__WriteValue,

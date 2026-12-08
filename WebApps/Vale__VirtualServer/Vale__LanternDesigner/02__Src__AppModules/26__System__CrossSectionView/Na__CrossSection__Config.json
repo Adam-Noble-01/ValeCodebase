@@ -2,7 +2,7 @@
     "VghLantern__CrossSection__Config": {
         "VghLantern__CrossSection__Config__Meta": {
             "ConfigLabel"                     : "3D Cross Section View",
-            "ConfigVersion"                   : "0.1.0",
+            "ConfigVersion"                   : "0.1.1",
             "ConfigNote"                      : "Ported from ValeVision3D 41__System__CrossSectionView. Structural and numeric values only. Lengths are stated in real millimetres and converted to world units through VghLantern__Env3d__ConfigAccess, so a number here means the same thing as a number on a drawing."
         },
 
@@ -22,24 +22,35 @@
             "LineWidthPx"                     : 2.0,
             "LineWidthPxNote"                 : "CSS pixels, zoom invariant, following the same reasoning as the setting-out linework: a section profile is read on screen, not issued at a scale.",
 
-            "FillInsetMm"                     : 1.2,
-            "LineInsetMm"                     : 0.4,
-            "InsetNote"                       : "How far the fill and the profile line sit BEHIND the cut plane, measured along the kept-side normal. Both must be non-zero because the clip is applied globally at the renderer, so anything sitting exactly on the plane is a coin toss away from being clipped with the model. The line is inset less than the fill so it always reads in front of it."
+            "FillInsetMm"                     : 0.02,
+            "LineInsetMm"                     : 0.01,
+            "InsetNote"                       : "How far the fill and the profile line sit BEHIND the cut plane, measured along the kept-side normal. Both must be non-zero because the clip is applied globally at the renderer, so anything sitting exactly on the plane is a coin toss away from being clipped with the model; 0.02 mm is a hundred times the float error of a world position, so nothing is lost. They were 1.2 and 0.4 mm until v0.10.12, and that depth let each member's own walls stand in front of the fill and the line: hairline cracks in the cut face and a profile broken into dashes. The line is inset less than the fill so it always reads in front of it.",
+
+            "LineDepthBiasUnits"              : -4,
+            "LineDepthBiasNote"               : "Polygon offset units on the profile line: a negative number draws it that many depth steps nearer the camera, so at any distance it wins against the fill 0.01 mm behind it and against the member walls it runs along. Depth steps, not millimetres, because the depth buffer's precision falls away with distance."
         },
 
         "VghLantern__CrossSection__Config__Tuning": {
-            "WeldToleranceMm"                 : 0.25,
-            "WeldToleranceNote"               : "Grid that contour endpoints are snapped to before they are chained into loops. This is also what lets two touching solids cancel their shared contact face, which is what produces a clean section with no internal linework. Too fine and loops fail to close on float error; too coarse and a genuine rebate detail welds shut.",
+            "WeldToleranceMm"                 : 0.05,
+            "WeldToleranceNote"               : "Grid that contour endpoints are snapped to before they are chained into loops. Each PART is cut on its own (v0.10.12), so this only closes a part's own loops; it no longer has to cancel the contact face between two parts. 0.05 mm is the Detail Library's detail-scale value: fine enough that a 2 mm lead or a bead keeps its true shape, coarse enough that float error still closes every loop (0.25 mm until v0.10.12).",
 
-            "MinLoopAreaMm2"                  : 20,
-            "MinLoopAreaNote"                 : "Loops smaller than this are discarded as slivers. Deliberately far below the ValeVision value: that tool sections buildings, this one sections a glazing bar, and a 20 mm2 loop is a real detail here rather than noise.",
+            "MinLoopAreaMm2"                  : 0.05,
+            "MinLoopAreaNote"                 : "Loops smaller than this are discarded as slivers. 0.05 mm2, the Detail Library's value: a lantern is sectioned at detail scale, where a gasket, a bead or the edge of a lead flashing is a real loop of a few square millimetres (20 mm2 until v0.10.12).",
 
             "MaxCrossingSegments"             : 250000,
             "MaxCrossingSegmentsNote"         : "Hard safety ceiling on contour segments per recompute. Tripping it abandons the fill and the profile line but leaves the clip itself active, so the model is still cut - it just loses its painted face rather than locking the browser.",
 
             "LateralForwardOffsetMm"          : 100,
             "LongitudinalForwardOffsetMm"     : 100,
-            "ForwardOffsetNote"               : "How far each cut plane is pushed forward along its own normal, away from the dead-centre position PlaneSolver would otherwise use. Dead centre is exactly where a hip corner brace's diagonal run crosses back to the ridge centreline, so an unoffset lateral cut grazes that singularity and caps a sliver instead of a clean bar. Tune by eye in the 3D View - positive moves the boundary further into the kept half."
+            "ForwardOffsetNote"               : "Where each cut STARTS: how far its plane sits from the lantern's centre along its own normal, away from dead centre. Dead centre is exactly where a hip corner brace's diagonal run crosses back to the ridge centreline, so an unoffset lateral cut grazes that singularity and caps a sliver instead of a clean bar. Positive moves the boundary further into the kept half. Since v0.10.12 the Cut Position slider moves the cut from here, and each cut keeps its own position until the 3D View is left."
+        },
+
+        "VghLantern__CrossSection__Config__Position": {
+            "SliderStepMm"                    : 1,
+            "SliderStepNote"                  : "The Cut Position slider's step and the typed box's rounding, in millimetres from the lantern's centre.",
+
+            "EndClearanceMm"                  : 5,
+            "EndClearanceNote"                : "The slider stops this far inside the lantern's plan extent at either end, so the cut can never leave the model and clip it to nothing."
         }
     }
 }

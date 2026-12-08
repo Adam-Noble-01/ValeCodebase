@@ -158,6 +158,7 @@ const VghLantern__Specification__DocumentModel = (function() {
                 WidthMm       : entry.Takeoff.Meta.WidthMm,
                 DepthMm       : entry.Takeoff.Meta.DepthMm,
                 PitchDegrees  : entry.Takeoff.Meta.PitchDegrees,
+                RoofVents     : entry.Takeoff.Meta.RoofVentsText || '-',
                 Quantity      : entry.Takeoff.Meta.Quantity
             });
         }

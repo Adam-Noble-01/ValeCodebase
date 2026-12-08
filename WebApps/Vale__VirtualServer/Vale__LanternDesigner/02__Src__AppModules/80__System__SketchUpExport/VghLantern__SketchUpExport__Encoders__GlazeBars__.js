@@ -25,6 +25,11 @@
      bars exports sixty selectable objects. That is the whole point of the
      granularity: a workshop cutting list needs the cap lengths separately from
      the core lengths, and they are not the same number.
+   - The core and cap are the lantern's on every bar. The trim may differ by
+     bar: a roof vent gives the bars beside and under it the deeper vent trim
+     (45_2031 becomes 45_2032), and such a bar carries its own TrimProfileId
+     and VentId (placement contract v1.4, section 9). Every other bar takes
+     the lantern's trim exactly as before.
 
    ---------------------------------------------------------------------------
 
@@ -201,9 +206,10 @@ const VghLantern__SketchUpExport__Encoders__GlazeBars = (function() {
         }
         if (!Array.isArray(parts) || parts.length === 0) return [];
 
-        var finishes  =  VghLantern__EncodersGlazeBars__BarFinishes(lantern);
-        var records   =  [];
-        var p, b, f, partKey, part, look, bar, treatment, prism, record, counters;
+        var finishes      =  VghLantern__EncodersGlazeBars__BarFinishes(lantern);
+        var trimOverrides =  await VghLantern__EncodersGlazeBars__ResolveTrimOverrides(barSet, Loader);
+        var records       =  [];
+        var p, b, f, partKey, part, barPart, look, bar, treatment, prism, record, counters, attributes;
 
         for (p = 0; p < PART_ORDER.length; p++) {
             partKey  =  PART_ORDER[p];
@@ -215,35 +221,40 @@ const VghLantern__SketchUpExport__Encoders__GlazeBars = (function() {
 
             for (b = 0; b < barSet.Bars.length; b++) {
                 bar        =  barSet.Bars[b];
+                barPart    =  VghLantern__EncodersGlazeBars__PartForBar(partKey, part, bar, trimOverrides);
                 treatment  =  VghLantern__EncodersGlazeBars__EavesTreatment(partKey, bar);
 
                 counters[bar.SlopeKey]  =  (counters[bar.SlopeKey] || 0) + 1;
 
-                for (f = 0; f < part.Faces.length; f++) {
+                for (f = 0; f < barPart.Faces.length; f++) {
                     prism  =  Sweep.VghLantern__SketchUpExport__SweepGeometry__PrismAlongMember(
-                        part.Faces[f], treatment.StartMm, treatment.EndMm, {
+                        barPart.Faces[f], treatment.StartMm, treatment.EndMm, {
                             StartPlane : treatment.StartPlane,
                             EndPlane   : treatment.EndPlane
                         });
+
+                    attributes  =  {
+                        PartRole      : 'glazeBar' + partKey.charAt(0).toUpperCase() + partKey.slice(1),
+                        PartCode      : barPart.AssetId || '',
+                        PartName      : barPart.PartName || '',
+                        BarId         : bar.Id || '',
+                        BarRole       : bar.Role || '',
+                        SlopeKey      : bar.SlopeKey || '',
+                        EavesEnd      : bar.EavesEnd || '',
+                        DatumLengthMm : bar.LengthMm,
+                        Finish        : VghLantern__EncodersGlazeBars__FinishForPart(partKey, finishes)
+                    };
+                    if (bar.VentId)                               attributes.VentId        =  bar.VentId;          // <-- Only a bar a vent changed carries these, so a lantern without vents exports as before
+                    if (partKey === PART_TRIM && bar.TrimProfileId) attributes.TrimProfileId =  bar.TrimProfileId;
 
                     record  =  Factory.VghLantern__SketchUpExport__PartFactory__Prism(prism, {
                         Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(look.NameKey, {
                                           SlopeKey : bar.SlopeKey || 'slope',
                                           Index    : VghLantern__EncodersGlazeBars__Pad(counters[bar.SlopeKey])
-                                      }) + (part.Faces.length > 1 ? ('__' + (f + 1)) : ''),
+                                      }) + (barPart.Faces.length > 1 ? ('__' + (f + 1)) : ''),
                         TagKey      : look.TagKey,
                         MaterialKey : look.MaterialKey,
-                        Attributes  : {
-                            PartRole      : 'glazeBar' + partKey.charAt(0).toUpperCase() + partKey.slice(1),
-                            PartCode      : part.AssetId || '',
-                            PartName      : part.PartName || '',
-                            BarId         : bar.Id || '',
-                            BarRole       : bar.Role || '',
-                            SlopeKey      : bar.SlopeKey || '',
-                            EavesEnd      : bar.EavesEnd || '',
-                            DatumLengthMm : bar.LengthMm,
-                            Finish        : VghLantern__EncodersGlazeBars__FinishForPart(partKey, finishes)
-                        }
+                        Attributes  : attributes
                     });
 
                     if (record) records.push(record);
@@ -252,6 +263,68 @@ const VghLantern__SketchUpExport__Encoders__GlazeBars = (function() {
         }
 
         return records;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Resolve Every Trim a Bar Names for Itself, Once Each
+    // ------------------------------------------------------------
+    // A roof vent gives the bars beside and under it a deeper trim than the
+    // lantern's own (placement contract v1.4, section 9): the bar carries the
+    // trim's asset id as TrimProfileId. Each distinct id is resolved once,
+    // through the loader's one helper, before the loop, so a lantern with four
+    // vents still fetches the 70 mm trim a single time. A trim that cannot be
+    // resolved maps to null, and those bars keep the lantern's trim with a
+    // warning: a bar with the wrong trim depth is a visible, reported fault,
+    // where a bar with no trim at all would be a silent one.
+    //
+    // @param barSet  GlazeBarSet, after GlazeBarLayout applied the vent changes
+    // @param Loader  window.VghLantern__AppData__GlazeBarSystemLoader
+    // @return        Promise resolving to { assetId: part record or null }
+    async function VghLantern__EncodersGlazeBars__ResolveTrimOverrides(barSet, Loader) {
+        var overrides  =  {};
+        var wanted     =  [];
+        var i, assetId, part;
+
+        for (i = 0; i < barSet.Bars.length; i++) {
+            assetId  =  barSet.Bars[i] ? barSet.Bars[i].TrimProfileId : '';
+            if (assetId && wanted.indexOf(assetId) < 0) wanted.push(assetId);
+        }
+        if (wanted.length === 0) return overrides;
+
+        var resolve  =  Loader.VghLantern__GlazeBarSystemLoader__ResolveTrimPartForAsset;
+
+        for (i = 0; i < wanted.length; i++) {
+            assetId  =  wanted[i];
+            part     =  null;
+
+            if (typeof resolve === 'function') {
+                try {
+                    part  =  await resolve(assetId);
+                } catch (resolveError) {
+                    console.warn('[VghLantern SketchUpExport] Trim ' + assetId + ' could not be resolved:', resolveError);
+                }
+            }
+
+            if (!part || !Array.isArray(part.Faces) || part.Faces.length === 0) {
+                console.warn('[VghLantern SketchUpExport] Trim ' + assetId + ' is not available; the bars that name it keep the lantern\'s trim.');
+                part  =  null;
+            }
+            overrides[assetId]  =  part;
+        }
+
+        return overrides;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Part One Bar Takes for One Slot
+    // ------------------------------------------------------------
+    // Only the trim varies by bar. The core and cap are the lantern's for
+    // every bar, vent or no vent.
+    function VghLantern__EncodersGlazeBars__PartForBar(partKey, part, bar, trimOverrides) {
+        if (partKey !== PART_TRIM || !bar || !bar.TrimProfileId) return part;
+        return trimOverrides[bar.TrimProfileId] || part;
     }
     // ------------------------------------------------------------
 

@@ -48,6 +48,7 @@ import {
 } from './Na__DetailLibrary__ParametricBuilder__.js';
 import {
     Na__DlRoofVent__IsRoofVentAssembly,
+    Na__DlRoofVent__ReadSetOutRules,
     Na__DlRoofVent__ComputeWidthBoundsMm,
     Na__DlRoofVent__ParameterDefs,
     Na__DlRoofVent__Presets
@@ -157,11 +158,13 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
         PaintFinishMat        : 'Vale Paint Card powder-coat PBR finish applied across cast hoppers, downpipes, elbows, brackets, and shoe.',
         BoltFinishMat         : 'DataLib MAT612..MAT617 metallic PBR finish applied to M8 coach bolts and collar clamping fasteners.',
         VentBays              : 'Select 2 Bays (standard double vent with notched R8 bracket), 3 Bays (Option 2 triple vent with 2 mullions and gusseted R8 bracket), or 1 Bay (single vent).',
-        OverallVentWidthMm    : 'Total roof vent span across outer flanking glaze bar centrelines. Enforces Vale CAD limits: 475 mm min for a 1-bay ETR vent up to 1700 mm max overall (Dave Cheney 12-Jan-2018 note).',
-        BarCentresMm          : 'Roof glaze bar spacing per bay in millimetres (OverallVentWidthMm divided by VentBays). Default 450 mm centres gives 900 mm on a 2-bay double vent.',
-        VentUpSlopeMm         : 'External stationary kerb framework length measured along the 22.5-degree roof slope datum (631 mm standard CAD section = 79 + 481 + 71 mm).',
+        OverallVentWidthMm    : 'Total roof vent span across outer flanking glaze bar centrelines. Enforces Vale CAD limits: {RvMinSingleEtrMm} mm min for a 1-bay ETR vent up to {RvMaxWidthMm} mm max overall (Dave Cheney 12-Jan-2018 note).',
+        BarCentresMm          : 'Roof glaze bar spacing per bay in millimetres (OverallVentWidthMm divided by VentBays). Default {RvDefaultCentresMm} mm centres gives {RvDefaultWidthMm} mm on a 2-bay double vent.',
+        VentUpSlopeMm         : 'External stationary kerb framework length measured along the roof slope datum ({RvKerbTotalMm} mm standard CAD section = {RvKerbTopRailMm} + {RvKerbClearMm} + {RvKerbBottomRailMm} mm).',
+        PitchDeg              : 'The roof pitch the vent sits on, {RvPitchMinDeg} to {RvPitchMaxDeg} degrees. The vent is drawn on the {RvPitchDeg}-degree CAD standard and turns about the ridge to any other pitch; the ridge lead is re-dressed to suit.',
+        IntoEaves             : 'Switch on when the vent runs into the eaves: the kerb bottom rail grows from {RvKerbBottomRailMm} to {RvIntoEavesBottomRailMm} mm (CAD PRF-03) and the kerb to {RvIntoEavesKerbTotalMm} mm, with no stopped bar or lower pane below. The opening, sash and opener do not move.',
         TopRailWidthMm        : 'Switch between the 79 x 71 mm ModelSpace CAD standard Top Rail and the 82 x 71 mm Rev A title-block option.',
-        OpenerType            : 'Switch between the motorised ETR Chain Actuator (17.5 deg max collision-free travel) and the Manual Brass Wind-Up Screwjack (12.5 deg max travel, 2.0 mm thread lead).',
+        OpenerType            : 'Switch between the motorised ETR Chain Actuator ({RvEtrMaxDeg} deg max collision-free travel) and the Manual Brass Wind-Up Screwjack ({RvManualMaxDeg} deg max travel, 2.0 mm thread lead).',
         ShowSensorsAndControl : 'Include or omit the exterior sash-mounted ETR rain sensor (30_2002) and interior Vale 100-T solid brass digital thermostat controller (30_2003).',
         ExternalFinishMat     : 'DataLib v1.15.0 polyester powder-coat colour applied to exterior aluminium sash extrusions, mullion caps, cill weather bar, drip angle, and glaze bar cappings.',
         InternalFinishMat     : 'DataLib v1.15.0 interior paint or natural hardwood finish applied to stationary kerb rails, dry-fit glazing beads, and internal rafter trims.'
@@ -398,7 +401,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
 
         const row = Na__DlUi__CreateSliderRow({
             label      : label,
-            infoText   : Na__DlConfigurator__PARAM_TIPS[key] || '',
+            infoText   : Na__DlConfigurator__FillRuleTokens(Na__DlConfigurator__PARAM_TIPS[key] || ''),
             min        : min,
             max        : max,
             rangeStep  : rStep,
@@ -414,6 +417,29 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
         return row.wrap;
     }
 
+    // FUNCTION | Build the Roof Pitch Control (Degrees: the Slider in the Record's Param__Step, Typable to 0.1)
+    // ------------------------------------------------------------
+    // The builder keeps PitchDeg to 2 decimal places; the integer control would round it to whole degrees.
+    function Na__DlConfigurator__BuildPitchControl(paramDef, currentVal) {
+        const key = paramDef.Param__Key;
+        const row = Na__DlUi__CreateSliderRow({
+            label      : (paramDef.Param__Label || key).replace(/\s*\(°\)\s*/, ''),
+            infoText   : Na__DlConfigurator__FillRuleTokens(Na__DlConfigurator__PARAM_TIPS[key] || ''),
+            min        : Number(paramDef.Param__Min),
+            max        : Number(paramDef.Param__Max),
+            rangeStep  : Number(paramDef.Param__Step),
+            numberStep : 0.1,
+            value      : currentVal,
+            unit       : '°',
+            dataAttrs  : { cfgParamKey : key },
+            onCommit   : (nextVal) => {
+                Na__DlConfigurator__ApplyPatch({ [key] : Math.round(nextVal * 100) / 100 }, true);
+            }
+        });
+        return row.wrap;
+    }
+    // ------------------------------------------------------------
+
     // CONSTANT | Opener Mechanism Picture Cards (Adam, 08-Dec-2026)
     // ------------------------------------------------------------
     // "The lantern designer uses csg graphics to explain items in the menu
@@ -423,18 +449,50 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
         {
             Value : 'etr',
             Name  : 'ETR Chain Actuator',
-            Sub   : 'Motorised · 17.5°',
+            Sub   : 'Motorised · {RvEtrMaxDeg}°',
             Svg   : Na__DlVentGraphics__SVG.etr,
-            Tip   : 'A motorised chain actuator on the kerb pushes the sash open up to 17.5 degrees. It can carry a rain sensor and the Vale 100-T brass thermostat, so the vent closes itself when it rains.'
+            Tip   : 'A motorised chain actuator on the kerb pushes the sash open up to {RvEtrMaxDeg} degrees. It can carry a rain sensor and the Vale 100-T brass thermostat, so the vent closes itself when it rains.'
         },
         {
             Value : 'manual',
             Name  : 'Manual Brass Winder',
-            Sub   : 'Wind-up pole · 12.5°',
+            Sub   : 'Wind-up pole · {RvManualMaxDeg}°',
             Svg   : Na__DlVentGraphics__SVG.manual,
-            Tip   : 'A telescopic brass screwjack opened by hand with a winding pole hooked into its eye, up to 12.5 degrees. No power, no sensors.'
+            Tip   : 'A telescopic brass screwjack opened by hand with a winding pole hooked into its eye, up to {RvManualMaxDeg} degrees. No power, no sensors.'
         }
     ];
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Fill Roof Vent Rule Tokens ({RvEtrMaxDeg} and the Rest) From the Record's SetOutRules
+    // ------------------------------------------------------------
+    // The roof vent numbers live only in the 44_3001 record (08-Dec-2026): text here names them by token.
+    function Na__DlConfigurator__FillRuleTokens(text) {
+        const s = String(text || '');
+        if (s.indexOf('{Rv') < 0) return s;
+        const doc = Na__DlConfigurator__State.baseAssemblyDoc;
+        if (!Na__DlRoofVent__IsRoofVentAssembly(doc)) return s;
+        const R         = Na__DlRoofVent__ReadSetOutRules(doc);
+        const minSingle = R.minOverallWidthMm[R.baysAllowed[0]];
+        const map = {
+            RvEtrMaxDeg        : R.maxAngleDeg.etr,
+            RvManualMaxDeg     : R.maxAngleDeg.manual,
+            RvMinSingleEtrMm   : minSingle ? minSingle.etr : '',
+            RvMaxWidthMm       : R.maxOverallWidthMm,
+            RvKerbTotalMm      : R.kerbTotalMm,
+            RvKerbTopRailMm    : R.kerbTopRailMm,
+            RvKerbClearMm      : R.kerbClearMm,
+            RvKerbBottomRailMm : R.kerbBottomRailMm,
+            RvIntoEavesBottomRailMm : R.intoEavesBottomRailMm,
+            RvIntoEavesKerbTotalMm  : R.intoEavesKerbTotalMm,
+            RvDefaultCentresMm : R.defaultBarCentresMm,
+            RvDefaultWidthMm   : R.defaultOverallWidthMm,
+            RvPitchDeg         : R.canonicalPitchDeg,
+            RvPitchMinDeg      : R.pitchMinDeg,
+            RvPitchMaxDeg      : R.pitchMaxDeg
+        };
+        return s.replace(/\{(Rv\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(map, k) ? String(map[k]) : m));
+    }
     // ------------------------------------------------------------
 
 
@@ -454,7 +512,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
         lbl.textContent = paramDef.Param__Label || key;
         lblWrap.appendChild(lbl);
 
-        const tipTxt = Na__DlConfigurator__PARAM_TIPS[key];
+        const tipTxt = Na__DlConfigurator__FillRuleTokens(Na__DlConfigurator__PARAM_TIPS[key] || '');
         if (tipTxt) {
             const ib = Na__DlUi__InfoBubble(paramDef.Param__Label || key, tipTxt);
             if (ib) lblWrap.appendChild(ib);
@@ -523,7 +581,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
             btn.innerHTML =
                 '<span class="na-dl-pick-card__art">' + card.Svg + '</span>' +
                 '<span class="na-dl-pick-card__name">' + card.Name + '</span>' +
-                '<span class="na-dl-pick-card__sub">' + card.Sub + '</span>' +
+                '<span class="na-dl-pick-card__sub">' + Na__DlConfigurator__FillRuleTokens(card.Sub) + '</span>' +
                 '<span class="na-dl-pick-card__tick" aria-hidden="true">' +
                     '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5"/><path d="M6.5 11.3l3 3 6-6.4"/></svg>' +
                 '</span>';
@@ -534,7 +592,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
             cell.appendChild(btn);
 
             if (card.Tip) {
-                const ib = Na__DlUi__InfoBubble(card.Name, card.Tip);
+                const ib = Na__DlUi__InfoBubble(card.Name, Na__DlConfigurator__FillRuleTokens(card.Tip));
                 if (ib) {
                     ib.classList.add('na-dl-pick-card__info');
                     cell.appendChild(ib);
@@ -566,7 +624,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
         lbl.className   = 'na-dl-slider-field__label';
         lbl.textContent = paramDef.Param__Label || key;
         lblWrap.appendChild(lbl);
-        const tipTxt = Na__DlConfigurator__PARAM_TIPS[key];
+        const tipTxt = Na__DlConfigurator__FillRuleTokens(Na__DlConfigurator__PARAM_TIPS[key] || '');
         if (tipTxt) {
             const ib = Na__DlUi__InfoBubble(paramDef.Param__Label || key, tipTxt);
             if (ib) lblWrap.appendChild(ib);
@@ -747,7 +805,8 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
             const rvPresets = Na__DlRoofVent__Presets(st.baseAssemblyDoc);
             const rvDefs    = Na__DlRoofVent__ParameterDefs(st.baseAssemblyDoc);
             const rvByKey   = new Map(rvDefs.map((d) => [d.Param__Key, d]));
-            const rvBounds  = Na__DlRoofVent__ComputeWidthBoundsMm(params.VentBays, params.OpenerType);
+            const rvRules   = Na__DlRoofVent__ReadSetOutRules(st.baseAssemblyDoc);
+            const rvBounds  = Na__DlRoofVent__ComputeWidthBoundsMm(params.VentBays, params.OpenerType, st.baseAssemblyDoc);
 
             // Section 1: Roof Vent Presets
             if (rvPresets.length > 0) {
@@ -766,7 +825,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
                     title     : 'Roof Vent Presets',
                     badgeText : matchedLabel,
                     infoText  : [
-                        'One-click Vale Roof System Opening Vent arrangements: 2-Bay Default Double ETR, 3-Bay Option 2 Triple ETR, 2-Bay Manual Brass Screwjack, 1700 mm Max Span, and 475 mm Min Single Vent.'
+                        Na__DlConfigurator__FillRuleTokens('One-click Vale Roof System Opening Vent arrangements: 2-Bay Default Double ETR, 3-Bay Option 2 Triple ETR, 2-Bay Manual Brass Screwjack, {RvMaxWidthMm} mm Max Span, and {RvMinSingleEtrMm} mm Min Single Vent.')
                     ],
                     scopeEl   : host
                 });
@@ -797,7 +856,9 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
             const baysNum  = Number(params.VentBays) || 2;
             const widthNum = Number(params.OverallVentWidthMm) || 900;
             const ctrsNum  = Number(params.BarCentresMm) || Math.round(widthNum / baysNum);
-            const sizeBadge = baysNum + (baysNum === 1 ? ' Bay · ' : ' Bays · ') + widthNum + 'mm (' + ctrsNum + ' c/c)';
+            const pitchNum  = Number(params.PitchDeg);
+            const sizeBadge = baysNum + (baysNum === 1 ? ' Bay · ' : ' Bays · ') + widthNum + 'mm (' + ctrsNum + ' c/c)'
+                + (Number.isFinite(pitchNum) && Math.abs(pitchNum - rvRules.canonicalPitchDeg) > 1e-9 ? ' · ' + pitchNum + '°' : '');
 
             const sizeAcc = Na__DlUi__CreateAccordionSection({
                 groupKey  : 'right_configure',
@@ -806,7 +867,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
                 title     : 'Bays & Vent Sizing',
                 badgeText : sizeBadge,
                 infoText  : [
-                    'Set bay count (1, 2, or 3 bays), overall glaze-bar-centre span (475 mm min single ETR to 1700 mm max per Vale CAD), per-bay rafter centres, and 79 mm vs 82 mm Kerb Top Rail.'
+                    Na__DlConfigurator__FillRuleTokens('Set bay count (1, 2, or 3 bays), overall glaze-bar-centre span ({RvMinSingleEtrMm} mm min single ETR to {RvMaxWidthMm} mm max per Vale CAD), per-bay rafter centres, the Kerb Top Rail section and the roof pitch ({RvPitchMinDeg} to {RvPitchMaxDeg} degrees).')
                 ],
                 scopeEl   : host
             });
@@ -834,13 +895,20 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
             if (rvByKey.has('VentUpSlopeMm')) {
                 sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildIntegerControl(rvByKey.get('VentUpSlopeMm'), params.VentUpSlopeMm));
             }
+            if (rvByKey.has('IntoEaves')) {
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSegmentedControl(rvByKey.get('IntoEaves'), params.IntoEaves, { off : 'Standard', on : 'Into Eaves' }));
+            }
+            if (rvByKey.has('PitchDeg')) {
+                sizeAcc.bodyEl.appendChild(Na__DlConfigurator__BuildPitchControl(rvByKey.get('PitchDeg'), params.PitchDeg));
+            }
             host.appendChild(sizeAcc.sectionEl);
 
-            // Section 3: Opener Mechanism & Controls (ETR 17.5 deg vs Manual 12.5 deg)
+            // Section 3: Opener Mechanism & Controls (maximum angles from SetOutRules)
             const isManualOp = params.OpenerType === 'manual';
+            const etrDegTxt  = ' (' + rvRules.maxAngleDeg.etr + '°)';
             const opBadge    = isManualOp
-                ? 'Manual Brass (12.5°)'
-                : (params.ShowSensorsAndControl === 'off' ? 'ETR Motor (17.5°)' : 'ETR + Sensors (17.5°)');
+                ? ('Manual Brass (' + rvRules.maxAngleDeg.manual + '°)')
+                : (params.ShowSensorsAndControl === 'off' ? ('ETR Motor' + etrDegTxt) : ('ETR + Sensors' + etrDegTxt));
 
             const opAcc = Na__DlUi__CreateAccordionSection({
                 groupKey  : 'right_configure',
@@ -849,7 +917,7 @@ import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGrap
                 title     : 'Opener & Controls',
                 badgeText : opBadge,
                 infoText  : [
-                    'Choose between the motorised ETR Chain Actuator (0 to 17.5 degrees with rain sensor & Vale 100-T brass thermostat) and the Manual Brass Wind-Up Screwjack (0 to 12.5 degrees, 2.0 mm thread lead).'
+                    Na__DlConfigurator__FillRuleTokens('Choose between the motorised ETR Chain Actuator (0 to {RvEtrMaxDeg} degrees with rain sensor & Vale 100-T brass thermostat) and the Manual Brass Wind-Up Screwjack (0 to {RvManualMaxDeg} degrees, 2.0 mm thread lead).')
                 ],
                 scopeEl   : host
             });

@@ -313,6 +313,8 @@
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js"></script>
+    <!-- Roof vent placement: the one place a vent position is decided; the bar and glazing layouts call it. -->
+    <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__RoofVentPlacement__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarLayout__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazingPanelLayout__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__PlanSizeBasis__.js"></script>
@@ -346,11 +348,14 @@
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__GlazeBarSystemLoader__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__GlazeBarSetOutModes__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__PlanSizeBasisDiagrams__.js"></script>
+    <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__RoofVentOpenerDiagrams__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__BaseFrameSystemLoader__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__InteriorJoinerySystemLoader__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__RidgeHipDepthTable__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__RidgeSystemLoader__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__HipSystemLoader__.js"></script>
+    <!-- Roof vent set-out rules, read from the Detail Library's 44_3001 record through its API (the SSOT). -->
+    <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__RoofVentRulesLoader__.js"></script>
     <script src="02__Src__AppModules/02__AppData/VghLantern__AppData__ProjectFileManager__.js"></script>
 
     <!-- App Core (depends on data layer) -->
@@ -505,6 +510,7 @@
     <script src="02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__RidgeAndHips__.js"></script>
     <script src="02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__JoineryAndComponents__.js"></script>
     <script src="02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__SettingOut__.js"></script>
+    <script src="02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__RoofVents__.js"></script>
     <script src="02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__PayloadBuilder__.js"></script>
     <script src="02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__FileWriter__.js"></script>
 

@@ -3,6 +3,652 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.20 - 08-Dec-2026
+### FEATURE | SketchUp export: roof vents from the Detail Library, one group per vent, and the Importer 1.7.1
+
+Adam, 08-Dec-2026: "we need to implement it into the roof lantern configurator ... When switched on by default 2x
+ETR Vents should be loaded (this is the Vale Standard) ... There should also be a option last in the section to have
+vents just one side of the lantern ... ensure ytou pull from the SSOT and do not duplicate code".
+
+---
+
+#### WHAT CHANGED
+
+- **Roof vents come over at export time, nothing copied:** new
+  `80__System__SketchUpExport\VghLantern__SketchUpExport__Encoders__RoofVents__.js` fetches each vent from the Detail
+  Library (`44_3001`, every part inline, the chosen opener's parts without the left-out ones, built at the lantern's
+  own pitch) through the shared runtime's own Loader and Resolve modules, imported by the names in the export's own
+  config (`LoaderModuleFile`, `ResolveModuleFile`), and writes a new `08__RoofVents` assembly: one flat group per
+  vent (`RoofVent__Front__1`, `RoofVent__Back__1`), every part placed exactly by the placement's matrix, seals
+  included, with the vent's settings on the group (`GroupAttributes`).
+- **Only the vent's own parts:** the three exclusion lists come from the 3D config (`ExcludeRefPrefixes`,
+  `ExcludeValeIds`, `ExcludeNodeUids`), so the Detail Library's copy of the lantern around the vent, its pitch copies
+  included, never reaches SketchUp; the assembly records what was left out (`ExcludedRefPrefixes`, `ExcludedValeIds`,
+  `ExcludedNodeUids`).
+- **Paint and tags:** real faces painted in the lantern's own frame and joinery finishes (the same SketchUp material
+  names as the bars beside them); glass, lead and mill aluminium on the lantern's own rows; hardware keeps its DataLib
+  material. The Detail Library's glass, metals and seals sit on the faces too (`MaterialKey`), so the GLB Builder
+  carries them. Six new tags, `VGH__27__RoofVent__Kerb` to `VGH__32__RoofVent__Ironmongery`, picked from the Detail
+  Library's own data, never a list of codes; they live in the export config and the importer's own config only.
+- **Per-bar trims:** a bar a vent stops carries its trim part from `ResolveTrimPartForAsset`, with `VentId` and
+  `TrimProfileId` attributes; every other bar as before.
+- **Notices, never a failed export:** no rules, a blocked solve, the Detail Library out of reach, a pyramid, or a
+  lantern with no room for a vent each leave the assembly empty and say why in the export's warnings.
+- **Payload schema 1.3.1,** additions only (`GroupKey`, `GroupName`, `GroupAttributes` on instances, `MaterialKey` on
+  faces). A lantern without a vent exports exactly as before.
+- **The Vale Lantern Importer 1.7.1** (Plugins): faces turned to the payload's winding, per-face materials painted on
+  both sides, SSOT materials found by SketchUpName too, unknown edge colours looked up in the DataLib edge palette,
+  `GroupAttributes` stamped on each group. Its own DEVLOG has the entry.
+- **The PC-only Lantern Designer MCP** exports roof vents too: the runner loads the vent scripts in page order, reads
+  the rules and the geometry from the Detail Library on disk (`UseRecord`, the Detail Library's own on-disk bundle
+  reader, nothing copied); the payload wording moves to v1.3.1.
+
+---
+
+#### CHECKED
+
+- Re-run by the MANAGER: `VghLantern__DevCheck__SketchUpExport__RoofVents__.cjs` 70 of 70 at 20:14, every check
+  on the bundle the API serves and on the app's own import path with no host put in; the EavesExtension,
+  MaterialSsot, RidgeAndHips, SettingOut and Winding export checks pass; `node --check` and `py_compile` clean.
+- In the app itself, the VALIDATOR's first signed-in run exported no vents while every check passed: the checks and
+  the MCP runner put in their own Detail Library host, so none ran the app's own import, which asked for a module
+  name the 3D config does not hold. Fixed, the names now in the export's own config and read through
+  `RequireString`: the app exports 163 parts for ETR and 126 for Manual at 12, 22.5 and 40 degrees, and asks for
+  nothing named undefined. The VALIDATOR's own run of the app's export, with no host, gave the same at 20:12 (a
+  pyramid: no vent parts and its notice).
+- At 12, 22.5 and 40 degrees: the payload carries the pitch, every part is its pitched leaf set by its vent's matrix
+  (worst origin 0.0005 mm), the kerb keeps its height over the bars under it to 0.0009 mm, and 51 left-out nodes,
+  0 exported, at each pitch (unexcluded, the record holds 26 left-out pitch copies at 12 and at 40). From 22.5 to 30
+  degrees 67 parts turn exactly 7.5 degrees about the ridge line: the pitch is applied once. The export on the bundle
+  the API serves equals the export on the full bundle, both openers, at the three pitches.
+- No vent, no change: five lanterns without a vent export the same payload as HEAD apart from `Meta`.
+- The importer: 16 of 16 Ruby files compile, `su_lint` 0 errors and 0 warnings; not yet run inside SketchUp itself.
+  The MCP runner gives the app's own vents for the same lantern: 163 parts for ETR and 126 for Manual on 4000 x 2500
+  (two bays), 191 and 154 on 3000 x 2000, where placement centres a three-bay vent (its reason "Centring"); a
+  warning on a pyramid, and a no-vent payload identical to HEAD's.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\80__System__SketchUpExport\` : `VghLantern__SketchUpExport__Encoders__RoofVents__.js` (new),
+  `VghLantern__SketchUpExport__PayloadBuilder__.js`, `VghLantern__SketchUpExport__PartFactory__.js`,
+  `VghLantern__SketchUpExport__Encoders__GlazeBars__.js`, `Na__SketchUpExport__Config.json`
+- `96__Dev__McpServer__Python\` : `Na__LanternDesignerMcp__NodeRunner__Engine__.cjs`, `Na__LanternDesignerMcp__Server__Main__.py`,
+  `Na__LanternDesignerMcp__Tools__GeometryAndExport__.py`, `README__LanternDesignerMcp__.md`
+- `60__Dev__WebBuildUtils\VghLantern__DevCheck__SketchUpExport__RoofVents__.cjs` (new)
+- `index.html` (one script tag)
+- Plugins: `Na__ValeTools__LanternImporter__Modules__` (Config, DataLibBridge, MeshBuilder, ModelComposer, DEVLOG)
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.19 - 08-Dec-2026
+### FEATURE | The drawings show the roof vents, shut and simplified, from the Detail Library build
+
+Adam, 08-Dec-2026: "we need to implement it into the roof lantern configurator ... When switched on by default 2x
+ETR Vents should be loaded (this is the Vale Standard) ... There should also be a option last in the section to have
+vents just one side of the lantern ... ensure ytou pull from the SSOT and do not duplicate code".
+
+---
+
+#### WHAT CHANGED
+
+- **The drawings are the 3D model projected, so a lantern with an ETR Vent or a Manual Winder now draws its vents:**
+  the kerb, the sash and the opener, shut, from the same Detail Library build the 3D View shows. They are staged last,
+  after the GLB components, through the 3D View's own builder as a Drawing build (`Purpose : 'Drawing'`): fresh, shut,
+  never rigged, never pickable.
+- **Simplified:** the seals and foam strips are left out (`DrawingExcludeValeIds` in the 3D config), with everything
+  the 3D View leaves out of every build (the Detail Library's host lead and its copy of the lantern), so the Lantern's
+  own ridge and hip lead stand. The drawings keep no second list.
+- **The vent glass hides nothing,** as the Lantern's own glass does, so the lines behind it still draw.
+- **The vents' own edges:** every vent mesh keeps the Detail Library's authored SketchUp edges (soft, smooth, hidden,
+  displayed), drawn by the same rule as the Lantern's own components: hidden never, soft or not displayed only as a
+  silhouette, the rest always. A mesh without them falls back to the 50 degree angle rule. The Detail Library's fat
+  edge lines never reach the projector.
+- **No drawing without its vents:** a vent the design asks for that cannot be built (the rules, the runtime or the
+  bundle not reached, no access, a failed build) fails the render with the reason. Nothing is drawn, cached or stored
+  for the lantern without them, and an explicit render reports the failure.
+- **Every stored drawing renders again once:** `MODEL_BUILD_TOKEN` is `2026-12-08-roof-vents-v9`, because a lantern
+  saved since v0.10.14 with an opener chosen keeps its stage key but now gains vents.
+- **Config:** `Model.IncludeRoofVents` (true) in `Na__ProjectedEdges__Config.json`; false stages no vents, while the
+  shortened panes and stopped bars still draw.
+
+---
+
+#### CHECKED
+
+- Re-run by the MANAGER: `node --check` on the three changed modules, the config parses, the token and the switch as
+  above; the WORKER's headless Edge proof read through (90 of 90, no console errors).
+- Headless Edge on the WORKER's own testing server, the sandbox Kitchen (6000 x 3000), saves refused: no vent, a
+  pyramid and an opener of none draw exactly as before (the segment digests the same). ETR both sides 2 bays, Manual
+  Front only at 40 degrees, 2 per side, Left and Right, 3 bays with stopped bars, into the eaves and the per-bar trims
+  each draw, with new or lost segments only at the vents. No seal or foam on the stage; the sash shut, mesh for mesh
+  the 3D View's; 32,056 authored edges on the 2 bay Kitchen; the stored block round-trips bit for bit; a Detail
+  Library out of reach gives no drawing, nothing cached or stored, and the reason.
+- Pitches 12 (ETR and Manual), 22.5 and 40, on the Detail Library builder of 19:23:52 (the hinge-bay lead on the
+  bundle the Lantern asks for): every vent built and drawn, shut and simplified, and no ink added or lost away from the
+  vents (both drawings rasterised at 0.5 mm, every view). Away from the vents only line splits and coincident copies
+  differ, where a vent shortens the panes beside it.
+- Timing, an explicit render of the Kitchen, the median of three, against the same lantern without its vents: plus
+  15.3 percent at 22.5 degrees (3,955 to 4,559 ms) and plus 33.5 percent at 40 (3,871 to 5,166 ms), where the vents add
+  14 to 36 percent more segments.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\27__System__ProjectedEdges2d\` : `VghLantern__ProjectedEdges__ModelStage__.mjs`,
+  `VghLantern__ProjectedEdges__Pipeline__.mjs`, `VghLantern__ProjectedEdges__LineworkStore__.mjs`,
+  `Na__ProjectedEdges__Config.json`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.18 - 08-Dec-2026
+### FEATURE | Takeoff and schedules: each roof vent on its own line, the sensors from the Detail Library, and PDF tables that wrap
+
+Adam, 08-Dec-2026: "we need to implement it into the roof lantern configurator ... When switched on by default 2x
+ETR Vents should be loaded (this is the Vale Standard) ... There should also be a option last in the section to have
+vents just one side of the lantern ... ensure ytou pull from the SSOT and do not duplicate code".
+
+---
+
+#### WHAT CHANGED
+
+- **Each roof vent on its own line,** named by its opener, bays and width ("ETR Vent, 2 Bays, 900 mm, with Sash
+  Glazing"; ", Into Eaves" where it runs into the eaves), with the Detail Library code (`44_3001`) in the code column
+  and the version stamp kept with the line (`DetailLibraryValeId`, `DetailLibraryStatus`,
+  `DetailLibraryContentSha256`). A vent on a detail not yet Approved says so (", Detail Library Under Review"); two
+  versions never merge in the project roll-up. The vent's own sash glass is listed with the vent, not as a roof glazing
+  unit.
+- **The sensors:** an ETR lantern lists one rain sensor (`30_2002`) and one thermostat (`30_2003`), however many vents,
+  with codes and names read from the Detail Library record (`Rules.SensorAndControl`); none on a Manual lantern.
+- **Bars and trims:** bars stopped by a vent are cut to their new lengths; bars a vent gives its own trim are listed
+  under that trim (`glazeBar__trim__45_2032`), read from the loaded index's trim options so every build lists them the
+  same way.
+- **Glazing schedule:** the panes a vent shortens are shown; the Lantern Schedule gains a Roof Vents column.
+- **Specification PDF tables wrap:** long values now wrap inside their cells instead of running into the next column,
+  and a row that no longer fits moves whole to the next page (`VghLantern__SpecPainter__WriteTable`). This also wraps
+  18 existing values on every hipped lantern that used to run past their cells: the VALIDATOR's FAIL on that, which
+  only Adam can waive, is with Adam.
+
+---
+
+#### CHECKED
+
+- Re-run by the MANAGER: `VghLantern__DevCheck__VentTakeoff__.cjs` ALL CHECKS PASSED, no PENDING;
+  `VghLantern__DevCheck__SpecPdfTables__.cjs` ALL CHECKS PASSED (the longest printed name, 90 characters, takes 4 lines
+  inside its cell; pages from 90 to 297 mm, no wrapped row split, every cell inside its column);
+  `DevCheck__GlazingSchedule` All passed; `node --check` clean. Smoke CLEAN.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\04__MathUtils__LanternGeometry\VghLantern__Geometry__QuantityTakeoff__.js`
+- `02__Src__AppModules\40__System__DocumentPreviewMode\VghLantern__DocPreview__SpecificationPdfPainter__.js`
+  (`WriteTable` only)
+- `02__Src__AppModules\35__System__SpecificationMode\` : `VghLantern__Specification__GlazingSchedule__.js`,
+  `VghLantern__Specification__DocumentModel__.js`, `Na__Specification__Config.json`
+- `60__Dev__WebBuildUtils\` : `VghLantern__DevCheck__VentTakeoff__.cjs`, `VghLantern__DevCheck__SpecPdfTables__.cjs` (new)
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.17 - 08-Dec-2026
+### FEATURE | Roof vents in the 3D View: built from the Detail Library, click to open, Open All Vents
+
+Adam, 08-Dec-2026: "Add the same interactrion system used so it can be clicked to open and you see the animations
+of the different mechanisms, but ensure ytou pull from the SSOT and do not duplicate code".
+
+---
+
+#### WHAT CHANGED
+
+- **Each vent is built from the Detail Library through its shared runtime,** loaded from `/detail-library/` with
+  nothing copied: one build per vent, set on its slope from the bar set's own placement (the solve the bars were cut
+  for, never a second solve), proved on the Front and Back slopes at 12, 22.5 and 40 degrees. A Back vent is turned,
+  never mirrored (the ETR trunnions are not symmetric).
+- **Click a vent to open or shut it,** with the Detail Library's own hover prompt and mechanism (ETR chain actuator or
+  Manual brass screwjack, 0 to 17.5 degrees); **Open All Vents** in the 3D View Tools opens and shuts them all. The view
+  animates only while a vent moves, with one frame pending at most.
+- **Captures always show the vents shut;** vents appear in the cross section and follow Full Lantern, No Glazing,
+  Structure Only and Aluminium Structure. A vent's glazed unit (glass and gasket in one mesh) reads as Glazing.
+- **Coloured by finish slot:** the frame in the cap finish, the internal trims in the joinery paint, glass and lead as
+  the Lantern's own.
+- **Only the vent's own parts come across:** the Detail Library vent carries a copy of the lantern around it so it reads
+  on its own there; the Lantern keeps its own ridge, glaze bars, glazing and ridge and hip lead, so that whole copy is
+  left out: every `45_` and `47_` node, the ids that live only in the copy (`44_1004`, the host ridge lead `44_2021`,
+  `44_2022` and `44_2023`, the bar tenons `44_2024`, the glass seals `44_2017`, the lead `44_1006`), and the copy's
+  own group by its node uid (`GRP-01-HOSTLANTERNCONTEXT`, which takes the host foams too). They sat on, or cut up to
+  33 mm into, the Lantern's own lead, bars and glass. The wall thermostat `30_2003` is a takeoff item only. One home,
+  the runtime exclusions in `Na__Env3d__RoofVents__Config.json`, serves the 3D View, the drawings and the SketchUp
+  export; a renamed group shows in the build summary's errors rather than coming back.
+- **Glaze bars stopped by a vent carry their own trim profile** (per-bar trims in the glaze bar composite).
+- **A Drawing build** (shut, not pickable, seals and foam strips left out) feeds the 2D drawings, and keeps each vent
+  part's own SketchUp edges for the linework.
+
+---
+
+#### CHECKED
+
+- Re-run by the MANAGER: the three Node proofs (per-bar trims 16 of 16; placement on the real solve 85 of 85, ETR and
+  Manual at 12, 22.5 and 40 degrees, Front and Back, determinant +1, the glaze bar index loaded first as the app
+  loads it; the ticker 5 of 5, one pending frame where the first build reached 131072 ticks in frame 18 and crashed
+  the page); `node --check` on every changed file; line endings as git holds them.
+- Headless Edge on the WORKER's own testing server, at 12, 22.5 and 40 degrees: hover prompt, real clicks open and shut
+  one vent, Open All and Shut All, captures shut, the Lateral and Longitudinal Sections, every view mode, the Drawing
+  build (117 meshes, all with their SketchUp edges, the seal and foam ids dropped, none pickable, the same placement
+  as the 3D View), no page errors. Counts by group: no host mesh; the kerb 43 and the sash 39 and 38 meshes kept,
+  Front and Back. The kerb sits on the Lantern's bars as on the detail's own host bars, to 0.02 mm, at every pitch.
+- Every vent part against every Lantern part, shut and all open, Front and Back, at the three pitches (the clash gate,
+  DATUM D27): the host copy's clashes are gone. Open for Adam: where a vent runs from ridge end to ridge end its frame
+  sits inside the octagonal ridge blocks and its upstands pass through the apex lead (the stop at the block's face is
+  built, behind `Placement__RidgeEndStopsAtRidgeBlock`, off); the vent's hinges pass right through the Lantern's ridge
+  lead, which has no hinge bays; the shut sash sits 0.71 mm into the Lantern's glass (0.50 of it the two apps' glass
+  build-ups); and away from 22.5 degrees the vent's head meets the Lantern's own ridge along its whole length (at
+  12 the head ply and upstands pass right through the 2 mm ridge lead; at 40 the head ply and head apron sit about
+  2 mm into the ridge blocking). The cause is the Lantern's ridge, which keeps its seat and lead over the glass only
+  at 22.5: with no vent, at 12 its lead lies inside the glass and at 40 its blocking sits 3.37 mm into the glass. A
+  slide cannot cure it; the ridge fix is a task of its own.
+- The VALIDATOR, by real clicks in headless Edge on its own testing server, on every 3D release: ETR Front and
+  Back at 12, 22.5 and 40 degrees and Manual Left and Right at 35; the hover chip, click to open and shut, Open All and
+  Shut All, captures shut, the cross section, the Drawing build with no left-out id, and no page errors. Once the vents
+  settle the page asks for no more frames than a lantern without vents. Its collision FAIL on the clashes above is
+  with Adam.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\06__Env3d__ThreeRenderPipeline\` : `VghLantern__Env3d__MeshBuilder__RoofVents__.mjs`,
+  `VghLantern__Env3d__RoofVents__HostAdapter__.mjs` and `Na__Env3d__RoofVents__Config.json` (new);
+  `VghLantern__Env3d__MeshBuilder__GlazeBarComposite__.mjs` (per-bar trims), `VghLantern__Env3d__SceneManager__.mjs`,
+  `VghLantern__Env3d__RenderPipeline__.mjs`, `VghLantern__Env3d__PickIndex__.mjs`,
+  `VghLantern__Env3d__ElementFilter__.mjs`, `VghLantern__Env3d__HoverInspector__.mjs`
+- `02__Src__AppModules\25__System__Viewport3dMode\` : `VghLantern__Viewport3d__Controls__.js`,
+  `VghLantern__Viewport3d__Layout__.js`, `VghLantern__Viewport3d__Styles__Main__.css`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.16 - 08-Dec-2026
+### FEATURE | Ventilation: Vents Per Side and Vent Sides, the standard set, a blocking notice, forced bays and the pyramid
+
+Adam, 08-Dec-2026: "we need to implement it into the roof lantern configurator ... When switched on by default 2x
+ETR Vents should be loaded (this is the Vale Standard) ... There should also be a option last in the section to have
+vents just one side of the lantern ... ensure ytou pull from the SSOT and do not duplicate code". On a change the vent
+cannot take: "Yes Block and show a clear modal."
+
+---
+
+#### WHAT CHANGED
+
+- **Two new pills, Vent Sides last:** **Vents Per Side** (1 Per Side | 2 Per Side,
+  `Lantern__Ventilation__Config__VentsPerSide`, 1 by default) and **Vent Sides** (Both Sides, or the two long slopes the
+  lantern has: Front Only and Back Only, or Left Only and Right Only on a deep lantern;
+  `Lantern__Ventilation__Config__VentSides`: both, front, back, left or right). A side the shape no longer has shows, and
+  is stored at the next Ventilation change, as its partner, the same remap the placement solve makes.
+- **The Vale standard set:** picking ETR Vent or Manual Winder from No Vent gives 2 bays, 1 per side, Both Sides (two
+  ETR vents), read from the config's `StandardSet`. Moving between the two vents keeps what was chosen; going back to No
+  Vent drops the Detail Library version record.
+- **A change the vent cannot take is never stored:** every Ventilation control solves the vent on a copy of the lantern
+  first. Any solve error brings up a one-button notice, "Roof Vent Will Not Fit", listing the solve's messages, and the
+  lantern is left as it was.
+  - New: `VghLantern__ConfirmModal__Alert`, a one-button notice.
+  - New descriptor fields: `CommitCheck` (run by `ControlDescriptors__CheckCommit` before `WriteValue`),
+    `DisabledWhen`, `DisabledValuesWhen`, `StatusWhen`, `AfterWrite` and `DisplayValue`.
+- **The warnings follow the solve:** the warning system lists the solve's errors (blocking) and warnings,
+  `VentPitchBelow15` (never a block) and `VentRulesUnavailable` among them. The old `ventBaysExceedRidgePanes` rule and
+  its metric are gone.
+- **Forced bays shown:** when the ridge forces a different bay count, a line under Vent Bays says so ("Using 1 Bay: one
+  glazed pane between the hips."). The words are in config.
+- **A pyramid:** one note under the cards ("A pyramid has no ridge, so it cannot take a roof vent."), and only ETR Vent
+  and Manual Winder are greyed, so No Vent can still clear a vent stored before the lantern became a pyramid. Pills and
+  cards have a disabled state, and `WriteValue` refuses a greyed control by any route.
+- **The opener cards come from one record state:** the ETR Vent and Manual Winder cards are re-baked from the current
+  `44_3001` record, the Manual Winder opening to 17.5 degrees like the ETR (Adam's live review, Rev 04 Item 1). The
+  card generator reads both angles and the sash hinge from the record, so a card can no longer drift from it. No Vent
+  is unchanged.
+- **(i) tips:** Vent Bays, Vents Per Side and Vent Sides. No Detail Library numbers in words: the limits live in
+  `44_3001`.
+- **Design file:** the validator gives old designs VentsPerSide 1 and VentSides both, and a second pass changes nothing.
+  `Lantern__Ventilation__Config__DetailLibraryVersion` { ValeId, ContentSha256, ApprovedOn, Status, FetchedOn } is the
+  app's to write (`Section__Ventilation__RecordDetailLibraryVersion`, rewritten only when the hash changes); a malformed
+  one is dropped.
+
+---
+
+#### CHECKED
+
+- Node proofs through the real modules, re-run by the MANAGER: 43 of 43 with a mocked solve, and 19 of 19 on the real
+  placement solve with the `44_3001` rules from disk.
+- The VALIDATOR's real presses in headless Edge: a pyramid with a stored ETR shows the note once; ETR and Manual
+  greyed, a forced press changes nothing; No Vent changes only the opener; no console errors. Smoke CLEAN.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\20__System__LanternAssembly__EditorMode\` : `VghLantern__LanternEditor__Section__Ventilation__.js`,
+  `VghLantern__LanternEditor__ControlDescriptors__.js`, `VghLantern__LanternEditor__ControlPanel__.js`,
+  `VghLantern__LanternEditor__WarningSystem__.js`, `Na__LanternEditor__Config.json`, `Na__LanternEditor__Warnings__.json`,
+  `VghLantern__LanternEditor__Styles__Main__.css`
+- `02__Src__AppModules\01__AppCore\` : `VghLantern__AppCore__ConfirmModal__.js`, `Na__InfoTooltip__Config.json`
+- `02__Src__AppModules\02__AppData\VghLantern__AppData__RoofVentOpenerDiagrams__.js` (regenerated)
+- `02__Src__AppModules\03__AppUtils\VghLantern__AppUtils__ProjectSchemaValidator__.js`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.15 - 08-Dec-2026
+### FEATURE | Roof vent placement: one solve decides where every vent sits, from the Detail Library's own rules
+
+Adam, 08-Dec-2026: "we need to implement it into the roof lantern configurator ... When switched on by default 2x
+ETR Vents should be loaded (this is the Vale Standard) ... There should also be a option last in the section to have
+vents just one side of the lantern ... ensure ytou pull from the SSOT and do not duplicate code". And on small and
+large lanterns: "if the lantern becomes too small (only a central glaze bar) force to two bays, then if only one glaze d
+pane between hips force to the single bay ... on very large lanterns we can have multiple vents so each side of the roof
+may have 2x 2bays sometimes"; on pitch: "any pitch, warning below 15 degres".
+
+---
+
+#### WHAT CHANGED
+
+- **One place decides where a vent sits:** new `04__MathUtils__LanternGeometry\VghLantern__Geometry__RoofVentPlacement__.js`
+  (`VghLantern__RoofVentPlacement__Solve(lantern, skeleton?, barSet?, rules?)`). Every other part of the app (the bars,
+  the glass, the controls, the warnings, 3D, the drawings, the takeoff and the SketchUp export) reads its answer.
+  - Vents hang from the ridge, centred on it, their edges on glaze bars (the ridge stations: the commons strictly
+    inside the ridge ends, plus the ridge ends). When two bays cannot centre, the nearest count that does; a tie
+    between 1 and 3 takes 3.
+  - Forced bays: no common inside the ridge gives 1 bay; one pane between the hips gives 1 bay; a lantern too small for
+    the bays asked is forced down to what fits, and says so.
+  - **Vents Per Side**, 1 or 2 (1 by default): a pair sits symmetric about the ridge centre and never shares a bar.
+  - Sides follow the long slopes: Front and Back when the ridge runs Left to Right, Left and Right when a lantern deeper
+    than wide turns the ridge Front to Back. A stored side the shape lacks is remapped (Front to Left, Back to Right),
+    with a notice. The Back vent is the Front vent turned half a turn about the vertical, never mirrored.
+  - Each vent is placed by one matrix from the Detail Library vent frame onto the lantern's own roof plane at its
+    pitch (Front -Y, Back +Y, Left -X, Right +X; det +1; proved to 1e-13 mm).
+  - Blocking errors (the change is refused): a width outside the Detail Library's limits, a slope too short for the
+    vent (`VentSlopeTooShort`), a transom through the vent (`VentOverTransom`); a pyramid has no ridge and takes no
+    vent. A warning, never a block, below 15 degrees (`VentPitchBelow15`).
+  - A vent that runs into the eaves is the Detail Library builder's own switch (`IntoEaves`), never a longer vent.
+  - **The ridge ends are a switch, off until Adam rules (D26):** `Placement__RidgeEndStopsAtRidgeBlock` in the rules
+    config. Off, a vent runs ridge end to ridge end as before, and its kerb runs into the octagonal ridge blocks and
+    the apex cowls. On, a ridge end is a station only at the ridge block's face, where the vent's outermost own part
+    stops (the inset is the `44_3001` record's `SetOut__OutermostPartInsetMm`, then required), and the default new
+    design (3000 x 2000, 390 spacing) gets no vent (`VentWidthBelowMin`).
+- **The rules come from the Detail Library, never typed here:** new
+  `02__AppData\VghLantern__AppData__RoofVentRulesLoader__.js` reads `Configurator__SetOutRules` from the `44_3001`
+  record through the Detail Library API (`?parts=record`, with its `versionStamp`). Without the rules there is no vent,
+  and the notice (`VentRulesUnavailable`) says why. No vent number, code or threshold is typed in the Lantern.
+  - The rules load after sign-in (the boot awaits them before the first render), load again when someone signs in while
+    they are missing, never stick on a failure, and once in hand are never fetched again or wiped.
+  - The rain sensor and thermostat codes and names come from the record's `SetOut__SensorAndControl`.
+- **The bars and glass follow the vents** (the earlier team's blueprint): the bars under a vent stop at its kerb with a
+  square cut (or go, where it runs into the eaves); the bars beside and under it take the deeper vent trim (`45_2032`;
+  a lantern on the 90 mm trim keeps it); the panes under it stop at the vent's lower pane head. Every other bar and pane
+  is exactly as before: 1,344 lanterns with no vent built bit for bit as before the change.
+  - `GlazeBarLayout` gains `LayoutBase` (the bars before any vent) and applies the solve's `BarChanges`;
+    `GlazingPanelLayout` cuts the panes from the same placement, so glass and bars always agree.
+  - A vent edge with no bar under it (a ridge end in Mode02) cuts the panes like any other vent edge: the pane under
+    the vent stops at its lower pane head, and the panes beside it run full height (`BesideVentId`). Before, the glass
+    ran on whole under the vent, up to 849,500 sq mm of pane inside the kerb, on 2 of 2,486 lanterns swept.
+  - The glaze bar system loader resolves one bar's own trim (`ResolveTrimPartForAsset`, `GetTrimPartForAssetSync`), so
+    3D, the cutting list and the SketchUp export all use one loader for the vent trim.
+- **Config:** the placement's own words and keys in the Lantern config, `Placement__` keys required, never defaulted.
+
+---
+
+#### CHECKED
+
+- `60__Dev__WebBuildUtils\VghLantern__DevCheck__RoofVentPlacement__.cjs`: 224 of 224, re-run by the MANAGER at 19:20 on
+  the `44_3001` 0.0.10 record (the rules from the record on disk, through the real skeleton solver and glaze bar
+  layout, Front and Back, pitches 12 to 40, pyramids, transoms, the sign-in cases, a loader fed with `UseRecord` never
+  fetching, and the ridge block switch both ways, failing closed with the key named).
+- The ridge block switch off is today's placement: the placement, bars and glass equal the module before the switch in
+  2,486 lanterns (1800 to 6400 by 1500 to 3000, both modes, 390 and 450, transom off and on, one and two per side), but
+  for the glass fix above. On, 219 of 219 on an in-memory record copy carrying the measured 2.7 mm: no vent part enters
+  a ridge block in 45 cases at 12, 22.5 and 40 degrees.
+- HEAD equivalence on 1,344 lanterns (no vent, no module, blocked or pyramid: the same as before).
+- The Node harness gained the two vent scripts: 35 of 35 lanterns, 105 of 105 views the same bits.
+- Headless Edge on an agent testing server: signed in through the card, the rules loaded once (200, no 401), two ETR
+  vents placed on a real design. The VALIDATOR's gates passed (V1 on both of its first faults, then RELEASE 3).
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\04__MathUtils__LanternGeometry\` : `VghLantern__Geometry__RoofVentPlacement__.js` (new),
+  `VghLantern__Geometry__GlazeBarLayout__.js`, `VghLantern__Geometry__GlazingPanelLayout__.js`
+- `02__Src__AppModules\02__AppData\` : `VghLantern__AppData__RoofVentRulesLoader__.js` (new),
+  `VghLantern__AppData__RoofVentRules__Config__.json` (new), `VghLantern__AppData__GlazeBarSystemLoader__.js`
+- `02__Src__AppModules\01__AppCore\VghLantern__AppCore__Init__.js` (the rules load after sign-in)
+- `60__Dev__WebBuildUtils\` : `VghLantern__DevCheck__RoofVentPlacement__.cjs` (new), `VghLantern__DevCheck__NodeHarness__.mjs`
+- `index.html` (two script tags)
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.14 - 08-Dec-2026
+### FEATURE | Ventilation as three cards, No Vent, ETR Vent and Manual Winder, with Vent Bays
+
+Adam, 08-Dec-2026, on v0.10.13's tick box and its None card: "I hate this, we can deal with this a much better way /
+3 cards (Name like this too) / No Vent | ETR Vent | Manual Winder / This removes the need for thge opening vents toggle
+which looks super week / remove the "Vent Type" Dropdown too and trace the code and clean up reduandant code / Under
+the 3 selectors then have a selector (2 by default) but / Vent Bays / 1 Bay | 2 Bays | 3 Bays / Check the latest
+detail library app this will give you insights into the vents construction etc".
+
+---
+
+#### WHAT CHANGED
+
+- **One question, three cards:** the Opening Vents tick box, the Vent Type dropdown and the Number of Vents slider are
+  gone. The Ventilation section opens on three diagram cards, **No Vent**, **ETR Vent** and **Manual Winder**, each
+  with a tick and an (i) tip, stored as one field, `Lantern__Ventilation__Config__OpenerType` (`none`, or the Detail
+  Library's own `etr` and `manual`).
+  - The No Vent card is drawn like the other two, from the same baked Detail Library section: the fixed roof unit
+    (`44_1004`, 22.5 degrees, 28.4 mm) with no vent in it. The generator now writes all three cards.
+- **Vent Bays:** under ETR Vent or Manual Winder, a **1 Bay | 2 Bays | 3 Bays** pill, 2 by default
+  (`Lantern__Ventilation__Config__VentBays`, the Detail Library's `VentBays`; its double vent is the standard). Its (i)
+  holds the Detail Library's facts: 900 mm across two 450 mm bar centres, the triple's two mullions, the 475 mm single
+  ETR minimum and the 1700 mm maximum.
+  - A control's label can now carry the Vale (i): new descriptor field `InfoTip`, drawn by `BuildControl` (class
+    `VghLantern__ControlPanel__ControlLabel--tip`).
+  - A segmented pill now stores its option's own typed value: Vent Bays keeps the number 2, not the text "2".
+- **Rain Sensor & Thermostat:** unchanged, under ETR Vent only.
+- **A new lantern starts on No Vent**, with 2 bays and the sensor fitted ready for when a vent is picked.
+- **Takeoff:** one **Roof Vent** row for a lantern with a vent, the Detail Library's `44_3001`, named for the choice
+  ("ETR Vent, 2 Bays, Rain Sensor & Thermostat", "Manual Winder, 3 Bays"); a project's different vents keep their own
+  rows. It replaces the Ventilator row, which read a component id nothing ever filled. `PushComponent` takes an
+  optional name for a part that is not in the component index.
+- **Warning:** the vent hangs from the ridge, so it can span only the panes along the ridge. The rule
+  `ventBaysExceedRidgePanes` (error) compares Vent Bays with `GlazeBarLayout`'s `RidgePaneCount`. A pyramid has no
+  ridge (0) and raises nothing: whether a pyramid takes a vent is open.
+
+---
+
+#### OLD DESIGNS, CARRIED ACROSS
+
+The validator never defaults what a design said:
+- vents switched off become **No Vent**;
+- switched on, the opener word decides: Manual Winder or `manual` becomes Manual Winder; Electric Actuator becomes ETR
+  with the sensor off; Thermostatic Actuator ETR with it on; a v0.10.13 `etr` keeps its stored sensor;
+- switched on with no opener ever chosen stays unchosen (`''`): no card is ticked and the takeoff counts none.
+- Then `Enabled`, `VentComponentId`, `VentCount` and `OperationType` are stripped. Vent Bays out of range clamps to 1
+  to 3; an opener this version does not know is kept as stored, with a console warning.
+
+---
+
+#### REMOVED, REDUNDANT ONCE THE CARDS CAME
+
+- The `ventilationEnabled` expandable, the `ventComponentId` select and the `ventCount` slider.
+- The `VentCount` slider bounds in `Na__LanternEditor__Config.json`.
+- The `ventsExceedPanes` rule, its `ventCountOverPaneCount` metric, the unused `paneCount` metric and the `PaneCount`
+  helper. A slope always solves to at least three panes across, so a count across a slope could never catch a vent.
+- The component library's `60__Roof__Ventilation` category and `vent` role, which no asset ever used (the build util,
+  the index loader's comment and the library README's role table, with a retirement note).
+
+---
+
+#### CHECKED
+
+- `node --check` on every changed script; every changed JSON parses; the build util compiles.
+- A Node run of the real modules, 45 checks: the three cards in Adam's names with matching tips; the seed; 16 old and
+  new designs through the validator, stable on a second pass; which control shows under which card; real
+  `WriteValue` commits storing typed values; the takeoff row for each choice and the project merge; the warning on a
+  1000 x 800 lantern (1 pane along the ridge, 2 bays), and none on a 4000 x 2500 (4 panes, 3 bays) or a pyramid.
+- One headless real-click run on the agent testing server: No Vent (nothing under it), ETR Vent (2 Bays and Fitted
+  on), Manual Winder then 3 Bays (no sensor pill). No console errors from the app.
+- The generator's ETR and Manual drawings and the Detail Library module rebuild byte-identical.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules/02__AppData/VghLantern__AppData__RoofVentOpenerDiagrams__.js` (regenerated, three cards)
+- `20__System__LanternAssembly__EditorMode/VghLantern__LanternEditor__Section__Ventilation__.js` (rewritten),
+  `VghLantern__LanternEditor__ControlDescriptors__.js`, `VghLantern__LanternEditor__ControlPanel__.js`,
+  `VghLantern__LanternEditor__WarningSystem__.js`, `VghLantern__LanternEditor__Styles__Main__.css`,
+  `Na__LanternEditor__Config.json`, `Na__LanternEditor__Warnings__.json`
+- `03__AppUtils/VghLantern__AppUtils__ProjectSchemaValidator__.js`
+- `04__MathUtils__LanternGeometry/VghLantern__Geometry__QuantityTakeoff__.js`
+- `02__AppData/VghLantern__AppConfig__Main__.json` (seed, AppVersion 0.10.14), `02__AppData/VghLantern__AppData__ComponentIndexLoader__.js`,
+  `01__AppCore/Na__InfoTooltip__Config.json`
+- `05__Data__LanternComponentLibrary/VghLantern__ComponentLibrary__README__.md`,
+  `60__Dev__WebBuildUtils/VghLantern__BuildUtil__ComponentDataIndex__.py`
+- `VghLantern__Pwa__ServiceWorker__.js` (2026-12-08-3), `VghLantern__README__.md`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.13 - 08-Dec-2026
+### FEATURE | Roof vent opener as two section cards, and a Fitted / Actuator Only pill
+
+Adam, 08-Dec-2026: "Update the lantern designer to have the same UI ready for the buildout". The roof vents are
+coming over from the Detail Library, so the Ventilation section now asks its question the way the Detail Library does.
+
+---
+
+#### WHAT CHANGED
+
+- **Opener cards:** the Operation dropdown (Manual Winder, Electric Actuator, Thermostatic Actuator) is now two diagram
+  cards, **ETR Chain Actuator** and **Manual Brass Winder**, with a tick and an (i) tip each. The pictures are
+  simplified 2D sections baked from the Detail Library's own 3D roof vent (44_3001), the same drawings as its cards:
+  the ridge on the left, the vent open, the shut sash a dashed ghost, the opener the only Vale blue.
+  - New `02__AppData/VghLantern__AppData__RoofVentOpenerDiagrams__.js` (generated, classic script, loaded after the
+    size basis diagrams in `index.html`); its markup carries class names only, styled in the editor CSS.
+  - New option source `'roofVentOpeners'` in the control descriptors. The stored keys are the Detail Library's own
+    `OpenerType` values, `etr` and `manual`, ready for the build-in.
+- **Rain Sensor & Thermostat pill:** under ETR only, a two-way **Fitted / Actuator Only** choice, stored as
+  `Lantern__Ventilation__Config__RainSensorAndThermostat` (`on` / `off`, default `on`), the Detail Library's
+  `ShowSensorsAndControl`.
+  - New control type `segmented` (`TypeSegmented`): the options side by side as one pill. Its buttons carry the card
+    role, so the existing delegated card click commits them and redraws the panel.
+- **Old designs remapped, never defaulted** (schema validator): Manual Winder becomes `manual`; Electric Actuator
+  becomes `etr` with the sensor `off`; Thermostatic Actuator becomes `etr` with it `on`. A missing or unknown sensor
+  value becomes `on`.
+- **Two cards only, no None card** (`AllowEmpty: false`), as in the Detail Library; a new project's lantern starts on
+  ETR, the Detail Library's default (`SeedLantern` OperationType `etr`). The section sits 14 px down in its card, clear
+  of the (i) and the tick. The cards show once Opening Vents is ticked, like the rest of the section.
+- **Retired:** `VghLantern__LanternEditor__Config__VentOperationTypes` and the `'ventOperationTypes'` source.
+- Two new tips, `roofVentOpener.etr` and `roofVentOpener.manual`, in the Detail Library's own words.
+
+---
+
+#### CHECKED
+
+- `node --check` on every changed script; every changed JSON parses.
+- A Node run of the real modules: both options carry their section and a tip whose title matches; the validator
+  remaps all three old words and the empty and unknown cases as above.
+- Dev checks 11 of 14 pass; the three others are unrelated (two need a record or compare folder, the intersect kernel
+  timed out at 120 s). The headless smoke passes: 622 requests, no failures, all four sign-in levels.
+- After Adam could not see the cards (they sit under the Opening Vents tick box), one headless real-click run on the
+  agent testing server: tick, ETR card (the pill appears), Manual card (the pill goes).
+
+---
+
+#### FILES
+
+- `02__Src__AppModules/02__AppData/VghLantern__AppData__RoofVentOpenerDiagrams__.js` (new, generated)
+- `20__System__LanternAssembly__EditorMode/VghLantern__LanternEditor__ControlDescriptors__.js`,
+  `VghLantern__LanternEditor__ControlPanel__.js`, `VghLantern__LanternEditor__Section__Ventilation__.js`,
+  `VghLantern__LanternEditor__Styles__Main__.css`, `Na__LanternEditor__Config.json`
+- `03__AppUtils/VghLantern__AppUtils__ProjectSchemaValidator__.js`
+- `02__AppData/VghLantern__AppConfig__Main__.json` (seed, AppVersion 0.10.13), `01__AppCore/Na__InfoTooltip__Config.json`
+- `index.html`, `VghLantern__Pwa__ServiceWorker__.js` (2026-12-08-2), `VghLantern__README__.md`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.12 - 08-Dec-2026
+### FEATURE | The 3D View's clean cut face, and a Cut Position slider that moves the cut live
+
+Adam, 08-Dec-2026, once the Detail Library's cut fill went live: "upgrade lantern designer to have the same high
+quality realtime section fill we just implementd on the details library".
+
+---
+
+#### WHAT WAS WRONG
+
+- **Glaze bars and touching members lost their fill.** Every cut segment of the whole lantern went into one union, so
+  members that touch merged into one shape and one member's hollow could cancel the fill of the member beside it.
+- **Hairline cracks and dashed outlines.** The fill sat 1.2 mm and the line 0.4 mm behind the cut, so the inside of a
+  member showed through as a red or orange hairline at every join, and the outline broke into dashes where it fought
+  the model's own faces.
+- **Coarse tolerances for a detail:** a 0.25 mm weld and a 20 mm2 smallest loop dropped thin lips and small hollows.
+- **The cut could not move:** it always sat 100 mm off the centre.
+
+---
+
+#### WHAT CHANGED
+
+- **Each part is cut on its own** (`VghLantern__CrossSection__CapGeometry__.mjs` v1.1.1): one mesh is welded, chained,
+  unioned and triangulated by itself, then the parts are joined into one fill and one outline. Touching members keep
+  the line between them, and a hollow cancels only its own member. One segment ceiling is shared by all the parts.
+- **Detail tolerances** (`Na__CrossSection__Config.json` 0.1.1): weld 0.05 mm, smallest loop 0.05 mm2.
+- **The fill sits 0.02 mm and the line 0.01 mm behind the cut**, and the line is drawn nearer the camera
+  (`LineDepthBiasUnits` -4, a polygon offset in `VghLantern__CrossSection__CapFactory__.mjs`), so it is never broken.
+- **Cut Position:** in the Cross Section section, a slider and a typed box (mm from the lantern's centre, positive
+  deeper into the kept half), shown only while there is a cut, with an (i) tip. Dragging moves the cut live through a
+  FrameCoalescer: one cut a frame, however fast the hand. Each cut keeps its own position when you switch between
+  them, and the slider's ends are 5 mm inside the lantern's plan size (`Position.EndClearanceMm`).
+  - `PlaneSolver.Range` gives the limits; `Solve` takes the position.
+  - `SystemLogic.SetPosition`, `GetPosition`, `Stats`; the pipeline publishes them as
+    `RenderPipeline__SetSectionPosition`, `__GetSectionPosition`, `__GetSectionStats`.
+  - `Viewport3d__Controls` builds the group and `Viewport3d__Layout` runs the live cut.
+- The release lines: AppVersion 0.10.12, service worker '2026-12-08-1'.
+
+---
+
+#### TESTED ON THE PC
+
+- `node --check` on every changed script; both JSON files parse.
+- Headless Edge on an agent testing server (port 8049, sandbox data, Walkers Palace):
+  - before and after photographs of both cuts: the hairline cracks and dashed outlines are gone, each member keeps its
+    own outline and fill;
+  - a cut takes 14 to 39 ms (lateral, 16 parts, 57 loops) and 4 to 15 ms (longitudinal, 14 parts, 23 loops);
+  - the slider dragged end to end, one step a frame and five steps a frame: one cut a frame, every cut at the slider's
+    value; the typed box and slider stay in step; an empty box returns the cut to 100 mm; each cut keeps its own
+    position; the group hides with No Cut;
+  - `lantern_test_server.py smoke`: CLEAN. The only console errors are the testing server's known ones (deploy stamp
+    404, `accounts/me` 401 before sign-in, `user-menu-config/me` 404).
+- **Found, not fixed (the assets, not the cut):** the ridge end cap (47_1011) and the octagonal ridge block are open
+  shells, not closed solids. A cut running along them (lateral within about 90 mm of the centre, longitudinal at their
+  ends) cannot fill them: you see into the shell. The default 100 mm cut misses them.
+- Not run: the test suites, the dev checks (no geometry changed), a hand test in a real browser, Adam's own machine.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\26__System__CrossSectionView\` : `Na__CrossSection__Config.json`,
+  `VghLantern__CrossSection__ConfigAccess__.mjs`, `VghLantern__CrossSection__PlaneSolver__.mjs`,
+  `VghLantern__CrossSection__CapGeometry__.mjs`, `VghLantern__CrossSection__CapFactory__.mjs`,
+  `VghLantern__CrossSection__SystemLogic__.mjs`
+- `02__Src__AppModules\06__Env3d__ThreeRenderPipeline\VghLantern__Env3d__RenderPipeline__.mjs`
+- `02__Src__AppModules\25__System__Viewport3dMode\` : `VghLantern__Viewport3d__Controls__.js`,
+  `VghLantern__Viewport3d__Layout__.js`, `VghLantern__Viewport3d__Styles__Main__.css`
+- `02__Src__AppModules\01__AppCore\Na__InfoTooltip__Config.json`
+- `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json`
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `VghLantern__DEVLOG__.md`, `VghLantern__README__.md`
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.11 - 04-Dec-2026
 ### FIX | The Drawing Editor no longer waits for the mouse to rest before its cut lines
 

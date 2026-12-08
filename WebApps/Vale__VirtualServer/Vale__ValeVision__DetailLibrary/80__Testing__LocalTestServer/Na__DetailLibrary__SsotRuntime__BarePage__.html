@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<!--
+=============================================================================
+VALEVISION DETAIL LIBRARY - SSOT SHARED RUNTIME: BARE HOST PAGE (TEST ONLY)
+=============================================================================
+
+FILE     : Na__DetailLibrary__SsotRuntime__BarePage__.html
+PURPOSE  : The contract's host-free proof (section 7): the shared runtime in a
+           page with NO Detail Library viewer code, three mapped to the
+           LANTERN DESIGNER's own vendored r184, building 44_3001 from the API
+           and opening it with a real click. Served from a Lantern testing
+           server, which mounts /detail-library/ and /lantern-designer/.
+QUERY    : ?id=44_3001 &opener=etr|manual &place=front|back &lean=1|0
+           (place=back turns the Root 180 degrees about the vertical, as the
+           Lantern's Back vent is placed).
+HOOKS    : window.__DlSsotBare { Status, Error, Built, Rig, ScreenPointOf(uid),
+           Snapshot() } for the headless check script beside this page.
+CREATED  : 08-Dec-2026 (Detail Library v0.7.16, the SSOT shared runtime)
+
+=============================================================================
+-->
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <title>Detail Library SSOT Runtime - Bare Host</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script type="importmap">
+    {
+        "imports": {
+            "three"         : "/lantern-designer/04__Src__Dependencies__VersionLocked/01__Vendor__ThreeJs__v0.184.0/build/three.module.js",
+            "three/addons/" : "/lantern-designer/04__Src__Dependencies__VersionLocked/01__Vendor__ThreeJs__v0.184.0/examples/jsm/"
+        }
+    }
+    </script>
+    <style>
+        html, body { margin: 0; height: 100%; background: #f4f6f8; font-family: Segoe UI, Arial, sans-serif; overflow: hidden; }
+        #naBareCanvas { display: block; width: 100vw; height: 100vh; }
+        #naBareInfo { position: fixed; left: 12px; top: 10px; padding: 6px 10px; background: rgba(255, 255, 255, 0.9);
+                      color: #172b3a; font-size: 12px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
+    </style>
+</head>
+<body>
+    <canvas id="naBareCanvas"></canvas>
+    <div id="naBareInfo">Loading</div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import {
+            Na__DlSsot__FetchBundle,
+            Na__DlSsot__BuildDetailObject3d,
+            Na__DlSsot__CreateKinematicsRig,
+            Na__DlSsot__CreateHoverPrompt,
+            Na__DlSsot__EnsureStyles,
+            Na__DlSsot__SetLineResolution
+        } from '/detail-library/02__Src__AppModules/80__System__SsotSharedRuntime/Na__DetailLibrary__SsotRuntime__Index__.js';
+
+        const q       = new URLSearchParams(location.search);
+        const valeId  = q.get('id') || '44_3001';
+        const opener  = (q.get('opener') || 'etr').toLowerCase();
+        const place   = (q.get('place') || 'front').toLowerCase();
+        const lean    = q.get('lean') !== '0';
+        const infoEl  = document.getElementById('naBareInfo');
+        const canvas  = document.getElementById('naBareCanvas');
+        const bare    = { Status : 'loading', Error : null, ThreeRevision : THREE.REVISION };
+        window.__DlSsotBare = bare;
+
+        // A plain host renderer: on-demand frames, like the Lantern's
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias : true, preserveDrawingBuffer : true });
+        renderer.setPixelRatio(1);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        const scene  = new THREE.Scene();
+        scene.background = new THREE.Color(0xf4f6f8);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+        sun.position.set(2, 4, 3);
+        scene.add(sun);
+        const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 100);
+        camera.layers.enable(1);
+
+        const frameFns  = new Set();
+        let frameQueued = false;
+        let lastMs      = null;
+        const requestRender = () => {
+            if (frameQueued) return;
+            frameQueued = true;
+            requestAnimationFrame(drawFrame);
+        };
+        function drawFrame(nowMs) {
+            frameQueued = false;
+            const dt = lastMs === null ? 16 : Math.max(0, nowMs - lastMs);
+            lastMs = nowMs;
+            let moving = false;
+            frameFns.forEach((fn) => { if (fn(dt)) moving = true; });
+            renderer.render(scene, camera);
+            if (moving) requestRender();
+            else lastMs = null;
+        }
+
+        // Host materials: a plain MeshStandardMaterial per DataLib key (the Lantern maps keys and finish slots to its own)
+        const matCache = new Map();
+        const colourFor = (key, slot) => {
+            if (/Glass/i.test(key)) return 0x9fc6dd;
+            if (slot === 'ExternalFinishMat') return 0x3b4248;
+            if (slot === 'InternalFinishMat') return 0xf2f0ea;
+            if (slot === 'HardwareFinishMat' || /Brass/i.test(key)) return 0xb8933f;
+            if (/Metal|Steel|Alu/i.test(key)) return 0x9aa3ab;
+            if (/Lead/i.test(key)) return 0x6d747a;
+            return 0xc9ccd0;
+        };
+        const host = {
+            CreateMaterial : (key, info) => {
+                const ck = key + '|' + (info.FinishSlot || '');
+                if (!matCache.has(ck)) {
+                    const m = new THREE.MeshStandardMaterial({ color : colourFor(key, info.FinishSlot), roughness : 0.6, metalness : 0.0 });
+                    if (/Glass/i.test(key)) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; }
+                    m.name = key;
+                    matCache.set(ck, m);
+                }
+                return matCache.get(ck);
+            },
+            RequestRender       : requestRender,
+            LineLayer           : 1,
+            GetViewportSize     : () => ({ width : window.innerWidth, height : window.innerHeight }),
+            AddFrameCallback    : (fn) => { frameFns.add(fn); requestRender(); },
+            RemoveFrameCallback : (fn) => frameFns.delete(fn)
+        };
+
+        try {
+            Na__DlSsot__EnsureStyles(document);
+            const exclude = { RefPrefixes : ['45_', '47_'], ValeIds : ['44_1004'] };              // <-- The Lantern's one rule (D2), passed twice (contract 10.2)
+            const bundle  = await Na__DlSsot__FetchBundle(valeId, { opener, lean, exclude });
+            const params  = { OpenerType : opener, Exclude : exclude };
+            const built  = await Na__DlSsot__BuildDetailObject3d(bundle, params, host);
+
+            // The host places the Root: a holder that is the Front vent, or the Back vent turned 180 degrees
+            const holder = new THREE.Group();
+            holder.position.set(0.4, 0.0, -0.25);
+            if (place === 'back') holder.rotation.y = Math.PI;
+            holder.add(built.Root);
+            scene.add(holder);
+            scene.updateMatrixWorld(true);
+
+            const box    = new THREE.Box3().setFromObject(built.Root);
+            const centre = box.getCenter(new THREE.Vector3());
+            const size   = box.getSize(new THREE.Vector3()).length();
+            const viewDir = place === 'back' ? new THREE.Vector3(0.75, 0.55, -1.0) : new THREE.Vector3(-0.75, 0.55, 1.0);
+            camera.position.copy(centre).addScaledVector(viewDir.normalize(), size * 1.05);
+            camera.lookAt(centre);
+            camera.updateMatrixWorld(true);
+
+            const rig    = Na__DlSsot__CreateKinematicsRig(built, host);
+            const prompt = Na__DlSsot__CreateHoverPrompt(document.body);
+            const ray    = new THREE.Raycaster();
+            ray.layers.enableAll();
+            const pickAt = (clientX, clientY) => {
+                const r  = canvas.getBoundingClientRect();
+                const nd = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+                ray.setFromCamera(nd, camera);
+                const hits = ray.intersectObjects(built.MeshNodes, false).filter((h) => h.object.visible);
+                return hits.length ? hits[0].object : null;
+            };
+            canvas.addEventListener('pointermove', (ev) => {
+                const obj  = pickAt(ev.clientX, ev.clientY);
+                const pick = obj ? rig.ResolvePick(obj) : null;
+                if (pick && pick.PromptText) prompt.Show(ev.clientX, ev.clientY, pick.PromptText);
+                else prompt.Hide();
+                canvas.style.cursor = pick ? 'pointer' : 'default';
+            });
+            canvas.addEventListener('click', (ev) => {
+                const obj = pickAt(ev.clientX, ev.clientY);
+                bare.LastClick = { uid : obj ? obj.userData.na_detailNode.uid : null, consumed : obj ? rig.HandleClick(obj) : false };
+                requestRender();
+            });
+            window.addEventListener('resize', () => {
+                renderer.setSize(window.innerWidth, window.innerHeight, false);
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                Na__DlSsot__SetLineResolution(built, window.innerWidth, window.innerHeight);
+                requestRender();
+            });
+
+            // Screen point of a node's first visible mesh (its bounding-box centre), for real-mouse clicks
+            bare.ScreenPointOf = (uid) => {
+                const en = built.NodesByUid.get(uid);
+                if (!en || !en.unitGroup) return null;
+                const b = new THREE.Box3().setFromObject(en.unitGroup);
+                const p = b.getCenter(new THREE.Vector3()).project(camera);
+                const r = canvas.getBoundingClientRect();
+                return { x : r.left + (p.x + 1) * 0.5 * r.width, y : r.top + (1 - p.y) * 0.5 * r.height };
+            };
+            bare.PickAt = (x, y) => {
+                const obj  = pickAt(x, y);
+                const pick = obj ? rig.ResolvePick(obj) : null;
+                return obj ? { uid : obj.userData.na_detailNode.uid, action : pick ? pick.Action.kind : null, prompt : pick ? pick.PromptText : null } : null;
+            };
+            bare.PromptText = () => (prompt.IsShown() ? prompt.Element.textContent : '');
+            bare.Snapshot = () => {
+                const s = rig.GetSnapshot();
+                return { open : rig.IsOpen(), moving : rig.IsMoving(), joints : s.joints, mechanisms : s.mechanisms.map((m) => ({ type : m.type, drift : m.clevisDriftMm, stroke : m.strokeMm, rodExtension : m.rodExtensionMm })) };
+            };
+            bare.Built   = built;
+            bare.Rig     = rig;
+            bare.Opener  = opener;
+            bare.Place   = place;
+            bare.Meshes  = built.MeshNodes.length;
+            bare.Mechs   = rig.Mechanisms().map((m) => ({ type : m.type, motor : m.motorBodyUid || m.outerBarrelUid || null, clevis : m.sashBracketUid || m.sashClevisUid || null }));
+            bare.Stamp   = built.VersionStamp;
+            bare.Status  = 'ready';
+            infoEl.textContent = valeId + ' | ' + opener + ' | ' + place + ' | three r' + THREE.REVISION + ' (Lantern copy) | ' + built.MeshNodes.length + ' meshes | click the opener or sash';
+            requestRender();
+        } catch (err) {
+            bare.Status = 'error';
+            bare.Error  = String(err && err.message ? err.message : err);
+            infoEl.textContent = 'Error: ' + bare.Error;
+            console.error(err);
+        }
+    </script>
+</body>
+</html>

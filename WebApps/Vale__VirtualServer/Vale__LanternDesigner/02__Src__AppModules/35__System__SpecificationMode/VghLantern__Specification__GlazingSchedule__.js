@@ -110,7 +110,8 @@ const VghLantern__Specification__GlazingSchedule = (function() {
         'Lantern__RoofPitch__Config',
         'Lantern__GlazingBars__Config',
         'Lantern__BuildersUpstandAndBase__Config',
-        'Lantern__FinishAndGlazing__Config'
+        'Lantern__FinishAndGlazing__Config',
+        'Lantern__Ventilation__Config'                                         // <-- v0.10.18: a roof vent shortens the panes under it (R10)
     ];
     const CACHE_LIMIT  =  16;                                                  // <-- A few projects' worth of lanterns; each schedule is small
     // ------------------------------------------------------------
@@ -1140,6 +1141,13 @@ const VghLantern__Specification__GlazingSchedule = (function() {
     // ------------------------------------------------------------
     function VghLantern__GlazingSchedule__KeyFor(lantern) {
         var parts  =  KEY_BLOCKS.map(function(block) { return lantern[block] || null; });
+
+        // The vent rules arrive from the Detail Library after boot: a schedule cut
+        // before they loaded has no vent cut, so their state is part of the key.
+        var RulesLoader  =  window.VghLantern__AppData__RoofVentRulesLoader;
+        var rulesStatus  =  RulesLoader ? RulesLoader.VghLantern__RoofVentRulesLoader__GetStatus() : null;
+        parts.push(rulesStatus ? [rulesStatus.State, rulesStatus.VersionStamp || null] : null);
+
         try {
             return JSON.stringify(parts);
         } catch (e) {

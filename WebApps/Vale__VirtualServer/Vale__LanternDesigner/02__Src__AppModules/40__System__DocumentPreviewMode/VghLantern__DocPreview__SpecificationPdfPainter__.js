@@ -280,65 +280,138 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
     // ------------------------------------------------------------
     // Columns come from the Specification config, so the PDF and the on-screen tables
     // cannot drift apart. Numeric columns are right-aligned by their config Align.
+    //
+    // v0.10.18: nothing runs past its cell on a client document (MANAGER, POST 11 and
+    // 14). A value wider than its column wraps onto further lines inside it, and its
+    // row grows to the tallest cell; a row that no longer fits moves whole to the next
+    // page, under a repeated header. A column may take an optional Weight in the
+    // config (none means 1), its share of the table's width. A value that fits is
+    // written exactly as before, so a table with no long value paints as it always did.
     function VghLantern__SpecPainter__WriteTable(cursor, columns, rows) {
         if (!columns || !columns.length || !rows || !rows.length) return;
 
         var style       =  cursor.Style;
         var lineHeight  =  VghLantern__SpecPainter__LineHeightMm(style.BodyPt, style);
-        var rowHeight   =  lineHeight + (style.CellPaddingMm * 2) - 0.6;
-        var columnWidth =  cursor.WidthMm / columns.length;
+        var rowHeight   =  lineHeight + (style.CellPaddingMm * 2) - 0.6;   // <-- One line of text
+        var padMm       =  style.CellPaddingMm;
 
-        // HELPER | Place one cell's text, honouring its configured alignment
-        function writeCell(text, columnIndex, isRightAligned) {
-            var cellX  =  cursor.X + (columnIndex * columnWidth);
-
-            if (isRightAligned) {
-                cursor.Doc.text(String(text), cellX + columnWidth - style.CellPaddingMm,
-                                cursor.Y + rowHeight - style.CellPaddingMm, { align: 'right' });
-                return;
-            }
-            cursor.Doc.text(String(text), cellX + style.CellPaddingMm,
-                            cursor.Y + rowHeight - style.CellPaddingMm);
+        // Each column's share: Weight when the config gives a positive one, else 1.
+        // The left edge is (weights before it) x (one unit), which for equal weights is
+        // the same sum as the old (index x width), to the last digit.
+        var weights  =  [];
+        var total    =  0;
+        var c;
+        for (c = 0; c < columns.length; c++) {
+            weights.push((typeof columns[c].Weight === 'number' && columns[c].Weight > 0) ? columns[c].Weight : 1);
+            total  +=  weights[c];
+        }
+        var unitMm  =  cursor.WidthMm / total;
+        var lefts   =  [];
+        var widths  =  [];
+        var before  =  0;
+        for (c = 0; c < columns.length; c++) {
+            lefts.push(cursor.X + (before * unitMm));
+            widths.push(weights[c] * unitMm);
+            before  +=  weights[c];
         }
 
+        // HELPER | Split one value into the lines that fit its column
+        // Measured at the body size, the size every cell is written at.
+        function cellLines(text, columnIndex) {
+            var value  =  String(text);
+            var room   =  Math.max(1, widths[columnIndex] - (padMm * 2));
+
+            if (cursor.Doc.getTextWidth(value) <= room) return [value];   // <-- Fits: written exactly as before
+            var lines  =  cursor.Doc.splitTextToSize(value, room);
+            return (lines && lines.length) ? lines : [value];
+        }
+
+        // HELPER | Split every cell of one row; Height is its tallest cell's
+        function rowLines(values) {
+            var cells     =  [];
+            var maxLines  =  1;
+            var i;
+            for (i = 0; i < columns.length; i++) {
+                cells.push(cellLines(values[i], i));
+                if (cells[i].length > maxLines) maxLines  =  cells[i].length;
+            }
+            return { Cells : cells, Height : rowHeight + ((maxLines - 1) * lineHeight) };
+        }
+
+        // HELPER | Place one cell's lines, honouring its configured alignment
+        function writeCell(lines, columnIndex, isRightAligned) {
+            var k, baseline;
+            for (k = 0; k < lines.length; k++) {
+                baseline  =  cursor.Y + rowHeight - padMm + (k * lineHeight);
+
+                if (isRightAligned) {
+                    cursor.Doc.text(lines[k], lefts[columnIndex] + widths[columnIndex] - padMm, baseline, { align: 'right' });
+                } else {
+                    cursor.Doc.text(lines[k], lefts[columnIndex] + padMm, baseline);
+                }
+            }
+        }
+
+        cursor.Doc.setFontSize(style.BodyPt);   // <-- Every measurement below is at the body size
+
+        var headerValues  =  [];
+        for (c = 0; c < columns.length; c++) headerValues.push(columns[c].Label || columns[c].Key);
+        var header  =  rowLines(headerValues);
+
         // HELPER | Draw the header band, repeated after every page break
-        function drawHeader() {
-            VghLantern__SpecPainter__EnsureSpace(cursor, rowHeight * 2);
+        // Asks for room for the header and the row that follows it, so a header is
+        // never left alone at the foot of a page.
+        function drawHeader(nextRowHeight) {
+            VghLantern__SpecPainter__EnsureSpace(cursor, header.Height + nextRowHeight);
 
             cursor.Doc.setFillColor(style.HeaderBackground);
-            cursor.Doc.rect(cursor.X, cursor.Y, cursor.WidthMm, rowHeight, 'F');
+            cursor.Doc.rect(cursor.X, cursor.Y, cursor.WidthMm, header.Height, 'F');
 
             cursor.Doc.setFontSize(style.BodyPt);
             cursor.Doc.setTextColor(style.HeaderTextColour);
 
-            var c;
-            for (c = 0; c < columns.length; c++) {
-                writeCell(columns[c].Label || columns[c].Key, c, columns[c].Align === 'right');
+            var i;
+            for (i = 0; i < columns.length; i++) {
+                writeCell(header.Cells[i], i, columns[i].Align === 'right');
             }
 
-            cursor.Y  +=  rowHeight;
+            cursor.Y  +=  header.Height;
         }
 
-        drawHeader();
+        // HELPER | One row's values in column order, blanks for missing
+        function rowValues(row) {
+            var values  =  [];
+            var i, value;
+            for (i = 0; i < columns.length; i++) {
+                value  =  row[columns[i].Key];
+                values.push((value === undefined || value === null) ? '' : value);
+            }
+            return values;
+        }
 
-        var r, c, value;
+        var r, line;
         for (r = 0; r < rows.length; r++) {
-            if (VghLantern__SpecPainter__EnsureSpace(cursor, rowHeight)) drawHeader(); // <-- A split table still reads as a table
+            line  =  rowLines(rowValues(rows[r]));
+
+            if (r === 0) {
+                drawHeader(line.Height);
+            } else if (VghLantern__SpecPainter__EnsureSpace(cursor, line.Height)) {
+                drawHeader(line.Height);   // <-- The row moves whole; a split table still reads as a table
+            }
 
             if (r % 2 === 1) {
                 cursor.Doc.setFillColor(style.AltRowBackground);
-                cursor.Doc.rect(cursor.X, cursor.Y, cursor.WidthMm, rowHeight, 'F');
+                cursor.Doc.rect(cursor.X, cursor.Y, cursor.WidthMm, line.Height, 'F');
             }
 
             cursor.Doc.setFontSize(style.BodyPt);
             cursor.Doc.setTextColor(style.BodyColour);
 
             for (c = 0; c < columns.length; c++) {
-                value  =  rows[r][columns[c].Key];
-                writeCell((value === undefined || value === null) ? '' : value, c, columns[c].Align === 'right');
+                writeCell(line.Cells[c], c, columns[c].Align === 'right');
             }
 
-            cursor.Y  +=  rowHeight;
+            cursor.Y  +=  line.Height;
         }
 
         cursor.Y  +=  style.SectionGapMm;

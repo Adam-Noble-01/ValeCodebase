@@ -1013,6 +1013,14 @@
         font-weight                        : var(--Vale_FontWeight_SemiBold);
         color                              : var(--Vale_TextPrimary);
     }
+
+    /* A label carrying the Vale "i" (v0.10.14, Vent Bays): the bubble sits
+       just after the words, centred on them, as on the 3D View's Cut Position. */
+    .VghLantern__ControlPanel__ControlLabel--tip {
+        display                            : flex;
+        align-items                        : center;
+        gap                                : 6px;
+    }
     /* ------------------------------------------------------------ */
 
 
@@ -1672,6 +1680,165 @@
     .VghLantern__ControlPanel__SizeDiagram__Point {
         fill                               : var(--Vale_PrimaryBrand);
         stroke                             : none;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* DIAGRAM | Roof Vent Opener Section (v0.10.13) */
+    /* ------------------------------------------------------------ */
+    /* Drawn by VghLantern__AppData__RoofVentOpenerDiagrams: a simplified 2D
+       section baked from the Detail Library's own 3D roof vent (44_3001), the
+       ridge on the left, the vent open with its shut sash a dashed ghost. The
+       same drawings as the Detail Library's cards. The roof is light grey,
+       white filled, glass a pale tint; the opener (chain actuator or brass
+       screw jack) is the only Vale blue, and its travel a thin blue arc.
+       Strokes are non-scaling; the aspect ratio mirrors the module's viewBox. */
+    /* margin-top: the section runs to the card's top corners, where the (i)
+       and the tick sit; this drops it clear of both.                          */
+    .VghLantern__ControlPanel__VentDiagram {
+        aspect-ratio                       : 790 / 463;
+        margin-top                         : 14px;
+        stroke-linecap                     : round;
+        stroke-linejoin                    : round;
+    }
+
+    .VghLantern__ControlPanel__VentDiagram path {
+        vector-effect                      : non-scaling-stroke;
+    }
+
+    .VghLantern__ControlPanel__VentDiagram__Kerb,
+    .VghLantern__ControlPanel__VentDiagram__Sash {
+        fill                               : var(--Vale_BackgroundWhite);
+        stroke                             : var(--Vale_BorderLight);
+        stroke-width                       : 0.9;
+    }
+
+    .VghLantern__ControlPanel__VentDiagram__Glass {
+        fill                               : var(--Vale_BackgroundLight);
+        stroke                             : var(--Vale_BorderLight);
+        stroke-width                       : 0.9;
+    }
+
+    .VghLantern__ControlPanel__VentDiagram__Ghost {
+        fill                               : none;
+        stroke                             : var(--Vale_BorderLight);
+        stroke-width                       : 0.8;
+        stroke-dasharray                   : 3.5 2.5;
+    }
+
+    .VghLantern__ControlPanel__VentDiagram__Opener {
+        fill                               : var(--Vale_BackgroundWhite);
+        stroke                             : var(--Vale_PrimaryBrand);
+        stroke-width                       : 1.3;
+    }
+
+    .VghLantern__ControlPanel__VentDiagram__Travel {
+        fill                               : none;
+        stroke                             : var(--Vale_PrimaryBrand);
+        stroke-width                       : 0.75;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* SEGMENTED | A Short Either-Or Choice as One Pill (v0.10.13) */
+    /* ------------------------------------------------------------ */
+    /* For a choice that needs no picture (the ETR rain sensor and thermostat
+       fitted or not): both words side by side, the chosen one filled navy.
+       The Detail Library's control, in this app's tokens.                     */
+    .VghLantern__ControlPanel__Segmented {
+        display                            : grid;
+        grid-auto-flow                     : column;
+        grid-auto-columns                  : minmax(0, 1fr);
+        padding                            : 3px;
+        gap                                : 3px;
+        background                         : var(--Vale_BackgroundLight);
+        border                             : 1px solid var(--Vale_BorderLight);
+        border-radius                      : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__ControlPanel__SegmentedButton {
+        min-width                          : 0;
+        height                             : 30px;
+        padding                            : 0 var(--Vale_Spacing_Small);
+        font-family                        : var(--Vale_FontFamily);
+        font-size                          : var(--Vale_FontSize_Small);
+        font-weight                        : var(--Vale_FontWeight_SemiBold);
+        color                              : var(--Vale_TextSecondary);
+        background                         : transparent;
+        border                             : 0;
+        border-radius                      : calc(var(--Vale_BorderRadius) - 2px);
+        cursor                             : pointer;
+        white-space                        : nowrap;
+        overflow                           : hidden;
+        text-overflow                      : ellipsis;
+        transition                         : background-color var(--Vale_Transition_Fast),
+                                             color var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__ControlPanel__SegmentedButton:hover {
+        color                              : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__ControlPanel__SegmentedButton--selected,
+    .VghLantern__ControlPanel__SegmentedButton--selected:hover {
+        color                              : var(--Vale_BackgroundWhite);
+        background                         : var(--Vale_PrimaryBrand);
+        cursor                             : default;
+    }
+
+    .VghLantern__ControlPanel__SegmentedButton:focus-visible {
+        outline                            : 2px solid var(--Vale_PrimaryBrand);
+        outline-offset                     : 1px;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* GREYED CONTROL | A Choice That Does Not Apply, With Its Note (v0.10.16) */
+    /* ------------------------------------------------------------ */
+    /* The roof vent controls on a pyramid (R8): the pictures and the chosen
+       pill stay readable, faded back, and stop answering; the one line under
+       them says why. A single greyed pill (an option's Disabled) fades alone. */
+    .VghLantern__ControlPanel__Control--disabled .VghLantern__ControlPanel__CardGrid,
+    .VghLantern__ControlPanel__Control--disabled .VghLantern__ControlPanel__Segmented {
+        opacity                            : 0.45;
+    }
+
+    .VghLantern__ControlPanel__Card:disabled,
+    .VghLantern__ControlPanel__SegmentedButton:disabled,
+    .VghLantern__ControlPanel__SegmentedButton:disabled:hover {
+        cursor                             : not-allowed;
+    }
+
+    .VghLantern__ControlPanel__SegmentedButton:disabled:not(.VghLantern__ControlPanel__SegmentedButton--selected) {
+        color                              : var(--Vale_TextSubtle);
+        opacity                            : 0.6;
+    }
+
+    /* One greyed card in a strip that still answers (No Vent stays pressable on a
+       pyramid while ETR and Manual grey): fainter than a card merely not chosen
+       (a ticked strip fades those to 0.45), drained of colour, and the pointer
+       does not bring it back. Never faded twice over: a wholly greyed control
+       fades its grid instead. */
+    .VghLantern__ControlPanel__Control:not(.VghLantern__ControlPanel__Control--disabled) .VghLantern__ControlPanel__CardGrid .VghLantern__ControlPanel__Card:disabled,
+    .VghLantern__ControlPanel__Control:not(.VghLantern__ControlPanel__Control--disabled) .VghLantern__ControlPanel__CardGrid .VghLantern__ControlPanel__Card:disabled:hover {
+        opacity                            : 0.25;
+        filter                             : grayscale(1);
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* CONTROL STATUS | One Short Line Under a Control (v0.10.16) */
+    /* ------------------------------------------------------------ */
+    /* A fact about the choice as built, never an explanation (those live
+       behind the Vale "i", L099): the bay count a small lantern forces, or why
+       a control is greyed. */
+    .VghLantern__ControlPanel__ControlStatus {
+        display                            : block;
+        margin-top                         : calc(var(--Vale_Spacing_Small) / 2);
+        font-size                          : var(--Vale_FontSize_Small);
+        font-weight                        : var(--Vale_FontWeight_SemiBold);
+        color                              : var(--Vale_TextSecondary);
+        line-height                        : 1.35;
     }
     /* ------------------------------------------------------------ */
 

@@ -8,10 +8,14 @@
 // AUTHOR     : Adam Noble - Noble Architecture
 // PURPOSE    : Derive a non-destructive custom 3D Detail Bundle for the
 //              Configurable Vale Roof System Opening Vent (44_3001) across
-//              1/2/3 bays, 475..1700 mm overall glaze-bar-centre widths, 79 vs
-//              82 mm Top Rail options, ETR Chain Actuator (17.5 deg max) vs
-//              Manual Brass Wind-Up Screwjack (12.5 deg max), optional rain
-//              sensor & brass thermostat controls, and DataLib v1.15.0 finishes
+//              1/2/3 bays, 79 vs 82 mm Top Rail options, ETR Chain Actuator vs
+//              Manual Brass Wind-Up Screwjack, optional rain sensor & brass
+//              thermostat controls, and DataLib v1.15.0 finishes
+// RULES      : Every set-out rule (width limits, the 79 + 481 + 71 kerb, the
+//              maximum opening angles, the bracket per bay count, the s0(theta)
+//              coefficients, the host pane stations) and the opener part lists
+//              are read from the 44_3001 record: Configurator__SetOutRules and
+//              Configurator__OpenerAssetRefs (08-Dec-2026). Never retype one here.
 // CREATED    : 04-Dec-2026
 //
 // DESCRIPTION:
@@ -19,12 +23,16 @@
 // - Updates horizontal & flanking ProfileSweepInstance (Node__Sweep) paths and
 //   45-degree mitre cut planes directly along the shared 22.5-degree Vale
 //   03 - Datum plane without vertex-stretching discrete 30_20xx hardware.
-// - Enforces Vale CAD rules verbatim (Dave Cheney 12-Jan-2018 note: 475 mm min
-//   single ETR width to 1700 mm max overall width across outer glaze bar
-//   centres; 900 mm = 2 x 450 mm default double vent).
+// - Enforces the Vale CAD width rules held in the record (SetOut__WidthSourceNote:
+//   Dave Cheney 12-Jan-2018 note, across the outer glaze bar centres).
 // - Dynamically swaps CAD R8 sash cross-member bracket between 44_1002
 //   (15 x 14.4 mm notched 2-bay bracket) and 44_1003 (gusseted 3-bay / 1-bay
 //   bracket) and wires EtrChainActuatorLinkage or ManualScrewjackLinkage.
+// - Builds at any roof pitch the record allows (PitchDeg, SetOut__PitchMinDeg
+//   to SetOut__PitchMaxDeg): the vent turns about the ridge datum line and
+//   slides to s0(theta); the ridge stays; the head ply and head apron keep
+//   their plumb faces on the ridge core web; the ridge lead and flashing
+//   block bend to the new slope. The canonical pitch runs none of it.
 //
 // =============================================================================
 
@@ -43,21 +51,9 @@
     const Na__DlRoofVent__DOWN_SLOPE_SU  = Object.freeze([0.0, -Na__DlRoofVent__COS_PITCH, -Na__DlRoofVent__SIN_PITCH]);
     const Na__DlRoofVent__ROOF_NORMAL_SU = Object.freeze([0.0, -Na__DlRoofVent__SIN_PITCH, Na__DlRoofVent__COS_PITCH]);
 
-    // MasterSetOut__ValeRoofVent__v1_1 exact sagittal & transverse CAD constants (mm)
+    // Part geometry constants only (mm). The set-out rules live in the 44_3001 record: Na__DlRoofVent__ReadSetOutRules
     const Na__DlRoofVent__CAD = Object.freeze({
-        minSingleEtrWidthMm     : 475,
-        minSingleManualWidthMm  : 380,
-        minDoubleWidthMm        : 650,
-        minTripleWidthMm        : 960,
-        maxOverallWidthMm       : 1700,                                         // <-- Dave Cheney 12-Jan-2018 CAD limit across glaze bar centres
-        defaultOverallWidthMm   : 900,                                          // <-- 2 x 450 mm workshop & CAD standard double vent
-        defaultBarCentresMm     : 450,
-        defaultUpSlopeMm        : 631,                                          // <-- 79 Top + 481 Clear + 71 Bottom = 631 mm external kerb
-        minUpSlopeMm            : 550,
-        maxUpSlopeMm            : 1400,
         hingeUvMm               : [-25.0, 90.0],                                // <-- ROT001__VentTopHinge in Top-Rail-Back (u, v) frame
-        maxAngleEtrDeg          : 17.5,
-        maxAngleManualDeg       : 17.5,                                         // <-- Rev 04 Item 1: widened Manual max opening angle matching ETR (17.5 deg)
         etrTrunnionUvMm         : [-538.7297, -21.8366],                        // <-- ROT_ETR_MOTOR
         etrClevisClosedUvMm     : [-513.2982, 23.9731],                         // <-- ROT_ETR_CLEVIS
         etrTrunnionLeftXMm      : -132.0,                                       // <-- Modeller 5 30_2051 exact X on ROT_ETR_MOTOR
@@ -75,16 +71,26 @@
         outerDguOffsetFromBarMm : 70.5,                                         // <-- Vent DGU outer glass edge inboard of flanking bar CL (67.5 web + 3.0 gap)
         mullionDguHalfGapMm     : 3.5,                                          // <-- Vent DGU glass edge offset from intermediate mullion CL (1.5 stem + 2.0 gap)
         hostDguHalfGapMm        : 4.5,                                          // <-- Fixed lower 28.4 mm DGU edge offset from roof bar CL (2.5 web + 2.0 gap)
-        hostDguSlopeLengthMm    : 328.0,                                        // <-- Canonical 28.4 mm lower roof DGU slope depth (ds = 622.0..950.0 mm)
-        hostDguHeadDsMm         : 622.0,                                        // <-- Fixed lower 28.4 mm DGU head edge station (0.10 mm clear of 44_2001 clamp)
         hostDguSeatVMm          : 7.1,                                          // <-- Fixed lower 28.4 mm DGU soffit elevation above 03 - Datum (+7.10..+35.50 mm)
         sashDguHeadDsMm         : 69.0,                                         // <-- Stepped 20.4 mm sash DGU head edge station
         sashDguInnerStepDsMm    : 582.0,                                        // <-- Stepped 20.4 mm sash DGU inner laminate cill step station
         sashDguSeatVMm          : 55.9731,                                      // <-- Stepped 20.4 mm sash DGU soffit elevation above 03 - Datum
-        ridgeTimberHalfWidthMm  : 28.0,                                         // <-- Half-width of 56 mm 47_2021 RidgeTimber
         ridgeCoreWebHalfWidthMm : 6.0,                                          // <-- Half-width of 12 mm central vertical web on 47_2001 RidgeCore
-        topRailSoffitDepthMm    : 45.0,                                         // <-- Top Rail soffit depth below 03 - Datum at ridge abutment
-        hingeCornerInsetMm      : 140.0                                         // <-- Canonical 140.0 mm corner inset (+/-310.0 mm on 900 mm 2-bay)
+        headPlyRidgeClearMm     : 0.05,                                         // <-- 44_2005 Head Ply plumb face clear of the 47_2001 core web
+        headApronRidgeClearMm   : 0.06,                                         // <-- 44_2009 Head Apron plumb face clear of the 47_2001 core web
+        ridgeLeadLegOuterSxMm   : -41.0,                                        // <-- Outer face of the Front lead leg (44_2021/2022/2023) from the ridge line
+        ridgeSkirtFollowFromMm  : 8.0,                                          // <-- The Front lead skirt starts to follow the vent this far out from the leg
+        ridgeSkirtFollowFullMm  : 30.0,                                         // <-- ...and follows it fully from this far out (onto the 44_2009 head apron)
+        ridgeLeadBendBandMm     : [52.0, 72.0],                                 // <-- Ridge lead: fully bent below this height above the ridge datum, untouched above
+        ridgeBlockBendBandMm    : [38.0, 59.0],                                 // <-- 47_2101 flashing block: fully bent below, untouched above (core slot at 60)
+        ridgeCoreFlangeUndersideMm : 60.0,                                      // <-- 47_2001 core top flange underside above the ridge datum (u -20 to -6)
+        ridgeTimberShoulderTopMm   : -11.0,                                     // <-- 47_2021 timber shoulder top above the ridge datum (u -28 to -18)
+        tenonSeatClearMm        : 0.05,                                         // <-- 44_2024 seat cuts held this far clear of the flange and the shoulder
+        hingeLeafLeadClearMm    : 0.5,                                          // <-- Hinge-bay lead 44_2023 dressed this far clear over the 30_2071 kerb leaf
+        hingeLeafLeadRampMm     : 6.0,                                          // <-- ...rising over this run up the slope from the leaf tip
+        hingeLeafLeadFadeMm     : 12.0,                                         // <-- ...and fading out up the lead leg over this height
+        hingeCornerInsetMm      : 140.0,                                        // <-- Canonical 140.0 mm corner inset (+/-310.0 mm on 900 mm 2-bay)
+        bottomRailStretchSplitUMm : -50.0                                       // <-- 44_2003 has no vertex between u -40 and -61: the eaves-end block moves into the eaves
     });
 
     const Na__DlRoofVent__FINISH_LABELS = Object.freeze({
@@ -132,30 +138,6 @@
         '49_1011'
     ]);
 
-    const Na__DlRoofVent__ETR_ONLY_IDS = new Set([
-        '30_2001',
-        '30_2002',
-        '30_2003',
-        '30_2051',
-        '30_2052',
-        '30_2053',
-        '30_2054',
-        '30_2055',
-        '30_2056',
-        '44_1002',
-        '44_1003'
-    ]);
-
-    const Na__DlRoofVent__MANUAL_ONLY_IDS = new Set([
-        '30_2011',
-        '30_2061',
-        '30_2062',
-        '30_2063',
-        '30_2064',
-        '30_2065',
-        '30_2066'
-    ]);
-
     const Na__DlRoofVent__SWAPPABLE_PAINT_TIMBER_MATS = new Set([
         'MAT310__Paint__ValeCard__ValeWhite',
         'MAT311__Paint__ValeCard__Lichen',
@@ -173,194 +155,14 @@
         'MAT616__Metal__Ironmongery__BrushedSteel'
     ]);
 
-    const Na__DlRoofVent__FALLBACK_PRESETS = Object.freeze([
-        {
-            Preset__Id     : 'rv_2bay_etr_std',
-            Preset__Label  : '2-Bay Standard ETR (900mm Default)',
-            Preset__Params : {
-                VentBays              : 2,
-                OverallVentWidthMm    : 900,
-                BarCentresMm          : 450,
-                TopRailWidthMm        : '79',
-                OpenerType            : 'etr',
-                ShowSensorsAndControl : 'on',
-                ExternalFinishMat     : 'MAT312__Paint__ValeCard__Anthracite',
-                InternalFinishMat     : 'MAT310__Paint__ValeCard__ValeWhite',
-                HardwareFinishMat     : 'MAT612__Metal__Ironmongery__Brass'
-            }
-        },
-        {
-            Preset__Id     : 'rv_3bay_etr_wide',
-            Preset__Label  : '3-Bay Triple ETR (1350mm Option 2)',
-            Preset__Params : {
-                VentBays              : 3,
-                OverallVentWidthMm    : 1350,
-                BarCentresMm          : 450,
-                TopRailWidthMm        : '79',
-                OpenerType            : 'etr',
-                ShowSensorsAndControl : 'on',
-                ExternalFinishMat     : 'MAT312__Paint__ValeCard__Anthracite',
-                InternalFinishMat     : 'MAT310__Paint__ValeCard__ValeWhite',
-                HardwareFinishMat     : 'MAT612__Metal__Ironmongery__Brass'
-            }
-        },
-        {
-            Preset__Id     : 'rv_2bay_manual_brass',
-            Preset__Label  : '2-Bay Classic Manual Brass Winder',
-            Preset__Params : {
-                VentBays              : 2,
-                OverallVentWidthMm    : 900,
-                BarCentresMm          : 450,
-                TopRailWidthMm        : '79',
-                OpenerType            : 'manual',
-                ExternalFinishMat     : 'MAT312__Paint__ValeCard__Anthracite',
-                InternalFinishMat     : 'MAT310__Paint__ValeCard__ValeWhite',
-                HardwareFinishMat     : 'MAT612__Metal__Ironmongery__Brass'
-            }
-        },
-        {
-            Preset__Id     : 'rv_3bay_max_1700',
-            Preset__Label  : '3-Bay Max Span ETR (1700mm Limit)',
-            Preset__Params : {
-                VentBays              : 3,
-                OverallVentWidthMm    : 1700,
-                BarCentresMm          : 567,
-                TopRailWidthMm        : '79',
-                OpenerType            : 'etr',
-                ShowSensorsAndControl : 'on',
-                ExternalFinishMat     : 'MAT311__Paint__ValeCard__Lichen',
-                InternalFinishMat     : 'MAT310__Paint__ValeCard__ValeWhite',
-                HardwareFinishMat     : 'MAT612__Metal__Ironmongery__Brass'
-            }
-        },
-        {
-            Preset__Id     : 'rv_1bay_single_min',
-            Preset__Label  : '1-Bay Single ETR (475mm Min)',
-            Preset__Params : {
-                VentBays              : 1,
-                OverallVentWidthMm    : 475,
-                BarCentresMm          : 475,
-                TopRailWidthMm        : '79',
-                OpenerType            : 'etr',
-                ShowSensorsAndControl : 'on',
-                ExternalFinishMat     : 'MAT312__Paint__ValeCard__Anthracite',
-                InternalFinishMat     : 'MAT310__Paint__ValeCard__ValeWhite',
-                HardwareFinishMat     : 'MAT612__Metal__Ironmongery__Brass'
-            }
-        }
-    ]);
+    // The ridge parts at another roof pitch (PitchDeg): the ridge itself stays, the lead and block bend to the new slope
+    const Na__DlRoofVent__RIDGE_FIXED_IDS = Object.freeze(['47_2021', '47_2001', '47_2202', '47_2201']);
+    const Na__DlRoofVent__RIDGE_LEAD_IDS  = Object.freeze(['44_2021', '44_2022', '44_2023', '44_1006']);
+    const Na__DlRoofVent__RIDGE_BLOCK_IDS = Object.freeze(['47_2101']);
+    const Na__DlRoofVent__TENON_SEAT_IDS  = Object.freeze(['44_2024']);                 // <-- seat-cut under the core flange and on the timber shoulder
+    const Na__DlRoofVent__HINGE_BAY_LEAD  = '44_2023';                                  // <-- dressed over the hinge kerb leaf when the vent nests up to it
+    const Na__DlRoofVent__HINGE_KERB_LEAF = '30_2071';
 
-    const Na__DlRoofVent__FALLBACK_PARAM_DEFS = Object.freeze([
-        {
-            Param__Key     : 'VentBays',
-            Param__Label   : 'Roof Vent Bays',
-            Param__Kind    : 'select_number',
-            Param__Default : 2,
-            Param__Options : [
-                { Value : 2, Label : '2 Bays (Default Double)' },
-                { Value : 3, Label : '3 Bays (Option 2 Triple)' },
-                { Value : 1, Label : '1 Bay (Single Rare)' }
-            ]
-        },
-        {
-            Param__Key     : 'OverallVentWidthMm',
-            Param__Label   : 'Overall Vent Width (mm)',
-            Param__Kind    : 'integer',
-            Param__Min     : 475,
-            Param__Max     : 1700,
-            Param__Step    : 5,
-            Param__Default : 900
-        },
-        {
-            Param__Key     : 'BarCentresMm',
-            Param__Label   : 'Glaze Bar Centres (mm)',
-            Param__Kind    : 'integer',
-            Param__Min     : 320,
-            Param__Max     : 1700,
-            Param__Step    : 5,
-            Param__Default : 450
-        },
-        {
-            Param__Key     : 'VentUpSlopeMm',
-            Param__Label   : 'Kerb Slope Length (mm)',
-            Param__Kind    : 'integer',
-            Param__Min     : 550,
-            Param__Max     : 1400,
-            Param__Step    : 5,
-            Param__Default : 631
-        },
-        {
-            Param__Key     : 'TopRailWidthMm',
-            Param__Label   : 'Kerb Top Rail Section',
-            Param__Kind    : 'select',
-            Param__Default : '79',
-            Param__Options : [
-                { Value : '79', Label : '79 x 71 mm (ModelSpace CAD Standard)' },
-                { Value : '82', Label : '82 x 71 mm (Rev A Title-Block Option)' }
-            ]
-        },
-        {
-            Param__Key     : 'OpenerType',
-            Param__Label   : 'Opener Mechanism',
-            Param__Kind    : 'select',
-            Param__Default : 'etr',
-            Param__Options : [
-                { Value : 'etr',    Label : 'ETR Chain Actuator (Thermostat & Rain Sensor)' },
-                { Value : 'manual', Label : 'Manual Brass Wind-Up Screwjack' }
-            ]
-        },
-        {
-            Param__Key     : 'ShowSensorsAndControl',
-            Param__Label   : 'ETR Rain Sensor & Thermostat',
-            Param__Kind    : 'select',
-            Param__Default : 'on',
-            Param__Options : [
-                { Value : 'on',  Label : 'Fitted (Rain Sensor & Vale 100-T Brass Control)' },
-                { Value : 'off', Label : 'Actuator Only (Omit Ancillary Controls)' }
-            ]
-        },
-        {
-            Param__Key     : 'ExternalFinishMat',
-            Param__Label   : 'Exterior Capping & Extrusion Finish',
-            Param__Kind    : 'select',
-            Param__Default : 'MAT312__Paint__ValeCard__Anthracite',
-            Param__Options : [
-                { Value : 'MAT312__Paint__ValeCard__Anthracite',   Label : 'Vale Anthracite (MAT312)' },
-                { Value : 'MAT310__Paint__ValeCard__ValeWhite',    Label : 'Vale White (MAT310)' },
-                { Value : 'MAT311__Paint__ValeCard__Lichen',       Label : 'Vale Lichen (MAT311)' },
-                { Value : 'MAT301__Paint__Farrow&Ball__Ammonite',  Label : 'F&B Ammonite (MAT301)' },
-                { Value : 'MAT303__Paint__Farrow&Ball__Mizzle',    Label : 'F&B Mizzle (MAT303)' },
-                { Value : 'MAT304__Paint__Farrow&Ball__Down Pipe', Label : 'F&B Down Pipe (MAT304)' }
-            ]
-        },
-        {
-            Param__Key     : 'InternalFinishMat',
-            Param__Label   : 'Interior Joinery & Trim Finish',
-            Param__Kind    : 'select',
-            Param__Default : 'MAT310__Paint__ValeCard__ValeWhite',
-            Param__Options : [
-                { Value : 'MAT310__Paint__ValeCard__ValeWhite',    Label : 'Vale White (MAT310)' },
-                { Value : 'MAT311__Paint__ValeCard__Lichen',       Label : 'Vale Lichen (MAT311)' },
-                { Value : 'MAT312__Paint__ValeCard__Anthracite',   Label : 'Vale Anthracite (MAT312)' },
-                { Value : 'MAT301__Paint__Farrow&Ball__Ammonite',  Label : 'F&B Ammonite (MAT301)' },
-                { Value : 'MAT303__Paint__Farrow&Ball__Mizzle',    Label : 'F&B Mizzle (MAT303)' },
-                { Value : 'MAT304__Paint__Farrow&Ball__Down Pipe', Label : 'F&B Down Pipe (MAT304)' },
-                { Value : 'MAT541__Timber__Sapele',                Label : 'Stained Sapele (MAT541)' },
-                { Value : 'MAT542__Timber__Accoya',                Label : 'Natural Accoya (MAT542)' }
-            ]
-        },
-        {
-            Param__Key     : 'HardwareFinishMat',
-            Param__Label   : 'Winder & Hinge Metal Finish',
-            Param__Kind    : 'select',
-            Param__Default : 'MAT612__Metal__Ironmongery__Brass',
-            Param__Options : [
-                { Value : 'MAT612__Metal__Ironmongery__Brass',        Label : 'Unlacquered Brass (MAT612)' },
-                { Value : 'MAT613__Metal__Ironmongery__Bronze',       Label : 'Architectural Bronze (MAT613)' },
-                { Value : 'MAT616__Metal__Ironmongery__BrushedSteel', Label : 'Brushed Steel (MAT616)' }
-            ]
-        }
-    ]);
 
 // endregion -------------------------------------------------------------------
 
@@ -368,6 +170,185 @@
 // -----------------------------------------------------------------------------
 // REGION | Parameter Detection, Width Constraints & Normalisation
 // -----------------------------------------------------------------------------
+
+    // FUNCTION | Read the Set-Out Rules From the 44_3001 Record (the One Home of the Numbers)
+    // ------------------------------------------------------------
+    // Configurator__SetOutRules holds every set-out number this builder uses: the width
+    // limits, the kerb lengths, the opening angles, the bracket per bay count, the
+    // s0(theta) coefficients and the host pane stations. A record without them is
+    // refused: there is no second copy of the numbers in this file. Read once per
+    // rules object (WeakMap, so a new record is always read afresh).
+    // ------------------------------------------------------------
+    const Na__DlRoofVent__RULES_CACHE  = new WeakMap();
+    const Na__DlRoofVent__OPENER_CACHE = new WeakMap();
+
+    function Na__DlRoofVent__RulesNumber(obj, key, where) {
+        const v = (obj && typeof obj === 'object') ? Number(obj[key]) : NaN;
+        if (!Number.isFinite(v)) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.' + where + key + ' is missing or not a number');
+        }
+        return v;
+    }
+
+    function Na__DlRoofVent__ReadSetOutRules(assemblyDoc) {
+        const cfg = assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator;
+        const raw = cfg && cfg.Configurator__SetOutRules;
+        if (!raw || typeof raw !== 'object') {
+            throw new Error('RoofVentBuilder: the assembly record has no Configurator__SetOutRules (44_3001 record 0.0.5 or later)');
+        }
+        const hit = Na__DlRoofVent__RULES_CACHE.get(raw);
+        if (hit) return hit;
+
+        const num   = Na__DlRoofVent__RulesNumber;
+        const kerb  = raw.SetOut__KerbUpSlopeMm;
+        const eaves = raw.SetOut__IntoEaves;
+        const s0    = raw.SetOut__RidgeDatumS0;
+        const host  = raw.SetOut__HostPaneUnderVentMm;
+        const ang   = raw.SetOut__MaxOpeningAngleDeg;
+        const minBy = raw.SetOut__MinOverallWidthMmByBays || {};
+        const brk   = raw.SetOut__EtrBracketByBays || {};
+        const bays  = Array.isArray(raw.SetOut__BaysAllowed) ? raw.SetOut__BaysAllowed.map(Number) : [];
+        if (bays.length === 0 || bays.some((b) => !Number.isInteger(b) || b < 1)) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__BaysAllowed must list whole bay counts');
+        }
+
+        const minOverall = {};
+        const bracket    = {};
+        let smallestEtr  = Infinity;
+        for (let i = 0; i < bays.length; i++) {
+            const key = String(bays[i]);
+            minOverall[bays[i]] = Object.freeze({
+                etr    : num(minBy[key], 'etr', 'SetOut__MinOverallWidthMmByBays.' + key + '.'),
+                manual : num(minBy[key], 'manual', 'SetOut__MinOverallWidthMmByBays.' + key + '.')
+            });
+            smallestEtr = Math.min(smallestEtr, minOverall[bays[i]].etr);
+            if (!brk[key]) throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__EtrBracketByBays.' + key + ' is missing');
+            bracket[bays[i]] = String(brk[key]);
+        }
+
+        const sensCtl = raw.SetOut__SensorAndControl;
+        if (!sensCtl || typeof sensCtl !== 'object') {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__SensorAndControl is missing');
+        }
+        const sensCode = (key) => {
+            const v = sensCtl[key];
+            if (typeof v !== 'string' || !/^\d{2}_\d{4}$/.test(v)) {
+                throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__SensorAndControl.' + key + ' must be a Vale Id such as 30_2002');
+            }
+            return v;
+        };
+
+        const point = raw.SetOut__RidgeDatumPointSuMm;
+        if (!Array.isArray(point) || point.length !== 3 || point.some((c) => !Number.isFinite(Number(c)))) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__RidgeDatumPointSuMm must be [x, y, z] mm');
+        }
+
+        const rules = {
+            canonicalPitchDeg     : num(raw, 'SetOut__CanonicalPitchDeg', ''),
+            pitchMinDeg           : num(raw, 'SetOut__PitchMinDeg', ''),
+            pitchMaxDeg           : num(raw, 'SetOut__PitchMaxDeg', ''),
+            baysAllowed           : Object.freeze(bays.slice().sort((p, q) => p - q)),
+            minOverallWidthMm     : Object.freeze(minOverall),
+            smallestEtrWidthMm    : smallestEtr,
+            maxOverallWidthMm     : num(raw, 'SetOut__MaxOverallWidthMm', ''),
+            defaultOverallWidthMm : num(raw, 'SetOut__DefaultOverallWidthMm', ''),
+            defaultBarCentresMm   : num(raw, 'SetOut__DefaultBarCentresMm', ''),
+            kerbTopRailMm         : num(kerb, 'TopRail', 'SetOut__KerbUpSlopeMm.'),
+            kerbClearMm           : num(kerb, 'Clear', 'SetOut__KerbUpSlopeMm.'),
+            kerbBottomRailMm      : num(kerb, 'BottomRail', 'SetOut__KerbUpSlopeMm.'),
+            kerbTotalMm           : num(kerb, 'Total', 'SetOut__KerbUpSlopeMm.'),
+            upSlopeMinMm          : num(kerb, 'Min', 'SetOut__KerbUpSlopeMm.'),
+            upSlopeMaxMm          : num(kerb, 'Max', 'SetOut__KerbUpSlopeMm.'),
+            intoEavesTriggerMm    : num(eaves, 'TriggerWithinMm', 'SetOut__IntoEaves.'),
+            intoEavesBottomRailMm : num(eaves, 'BottomRailMm', 'SetOut__IntoEaves.'),
+            intoEavesKerbTotalMm  : num(eaves, 'KerbTotalMm', 'SetOut__IntoEaves.'),
+            intoEavesMaxOverrunMm : num(eaves, 'MaxOverrunPastEavesMm', 'SetOut__IntoEaves.'),
+            maxAngleDeg           : Object.freeze({
+                etr    : num(ang, 'etr', 'SetOut__MaxOpeningAngleDeg.'),
+                manual : num(ang, 'manual', 'SetOut__MaxOpeningAngleDeg.')
+            }),
+            etrBracketByBays      : Object.freeze(bracket),
+            rainSensorValeId      : sensCode('RainSensorValeId'),
+            thermostatValeId      : sensCode('ThermostatValeId'),
+            ridgeDTimberMm        : num(s0, 'DTimberMm', 'SetOut__RidgeDatumS0.'),
+            ridgeSoffitDepthMm    : num(s0, 'SoffitDepthMm', 'SetOut__RidgeDatumS0.'),
+            ridgeDatumPointSuMm   : Object.freeze(point.map(Number)),
+            hostPaneHeadDsMm      : num(host, 'HeadDs', 'SetOut__HostPaneUnderVentMm.'),
+            hostPaneSlopeLengthMm : num(host, 'SlopeLength', 'SetOut__HostPaneUnderVentMm.'),
+            trimOverrideMap       : Object.freeze(Object.assign({}, raw.SetOut__TrimOverrideMap || {}))
+        };
+        // The kerb parts must add up, both ways round, or the record is wrong
+        if (Math.abs(rules.kerbTopRailMm + rules.kerbClearMm + rules.kerbBottomRailMm - rules.kerbTotalMm) > 1e-6) {
+            throw new Error('RoofVentBuilder: SetOut__KerbUpSlopeMm TopRail + Clear + BottomRail does not equal Total');
+        }
+        if (Math.abs(rules.kerbTopRailMm + rules.kerbClearMm + rules.intoEavesBottomRailMm - rules.intoEavesKerbTotalMm) > 1e-6) {
+            throw new Error('RoofVentBuilder: SetOut__IntoEaves TopRail + Clear + BottomRailMm does not equal KerbTotalMm');
+        }
+        // The pitch range must hold the canonical pitch, inside a buildable 0 to 90 degrees
+        if (!(rules.pitchMinDeg > 0.0 && rules.pitchMinDeg <= rules.canonicalPitchDeg
+            && rules.canonicalPitchDeg <= rules.pitchMaxDeg && rules.pitchMaxDeg < 90.0)) {
+            throw new Error('RoofVentBuilder: SetOut__PitchMinDeg ' + rules.pitchMinDeg + ' to SetOut__PitchMaxDeg ' + rules.pitchMaxDeg
+                + ' must hold SetOut__CanonicalPitchDeg ' + rules.canonicalPitchDeg + ' inside 0 to 90 degrees');
+        }
+        // The stored nodes are drawn at the record's canonical pitch; this file's slope frame is built for it
+        if (Math.abs(rules.canonicalPitchDeg - Na__DlRoofVent__PITCH_DEG) > 1e-9) {
+            throw new Error('RoofVentBuilder: SetOut__CanonicalPitchDeg ' + rules.canonicalPitchDeg + ' does not match the builder slope frame ' + Na__DlRoofVent__PITCH_DEG);
+        }
+        const frozen = Object.freeze(rules);
+        Na__DlRoofVent__RULES_CACHE.set(raw, frozen);
+        return frozen;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Read the Opener Part Lists (Assets Plus Catalogue Products) From the Record
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__ReadOpenerSets(assemblyDoc) {
+        const cfg    = assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator;
+        const assets = cfg && cfg.Configurator__OpenerAssetRefs;
+        if (!assets || !Array.isArray(assets.etr) || !Array.isArray(assets.manual)) {
+            throw new Error('RoofVentBuilder: the assembly record has no Configurator__OpenerAssetRefs { common, etr, manual }');
+        }
+        const hit = Na__DlRoofVent__OPENER_CACHE.get(assets);
+        if (hit) return hit;
+        const prods  = (cfg.Configurator__OpenerProductRefs && typeof cfg.Configurator__OpenerProductRefs === 'object') ? cfg.Configurator__OpenerProductRefs : {};
+        const etr    = new Set(assets.etr.concat(Array.isArray(prods.etr) ? prods.etr : []).map(String));
+        const manual = new Set(assets.manual.concat(Array.isArray(prods.manual) ? prods.manual : []).map(String));
+        etr.forEach((id) => {
+            if (manual.has(id)) throw new Error('RoofVentBuilder: ' + id + ' is listed under both openers in Configurator__OpenerAssetRefs');
+        });
+        const sets = Object.freeze({ etr : etr, manual : manual });
+        Na__DlRoofVent__OPENER_CACHE.set(assets, sets);
+        return sets;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Clamp a Bay Count to the Record's Allowed Counts
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__ClampBays(value, R, fallbackBays) {
+        const lo = R.baysAllowed[0];
+        const hi = R.baysAllowed[R.baysAllowed.length - 1];
+        let b = Math.round(Number(value));
+        if (!Number.isFinite(b)) b = Math.round(Number(fallbackBays));
+        if (!Number.isFinite(b)) b = lo;
+        return Math.max(lo, Math.min(hi, b));
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Find a Record Parameter Definition by Key
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__RecordParamDef(assemblyDoc, key) {
+        const cfg  = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
+        const defs = Array.isArray(cfg.Configurator__Parameters) ? cfg.Configurator__Parameters : [];
+        for (let i = 0; i < defs.length; i++) {
+            if (defs[i] && defs[i].Param__Key === key) return defs[i];
+        }
+        return null;
+    }
+    // ------------------------------------------------------------
+
 
     // FUNCTION | Detect Whether an Assembly Uses the Roof Vent Parametric Engine
     // ------------------------------------------------------------
@@ -390,72 +371,82 @@
             || ('BarCentresMm' in rawParams)
             || ('VentUpSlopeMm' in rawParams)
             || ('TopRailWidthMm' in rawParams)
+            || ('IntoEaves' in rawParams)
+            || ('PitchDeg' in rawParams)
             || ('ExternalFinishMat' in rawParams);
     }
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Compute Allowed Width Bounds (CAD 475 mm Min Single ETR .. 1700 mm Max)
+    // FUNCTION | Compute Allowed Width Bounds From the Record (SetOut__MinOverallWidthMmByBays, SetOut__MaxOverallWidthMm)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__ComputeWidthBoundsMm(ventBays, openerType) {
-        const C      = Na__DlRoofVent__CAD;
-        const bays   = Math.max(1, Math.min(3, Math.round(Number(ventBays) || 2)));
-        const isMan  = String(openerType || 'etr').toLowerCase() === 'manual';
-        let minWidth = C.minDoubleWidthMm;
-
-        if (bays === 1) {
-            minWidth = isMan ? C.minSingleManualWidthMm : C.minSingleEtrWidthMm;
-        } else if (bays === 3) {
-            minWidth = C.minTripleWidthMm;
-        }
+    function Na__DlRoofVent__ComputeWidthBoundsMm(ventBays, openerType, assemblyDoc) {
+        const R        = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
+        const bayDef   = Na__DlRoofVent__RecordParamDef(assemblyDoc, 'VentBays');
+        const bays     = Na__DlRoofVent__ClampBays(ventBays, R, bayDef ? bayDef.Param__Default : NaN);
+        const isMan    = String(openerType || 'etr').toLowerCase() === 'manual';
+        const row      = R.minOverallWidthMm[bays];
+        const minWidth = isMan ? row.manual : row.etr;
 
         return {
             bays            : bays,
             minOverallMm    : minWidth,
-            maxOverallMm    : C.maxOverallWidthMm,
+            maxOverallMm    : R.maxOverallWidthMm,
             minBarCentresMm : Math.ceil(minWidth / bays),
-            maxBarCentresMm : Math.floor(C.maxOverallWidthMm / bays)
+            maxBarCentresMm : Math.floor(R.maxOverallWidthMm / bays)
         };
     }
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Return Complete Parameter Definitions (Schema + Fallback Coverage)
+    // FUNCTION | Return the Record's Parameter Definitions (Width and Kerb Bounds Follow SetOutRules)
     // ------------------------------------------------------------
     function Na__DlRoofVent__ParameterDefs(assemblyDoc) {
-        const cfg      = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
-        const rawDefs  = Array.isArray(cfg.Configurator__Parameters) ? cfg.Configurator__Parameters : [];
-        const byKey    = new Map();
+        const cfg     = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
+        const rawDefs = Array.isArray(cfg.Configurator__Parameters) ? cfg.Configurator__Parameters : [];
+        if (rawDefs.length === 0) {
+            throw new Error('RoofVentBuilder: the assembly record has no Configurator__Parameters');
+        }
+        const R   = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
+        let minAnyWidth   = Infinity;
+        let minAnyCentres = Infinity;
+        for (let b = 0; b < R.baysAllowed.length; b++) {
+            const bays = R.baysAllowed[b];
+            const row  = R.minOverallWidthMm[bays];
+            const lo   = Math.min(row.etr, row.manual);
+            minAnyWidth   = Math.min(minAnyWidth, lo);
+            minAnyCentres = Math.min(minAnyCentres, Math.ceil(lo / bays));
+        }
+        const out = [];
         for (let i = 0; i < rawDefs.length; i++) {
             const d = rawDefs[i];
-            if (d && d.Param__Key) byKey.set(d.Param__Key, d);
-        }
-
-        const merged = [];
-        for (let i = 0; i < Na__DlRoofVent__FALLBACK_PARAM_DEFS.length; i++) {
-            const fb = Na__DlRoofVent__FALLBACK_PARAM_DEFS[i];
-            if (byKey.has(fb.Param__Key)) {
-                const custom = Object.assign({}, fb, byKey.get(fb.Param__Key));
-                // Enforce CAD 1700 mm max overall width rule even if an older draft schema wrote 1350
-                if (fb.Param__Key === 'OverallVentWidthMm') {
-                    custom.Param__Max = Math.max(Number(custom.Param__Max) || 0, Na__DlRoofVent__CAD.maxOverallWidthMm);
-                }
-                merged.push(custom);
-            } else {
-                merged.push(fb);
+            if (!d || !d.Param__Key) continue;
+            const copy = Object.assign({}, d);
+            if (copy.Param__Key === 'OverallVentWidthMm') {
+                copy.Param__Min = minAnyWidth;                                   // <-- a Manual single is 380, an ETR single 475 (POST 08 item 4)
+                copy.Param__Max = R.maxOverallWidthMm;
+            } else if (copy.Param__Key === 'BarCentresMm') {
+                copy.Param__Min = minAnyCentres;
+                copy.Param__Max = Math.floor(R.maxOverallWidthMm / R.baysAllowed[0]);
+            } else if (copy.Param__Key === 'VentUpSlopeMm') {
+                copy.Param__Min = R.upSlopeMinMm;
+                copy.Param__Max = R.upSlopeMaxMm;
+            } else if (copy.Param__Key === 'PitchDeg') {
+                copy.Param__Min = R.pitchMinDeg;                                 // <-- SetOut__PitchMinDeg and SetOut__PitchMaxDeg
+                copy.Param__Max = R.pitchMaxDeg;
             }
+            out.push(copy);
         }
-        return merged;
+        return out;
     }
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Return Presets List (Schema Presets or Built-In Vale CAD Presets)
+    // FUNCTION | Return the Record's Presets List
     // ------------------------------------------------------------
     function Na__DlRoofVent__Presets(assemblyDoc) {
-        const cfg     = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
-        const rawPres = Array.isArray(cfg.Configurator__Presets) ? cfg.Configurator__Presets : [];
-        return rawPres.length > 0 ? rawPres : Na__DlRoofVent__FALLBACK_PRESETS;
+        const cfg = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
+        return Array.isArray(cfg.Configurator__Presets) ? cfg.Configurator__Presets : [];
     }
     // ------------------------------------------------------------
 
@@ -463,22 +454,9 @@
     // FUNCTION | Extract Synchronised Default Parameter Set For Roof Vent Assembly
     // ------------------------------------------------------------
     function Na__DlRoofVent__DefaultParams(assemblyDoc) {
-        const C    = Na__DlRoofVent__CAD;
-        const cfg  = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator) || {};
-        const defs = Array.isArray(cfg.Configurator__Parameters) ? cfg.Configurator__Parameters : [];
-
-        const out = {
-            VentBays              : 2,
-            OverallVentWidthMm    : C.defaultOverallWidthMm,
-            BarCentresMm          : C.defaultBarCentresMm,
-            VentUpSlopeMm         : C.defaultUpSlopeMm,
-            TopRailWidthMm        : '79',
-            OpenerType            : 'etr',
-            ShowSensorsAndControl : 'on',
-            ExternalFinishMat     : 'MAT312__Paint__ValeCard__Anthracite',
-            InternalFinishMat     : 'MAT310__Paint__ValeCard__ValeWhite',
-            HardwareFinishMat     : 'MAT612__Metal__Ironmongery__Brass'
-        };
+        const R    = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
+        const defs = Na__DlRoofVent__ParameterDefs(assemblyDoc);
+        const out  = {};
 
         let schemaHasOverall = false;
         let schemaHasCentres = false;
@@ -491,13 +469,27 @@
             if (p.Param__Key === 'BarCentresMm')       schemaHasCentres = true;
         }
 
-        const bays = Math.max(1, Math.min(3, Math.round(Number(out.VentBays) || 2)));
+        const required = ['VentBays', 'VentUpSlopeMm', 'TopRailWidthMm', 'OpenerType', 'ShowSensorsAndControl',
+            'ExternalFinishMat', 'InternalFinishMat', 'HardwareFinishMat'];
+        for (let i = 0; i < required.length; i++) {
+            if (out[required[i]] === undefined) {
+                throw new Error('RoofVentBuilder: Configurator__Parameters has no default for ' + required[i]);
+            }
+        }
+
+        if (out.IntoEaves === undefined) out.IntoEaves = 'off';                 // <-- the record has no switch: a standard kerb
+        if (out.PitchDeg === undefined) out.PitchDeg = R.canonicalPitchDeg;     // <-- the record has no pitch control: its drawn pitch
+
+        const bays = Na__DlRoofVent__ClampBays(out.VentBays, R, R.baysAllowed[0]);
         out.VentBays = bays;
 
-        if (schemaHasCentres && !schemaHasOverall) {
-            out.OverallVentWidthMm = Math.round((Number(out.BarCentresMm) || C.defaultBarCentresMm) * bays);
+        if (!schemaHasOverall && !schemaHasCentres) {
+            out.OverallVentWidthMm = R.defaultOverallWidthMm;
+            out.BarCentresMm       = R.defaultBarCentresMm;
+        } else if (schemaHasCentres && !schemaHasOverall) {
+            out.OverallVentWidthMm = Math.round((Number(out.BarCentresMm) || R.defaultBarCentresMm) * bays);
         } else if (schemaHasOverall && !schemaHasCentres) {
-            out.BarCentresMm = Math.round((Number(out.OverallVentWidthMm) || C.defaultOverallWidthMm) / bays);
+            out.BarCentresMm = Math.round((Number(out.OverallVentWidthMm) || R.defaultOverallWidthMm) / bays);
         }
 
         return out;
@@ -508,15 +500,15 @@
     // FUNCTION | Clamp and Normalise Roof Vent Parameters (Synchronising Width & Centres)
     // ------------------------------------------------------------
     function Na__DlRoofVent__NormaliseParams(assemblyDoc, rawParams, patchHints) {
-        const C        = Na__DlRoofVent__CAD;
+        const R        = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
         const defaults = Na__DlRoofVent__DefaultParams(assemblyDoc);
         const raw      = (rawParams && typeof rawParams === 'object') ? rawParams : {};
         const hints    = (patchHints && typeof patchHints === 'object') ? patchHints : raw;
         const merged   = Object.assign({}, defaults, raw);
 
-        // 1. Bay count (1, 2, or 3)
+        // 1. Bay count (SetOut__BaysAllowed)
         let bays = Math.round(Number(merged.VentBays));
-        if (![1, 2, 3].includes(bays)) bays = defaults.VentBays || 2;
+        if (!R.baysAllowed.includes(bays)) bays = defaults.VentBays;
         merged.VentBays = bays;
 
         // 2. Opener mechanism ('etr' vs 'manual') & ancillary sensor toggle
@@ -524,11 +516,16 @@
         merged.OpenerType            = openerRaw === 'manual' ? 'manual' : 'etr';
         merged.ShowSensorsAndControl = String(merged.ShowSensorsAndControl || 'on') === 'off' ? 'off' : 'on';
 
-        // 3. Top Rail section ('79' vs '82')
-        merged.TopRailWidthMm = String(merged.TopRailWidthMm || '79') === '82' ? '82' : '79';
+        // 3. Top Rail section: one of the record's options, else the record's default
+        const trDef  = Na__DlRoofVent__RecordParamDef(assemblyDoc, 'TopRailWidthMm');
+        const trOpts = (trDef && Array.isArray(trDef.Param__Options)) ? trDef.Param__Options.map((o) => String(o.Value)) : [];
+        merged.TopRailWidthMm = trOpts.includes(String(merged.TopRailWidthMm)) ? String(merged.TopRailWidthMm) : String(defaults.TopRailWidthMm);
+
+        // 3B. Into eaves (SetOut__IntoEaves): 'on' builds the deep bottom rail; anything else is 'off'
+        merged.IntoEaves = (merged.IntoEaves === true || String(merged.IntoEaves).toLowerCase() === 'on') ? 'on' : 'off';
 
         // 4. Coupled OverallVentWidthMm <-> BarCentresMm within Vale CAD min/max bounds
-        const bounds         = Na__DlRoofVent__ComputeWidthBoundsMm(bays, merged.OpenerType);
+        const bounds         = Na__DlRoofVent__ComputeWidthBoundsMm(bays, merged.OpenerType, assemblyDoc);
         const hintHasOverall = Object.prototype.hasOwnProperty.call(hints, 'OverallVentWidthMm');
         const hintHasCentres = Object.prototype.hasOwnProperty.call(hints, 'BarCentresMm');
         const hintHasBays    = Object.prototype.hasOwnProperty.call(hints, 'VentBays');
@@ -549,24 +546,24 @@
         merged.OverallVentWidthMm = overallW;
         merged.BarCentresMm       = Math.round(overallW / bays);
 
-        // 5. Up-slope kerb length
+        // 5. Up-slope kerb length (SetOut__KerbUpSlopeMm Min and Max)
         let upSlope = Math.round(Number(merged.VentUpSlopeMm));
-        if (!Number.isFinite(upSlope)) upSlope = defaults.VentUpSlopeMm || C.defaultUpSlopeMm;
-        merged.VentUpSlopeMm = Math.max(C.minUpSlopeMm, Math.min(C.maxUpSlopeMm, upSlope));
+        if (!Number.isFinite(upSlope)) upSlope = Number(defaults.VentUpSlopeMm);
+        merged.VentUpSlopeMm = Math.max(R.upSlopeMinMm, Math.min(R.upSlopeMaxMm, upSlope));
 
-        // 6. Validate DataLib v1.15.0 SketchUpName finish keys strictly
-        const validExt = Na__DlRoofVent__FALLBACK_PARAM_DEFS.find((d) => d.Param__Key === 'ExternalFinishMat').Param__Options;
-        const validInt = Na__DlRoofVent__FALLBACK_PARAM_DEFS.find((d) => d.Param__Key === 'InternalFinishMat').Param__Options;
-        const validHdw = Na__DlRoofVent__FALLBACK_PARAM_DEFS.find((d) => d.Param__Key === 'HardwareFinishMat').Param__Options;
+        // 5B. Roof pitch (SetOut__PitchMinDeg and Max), held to 2 decimal places; an empty value takes the default
+        const pitchRaw = merged.PitchDeg;
+        let   pitchDeg = (pitchRaw === null || pitchRaw === undefined || String(pitchRaw).trim() === '') ? NaN : Number(pitchRaw);
+        if (!Number.isFinite(pitchDeg)) pitchDeg = Number(defaults.PitchDeg);
+        merged.PitchDeg = Math.round(Math.max(R.pitchMinDeg, Math.min(R.pitchMaxDeg, pitchDeg)) * 100) / 100;
 
-        if (!validExt.some((o) => o.Value === merged.ExternalFinishMat)) {
-            merged.ExternalFinishMat = defaults.ExternalFinishMat;
-        }
-        if (!validInt.some((o) => o.Value === merged.InternalFinishMat)) {
-            merged.InternalFinishMat = defaults.InternalFinishMat;
-        }
-        if (!validHdw.some((o) => o.Value === merged.HardwareFinishMat)) {
-            merged.HardwareFinishMat = defaults.HardwareFinishMat;
+        // 6. Finish keys: any DataLib key passes through unchanged (DATUM D15, 08-Dec-2026: a host maps the finish
+        //    SLOT to its own colours, so a key this record does not list is reported by ApplyToBundle, never swapped).
+        //    Only an empty or non-string value takes the record's default.
+        const finishKeys = ['ExternalFinishMat', 'InternalFinishMat', 'HardwareFinishMat'];
+        for (let i = 0; i < finishKeys.length; i++) {
+            const k = finishKeys[i];
+            if (typeof merged[k] !== 'string' || merged[k].trim() === '') merged[k] = defaults[k];
         }
 
         return merged;
@@ -576,20 +573,43 @@
 
     // FUNCTION | Build Concise Human Summary of a Roof Vent Parameter Set
     // ------------------------------------------------------------
-    function Na__DlRoofVent__SummarizeParams(rawParams) {
+    // The opening angle is shown only when the record is passed (it is the home of that number).
+    function Na__DlRoofVent__SummarizeParams(rawParams, assemblyDoc) {
         const p       = rawParams || {};
-        const bays    = Math.max(1, Math.min(3, Math.round(Number(p.VentBays) || 2)));
-        const widthMm = Math.round(Number(p.OverallVentWidthMm) || (bays * (Number(p.BarCentresMm) || 450)));
+        const R       = (assemblyDoc && assemblyDoc.DetailAssembly__Record__Configurator && assemblyDoc.DetailAssembly__Record__Configurator.Configurator__SetOutRules)
+            ? Na__DlRoofVent__ReadSetOutRules(assemblyDoc)
+            : null;
+        const bays    = Math.max(1, Math.round(Number(p.VentBays) || 1));
+        const widthMm = Math.round(Number(p.OverallVentWidthMm) || (bays * (Number(p.BarCentresMm) || 0)));
         const ctrsMm  = Math.round(widthMm / bays);
         const isMan   = String(p.OpenerType || 'etr') === 'manual';
-        const opLbl   = isMan
-            ? ('Manual Brass (' + Na__DlRoofVent__CAD.maxAngleManualDeg + '°)')
-            : ('ETR Chain (' + Na__DlRoofVent__CAD.maxAngleEtrDeg + '°)');
-        const trLbl   = String(p.TopRailWidthMm || '79') === '82' ? ' · 82mm Top Rail' : '';
-        const extLbl  = Na__DlRoofVent__FINISH_LABELS[p.ExternalFinishMat] || 'Vale Anthracite';
-        const intLbl  = Na__DlRoofVent__FINISH_LABELS[p.InternalFinishMat] || 'Vale White';
+        const angLbl  = R ? (' (' + (isMan ? R.maxAngleDeg.manual : R.maxAngleDeg.etr) + '°)') : '';
+        const opLbl   = (isMan ? 'Manual Brass' : 'ETR Chain') + angLbl;
+        const canonD  = R ? R.canonicalPitchDeg : Na__DlRoofVent__PITCH_DEG;
+        const pitchN  = Number(p.PitchDeg);
+        const pitchLb = (Number.isFinite(pitchN) && Math.abs(pitchN - canonD) > 1e-9) ? (' · ' + pitchN + '° Pitch') : '';
+        const trLbl   = (String(p.TopRailWidthMm || '') === '82' ? ' · 82mm Top Rail' : '') + (String(p.IntoEaves || '') === 'on' ? ' · Into Eaves' : '') + pitchLb;
+        const extLbl  = Na__DlRoofVent__FINISH_LABELS[p.ExternalFinishMat] || String(p.ExternalFinishMat || '');
+        const intLbl  = Na__DlRoofVent__FINISH_LABELS[p.InternalFinishMat] || String(p.InternalFinishMat || '');
 
         return bays + '-Bay ' + opLbl + ' · ' + widthMm + 'mm (' + ctrsMm + ' c/c)' + trLbl + ' · ' + extLbl + ' / ' + intLbl;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | List Finish Keys the Record's Parameter Options Do Not Name (Reported, Never Swapped: D15)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__UnknownFinishKeys(assemblyDoc, params) {
+        const out  = [];
+        const keys = ['ExternalFinishMat', 'InternalFinishMat', 'HardwareFinishMat'];
+        for (let i = 0; i < keys.length; i++) {
+            const def  = Na__DlRoofVent__RecordParamDef(assemblyDoc, keys[i]);
+            const opts = (def && Array.isArray(def.Param__Options)) ? def.Param__Options.map((o) => o.Value) : [];
+            if (params && typeof params[keys[i]] === 'string' && !opts.includes(params[keys[i]])) {
+                out.push({ Param : keys[i], Key : params[keys[i]] });
+            }
+        }
+        return out;
     }
     // ------------------------------------------------------------
 
@@ -634,11 +654,14 @@
 
     // FUNCTION | Pitch-General Top Rail Back Datum Station s0(theta) From Ridge Centreline (Rev 03 Item 1)
     // ------------------------------------------------------------
-    // s0(theta) = (d_timber + soffitDepth * sin(theta)) / cos(theta)  (= 48.946592 mm at 22.5 deg)
+    // s0(theta) = (d_timber + soffitDepth * sin(theta)) / cos(theta), coefficients from SetOut__RidgeDatumS0
+    // (48.946592 mm at 22.5 deg with the record's 28 and 45)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(pitchDeg = Na__DlRoofVent__PITCH_DEG, dTimberMm = 28.0, soffitDepthMm = 45.0) {
-        const theta = (Number(pitchDeg) * Math.PI) / 180.0;
-        return (Number(dTimberMm) + Number(soffitDepthMm) * Math.sin(theta)) / Math.cos(theta);
+    function Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(pitchDeg, assemblyDoc) {
+        const R     = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
+        const deg   = Number.isFinite(Number(pitchDeg)) ? Number(pitchDeg) : R.canonicalPitchDeg;
+        const theta = (deg * Math.PI) / 180.0;
+        return (R.ridgeDTimberMm + R.ridgeSoffitDepthMm * Math.sin(theta)) / Math.cos(theta);
     }
     // ------------------------------------------------------------
 
@@ -651,10 +674,13 @@
     //   44_2005 (c_clear = 0.05 mm): v = 22.0 -> 51.5108 mm, v = 34.0 -> 56.4814 mm
     //   44_2009 (c_clear = 0.06 mm): v = 34.0 -> 56.4706 mm, v = 35.8 -> 57.2161 mm
     // ------------------------------------------------------------
-    function Na__DlRoofVent__ComputeRidgePlumbCutUMm(pitchDeg = Na__DlRoofVent__PITCH_DEG, vMm = 22.0, cClearMm = 0.05, dWebMm = 6.0, dTimberMm = 28.0, soffitDepthMm = 45.0) {
-        const theta = (Number(pitchDeg) * Math.PI) / 180.0;
-        const uRaw  = (Number(dTimberMm) - (Number(dWebMm) + Number(cClearMm))) / Math.cos(theta)
-            + (Number(soffitDepthMm) + Number(vMm)) * Math.tan(theta);
+    function Na__DlRoofVent__ComputeRidgePlumbCutUMm(pitchDeg, vMm, cClearMm, assemblyDoc) {
+        const R     = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
+        const deg   = Number.isFinite(Number(pitchDeg)) ? Number(pitchDeg) : R.canonicalPitchDeg;
+        const theta = (deg * Math.PI) / 180.0;
+        const dWeb  = Na__DlRoofVent__CAD.ridgeCoreWebHalfWidthMm;
+        const uRaw  = (R.ridgeDTimberMm - (dWeb + Number(cClearMm))) / Math.cos(theta)
+            + (R.ridgeSoffitDepthMm + Number(vMm)) * Math.tan(theta);
         return Na__DlRoofVent__Round4(uRaw);
     }
     // ------------------------------------------------------------
@@ -921,9 +947,9 @@
 
     // HELPER FUNCTION | Build Rev 04 Unbroken Full-Width Sash Cill Drip Angle Sweep (44_2007, Item 4)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid) {
+    function Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid, R) {
         const xDrip  = Na__DlRoofVent__Round4(halfW - 67.55);
-        const dsDrip = 560.05 + deltaSlopeMm;
+        const dsDrip = R.kerbTopRailMm + R.kerbClearMm + 0.05 + deltaSlopeMm;
         const upVec  = [0.0, Na__DlRoofVent__Round6(-Na__DlRoofVent__SIN_PITCH), Na__DlRoofVent__Round6(Na__DlRoofVent__COS_PITCH)];
         const pStart = Na__DlRoofVent__PointAtXuv(datumOriginSu, -xDrip, -dsDrip, 0.0);
         const pEnd   = Na__DlRoofVent__PointAtXuv(datumOriginSu, xDrip, -dsDrip, 0.0);
@@ -963,7 +989,7 @@
 
     // HELPER FUNCTION | Build Rev 04 Watertight Ridge Lead, Saddles, Flashing Block & Flanking Glaze Bars (Items 5, 6, 7, 9 & 10)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildRev04RidgeAndFlankingNodes(datumOriginSu, ridgeDatumSu, halfW, deltaSlopeMm, hingeXs, eavesEndPt, hostUid, derivedAsst) {
+    function Na__DlRoofVent__BuildRev04RidgeAndFlankingNodes(datumOriginSu, ridgeDatumSu, halfW, deltaSlopeMm, hingeXs, eavesEndPt, hostUid, derivedAsst, R) {
         const out      = [];
         const hasAsset = (refId) => (!derivedAsst || Object.keys(derivedAsst).length === 0 || Boolean(derivedAsst[refId]));
         const yRdg     = Na__DlRoofVent__Round4(ridgeDatumSu[1]);
@@ -1121,9 +1147,10 @@
         // 5. Flanking Glaze Bar Cores (45_2011), Workshop Ridge Tenons (44_2024), 70mm Trims (45_2032) & Decorative Caps (45_2021) (Items 6 & 7)
         const eavesBaseYz = eavesEndPt
             ? Na__DlRoofVent__AddSlopeDelta([0.0, eavesEndPt[1], eavesEndPt[2]], deltaSlopeMm)
-            : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, -950.0 - deltaSlopeMm, 0.0);
+            : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, -(R.hostPaneHeadDsMm + R.hostPaneSlopeLengthMm) - deltaSlopeMm, 0.0);
         const eavesNormal = [0.0, Na__DlRoofVent__Round6(-cosP), Na__DlRoofVent__Round6(-sinP)];
 
+        const xTimberFace = R.ridgeDTimberMm + 0.05;
         const plumbPt = (xBar, xPlumbMm) => [
             Na__DlRoofVent__Round4(xBar),
             Na__DlRoofVent__Round4(yRdg - xPlumbMm),
@@ -1183,18 +1210,18 @@
                 '44_2024',
                 sLbl + ' Flanking Glaze Bar Ridge Tenon Extension (44_2024)',
                 plumbPt(xBar, 6.05),
-                plumbPt(xBar, 28.05),
+                plumbPt(xBar, xTimberFace),
                 plumbCut(xBar, 6.05, 1.0),
-                plumbCut(xBar, 28.05, -1.0),
+                plumbCut(xBar, xTimberFace, -1.0),
                 [xExp, 12.0, 10.0]
             );
             pushSlopeSweep(
                 'SWP-HOST-GB-TRIM70-' + tag,
                 '45_2032',
                 sLbl + ' Flanking Glaze Bar 70mm Internal Trim (45_2032)',
-                plumbPt(xBar, 28.05),
+                plumbPt(xBar, xTimberFace),
                 eavesPt(xBar),
-                plumbCut(xBar, 28.05, 1.0),
+                plumbCut(xBar, xTimberFace, 1.0),
                 eavesCut(xBar),
                 [xExp, -11.6, -19.5]
             );
@@ -1290,7 +1317,7 @@
 
     // HELPER FUNCTION | Build All Rev 03 Upper Foam Tape (44_2019) & Lower Ribbed Foam (44_2020) Sweeps (Item 4)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildRev03GlazingFoamNodes(datumOriginSu, halfW, deltaSlopeMm, mullionXs, baySashSpans, hostUid, sashUid) {
+    function Na__DlRoofVent__BuildRev03GlazingFoamNodes(datumOriginSu, halfW, deltaSlopeMm, mullionXs, baySashSpans, hostUid, sashUid, R, intoEaves) {
         const pt   = (x, ds, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, -ds, v);
         const gap  = 0.03;
         const inv2 = Math.SQRT1_2;
@@ -1331,25 +1358,26 @@
             });
         };
 
-        // 1. Host Main Roof Glaze Bars (GRP-01-HOSTLANTERNCONTEXT)
-        const dsHostFlankTop = 622.05 + deltaSlopeMm;
-        const dsHostUgbTop   = 631.10 + deltaSlopeMm;
-        const dsHostBot      = 949.95 + deltaSlopeMm;
+        // 1. Host Main Roof Glaze Bars (GRP-01-HOSTLANTERNCONTEXT): they hold the lower pane, which an into-eaves vent has not
+        const hostFoams      = !intoEaves;
+        const dsHostFlankTop = R.hostPaneHeadDsMm + 0.05 + deltaSlopeMm;
+        const dsHostUgbTop   = R.kerbTotalMm + 0.10 + deltaSlopeMm;
+        const dsHostBot      = R.hostPaneHeadDsMm + R.hostPaneSlopeLengthMm - 0.05 + deltaSlopeMm;
         const vHostUpper     = 35.65;
         const vHostLower     = 5.05;
 
-        pushFoam('SWP-HOST-UFOAM-FLANK-L', hostUid, '44_2019', 'Left Flanking Glaze Bar Upper Foam Tape',  pt(-halfW + 13.45, dsHostFlankTop, vHostUpper), pt(-halfW + 13.45, dsHostBot, vHostUpper), null, null, [-85.0, -95.0, 15.0]);
-        pushFoam('SWP-HOST-UFOAM-FLANK-R', hostUid, '44_2019', 'Right Flanking Glaze Bar Upper Foam Tape', pt(halfW - 13.45, dsHostFlankTop, vHostUpper),  pt(halfW - 13.45, dsHostBot, vHostUpper),  null, null, [85.0, -95.0, 15.0]);
-        for (let m = 0; m < mullionXs.length; m++) {
+        if (hostFoams) pushFoam('SWP-HOST-UFOAM-FLANK-L', hostUid, '44_2019', 'Left Flanking Glaze Bar Upper Foam Tape',  pt(-halfW + 13.45, dsHostFlankTop, vHostUpper), pt(-halfW + 13.45, dsHostBot, vHostUpper), null, null, [-85.0, -95.0, 15.0]);
+        if (hostFoams) pushFoam('SWP-HOST-UFOAM-FLANK-R', hostUid, '44_2019', 'Right Flanking Glaze Bar Upper Foam Tape', pt(halfW - 13.45, dsHostFlankTop, vHostUpper),  pt(halfW - 13.45, dsHostBot, vHostUpper),  null, null, [85.0, -95.0, 15.0]);
+        for (let m = 0; hostFoams && m < mullionXs.length; m++) {
             const xMul   = mullionXs[m];
             const idxStr = String(m + 1).padStart(2, '0');
             pushFoam('SWP-HOST-UFOAM-UGB-' + idxStr + '-L', hostUid, '44_2019', 'Under-Vent Glaze Bar #' + (m + 1) + ' Left Upper Foam Tape',  pt(xMul - 13.45, dsHostUgbTop, vHostUpper), pt(xMul - 13.45, dsHostBot, vHostUpper), null, null, [0.0, -95.0, 15.0]);
             pushFoam('SWP-HOST-UFOAM-UGB-' + idxStr + '-R', hostUid, '44_2019', 'Under-Vent Glaze Bar #' + (m + 1) + ' Right Upper Foam Tape', pt(xMul + 13.45, dsHostUgbTop, vHostUpper), pt(xMul + 13.45, dsHostBot, vHostUpper), null, null, [0.0, -95.0, 15.0]);
         }
 
-        pushFoam('SWP-HOST-LFOAM-FLANK-L', hostUid, '44_2020', 'Left Flanking Glaze Bar Lower Ribbed Foam Strip',  pt(-halfW + 13.80, dsHostFlankTop, vHostLower), pt(-halfW + 13.80, dsHostBot, vHostLower), null, null, [-85.0, -95.0, -35.0]);
-        pushFoam('SWP-HOST-LFOAM-FLANK-R', hostUid, '44_2020', 'Right Flanking Glaze Bar Lower Ribbed Foam Strip', pt(halfW - 13.80, dsHostFlankTop, vHostLower),  pt(halfW - 13.80, dsHostBot, vHostLower),  null, null, [85.0, -95.0, -35.0]);
-        for (let m = 0; m < mullionXs.length; m++) {
+        if (hostFoams) pushFoam('SWP-HOST-LFOAM-FLANK-L', hostUid, '44_2020', 'Left Flanking Glaze Bar Lower Ribbed Foam Strip',  pt(-halfW + 13.80, dsHostFlankTop, vHostLower), pt(-halfW + 13.80, dsHostBot, vHostLower), null, null, [-85.0, -95.0, -35.0]);
+        if (hostFoams) pushFoam('SWP-HOST-LFOAM-FLANK-R', hostUid, '44_2020', 'Right Flanking Glaze Bar Lower Ribbed Foam Strip', pt(halfW - 13.80, dsHostFlankTop, vHostLower),  pt(halfW - 13.80, dsHostBot, vHostLower),  null, null, [85.0, -95.0, -35.0]);
+        for (let m = 0; hostFoams && m < mullionXs.length; m++) {
             const xMul   = mullionXs[m];
             const idxStr = String(m + 1).padStart(2, '0');
             pushFoam('SWP-HOST-LFOAM-UGB-' + idxStr + '-L', hostUid, '44_2020', 'Under-Vent Glaze Bar #' + (m + 1) + ' Left Lower Ribbed Foam',  pt(xMul - 13.80, dsHostUgbTop, vHostLower), pt(xMul - 13.80, dsHostBot, vHostLower), null, null, [0.0, -95.0, -35.0]);
@@ -1452,16 +1480,16 @@
 
     // HELPER FUNCTION | Build Rev 02 45-Deg Mitred & Outer-Clamped Kerb Rail Sweeps (Item 3)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, deltaSlopeMm) {
+    function Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, deltaSlopeMm, R, kerbEndMm) {
         const pt              = (x, u, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, u, v);
         const xIn             = halfW - 81.50;
         const xRail           = halfW - 19.55;
         const gap             = 0.03;
-        const dsTopIn         = 79.0;
-        const dsBotIn         = 560.0 + deltaSlopeMm;
-        const dsKerbEnd       = 631.0 + deltaSlopeMm;
+        const dsTopIn         = R.kerbTopRailMm;
+        const dsBotIn         = R.kerbTopRailMm + R.kerbClearMm + deltaSlopeMm;
+        const dsKerbEnd       = (Number.isFinite(kerbEndMm) ? kerbEndMm : R.kerbTotalMm) + deltaSlopeMm;
         const dsStileTopClamp = 17.10;
-        const dsStileBotClamp = 621.90 + deltaSlopeMm;
+        const dsStileBotClamp = R.hostPaneHeadDsMm - 0.10 + deltaSlopeMm;
 
         const inv2  = Math.SQRT1_2;
         const cosP  = Na__DlRoofVent__COS_PITCH;
@@ -1583,12 +1611,12 @@
 
     // HELPER FUNCTION | Build Rev 02 Seated Twin-Reed Cable Channel Cover Bead Sweeps (44_2016, Item 4)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildRev02CableBeadNodes(datumOriginSu, halfW, deltaSlopeMm, isManual, kerbUid) {
+    function Na__DlRoofVent__BuildRev02CableBeadNodes(datumOriginSu, halfW, deltaSlopeMm, isManual, kerbUid, R) {
         const pt      = (x, u, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, u, v);
         const xIn     = halfW - 81.50;
         const gap     = 0.03;
-        const dsTopIn = 79.0;
-        const dsBotIn = 560.0 + deltaSlopeMm;
+        const dsTopIn = R.kerbTopRailMm;
+        const dsBotIn = R.kerbTopRailMm + R.kerbClearMm + deltaSlopeMm;
 
         const inv2  = Math.SQRT1_2;
         const cosP  = Na__DlRoofVent__COS_PITCH;
@@ -1761,6 +1789,88 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Build the Into-Eaves Bottom Rail Profile From the 44_2003 Master (SetOut__IntoEaves.BottomRailMm)
+    // ------------------------------------------------------------
+    // u runs up the slope with 0 at the rail's inner face, so the eaves end is MinMm[0]. The points past
+    // C.bottomRailStretchSplitUMm (the eaves-end block) move down the slope; the inner rebates stay where they are.
+    function Na__DlRoofVent__BuildIntoEavesBottomRailProfile(baseProfileDoc, R) {
+        if (!baseProfileDoc) return null;
+        const cloned = JSON.parse(JSON.stringify(baseProfileDoc));
+        const prof   = cloned.DetailAsset__Record__Profile2d;
+        if (!prof || !prof.Profile__BoundsMm || !Array.isArray(prof.Profile__BoundsMm.MinMm)) {
+            throw new Error('RoofVentBuilder: 44_2003 has no Profile__BoundsMm to stretch into the eaves');
+        }
+        const baseW = -Number(prof.Profile__BoundsMm.MinMm[0]);
+        if (Math.abs(baseW - R.kerbBottomRailMm) > 0.05) {
+            throw new Error('RoofVentBuilder: 44_2003 is ' + baseW + ' mm, SetOut__KerbUpSlopeMm.BottomRail is ' + R.kerbBottomRailMm);
+        }
+        const extraU = R.intoEavesBottomRailMm - R.kerbBottomRailMm;
+        const split  = Na__DlRoofVent__CAD.bottomRailStretchSplitUMm;
+        const moveU  = (u) => (u <= split ? Na__DlRoofVent__Round3(u - extraU) : u);
+        const moveXY = (pt) => { if (Array.isArray(pt)) pt[0] = moveU(Number(pt[0])); };
+
+        const regions = prof.Profile__Regions || [];
+        for (let r = 0; r < regions.length; r++) {
+            const reg = regions[r];
+            if (!reg) continue;
+            const rings = [reg.Region__OuterRingMm, reg.Region__VerticesMm].concat(Array.isArray(reg.Region__HoleRingsMm) ? reg.Region__HoleRingsMm : []);
+            rings.forEach((ring) => {
+                if (!Array.isArray(ring)) return;
+                ring.forEach((pt) => {
+                    if (Array.isArray(pt) && Math.abs(Number(pt[0]) - split) < 2.0) {
+                        throw new Error('RoofVentBuilder: 44_2003 has a vertex at u ' + pt[0] + ', on the into-eaves stretch line');
+                    }
+                });
+                ring.forEach(moveXY);
+            });
+            if (Number.isFinite(reg.Region__AreaSqMm) && Array.isArray(reg.Region__OuterRingMm)) {
+                const shoelace = (ring) => {
+                    let a2 = 0.0;
+                    for (let i = 0; i < ring.length; i++) {
+                        const p = ring[i];
+                        const q = ring[(i + 1) % ring.length];
+                        a2 += p[0] * q[1] - q[0] * p[1];
+                    }
+                    return Math.abs(a2) * 0.5;
+                };
+                let area = shoelace(reg.Region__OuterRingMm);
+                (Array.isArray(reg.Region__HoleRingsMm) ? reg.Region__HoleRingsMm : []).forEach((h) => { if (Array.isArray(h)) area -= shoelace(h); });
+                reg.Region__AreaSqMm = Na__DlRoofVent__Round3(area);
+            }
+        }
+        (prof.Profile__PerimeterEdges || []).forEach((ed) => { if (ed) { moveXY(ed.Edge__StartMm); moveXY(ed.Edge__EndMm); } });
+        (Array.isArray(prof.LanternCompat__Plan2dPaths) ? prof.LanternCompat__Plan2dPaths : []).forEach((path) => {
+            ['Start_mm', 'End_mm', 'Mid_mm', 'Centre_mm'].forEach((k) => {
+                if (path && path[k] && Number.isFinite(path[k].X)) path[k].X = moveU(path[k].X);
+            });
+        });
+        prof.Profile__BoundsMm.MinMm[0] = Na__DlRoofVent__Round3(-R.intoEavesBottomRailMm);
+        if (Number.isFinite(prof.Profile__BoundsMm.WidthAcrossMm)) prof.Profile__BoundsMm.WidthAcrossMm = R.intoEavesBottomRailMm;
+
+        const geom = cloned.DetailAsset__Record__Geometry3d;
+        if (geom && Array.isArray(geom.Geometry__VerticesMm)) {
+            geom.Geometry__VerticesMm.forEach(moveXY);
+            (geom.Geometry__Edges || []).forEach((ed) => { if (ed) { moveXY(ed.Edge__StartMm); moveXY(ed.Edge__EndMm); } });
+        }
+        const views = cloned.DetailAsset__Record__Views2d || {};
+        Object.keys(views).forEach((k) => {
+            const view = views[k];
+            if (!view || !/^Screen X = \+X/.test(String(view.View__AxesNote || ''))) return;
+            if (Array.isArray(view.View__BoundsMinMm)) view.View__BoundsMinMm[0] = moveU(Number(view.View__BoundsMinMm[0]));
+            (Array.isArray(view.View__SegmentsMm) ? view.View__SegmentsMm : []).forEach((seg) => { if (Array.isArray(seg)) seg.forEach(moveXY); });
+        });
+        const spec = cloned.DetailAsset__Record__Specification;
+        if (spec && Number.isFinite(spec.Spec__WidthMm)) {
+            spec.Spec__WidthMm = R.intoEavesBottomRailMm;
+            if (Number.isFinite(spec.Spec__DepthMm)) spec.Spec__SectionProfileMm = R.intoEavesBottomRailMm.toFixed(1) + ' x ' + Number(spec.Spec__DepthMm).toFixed(1);
+        }
+        const ob = cloned.DetailAsset__Record__OriginAndBounds;
+        if (ob && Array.isArray(ob.Bounds__MinMm)) ob.Bounds__MinMm[0] = Na__DlRoofVent__Round3(-R.intoEavesBottomRailMm);
+        return cloned;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | 9-Slice Stretch Stepped or Fixed Roof DGU Pane Without Distorting Spacers
     // ------------------------------------------------------------
     function Na__DlRoofVent__BuildSizedDguAsset(baseDguDoc, targetWidthMm, deltaSlopeMm, targetSlopeDepthMm = null) {
@@ -1901,6 +2011,10 @@
                     }
                 }
             }
+            // A lean bundle (?lean=1) has no faces: the GLB primitives' DataLib keys are rewritten the same way
+            if (geom && Array.isArray(geom.Geometry__GlbMaterials)) {
+                geom.Geometry__GlbMaterials = geom.Geometry__GlbMaterials.map((m) => ((m && sourceSet.has(m)) ? nextMat : m));
+            }
         };
 
         Object.keys(derivedAsst).forEach((aid) => {
@@ -1977,12 +2091,12 @@
 
     // HELPER FUNCTION | Build Canonical Fallback Sweeps When Assembly Has Zero Sweep Nodes
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildCanonicalSweeps(datumOriginSu, halfW, upSlopeMm, topRailRefId, hostUid, kerbUid, sashUid, derivedAsst) {
+    function Na__DlRoofVent__BuildCanonicalSweeps(datumOriginSu, halfW, upSlopeMm, topRailRefId, hostUid, kerbUid, sashUid, derivedAsst, R, bottomRailRefId, kerbEndMm) {
         const out   = [];
         const upVec = Na__DlRoofVent__ROOF_NORMAL_SU.slice();
-        const dSlp  = upSlopeMm - Na__DlRoofVent__CAD.defaultUpSlopeMm;
-        const uBot  = -560.0 - dSlp;
-        const uKerbEnd = -631.0 - dSlp;
+        const dSlp  = upSlopeMm - R.kerbTotalMm;
+        const uBot  = -(R.kerbTopRailMm + R.kerbClearMm) - dSlp;
+        const uKerbEnd = -R.kerbTotalMm - dSlp;
         const uEaves   = -980.0 - dSlp;
         const pt    = (x, u, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, u, v);
 
@@ -2015,7 +2129,7 @@
         };
 
         // Stationary Kerb Rails & Stiles (Rev 02 45-deg mitred + outer glaze-bar-trim clamped), Upstands, Plywood, Cill Bar & Flashings
-        const rev02Kerb = Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, dSlp);
+        const rev02Kerb = Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, dSlp, R, kerbEndMm);
         const pushCustomSweep = (uid, parentUid, refId, label, sweepObj, explodeMm) => {
             if (derivedAsst && Object.keys(derivedAsst).length > 0 && !derivedAsst[refId]) return;
             out.push({
@@ -2034,7 +2148,7 @@
         };
 
         pushCustomSweep('SWP-KERB-TOP-RAIL',    kerbUid, topRailRefId, '79x71mm Kerb Top Rail (44_2002)',    rev02Kerb.topRail,    [0, 127.5, 47.0]);
-        pushCustomSweep('SWP-KERB-BOTTOM-RAIL', kerbUid, '44_2003',    '71x71mm Kerb Bottom Rail (44_2003)', rev02Kerb.bottomRail, [0, -54.4, -28.7]);
+        pushCustomSweep('SWP-KERB-BOTTOM-RAIL', kerbUid, bottomRailRefId || '44_2003', '71x71mm Kerb Bottom Rail (44_2003)', rev02Kerb.bottomRail, [0, -54.4, -28.7]);
         pushCustomSweep('SWP-KERB-STILE-LEFT',  kerbUid, '44_2001',    'Left 70x79mm Kerb Stile Rail (44_2001)',  rev02Kerb.stileLeft,  [-141.2, 36.4, 9.6]);
         pushCustomSweep('SWP-KERB-STILE-RIGHT', kerbUid, '44_2001',    'Right 70x79mm Kerb Stile Rail (44_2001)', rev02Kerb.stileRight, [141.2, 36.4, 9.6]);
 
@@ -2076,12 +2190,693 @@
 
 
 // -----------------------------------------------------------------------------
+// REGION | Roof Pitch (PitchDeg): Turn the Vent About the Ridge, Bend the Ridge Lead
+// -----------------------------------------------------------------------------
+//
+// The stored nodes are drawn at the record's canonical pitch (SetOut__CanonicalPitchDeg). At another pitch theta:
+// - The vent and the host glazing turn rigidly about the ridge datum line (+X through SetOut__RidgeDatumPointSuMm)
+//   by delta = theta - canonical, then slide down the new slope by ds = s0(theta) - s0(canonical), so the Top Rail
+//   back datum lands at s0(theta) (SetOut__RidgeDatumS0): p' = R + RotX(delta)(p - R) + ds * D(theta).
+// - The ridge itself (timber, core, capping block, capping) stays. A sweep cut plane whose normal is exactly +-Y is
+//   the ridge timber's plumb face: it stays where it is and the member runs to it.
+// - The head ply (44_2005) and head apron (44_2009) keep their plumb faces on the core web: u = u_plumb(theta, v).
+// - The ridge lead (44_2021, 44_2022, 44_2023, saddle 44_1006) and the flashing block (47_2101) bend. Below their
+//   band each point keeps its distance from the ridge line and its height above the 03 datum on its own side;
+//   above it, it stays; between, it blends. The Front skirt ends follow the vent, so the lead stays dressed on the
+//   head apron. Derived ids: '<id>__CFG_P' + round(theta * 100).
+// - Below the canonical pitch the vent nests up the slope towards the ridge. Once the hinge-bay lead (44_2023)
+//   would run onto the hinge kerb leaf (30_2071), it is dressed over the leaf: lifted clear of the leaf top and
+//   eased back to the head apron up the slope from the leaf tip, as a leadworker dresses it on site.
+// - Above the canonical pitch the gable bar tenons (44_2024) rise into the ridge: they are seat-cut level under the
+//   47_2001 core flange and on the 47_2021 timber shoulder (two level clamp planes; they cut nothing below).
+// - Groups, explode offsets and scenes do not change. An upright node (no rotation) stays upright.
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Build the Pitch Frame: the Turn About the Ridge, the Slide Down the Slope, the Bend Coefficients
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildPitchFrame(R, pitchDeg, assemblyDoc) {
+        const toRad = Math.PI / 180.0;
+        const theta = pitchDeg * toRad;
+        const phiC  = R.canonicalPitchDeg * toRad;
+        const delta = (pitchDeg - R.canonicalPitchDeg) * toRad;
+        const k     = Math.cos(phiC) / Math.cos(theta);
+        return {
+            pitchDeg : pitchDeg,
+            deltaDeg : pitchDeg - R.canonicalPitchDeg,
+            cosD     : Math.cos(delta),
+            sinD     : Math.sin(delta),
+            cosT     : Math.cos(theta),
+            sinT     : Math.sin(theta),
+            ds       : Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(pitchDeg, assemblyDoc)
+                - Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(R.canonicalPitchDeg, assemblyDoc),
+            ridge    : R.ridgeDatumPointSuMm,
+            k        : k,                                                        // <-- keep v: sy' = k sy +- mF sx
+            mF       : Math.tan(theta) - k * Math.tan(phiC),
+            suffix   : '__CFG_P' + Math.round(pitchDeg * 100)
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Turn a Vector About +X by the Pitch Change (Right-Handed)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__PitchMapVector(F, v) {
+        const y = Number(v[1]);
+        const z = Number(v[2]);
+        return [Number(v[0]), y * F.cosD - z * F.sinD, y * F.sinD + z * F.cosD];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Move a Point With the Vent: Turn About the Ridge Datum Line, Then Slide ds Down the New Slope
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__PitchMapPoint(F, p) {
+        const rel = [Number(p[0]) - F.ridge[0], Number(p[1]) - F.ridge[1], Number(p[2]) - F.ridge[2]];
+        const r   = Na__DlRoofVent__PitchMapVector(F, rel);
+        return [
+            Na__DlRoofVent__Round4(F.ridge[0] + r[0]),
+            Na__DlRoofVent__Round4(F.ridge[1] + r[1] - F.ds * F.cosT),
+            Na__DlRoofVent__Round4(F.ridge[2] + r[2] - F.ds * F.sinT)
+        ];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Turn a Node Rotation [rx, ry, rz] About +X by the Pitch Change (R = Rz * Ry * Rx, Contract v1.2 Section 9)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__PitchMapRotation(F, rotDeg) {
+        const r = rotDeg.map(Number);
+        if (Math.abs(r[0]) < 1e-12 && Math.abs(r[1]) < 1e-12 && Math.abs(r[2]) < 1e-12) return rotDeg.slice();  // <-- upright stays upright
+        if (Math.abs(r[1]) < 1e-12 && Math.abs(r[2]) < 1e-12) return [Na__DlRoofVent__Round6(r[0] + F.deltaDeg), 0.0, 0.0];
+        const d2r = Math.PI / 180.0;
+        const cx  = Math.cos(r[0] * d2r), sx = Math.sin(r[0] * d2r);
+        const cy  = Math.cos(r[1] * d2r), sy = Math.sin(r[1] * d2r);
+        const cz  = Math.cos(r[2] * d2r), sz = Math.sin(r[2] * d2r);
+        const mul = (A, B) => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
+        const Rx  = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]];
+        const Ry  = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]];
+        const Rz  = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]];
+        const Rd  = [[1, 0, 0], [0, F.cosD, -F.sinD], [0, F.sinD, F.cosD]];
+        const M   = mul(Rd, mul(Rz, mul(Ry, Rx)));
+        const ry  = Math.asin(Math.max(-1.0, Math.min(1.0, -M[2][0])));
+        const rx  = Math.atan2(M[2][1], M[2][2]);
+        const rz  = Math.atan2(M[1][0], M[0][0]);
+        return [Na__DlRoofVent__Round6(rx / d2r), Na__DlRoofVent__Round6(ry / d2r), Na__DlRoofVent__Round6(rz / d2r)];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Bend a Ridge Point (sx From the Ridge Line, Front Negative; sy Above the Ridge Datum) to the New Slope
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__RidgeBendPoint(F, band, sx, sy) {
+        const C = Na__DlRoofVent__CAD;
+        const w = sy <= band[0] ? 1.0 : (sy >= band[1] ? 0.0 : (band[1] - sy) / (band[1] - band[0]));
+        if (w <= 0.0) return [sx, sy];
+        const syA = sx < 0.0 ? (F.k * sy + F.mF * sx) : (F.k * sy - F.mF * sx);  // <-- keep sx, keep v on its own side
+        let tx = sx;
+        let ty = syA;
+        if (sx < 0.0) {
+            const e    = C.ridgeLeadLegOuterSxMm - sx;                           // <-- out from the Front leg's outer face
+            const beta = Math.max(0.0, Math.min(1.0, (e - C.ridgeSkirtFollowFromMm) / (C.ridgeSkirtFollowFullMm - C.ridgeSkirtFollowFromMm)));
+            if (beta > 0.0) {
+                const vx = sx * F.cosD - sy * F.sinD - F.ds * F.cosT;            // <-- where the vent took this point
+                const vy = sx * F.sinD + sy * F.cosD - F.ds * F.sinT;
+                tx = (1.0 - beta) * sx + beta * vx;
+                ty = (1.0 - beta) * syA + beta * vy;
+            }
+        }
+        return [sx + w * (tx - sx), sy + w * (ty - sy)];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Measure the Hinge Kerb Leaf in the Canonical Vent Frame (a Down the Slope, h Off the Slope, From the Ridge Datum)
+    // ------------------------------------------------------------
+    // The leaf turns and slides rigidly with the vent, so at any pitch theta its tip sits at a = aTip + ds and its
+    // faces keep their h. Returns null when the bundle has no hinge kerb leaf.
+    function Na__DlRoofVent__HingeLeafInVentFrame(R, derivedDoc, derivedAsst) {
+        const asset = derivedAsst[Na__DlRoofVent__HINGE_KERB_LEAF];
+        const geom  = asset && asset.DetailAsset__Record__Geometry3d;
+        const nodes = (derivedDoc.DetailAssembly__Record__Nodes || []).filter((n) => String(n.Node__RefValeId || '').split('__')[0] === Na__DlRoofVent__HINGE_KERB_LEAF);
+        if (!geom || !Array.isArray(geom.Geometry__VerticesMm) || !nodes.length) return null;
+        const d2r = Math.PI / 180.0;
+        const phi = R.canonicalPitchDeg * d2r;
+        const O   = R.ridgeDatumPointSuMm;
+        const n   = nodes[0];
+        const r   = (n.Node__RotationSuDeg || [0, 0, 0]).map((c) => Number(c) * d2r);
+        const S   = n.Node__Scale || [1, 1, 1];
+        const T   = n.Node__PositionSuMm || [0, 0, 0];
+        const cx  = Math.cos(r[0]), sx = Math.sin(r[0]), cy = Math.cos(r[1]), sy = Math.sin(r[1]), cz = Math.cos(r[2]), sz = Math.sin(r[2]);
+        const mul = (A, B) => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
+        const M   = mul([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], mul([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], [[1, 0, 0], [0, cx, -sx], [0, sx, cx]]));  // <-- T * Rz * Ry * Rx * S
+        const pts = geom.Geometry__VerticesMm.map((v) => {
+            const l = [Number(v[0]) * S[0], Number(v[1]) * S[1], Number(v[2]) * S[2]];
+            const y = M[1][0] * l[0] + M[1][1] * l[1] + M[1][2] * l[2] + Number(T[1]) - O[1];
+            const z = M[2][0] * l[0] + M[2][1] * l[1] + M[2][2] * l[2] + Number(T[2]) - O[2];
+            return [-y * Math.cos(phi) - z * Math.sin(phi), -y * Math.sin(phi) + z * Math.cos(phi)];
+        });
+        const aTip = Math.min.apply(null, pts.map((p) => p[0]));
+        const flat = pts.filter((p) => p[0] < aTip + 2.0);                      // <-- the leaf's flat leg at its tip
+        return { aTipMm : aTip, hTopMm : Math.max.apply(null, flat.map((p) => p[1])), hBottomMm : Math.min.apply(null, flat.map((p) => p[1])) };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Dress the Hinge-Bay Lead Over the Kerb Leaf: Wrap a Bend Map With a Lift Off the Slope (null: Not Needed)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__HingeLeadDressOver(F, leaf, bend, ring) {
+        if (!leaf || !Array.isArray(ring)) return null;
+        const C     = Na__DlRoofVent__CAD;
+        const toA   = (p) => -p[0] * F.cosT - p[1] * F.sinT;                     // <-- down the new slope from the ridge datum
+        const toH   = (p) => -p[0] * F.sinT + p[1] * F.cosT;                     // <-- off the new slope
+        const aEnd  = leaf.aTipMm + F.ds - C.hingeLeafLeadClearMm;              // <-- the lead may come this far down the slope
+        const bent  = ring.map((pt) => bend(Number(pt[0]), Number(pt[1])));
+        const over  = bent.filter((p) => toH(p) < leaf.hTopMm + C.hingeLeafLeadClearMm && toA(p) > aEnd);
+        if (!over.length) return null;                                          // <-- the lead stops short of the leaf: as drawn
+        const hLead = Math.min.apply(null, over.map(toH));
+        const lift  = leaf.hTopMm + C.hingeLeafLeadClearMm - hLead;
+        const hFull = leaf.hTopMm + 2.0;
+        const ease  = (x) => { const c = Math.max(0.0, Math.min(1.0, x)); return c * c * (3.0 - 2.0 * c); };
+        const map   = (a, b) => {
+            const p = bend(a, b);
+            const s = ease((toA(p) - (aEnd - C.hingeLeafLeadRampMm)) / C.hingeLeafLeadRampMm);
+            const w = 1.0 - ease((toH(p) - hFull) / C.hingeLeafLeadFadeMm);
+            const L = lift * s * w;
+            return [p[0] - L * F.sinT, p[1] + L * F.cosT];
+        };
+        return { pos : map, field : map, liftMm : lift };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Split the Long Edges of a One-Region Profile so a Curved Map Can Bend Them (Ring, Triangles, Edges, Paths)
+    // ------------------------------------------------------------
+    // A point put on a ring edge splits the one triangle on that edge into two, so the triangulation stays exact.
+    // Only edges whose ends both pass takeEdge(p, q) are split, into pieces no longer than stepMm.
+    // A ring-only region (no vertices, no triangles: the sweep triangulates its ring, as it does the Rev 04 stand-ins
+    // EnsureRev04RidgeFlashingAssets makes when a host leaves the real part out, the Lantern's ?exclude=) has only its
+    // ring and edges split (08-Dec-2026: the Lantern built no vent below 21 degrees without this).
+    function Na__DlRoofVent__SplitLongProfileEdges(baseDoc, takeEdge, stepMm) {
+        const doc  = JSON.parse(JSON.stringify(baseDoc));
+        const prof = doc.DetailAsset__Record__Profile2d;
+        const regs = prof && prof.Profile__Regions;
+        const reg  = Array.isArray(regs) && regs.length === 1 ? regs[0] : null;
+        const ring = reg && reg.Region__OuterRingMm;
+        const vtx  = reg && reg.Region__VerticesMm;
+        const tri  = reg && reg.Region__Triangles;
+        const same = (a, b) => Math.abs(Number(a[0]) - Number(b[0])) < 1e-9 && Math.abs(Number(a[1]) - Number(b[1])) < 1e-9;
+        const holes    = reg && Array.isArray(reg.Region__HoleRingsMm) && reg.Region__HoleRingsMm.length > 0;
+        const ringOnly = Array.isArray(ring) && ring.length >= 3 && vtx == null && tri == null;
+        const plain    = Array.isArray(ring) && Array.isArray(vtx) && Array.isArray(tri) && vtx.length === ring.length
+            && ring.every((p, i) => same(p, vtx[i])) && tri.every((v) => Number.isInteger(v));
+        if (holes || (!plain && !ringOnly)) {
+            throw new Error('RoofVentBuilder: ' + doc.DetailAsset__Record__Identity.Identity__ValeId + ' is not one plain region (ring = vertices, flat triangles, no holes; or a ring alone), so its edges cannot be split');
+        }
+        const R4    = Na__DlRoofVent__Round4;
+        const out   = [];
+        const added = [];                                                       // <-- [old i, old j, [new ids]]
+        for (let i = 0; i < ring.length; i++) {
+            const p = ring[i];
+            const q = ring[(i + 1) % ring.length];
+            out.push([Number(p[0]), Number(p[1])]);
+            const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (!takeEdge(p, q) || len <= stepMm) continue;
+            const k   = Math.ceil(len / stepMm);
+            const ids = [];
+            for (let s = 1; s < k; s++) ids.push(ring.length + added.reduce((acc, e) => acc + e[2].length, 0) + ids.length);
+            added.push([i, (i + 1) % ring.length, ids, p, q, k]);
+        }
+        if (!added.length) return doc;
+        // Vertices: the old ones keep their indices, the new ones follow; the ring takes them in order
+        const verts   = ring.map((p) => [Number(p[0]), Number(p[1])]);
+        const newRing = [];
+        const byEdge  = new Map(added.map((e) => [e[0], e]));
+        for (let i = 0; i < ring.length; i++) {
+            newRing.push(verts[i]);
+            const e = byEdge.get(i);
+            if (!e) continue;
+            for (let s = 1; s < e[5]; s++) {
+                const f  = s / e[5];
+                const pt = [R4(e[3][0] + f * (e[4][0] - e[3][0])), R4(e[3][1] + f * (e[4][1] - e[3][1]))];
+                verts[e[2][s - 1]] = pt;
+                newRing.push(pt);
+            }
+        }
+        // Triangles: the one triangle on each split edge becomes a fan from its third corner (none for a ring alone)
+        let tris = [];
+        if (plain) for (let k = 0; k < tri.length; k += 3) tris.push([tri[k], tri[k + 1], tri[k + 2]]);
+        if (plain) added.forEach((e) => {
+            const a = e[0];
+            const b = e[1];
+            let hit = -1;
+            let fwd = true;
+            let c   = -1;
+            tris.forEach((tr, ti) => {
+                for (let r = 0; r < 3; r++) {
+                    if (tr[r] === a && tr[(r + 1) % 3] === b) { hit = ti; fwd = true; c = tr[(r + 2) % 3]; }
+                    else if (tr[r] === b && tr[(r + 1) % 3] === a) { hit = ti; fwd = false; c = tr[(r + 2) % 3]; }
+                }
+            });
+            if (hit < 0) throw new Error('RoofVentBuilder: no triangle on the profile edge ' + a + '-' + b + ', so it cannot be split');
+            const chain = [a].concat(e[2], [b]);
+            const fan   = [];
+            for (let s = 0; s + 1 < chain.length; s++) fan.push(fwd ? [chain[s], chain[s + 1], c] : [chain[s + 1], chain[s], c]);
+            tris = tris.slice(0, hit).concat(fan, tris.slice(hit + 1));
+        });
+        reg.Region__OuterRingMm = newRing.map((p) => p.slice());
+        if (plain) {
+            reg.Region__VerticesMm = verts.map((p) => p.slice());
+            reg.Region__Triangles  = [].concat.apply([], tris);
+        }
+        // Shown edges and plan lines on a split edge are split the same way
+        const piecesOf = (p0, p1) => {
+            const e = added.find((x) => (same(x[3], p0) && same(x[4], p1)) || (same(x[3], p1) && same(x[4], p0)));
+            if (!e) return null;
+            const pts = [p0.slice()];
+            const rev = !same(e[3], p0);
+            const mid = e[2].map((id) => verts[id]);
+            (rev ? mid.slice().reverse() : mid).forEach((m) => pts.push(m.slice()));
+            pts.push(p1.slice());
+            return pts;
+        };
+        if (Array.isArray(prof.Profile__PerimeterEdges)) {
+            const edges = [];
+            prof.Profile__PerimeterEdges.forEach((ed) => {
+                const pts = ed && Array.isArray(ed.Edge__StartMm) && Array.isArray(ed.Edge__EndMm) ? piecesOf(ed.Edge__StartMm, ed.Edge__EndMm) : null;
+                if (!pts) { edges.push(ed); return; }
+                for (let s = 0; s + 1 < pts.length; s++) edges.push(Object.assign({}, ed, { Edge__StartMm : pts[s], Edge__EndMm : pts[s + 1] }));
+            });
+            prof.Profile__PerimeterEdges = edges;
+        }
+        if (Array.isArray(prof.LanternCompat__Plan2dPaths)) {
+            const paths = [];
+            prof.LanternCompat__Plan2dPaths.forEach((path) => {
+                const s0 = path && path.Start_mm;
+                const e0 = path && path.End_mm;
+                const pts = path && path.PathType === 'Line' && s0 && e0 ? piecesOf([s0.X, s0.Y], [e0.X, e0.Y]) : null;
+                if (!pts) { paths.push(path); return; }
+                for (let s = 0; s + 1 < pts.length; s++) {
+                    paths.push(Object.assign({}, path, { Start_mm : { X : pts[s][0], Y : pts[s][1] }, End_mm : { X : pts[s + 1][0], Y : pts[s + 1][1] } }));
+                }
+            });
+            prof.LanternCompat__Plan2dPaths = paths;
+        }
+        return doc;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build the Plumb-Face Map of a Head Profile (44_2005, 44_2009): u_plumb(canonical, v) -> u_plumb(theta, v)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildPlumbProfileMap(F, R, profileDoc, cClearMm, valeId) {
+        const prof  = profileDoc && profileDoc.DetailAsset__Record__Profile2d;
+        const ring  = prof && prof.Profile__Regions && prof.Profile__Regions[0] && prof.Profile__Regions[0].Region__OuterRingMm;
+        if (!Array.isArray(ring)) throw new Error('RoofVentBuilder: ' + valeId + ' has no profile ring to keep plumb');
+        const dWeb  = Na__DlRoofVent__CAD.ridgeCoreWebHalfWidthMm;
+        const uAt   = (deg, v) => {
+            const th = (deg * Math.PI) / 180.0;
+            return (R.ridgeDTimberMm - (dWeb + cClearMm)) / Math.cos(th) + (R.ridgeSoffitDepthMm + v) * Math.tan(th);
+        };
+        const onFace = (u, v) => Math.abs(u - uAt(R.canonicalPitchDeg, v)) < 0.002;
+        let uA     = -Infinity;
+        let nPlumb = 0;
+        ring.forEach((pt) => {
+            if (onFace(Number(pt[0]), Number(pt[1]))) nPlumb++;
+            else uA = Math.max(uA, Number(pt[0]));
+        });
+        if (nPlumb < 2 || !Number.isFinite(uA)) {
+            throw new Error('RoofVentBuilder: ' + valeId + ' has no plumb face on the ridge core web at u_plumb(' + R.canonicalPitchDeg + ', v)');
+        }
+        // A linear field from the last non-plumb vertex (unchanged) to the plumb face (moved), for the normals
+        const field = (u, v) => {
+            const u0 = uAt(R.canonicalPitchDeg, v);
+            const s  = Math.max(0.0, (u - uA) / (u0 - uA));
+            return [u + s * (uAt(F.pitchDeg, v) - u0), v];
+        };
+        const pos = (u, v) => (onFace(u, v) ? [uAt(F.pitchDeg, v), v] : field(u, v));
+        return { pos : pos, field : field };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Carry a Normal Through a Plane Map: n' = J^-T n (Numeric Jacobian)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__MapNormal2d(field, a, b, na, nb) {
+        const h  = 1e-4;
+        const pa = field(a + h, b);
+        const ma = field(a - h, b);
+        const pb = field(a, b + h);
+        const mb = field(a, b - h);
+        const j00 = (pa[0] - ma[0]) / (2.0 * h);
+        const j10 = (pa[1] - ma[1]) / (2.0 * h);
+        const j01 = (pb[0] - mb[0]) / (2.0 * h);
+        const j11 = (pb[1] - mb[1]) / (2.0 * h);
+        const det = j00 * j11 - j01 * j10;
+        if (Math.abs(det) < 1e-12) return [na, nb];
+        return [(j11 * na - j10 * nb) / det, (-j01 * na + j00 * nb) / det];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Re-shape an Inline Mesh by a Map of Two of Its Axes (Vertices, Normals, Edges)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__MapMesh3d(geom, ia, ib, map) {
+        if (!geom || !Array.isArray(geom.Geometry__VerticesMm)) return;
+        const R4 = Na__DlRoofVent__Round4;
+        const verts = geom.Geometry__VerticesMm;
+        const norms = Array.isArray(geom.Geometry__Normals) ? geom.Geometry__Normals : [];
+        for (let i = 0; i < verts.length; i++) {
+            const v  = verts[i];
+            const a  = Number(v[ia]);
+            const b  = Number(v[ib]);
+            const n  = norms[i];
+            if (Array.isArray(n) && (Math.abs(Number(n[ia])) > 1e-12 || Math.abs(Number(n[ib])) > 1e-12)) {
+                const m2  = Na__DlRoofVent__MapNormal2d(map.field, a, b, Number(n[ia]), Number(n[ib]));
+                const out = n.map(Number);
+                out[ia] = m2[0];
+                out[ib] = m2[1];
+                const len = Math.hypot(out[0], out[1], out[2]) || 1.0;
+                norms[i]  = out.map((c) => Na__DlRoofVent__Round6(c / len));
+            }
+            const p = map.pos(a, b);
+            v[ia] = R4(p[0]);
+            v[ib] = R4(p[1]);
+        }
+        (geom.Geometry__Edges || []).forEach((ed) => {
+            ['Edge__StartMm', 'Edge__EndMm'].forEach((key) => {
+                const pt = ed && ed[key];
+                if (!Array.isArray(pt)) return;
+                const p = map.pos(Number(pt[ia]), Number(pt[ib]));
+                pt[ia] = R4(p[0]);
+                pt[ib] = R4(p[1]);
+            });
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Redraw an Asset's 2D Views From Its Displayed Mesh Edges, and Its Bounds From Its Vertices
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__RedrawViewsAndBounds(doc) {
+        const geom  = doc.DetailAsset__Record__Geometry3d;
+        const verts = (geom && Array.isArray(geom.Geometry__VerticesMm)) ? geom.Geometry__VerticesMm : [];
+        const R3    = Na__DlRoofVent__Round3;
+        if (verts.length > 0) {
+            const lo = [Infinity, Infinity, Infinity];
+            const hi = [-Infinity, -Infinity, -Infinity];
+            verts.forEach((v) => { for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], Number(v[a])); hi[a] = Math.max(hi[a], Number(v[a])); } });
+            const ob = doc.DetailAsset__Record__OriginAndBounds;
+            if (ob && Array.isArray(ob.Bounds__MinMm)) {
+                ob.Bounds__MinMm = lo.map(R3);
+                ob.Bounds__MaxMm = hi.map(R3);
+            }
+        }
+        const views = doc.DetailAsset__Record__Views2d;
+        if (!views || !geom) return;
+        const edges = (geom.Geometry__Edges || []).filter((e) => e && e.Edge__IsDisplayed !== false && e.Edge__IsHidden !== true);
+        const AX    = { X : 0, Y : 1, Z : 2 };
+        Object.keys(views).forEach((key) => {
+            const view = views[key];
+            const m    = /Screen X = ([+-])([XYZ])[\s\S]*Screen Y = ([+-])([XYZ])/.exec(String((view && view.View__AxesNote) || ''));
+            if (!m) throw new Error('RoofVentBuilder: cannot read the axes of view ' + key + ' to redraw it at the new pitch');
+            const sx = m[1] === '-' ? -1.0 : 1.0;
+            const ix = AX[m[2]];
+            const sy = m[3] === '-' ? -1.0 : 1.0;
+            const iy = AX[m[4]];
+            const seen = new Set();
+            const segs = [];
+            const lo   = [Infinity, Infinity];
+            const hi   = [-Infinity, -Infinity];
+            edges.forEach((e) => {
+                const p = [R3(sx * Number(e.Edge__StartMm[ix])), R3(sy * Number(e.Edge__StartMm[iy]))];
+                const q = [R3(sx * Number(e.Edge__EndMm[ix])), R3(sy * Number(e.Edge__EndMm[iy]))];
+                if (p[0] === q[0] && p[1] === q[1]) return;                        // <-- an edge seen end-on
+                const k1 = p.join(',') + '|' + q.join(',');
+                const k2 = q.join(',') + '|' + p.join(',');
+                if (seen.has(k1) || seen.has(k2)) return;
+                seen.add(k1);
+                segs.push([p, q]);
+                [p, q].forEach((pt) => { lo[0] = Math.min(lo[0], pt[0]); lo[1] = Math.min(lo[1], pt[1]); hi[0] = Math.max(hi[0], pt[0]); hi[1] = Math.max(hi[1], pt[1]); });
+            });
+            view.View__SegmentsMm = segs;
+            view.View__ArcsMm     = [];
+            if (segs.length > 0) {
+                view.View__BoundsMinMm = lo;
+                view.View__BoundsMaxMm = hi;
+            }
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Re-shape a Profile2d Asset by a Map of Its (u, v) Plane: Rings, Edges, Paths, Mesh Stub, Views
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__DeriveProfileByMap(baseDoc, map, note) {
+        const cloned = JSON.parse(JSON.stringify(baseDoc));
+        const prof   = cloned.DetailAsset__Record__Profile2d;
+        const R3     = Na__DlRoofVent__Round3;
+        const R4     = Na__DlRoofVent__Round4;
+        const mapPt  = (pt) => { if (!Array.isArray(pt)) return; const p = map.pos(Number(pt[0]), Number(pt[1])); pt[0] = R4(p[0]); pt[1] = R4(p[1]); };
+        const mapXY  = (o) => { if (!o || !Number.isFinite(o.X)) return; const p = map.pos(Number(o.X), Number(o.Y)); o.X = R4(p[0]); o.Y = R4(p[1]); };
+        const shoe   = (ring) => {
+            let a2 = 0.0;
+            for (let i = 0; i < ring.length; i++) {
+                const p = ring[i];
+                const q = ring[(i + 1) % ring.length];
+                a2 += p[0] * q[1] - q[0] * p[1];
+            }
+            return Math.abs(a2) * 0.5;
+        };
+        const lo = [Infinity, Infinity];
+        const hi = [-Infinity, -Infinity];
+        (prof.Profile__Regions || []).forEach((reg) => {
+            const rings = [reg.Region__OuterRingMm, reg.Region__VerticesMm].concat(Array.isArray(reg.Region__HoleRingsMm) ? reg.Region__HoleRingsMm : []);
+            rings.forEach((ring) => { if (Array.isArray(ring)) ring.forEach(mapPt); });
+            if (Array.isArray(reg.Region__OuterRingMm)) {
+                reg.Region__OuterRingMm.forEach((pt) => { lo[0] = Math.min(lo[0], pt[0]); lo[1] = Math.min(lo[1], pt[1]); hi[0] = Math.max(hi[0], pt[0]); hi[1] = Math.max(hi[1], pt[1]); });
+                if (Number.isFinite(reg.Region__AreaSqMm)) {
+                    let area = shoe(reg.Region__OuterRingMm);
+                    (Array.isArray(reg.Region__HoleRingsMm) ? reg.Region__HoleRingsMm : []).forEach((h) => { if (Array.isArray(h)) area -= shoe(h); });
+                    reg.Region__AreaSqMm = R3(area);
+                }
+            }
+        });
+        (prof.Profile__PerimeterEdges || []).forEach((ed) => { if (ed) { mapPt(ed.Edge__StartMm); mapPt(ed.Edge__EndMm); } });
+        const mapPaths = (paths) => (Array.isArray(paths) ? paths : []).forEach((path) => {
+            if (path && path.PathType && path.PathType !== 'Line') {
+                throw new Error('RoofVentBuilder: a ' + path.PathType + ' path cannot be re-shaped for the roof pitch; only lines');
+            }
+            ['Start_mm', 'End_mm', 'Mid_mm', 'Centre_mm'].forEach((k) => mapXY(path && path[k]));
+        });
+        mapPaths(prof.LanternCompat__Plan2dPaths);
+        if (prof.Profile__BoundsMm && Number.isFinite(lo[0])) {
+            prof.Profile__BoundsMm.MinMm = [R3(lo[0]), R3(lo[1])];
+            prof.Profile__BoundsMm.MaxMm = [R3(hi[0]), R3(hi[1])];
+            if (Number.isFinite(prof.Profile__BoundsMm.WidthAcrossMm))  prof.Profile__BoundsMm.WidthAcrossMm  = R3(hi[0] - lo[0]);
+            if (Number.isFinite(prof.Profile__BoundsMm.DepthOutwardMm)) prof.Profile__BoundsMm.DepthOutwardMm = R3(hi[1] - lo[1]);
+        }
+        const top = cloned.Na__Asset__Plan2D__Top;
+        if (top) {
+            mapPaths(top.Na__Geometry__Paths);
+            const bb = top.Na__Geometry__BoundingBox;
+            if (bb && Number.isFinite(lo[0])) {
+                bb.Na__Geometry__MinX_mm   = R3(lo[0]);
+                bb.Na__Geometry__MaxX_mm   = R3(hi[0]);
+                bb.Na__Geometry__MinY_mm   = R3(lo[1]);
+                bb.Na__Geometry__MaxY_mm   = R3(hi[1]);
+                bb.Na__Geometry__Width_mm  = R3(hi[0] - lo[0]);
+                bb.Na__Geometry__Height_mm = R3(hi[1] - lo[1]);
+            }
+        }
+        Na__DlRoofVent__MapMesh3d(cloned.DetailAsset__Record__Geometry3d, 0, 1, map);
+        Na__DlRoofVent__RedrawViewsAndBounds(cloned);
+        const spec = cloned.DetailAsset__Record__Specification;
+        if (spec && Number.isFinite(lo[0])) {
+            if (Number.isFinite(spec.Spec__WidthMm)) spec.Spec__WidthMm = Math.round((hi[0] - lo[0]) * 100) / 100;
+            if (Number.isFinite(spec.Spec__DepthMm)) spec.Spec__DepthMm = Math.round((hi[1] - lo[1]) * 100) / 100;
+            if (typeof spec.Spec__SectionProfileMm === 'string' && Number.isFinite(spec.Spec__WidthMm) && Number.isFinite(spec.Spec__DepthMm)) {
+                spec.Spec__SectionProfileMm = spec.Spec__WidthMm.toFixed(1) + ' x ' + spec.Spec__DepthMm.toFixed(1);
+            }
+            spec.Spec__GeometryNote = String(spec.Spec__GeometryNote || '') + ' ' + note;
+        }
+        return cloned;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Re-shape an Inline Mesh Asset (the 44_1006 Saddle) by a Map of Its (y, z) Plane
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__DeriveMeshByMap(baseDoc, map, note) {
+        const cloned = JSON.parse(JSON.stringify(baseDoc));
+        const geom   = cloned.DetailAsset__Record__Geometry3d;
+        if (!geom || !Array.isArray(geom.Geometry__VerticesMm)) {
+            throw new Error('RoofVentBuilder: ' + ((cloned.DetailAsset__Record__Identity || {}).Identity__ValeId || 'a ridge part') + ' has no inline mesh to bend to the roof pitch');
+        }
+        Na__DlRoofVent__MapMesh3d(geom, 1, 2, map);
+        Na__DlRoofVent__RedrawViewsAndBounds(cloned);
+        const spec = cloned.DetailAsset__Record__Specification;
+        if (spec) spec.Spec__GeometryNote = String(spec.Spec__GeometryNote || '') + ' ' + note;
+        return cloned;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Re-pitch a Built Canonical Vent Bundle to theta (Nodes, Sweeps, Kinematics, Derived Ridge Parts)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__RepitchBundle(derivedDoc, derivedAsst, R, pitchDeg, assemblyDoc) {
+        const C    = Na__DlRoofVent__CAD;
+        const F    = Na__DlRoofVent__BuildPitchFrame(R, pitchDeg, assemblyDoc);
+        const note = 'Re-shaped by the roof vent builder for a ' + pitchDeg + '-degree roof pitch (PitchDeg).';
+        const isV3 = (v) => Array.isArray(v) && v.length === 3 && v.every((c) => Number.isFinite(Number(c)));
+
+        // 1. Derived ridge and head assets
+        const swap = new Map();
+        const derive = (baseId, build) => {
+            if (!derivedAsst[baseId]) return;
+            const id = baseId + F.suffix;
+            derivedAsst[id] = build(derivedAsst[baseId]);
+            swap.set(baseId, id);
+        };
+        const bendWith = (band) => (doc) => {
+            const map = {
+                pos   : (a, b) => Na__DlRoofVent__RidgeBendPoint(F, band, a, b),
+                field : (a, b) => Na__DlRoofVent__RidgeBendPoint(F, band, a, b)
+            };
+            return doc.DetailAsset__Record__Profile2d
+                ? Na__DlRoofVent__DeriveProfileByMap(doc, map, note)
+                : Na__DlRoofVent__DeriveMeshByMap(doc, map, note);
+        };
+        const leaf = Na__DlRoofVent__HingeLeafInVentFrame(R, derivedDoc, derivedAsst);
+        Na__DlRoofVent__RIDGE_LEAD_IDS.forEach((id) => derive(id, (doc) => {
+            const prof    = doc.DetailAsset__Record__Profile2d;
+            const ring    = prof && prof.Profile__Regions && prof.Profile__Regions[0] && prof.Profile__Regions[0].Region__OuterRingMm;
+            const bend    = (a, b) => Na__DlRoofVent__RidgeBendPoint(F, C.ridgeLeadBendBandMm, a, b);
+            const dressed = id === Na__DlRoofVent__HINGE_BAY_LEAD ? Na__DlRoofVent__HingeLeadDressOver(F, leaf, bend, ring) : null;
+            if (!dressed) return bendWith(C.ridgeLeadBendBandMm)(doc);
+            const legSx   = C.ridgeLeadLegOuterSxMm - 0.5;                       // <-- split the skirt's long edges only, 1 mm pieces
+            const split   = Na__DlRoofVent__SplitLongProfileEdges(doc, (p, q) => Number(p[0]) < legSx && Number(q[0]) < legSx, 1.0);
+            return Na__DlRoofVent__DeriveProfileByMap(split, dressed, note + ' Dressed ' + Na__DlRoofVent__Round3(dressed.liftMm) + ' mm up over the hinge kerb leaf (30_2071).');
+        }));
+        Na__DlRoofVent__RIDGE_BLOCK_IDS.forEach((id) => derive(id, bendWith(C.ridgeBlockBendBandMm)));
+        [['44_2005', C.headPlyRidgeClearMm], ['44_2009', C.headApronRidgeClearMm]].forEach((pair) => {
+            derive(pair[0], (doc) => Na__DlRoofVent__DeriveProfileByMap(doc, Na__DlRoofVent__BuildPlumbProfileMap(F, R, doc, pair[1], pair[0]), note));
+        });
+        const ridgeIds = new Set([].concat(Na__DlRoofVent__RIDGE_FIXED_IDS, Na__DlRoofVent__RIDGE_LEAD_IDS, Na__DlRoofVent__RIDGE_BLOCK_IDS));
+
+        // 2. Nodes: the ridge stays (its bending parts take their derived ids); everything else moves with the vent
+        const mapPlane = (pl) => {
+            if (!pl || !isV3(pl.PointSuMm) || !isV3(pl.NormalSuVector)) return;
+            const n = pl.NormalSuVector.map(Number);
+            if (Math.abs(n[0]) < 1e-9 && Math.abs(n[2]) < 1e-9 && Math.abs(n[1]) > 1e-9) return;   // <-- the ridge timber's plumb face stays
+            pl.PointSuMm      = Na__DlRoofVent__PitchMapPoint(F, pl.PointSuMm);
+            pl.NormalSuVector = Na__DlRoofVent__PitchMapVector(F, n).map(Na__DlRoofVent__Round6);
+        };
+        const nodes = Array.isArray(derivedDoc.DetailAssembly__Record__Nodes) ? derivedDoc.DetailAssembly__Record__Nodes : [];
+        const ridgeUids = new Set();
+        for (let i = 0; i < nodes.length; i++) {
+            const n    = nodes[i];
+            const ref  = String(n.Node__RefValeId || '');
+            const base = ref.split('__')[0];
+            if (swap.has(ref)) n.Node__RefValeId = swap.get(ref);
+            if (ref && ridgeIds.has(base)) {
+                ridgeUids.add(n.Node__Uid);
+                const sw = n.Node__Sweep;
+                if (sw && Na__DlRoofVent__RIDGE_FIXED_IDS.indexOf(base) < 0) {
+                    const s0 = sw.Sweep__StartSuMm;
+                    const s1 = sw.Sweep__EndSuMm;
+                    const up = sw.Sweep__UpSuVector || [0, 0, 1];
+                    const off = sw.Sweep__DatumOffsetMm || [0, 0];
+                    const onRidge = Math.abs(s0[1] - F.ridge[1]) < 1e-3 && Math.abs(s0[2] - F.ridge[2]) < 1e-3
+                        && Math.abs(s1[1] - F.ridge[1]) < 1e-3 && Math.abs(s1[2] - F.ridge[2]) < 1e-3 && s1[0] > s0[0];
+                    if (!onRidge || Math.abs(up[2] - 1.0) > 1e-9 || Math.abs(off[0]) > 1e-9 || Math.abs(off[1]) > 1e-9 || sw.Sweep__FlipAcrossX) {
+                        throw new Error('RoofVentBuilder: ' + n.Node__Uid + ' (' + ref + ') is not swept along +X on the ridge datum line, so its profile cannot bend to the roof pitch');
+                    }
+                }
+                continue;
+            }
+            const sw = n.Node__Sweep;
+            if (sw) {
+                // An end drawn on a plumb (ridge timber) plane stays on that plane: re-seat it along the turned member
+                const onPlumb = (pt, pl) => (pl && isV3(pl.NormalSuVector) && isV3(pt)
+                    && Math.abs(Number(pl.NormalSuVector[0])) < 1e-9 && Math.abs(Number(pl.NormalSuVector[2])) < 1e-9
+                    && Math.abs(Number(pt[1]) - Number(pl.PointSuMm[1])) < 1e-3) ? Number(pl.PointSuMm[1]) : null;
+                const seatStartY = onPlumb(sw.Sweep__StartSuMm, sw.Sweep__StartCutPlane);
+                const seatEndY   = onPlumb(sw.Sweep__EndSuMm, sw.Sweep__EndCutPlane);
+                Object.keys(sw).forEach((key) => {
+                    const v = sw[key];
+                    if (isV3(v) && /SuMm$/.test(key))     sw[key] = Na__DlRoofVent__PitchMapPoint(F, v);
+                    else if (isV3(v) && /SuVector$/.test(key)) sw[key] = Na__DlRoofVent__PitchMapVector(F, v).map(Na__DlRoofVent__Round6);
+                    else if (v && typeof v === 'object' && !Array.isArray(v)) mapPlane(v);
+                });
+                const a0 = sw.Sweep__StartSuMm;
+                const a1 = sw.Sweep__EndSuMm;
+                const dy = a1[1] - a0[1];
+                if (Math.abs(dy) > 1e-6 && (seatStartY !== null || seatEndY !== null)) {
+                    const at = (y) => {
+                        const k = (y - a0[1]) / dy;
+                        return [Na__DlRoofVent__Round4(a0[0] + k * (a1[0] - a0[0])), Na__DlRoofVent__Round4(y), Na__DlRoofVent__Round4(a0[2] + k * (a1[2] - a0[2]))];
+                    };
+                    const s1 = seatStartY !== null ? at(seatStartY) : a0;
+                    const e1 = seatEndY !== null ? at(seatEndY) : a1;
+                    sw.Sweep__StartSuMm = s1;
+                    sw.Sweep__EndSuMm   = e1;
+                }
+                if (Na__DlRoofVent__TENON_SEAT_IDS.includes(base)) {
+                    // Seat-cut level: under the core flange at the ridge end, on the timber shoulder at the bar end
+                    if (sw.Sweep__StartClampPlane || sw.Sweep__EndClampPlane) {
+                        throw new Error('RoofVentBuilder: ' + n.Node__Uid + ' (' + ref + ') already has a clamp plane, so it cannot take the ridge seat cuts');
+                    }
+                    const startNearer = Math.abs(sw.Sweep__StartSuMm[1] - F.ridge[1]) < Math.abs(sw.Sweep__EndSuMm[1] - F.ridge[1]);
+                    const level = (dz, x) => ({ PointSuMm : [x, F.ridge[1], Na__DlRoofVent__Round4(F.ridge[2] + dz)], NormalSuVector : [0, 0, 1] });
+                    const top   = level(C.ridgeCoreFlangeUndersideMm - C.tenonSeatClearMm, sw.Sweep__StartSuMm[0]);
+                    const seat  = level(C.ridgeTimberShoulderTopMm + C.tenonSeatClearMm, sw.Sweep__StartSuMm[0]);
+                    sw.Sweep__StartClampPlane = startNearer ? top : seat;
+                    sw.Sweep__EndClampPlane   = startNearer ? seat : top;
+                }
+                continue;
+            }
+            if (!ref) continue;                                                  // <-- groups do not move
+            if (isV3(n.Node__PositionSuMm)) n.Node__PositionSuMm = Na__DlRoofVent__PitchMapPoint(F, n.Node__PositionSuMm);
+            if (isV3(n.Node__RotationSuDeg)) n.Node__RotationSuDeg = Na__DlRoofVent__PitchMapRotation(F, n.Node__RotationSuDeg);
+        }
+
+        // 3. Kinematics: hinge pivot and axis; opener pivots and vectors (pin offsets local to their node stay)
+        const kin = derivedDoc.DetailAssembly__Record__Kinematics || {};
+        (Array.isArray(kin.Kinematics__Joints) ? kin.Kinematics__Joints : []).forEach((j) => {
+            if (isV3(j.Joint__PivotPointSuMm)) j.Joint__PivotPointSuMm = Na__DlRoofVent__PitchMapPoint(F, j.Joint__PivotPointSuMm);
+            if (isV3(j.Joint__AxisSuVector))   j.Joint__AxisSuVector   = Na__DlRoofVent__PitchMapVector(F, j.Joint__AxisSuVector);
+        });
+        (Array.isArray(kin.Kinematics__Mechanisms) ? kin.Kinematics__Mechanisms : []).forEach((m) => {
+            Object.keys(m).forEach((key) => {
+                const v = m[key];
+                if (!isV3(v) || /LocalSuMm$/.test(key)) return;
+                if (/SuMm$/.test(key))          m[key] = Na__DlRoofVent__PitchMapPoint(F, v);
+                else if (/SuVector$/.test(key)) m[key] = Na__DlRoofVent__PitchMapVector(F, v);
+            });
+        });
+
+        // 4. Callout anchors move with their part (a ridge part's anchor stays)
+        (Array.isArray(derivedDoc.DetailAssembly__Record__Callouts) ? derivedDoc.DetailAssembly__Record__Callouts : []).forEach((cal) => {
+            if (cal && isV3(cal.Callout__AnchorSuMm) && !ridgeUids.has(cal.Callout__TargetNodeUid)) {
+                cal.Callout__AnchorSuMm = Na__DlRoofVent__PitchMapPoint(F, cal.Callout__AnchorSuMm);
+            }
+        });
+        return F;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Non-Destructive Roof Vent Bundle Builder
 // -----------------------------------------------------------------------------
 
     // FUNCTION | Derive Complete Parametric Roof Vent Detail Bundle
     // ------------------------------------------------------------
     function Na__DlRoofVent__ApplyToBundle(rawBundle, rawParams) {
+        const R           = Na__DlRoofVent__ReadSetOutRules(rawBundle.record);
+        const openerSets  = Na__DlRoofVent__ReadOpenerSets(rawBundle.record);
         const params      = Na__DlRoofVent__NormaliseParams(rawBundle.record, rawParams);
         const defaults    = Na__DlRoofVent__DefaultParams(rawBundle.record);
         const derivedDoc  = JSON.parse(JSON.stringify(rawBundle.record));
@@ -2095,7 +2890,7 @@
         const widthMm      = params.OverallVentWidthMm;
         const halfW        = widthMm * 0.5;
         const upSlopeMm    = params.VentUpSlopeMm;
-        const baseUpSlope  = Number(defaults.VentUpSlopeMm) || C.defaultUpSlopeMm;
+        const baseUpSlope  = R.kerbTotalMm;                                    // <-- the stored nodes are drawn on the record's kerb
         const deltaSlopeMm = upSlopeMm - baseUpSlope;
         const isManual     = params.OpenerType === 'manual';
         const showSensors  = !isManual && params.ShowSensorsAndControl !== 'off';
@@ -2107,8 +2902,8 @@
         const sashUid = cfg.Configurator__CasementNodeUid || 'GRP-VENT-SASH';
         let casJoint  = kinBlk.Kinematics__Joints.find((j) => j && !j.Joint__IsVirtual) || null;
         if (!casJoint) {
-            // Default 22.5 deg Ridge-referenced ROT001 at s = 73.9466 mm, v = +90.0 mm
-            const sHinge = 48.9466 + 25.0;
+            // Ridge-referenced ROT001 at s = s0 + 25 (73.9466 mm at 22.5 deg), v = +90.0 mm
+            const sHinge = Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(R.canonicalPitchDeg, rawBundle.record) - C.hingeUvMm[0];
             casJoint = {
                 Joint__Id                : 'ROT001__VentTopHinge',
                 Joint__Label             : 'Roof Vent Sash Opening',
@@ -2121,7 +2916,7 @@
                 ],
                 Joint__AxisSuVector      : [-1.0, 0.0, 0.0],
                 Joint__MinAngleDeg       : 0.0,
-                Joint__MaxAngleDeg       : C.maxAngleEtrDeg,
+                Joint__MaxAngleDeg       : R.maxAngleDeg.etr,
                 Joint__DefaultAngleDeg   : 0.0,
                 Joint__DurationMs        : 650,
                 Joint__ClientInteractive : true
@@ -2129,7 +2924,7 @@
             kinBlk.Kinematics__Joints.unshift(casJoint);
         }
 
-        const maxDeg = isManual ? C.maxAngleManualDeg : C.maxAngleEtrDeg;
+        const maxDeg = isManual ? R.maxAngleDeg.manual : R.maxAngleDeg.etr;
         casJoint.Joint__MaxAngleDeg     = maxDeg;
         casJoint.Joint__DefaultAngleDeg = Math.max(0.0, Math.min(maxDeg, Number(casJoint.Joint__DefaultAngleDeg) || 0.0));
         casJoint.Joint__PromptLabel     = isManual
@@ -2159,7 +2954,7 @@
             ];
         const ridgeDatumSu = ridgeDatumNode
             ? [0.0, Na__DlRoofVent__Round4(ridgeDatumNode.Node__Sweep.Sweep__StartSuMm[1]), Na__DlRoofVent__Round4(ridgeDatumNode.Node__Sweep.Sweep__StartSuMm[2])]
-            : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(Na__DlRoofVent__PITCH_DEG), 0.0);
+            : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(R.canonicalPitchDeg, rawBundle.record), 0.0);
         const midSlopePt   = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, -280.0, 0.0);
         const midSlopeProj = midSlopePt[1] * Na__DlRoofVent__DOWN_SLOPE_SU[1] + midSlopePt[2] * Na__DlRoofVent__DOWN_SLOPE_SU[2];
 
@@ -2170,9 +2965,19 @@
             derivedAsst[topRailRefId] = Na__DlRoofVent__Build82mmTopRailProfile(derivedAsst['44_2002']);
         }
 
+        // 2B. Into eaves (SetOut__IntoEaves): the deep bottom rail and the stiles to its kerb end; the opening, sash and
+        //     opener stay where they are, and there is no stopped bar, lower pane, pane seal or pane foam below the vent
+        const intoEaves       = params.IntoEaves === 'on';
+        const kerbEndMm       = intoEaves ? R.intoEavesKerbTotalMm : R.kerbTotalMm;
+        let   bottomRailRefId = '44_2003';
+        if (intoEaves && derivedAsst['44_2003']) {
+            bottomRailRefId = '44_2003__CFG_IE' + Math.round(R.intoEavesBottomRailMm);
+            derivedAsst[bottomRailRefId] = Na__DlRoofVent__BuildIntoEavesBottomRailProfile(derivedAsst['44_2003'], R);
+        }
+
         // 3. Inspect Existing Nodes & Harvest Templates
         const rawNodes   = Array.isArray(derivedDoc.DetailAssembly__Record__Nodes) ? derivedDoc.DetailAssembly__Record__Nodes : [];
-        const baseWidth0 = Na__DlRoofVent__DetectBaselineWidthMm(rawNodes, Number(defaults.OverallVentWidthMm) || C.defaultOverallWidthMm);
+        const baseWidth0 = Na__DlRoofVent__DetectBaselineWidthMm(rawNodes, Number(defaults.OverallVentWidthMm) || R.defaultOverallWidthMm);
         const halfW0     = baseWidth0 * 0.5;
         const dHalfW     = halfW - halfW0;
 
@@ -2253,9 +3058,9 @@
                     templates.hingeSash = JSON.parse(JSON.stringify(n));
                 } else if (ref === '30_2054') {
                     templates.etrLinks.push(JSON.parse(JSON.stringify(n)));
-                } else if (Na__DlRoofVent__ETR_ONLY_IDS.has(ref) && !templates.etrNodesByRef.has(ref)) {
+                } else if (openerSets.etr.has(ref) && !templates.etrNodesByRef.has(ref)) {
                     templates.etrNodesByRef.set(ref, JSON.parse(JSON.stringify(n)));
-                } else if (Na__DlRoofVent__MANUAL_ONLY_IDS.has(ref) && !templates.manNodesByRef.has(ref)) {
+                } else if (openerSets.manual.has(ref) && !templates.manNodesByRef.has(ref)) {
                     templates.manNodesByRef.set(ref, JSON.parse(JSON.stringify(n)));
                 }
             }
@@ -2311,7 +3116,7 @@
             return out;
         };
 
-        const rev02KerbSweeps = Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, deltaSlopeMm);
+        const rev02KerbSweeps = Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, deltaSlopeMm, R, kerbEndMm);
 
         if (existingSweepCount > 0) {
             for (let i = 0; i < rawNodes.length; i++) {
@@ -2358,7 +3163,7 @@
                     continue;
                 }
                 if (ref === '30_2071' || ref === '30_2072') continue;
-                if (Na__DlRoofVent__ETR_ONLY_IDS.has(ref) || Na__DlRoofVent__MANUAL_ONLY_IDS.has(ref)) continue;
+                if (openerSets.etr.has(ref) || openerSets.manual.has(ref)) continue;
 
                 if (n.Node__Kind === 'ProfileSweepInstance' && n.Node__Sweep) {
                     const swp = n.Node__Sweep;
@@ -2379,6 +3184,10 @@
                     }
                     if (uid === 'SWP-KERB-BOTTOM-RAIL' || ref === '44_2003') {
                         n.Node__Sweep = rev02KerbSweeps.bottomRail;
+                        if (intoEaves) {
+                            n.Node__RefValeId = bottomRailRefId;
+                            n.Node__Label     = 'Kerb Bottom Rail, Into Eaves (' + R.intoEavesBottomRailMm + ' mm, 44_2003)';
+                        }
                         nextNodes.push(n);
                         continue;
                     }
@@ -2420,14 +3229,14 @@
             }
         } else {
             const builtSweeps = Na__DlRoofVent__BuildCanonicalSweeps(
-                datumOriginSu, halfW, upSlopeMm, topRailRefId, hostUid, kerbUid, sashUid, derivedAsst
+                datumOriginSu, halfW, upSlopeMm, topRailRefId, hostUid, kerbUid, sashUid, derivedAsst, R, bottomRailRefId, kerbEndMm
             );
             for (let s = 0; s < builtSweeps.length; s++) nextNodes.push(builtSweeps[s]);
         }
 
         // 4B. Rev 02 Item 4: Emit Seated Twin-Reed Cable Channel Cover Bead (44_2016) Across All 4 Kerb Rails
         if (derivedAsst['44_2016'] || templates.cableBead) {
-            const beadNodes = Na__DlRoofVent__BuildRev02CableBeadNodes(datumOriginSu, halfW, deltaSlopeMm, isManual, kerbUid);
+            const beadNodes = Na__DlRoofVent__BuildRev02CableBeadNodes(datumOriginSu, halfW, deltaSlopeMm, isManual, kerbUid, R);
             for (let bn = 0; bn < beadNodes.length; bn++) nextNodes.push(beadNodes[bn]);
         }
 
@@ -2535,7 +3344,7 @@
                     ? setSweepAtX(templates.mullionBead.Node__Sweep, xMul, true, false)
                     : {
                         Sweep__StartSuMm         : Na__DlRoofVent__PointAtXuv(datumOriginSu, xMul, -80.0, 0.0),
-                        Sweep__EndSuMm           : Na__DlRoofVent__PointAtXuv(datumOriginSu, xMul, -560.0 - deltaSlopeMm, 0.0),
+                        Sweep__EndSuMm           : Na__DlRoofVent__PointAtXuv(datumOriginSu, xMul, -(R.kerbTopRailMm + R.kerbClearMm) - deltaSlopeMm, 0.0),
                         Sweep__UpSuVector        : Na__DlRoofVent__ROOF_NORMAL_SU.slice(),
                         Sweep__DatumOffsetMm     : [0.0, 0.0],
                         Sweep__FlipAcrossX       : false,
@@ -2557,8 +3366,10 @@
                 });
             }
 
-            // 5C. Stopped Under-Vent Roof Glaze Bar ("Under RL GB": Core + Trim + Cap)
-            if (templates.underGbSweeps.length > 0) {
+            // 5C. Stopped Under-Vent Roof Glaze Bar ("Under RL GB": Core + Trim + Cap); none below an into-eaves vent
+            if (intoEaves) {
+                // nothing below the vent
+            } else if (templates.underGbSweeps.length > 0) {
                 for (let g = 0; g < templates.underGbSweeps.length; g++) {
                     const tGb = templates.underGbSweeps[g];
                     const ref = tGb.Node__RefValeId;
@@ -2577,7 +3388,7 @@
                     });
                 }
             } else {
-                const startUnder = Na__DlRoofVent__PointAtXuv(datumOriginSu, xMul, -631.0 - deltaSlopeMm, 0.0);
+                const startUnder = Na__DlRoofVent__PointAtXuv(datumOriginSu, xMul, -R.kerbTotalMm - deltaSlopeMm, 0.0);
                 const endUnder   = templates.eavesEndPt
                     ? Na__DlRoofVent__AddSlopeDelta([xMul, templates.eavesEndPt[1], templates.eavesEndPt[2]], deltaSlopeMm)
                     : Na__DlRoofVent__PointAtXuv(datumOriginSu, xMul, -980.0 - deltaSlopeMm, 0.0);
@@ -2614,7 +3425,7 @@
             }
 
             const gbCapTmpl = templates.underGbEndCap || templates.flankGbEndCap;
-            if (gbCapTmpl) {
+            if (gbCapTmpl && !intoEaves) {
                 const ecPos = adjustPointForSize([xMul, gbCapTmpl.Node__PositionSuMm[1], gbCapTmpl.Node__PositionSuMm[2]]);
                 ecPos[0] = xMul;
                 nextNodes.push({
@@ -2710,7 +3521,7 @@
             const hostPaneW  = Na__DlRoofVent__Round4(Math.max(60.0, hostGlassR - hostGlassL));
             const hostMidX   = Na__DlRoofVent__Round4(0.5 * (hostGlassL + hostGlassR));
 
-            if (derivedAsst['44_1004'] || templates.hostDguNode) {
+            if (!intoEaves && (derivedAsst['44_1004'] || templates.hostDguNode)) {
                 let hDguRef    = '44_1004';
                 let hFlatLocal = true;
                 if (derivedAsst['44_1004']) {
@@ -2732,16 +3543,16 @@
                             if (v0[vi][2] > zMax) zMax = v0[vi][2];
                         }
                         hFlatLocal = (zMax - zMin) < 45.0 && Math.abs(zMin) < 5.0;
-                        if (Math.abs((xMax - xMin) - hostPaneW) > 0.05 || (hFlatLocal && Math.abs((yMax - yMin) - C.hostDguSlopeLengthMm) > 0.05)) {
+                        if (Math.abs((xMax - xMin) - hostPaneW) > 0.05 || (hFlatLocal && Math.abs((yMax - yMin) - R.hostPaneSlopeLengthMm) > 0.05)) {
                             hDguRef = '44_1004__CFG_W' + Math.round(hostPaneW * 10);
                             if (!derivedAsst[hDguRef]) {
-                                derivedAsst[hDguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1004'], hostPaneW, 0.0, C.hostDguSlopeLengthMm);
+                                derivedAsst[hDguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1004'], hostPaneW, 0.0, R.hostPaneSlopeLengthMm);
                             }
                         }
                     }
                 }
                 const hBasePos = hFlatLocal
-                    ? Na__DlRoofVent__PointAtXuv(datumOriginSu, hostMidX, -(C.hostDguHeadDsMm + deltaSlopeMm), C.hostDguSeatVMm)
+                    ? Na__DlRoofVent__PointAtXuv(datumOriginSu, hostMidX, -(R.hostPaneHeadDsMm + deltaSlopeMm), C.hostDguSeatVMm)
                     : Na__DlRoofVent__AddSlopeDelta([hostMidX, 0.0, 0.0], deltaSlopeMm);
                 const hBaseRot = hFlatLocal ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0] : [0.0, 0.0, 0.0];
                 nextNodes.push({
@@ -2759,7 +3570,7 @@
             }
 
             // 6C. Rev 03 Item 2: Clockwise 45-Deg Mitred DGU Concave Secondary Edge Seals (44_2017 & 44_2018)
-            if (hasSeal28Prof) {
+            if (hasSeal28Prof && !intoEaves) {
                 const hostSealFrame = Na__DlRoofVent__BuildClockwiseMitredSealFrameNodes(
                     datumOriginSu,
                     'SWP-HOST-SEAL28-B' + bayNum,
@@ -2768,8 +3579,8 @@
                     '28.4mm Fixed Roof DGU Secondary Edge Seal (Bay ' + bayNum,
                     hostGlassL,
                     hostGlassR,
-                    C.hostDguHeadDsMm + deltaSlopeMm,
-                    C.hostDguHeadDsMm + C.hostDguSlopeLengthMm + deltaSlopeMm,
+                    R.hostPaneHeadDsMm + deltaSlopeMm,
+                    R.hostPaneHeadDsMm + R.hostPaneSlopeLengthMm + deltaSlopeMm,
                     21.5,
                     [Na__DlRoofVent__Round3(hostMidX * 0.35), -116.9, -44.4]
                 );
@@ -2800,7 +3611,7 @@
         // 6D. Rev 03 Item 4: Upper Foam Tape (44_2019) & Lower 4-Ribbed Soft Glazing Foam Strip (44_2020) Sweeps
         if (hasFoamProfs) {
             const foamNodes = Na__DlRoofVent__BuildRev03GlazingFoamNodes(
-                datumOriginSu, halfW, deltaSlopeMm, mullionXs, baySashSpans, hostUid, sashUid
+                datumOriginSu, halfW, deltaSlopeMm, mullionXs, baySashSpans, hostUid, sashUid, R, intoEaves
             );
             for (let fn = 0; fn < foamNodes.length; fn++) nextNodes.push(foamNodes[fn]);
         }
@@ -2814,11 +3625,11 @@
             : [Na__DlRoofVent__Round4(-halfW + hingeInset), Na__DlRoofVent__Round4(halfW - hingeInset)];
 
         if (derivedAsst['44_2007'] || Object.keys(derivedAsst).length === 0) {
-            nextNodes.push(Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid));
+            nextNodes.push(Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid, R));
         }
 
         const rev04RidgeNodes = Na__DlRoofVent__BuildRev04RidgeAndFlankingNodes(
-            datumOriginSu, ridgeDatumSu, halfW, deltaSlopeMm, hingeXs, templates.eavesEndPt, hostUid, derivedAsst
+            datumOriginSu, ridgeDatumSu, halfW, deltaSlopeMm, hingeXs, templates.eavesEndPt, hostUid, derivedAsst, R
         );
         for (let rnIdx = 0; rnIdx < rev04RidgeNodes.length; rnIdx++) {
             nextNodes.push(rev04RidgeNodes[rnIdx]);
@@ -2868,9 +3679,8 @@
             const pTrunnionEtr = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.etrTrunnionUvMm[0] - deltaSlopeMm, C.etrTrunnionUvMm[1]);
             const pClevisEtr   = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.etrClevisClosedUvMm[0] - deltaSlopeMm, C.etrClevisClosedUvMm[1]);
 
-            // 8A. CAD R8 Sash Cross-Member Bracket: 44_1002 (2-Bay notched) vs 44_1003 (3-Bay / 1-Bay gusseted)
-            const wantNotched = bays === 2;
-            let r8Ref         = wantNotched ? '44_1002' : '44_1003';
+            // 8A. CAD R8 Sash Cross-Member Bracket per bay count (SetOut__EtrBracketByBays: 44_1002 notched, 44_1003 gusseted)
+            let r8Ref         = R.etrBracketByBays[bays];
             if (Object.keys(derivedAsst).length > 0 && !derivedAsst[r8Ref]) {
                 r8Ref = derivedAsst['44_1002'] ? '44_1002' : (derivedAsst['44_1003'] ? '44_1003' : r8Ref);
             }
@@ -3030,10 +3840,12 @@
                 }
             }
 
-            // 8G. Optional Exterior Rain Sensor (30_2002) & Vale 100-T Brass Thermostat (30_2003)
+            // 8G. Optional Exterior Rain Sensor & Vale 100-T Brass Thermostat (codes from SetOut__SensorAndControl)
             if (showSensors) {
-                const sensTmpl = templates.etrNodesByRef.get('30_2002');
-                if (derivedAsst['30_2002'] || sensTmpl) {
+                const sensRef  = R.rainSensorValeId;
+                const ctrlRef  = R.thermostatValeId;
+                const sensTmpl = templates.etrNodesByRef.get(sensRef);
+                if (derivedAsst[sensRef] || sensTmpl) {
                     const sPos = sensTmpl && Array.isArray(sensTmpl.Node__PositionSuMm)
                         ? adjustPointForSize(sensTmpl.Node__PositionSuMm)
                         : Na__DlRoofVent__PointAtXuv(datumOriginSu, halfW - 54.0, -52.0, 95.45);
@@ -3041,7 +3853,7 @@
                         Node__Uid             : 'CFG-RV-ETR-SENSOR',
                         Node__ParentUid       : sashUid,
                         Node__Kind            : 'ProductInstance',
-                        Node__RefValeId       : '30_2002',
+                        Node__RefValeId       : sensRef,
                         Node__Label           : 'ETR Exterior Sash Rain Sensor',
                         Node__Quantity        : 1,
                         Node__PositionSuMm    : sPos,
@@ -3051,8 +3863,8 @@
                     });
                 }
 
-                const ctrlTmpl = templates.etrNodesByRef.get('30_2003');
-                if (derivedAsst['30_2003'] || ctrlTmpl) {
+                const ctrlTmpl = templates.etrNodesByRef.get(ctrlRef);
+                if (derivedAsst[ctrlRef] || ctrlTmpl) {
                     const cPos = ctrlTmpl && Array.isArray(ctrlTmpl.Node__PositionSuMm)
                         ? adjustPointForSize(ctrlTmpl.Node__PositionSuMm)
                         : Na__DlRoofVent__PointAtXuv(datumOriginSu, halfW + 115.0, -320.0, -140.0);
@@ -3060,7 +3872,7 @@
                         Node__Uid             : 'CFG-RV-ETR-THERMOSTAT',
                         Node__ParentUid       : ctrlTmpl ? (ctrlTmpl.Node__ParentUid || kerbUid) : kerbUid,
                         Node__Kind            : 'ProductInstance',
-                        Node__RefValeId       : '30_2003',
+                        Node__RefValeId       : ctrlRef,
                         Node__Label           : 'Vale 100-T Brass Digital Thermostat & Rain Controller',
                         Node__Quantity        : 1,
                         Node__PositionSuMm    : cPos,
@@ -3250,9 +4062,9 @@
         derivedDoc.DetailAssembly__Record__Nodes = nextNodes;
         kinBlk.Kinematics__Mechanisms            = mechanisms;
 
-        // 10. Clamp Saved Scene Joint Poses to Active Max Opening Angle (17.5 deg ETR vs 12.5 deg Manual)
+        // 10. Clamp Saved Scene Joint Poses to the Active Max Opening Angle (SetOut__MaxOpeningAngleDeg)
         const scenes = derivedDoc.DetailAssembly__Record__Scenes || [];
-        const widthScale = Math.max(0.85, widthMm / Math.max(475.0, baseWidth0));
+        const widthScale = Math.max(0.85, widthMm / Math.max(R.smallestEtrWidthMm, baseWidth0));
         for (let s = 0; s < scenes.length; s++) {
             const sc = scenes[s];
             if (!sc) continue;
@@ -3290,11 +4102,17 @@
         }
         derivedDoc.DetailAssembly__Record__Callouts = keptCallouts;
 
+        // 12. Roof pitch (PitchDeg): turn the vent about the ridge and bend the ridge lead (nothing at the canonical pitch)
+        if (Math.abs(Number(params.PitchDeg) - R.canonicalPitchDeg) > 1e-9) {
+            Na__DlRoofVent__RepitchBundle(derivedDoc, derivedAsst, R, Number(params.PitchDeg), rawBundle.record);
+        }
+
         return Object.assign({}, rawBundle, {
             record           : derivedDoc,
             assets           : derivedAsst,
-            appliedParams    : params,
-            parameterSummary : Na__DlRoofVent__SummarizeParams(params)
+            appliedParams     : params,
+            parameterSummary  : Na__DlRoofVent__SummarizeParams(params, rawBundle.record),
+            unknownFinishKeys : Na__DlRoofVent__UnknownFinishKeys(rawBundle.record, params)
         });
     }
     // ------------------------------------------------------------
@@ -3309,9 +4127,14 @@
     export {
         Na__DlRoofVent__IsRoofVentAssembly,
         Na__DlRoofVent__IsRoofVentParams,
+        Na__DlRoofVent__ReadSetOutRules,
+        Na__DlRoofVent__ReadOpenerSets,
+        Na__DlRoofVent__UnknownFinishKeys,
         Na__DlRoofVent__ComputeWidthBoundsMm,
         Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm,
         Na__DlRoofVent__ComputeRidgePlumbCutUMm,
+        Na__DlRoofVent__BuildPitchFrame,
+        Na__DlRoofVent__PitchMapPoint,
         Na__DlRoofVent__ParameterDefs,
         Na__DlRoofVent__Presets,
         Na__DlRoofVent__DefaultParams,

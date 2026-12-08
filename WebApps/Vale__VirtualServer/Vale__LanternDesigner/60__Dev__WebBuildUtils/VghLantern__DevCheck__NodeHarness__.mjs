@@ -135,6 +135,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
         '04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js',
         '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js',
         '04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js',
+        '04__MathUtils__LanternGeometry/VghLantern__Geometry__RoofVentPlacement__.js',
         '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarLayout__.js',
         '04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazingPanelLayout__.js',
         '04__MathUtils__LanternGeometry/VghLantern__Geometry__PlanSizeBasis__.js',
@@ -151,7 +152,8 @@ import { fileURLToPath, pathToFileURL } from 'url';
         '02__AppData/VghLantern__AppData__InteriorJoinerySystemLoader__.js',
         '02__AppData/VghLantern__AppData__RidgeHipDepthTable__.js',
         '02__AppData/VghLantern__AppData__RidgeSystemLoader__.js',
-        '02__AppData/VghLantern__AppData__HipSystemLoader__.js'
+        '02__AppData/VghLantern__AppData__HipSystemLoader__.js',
+        '02__AppData/VghLantern__AppData__RoofVentRulesLoader__.js'
     ];
 
     // The MCP's list names LoadComponentIndex and LoadProfileIndex, which no

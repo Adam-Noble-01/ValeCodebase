@@ -73,6 +73,7 @@
                 { "Key": "WidthMm",      "Label": "Width mm",         "Align": "right" },
                 { "Key": "DepthMm",      "Label": "Depth mm",         "Align": "right" },
                 { "Key": "PitchDegrees", "Label": "Pitch deg",        "Align": "right" },
+                { "Key": "RoofVents",    "Label": "Roof Vents",       "Align": "left"  },
                 { "Key": "Quantity",     "Label": "Qty",              "Align": "right" }
             ],
             "ShowTotalsRow"             : true,

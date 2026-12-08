@@ -16,12 +16,13 @@
      contour segments (accounting for mirrored negative-determinant transforms),
      weld and chain them into strictly simple closed loops, run Clipper2 2D
      boolean union (via VghLantern__CrossSection__CapPolygonOps__.mjs) to merge
-     touching and overlapping solids cleanly, then earcut-triangulate each clean
+     touching and overlapping pieces cleanly, then earcut-triangulate each clean
      outer ring with its strictly interior holes through THREE.ShapeUtils.
-   - Interior clutter removal: T-junctions, flush glaze bar caps sitting on
-     cores, trims seated on beams, butt-jointed hip/ridge junctions and base
-     rings are unioned into clean outer boundaries with zero phantom bridge
-     triangles and zero internal contact seams.
+   - Interior clutter removal WITHIN a part: mitred and butt-jointed pieces of
+     one merged member mesh (the head beam round its four sides, the bars of
+     one role) union into clean outer boundaries with zero phantom bridge
+     triangles. Between parts the line stays (v0.10.12): a glaze bar cap on its
+     core, or a trim on its beam, is drawn as two members, as on a detail.
    - All 3D triangle slicing runs in each mesh's LOCAL space (plane pulled back
      through the inverse world matrix) so vertices are never transformed unless
      their triangle actually crosses the plane. That is what keeps a full
@@ -40,10 +41,23 @@
      were solid.
    - Returns plain typed arrays. This module creates no meshes and owns no
      materials - CapFactory does that.
+   - Cuts each PART on its own (v0.10.12): every eligible mesh is welded,
+     chained, unioned and triangulated by itself, and the parts are joined
+     only at the end. ValeVision unions the whole model at once, which suits a
+     building; at a lantern's detail scale it merged touching members into one
+     blob with no line between them, and a hollow in one member cancelled the
+     fill of another sitting inside it (the glaze bars came out unfilled). This
+     is the Detail Library's way (v0.7.9), each member reading as itself.
 
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   08-Dec-2026 - Version 1.1.1 (v0.10.12)
+   - Each part (each eligible mesh) is cut and unioned on its own, then joined:
+     every member keeps its own outline and fill, as in the Detail Library.
+   - The segment ceiling is shared across the parts; PartCount and
+     SegmentCount are returned for the diagnostics.
+
    01-Dec-2026 - Version 1.1.0 (v0.10.5)
    - Upgraded to the ValeVision3D v2.99.17 / TrueVision3D v2.190.3 cap pipeline:
      extracted 2D welding (preserving forward multiplicity), dead-end pruning,
@@ -389,12 +403,18 @@ import {
 
     // FUNCTION | Compute Cap Fill and Profile Outline Geometry for a Section Plane
     // ------------------------------------------------------------
-    // roots   - array of Object3D to cut, normally the three solid model groups
+    // roots   - array of Object3D to cut, normally the solid model groups
     // plane   - THREE.Plane whose normal points toward the KEPT half space
     // options - { WeldToleranceWorld, MinLoopAreaWorld, MaxSegments }
     //
+    // Every eligible mesh is one PART: it is welded, chained, unioned and
+    // triangulated on its own, so two members that touch keep the line between
+    // them and one member's hollow never cancels another member's fill. The parts
+    // are joined only here, into one fill and one outline.
+    //
     // Returns world-space typed arrays plus diagnostics:
-    //   { FillPositions, OutlinePositions, LoopCount, OpenChainCount, Aborted }
+    //   { FillPositions, OutlinePositions, LoopCount, OpenChainCount,
+    //     PartCount, SegmentCount, Aborted }
     export function VghLantern__CrossSection__CapGeometry__Compute(roots, plane, options) {
         const settings     =  options || {};
         const weldTol      =  settings.WeldToleranceWorld;
@@ -404,25 +424,50 @@ import {
         const basis   =  VghLantern__CrossSection__CapGeometry__PlaneBasis(plane);
         const meshes  =  VghLantern__CrossSection__CapGeometry__CollectMeshes(Array.isArray(roots) ? roots : [roots]);
 
-        // SEGMENT EXTRACTION | Oriented 2D contour segments from every eligible mesh
-        const segments  =  [];
-        let aborted     =  false;
+        // PER PART | Extract, weld, chain, union and triangulate one mesh at a time
+        const triangleChunks  =  [];                                         // <-- Each part's flat 2D triangle list
+        const outlineRings    =  [];                                         // <-- Every part's kept outer rings and holes
+        let triangleFloats    =  0;
+        let edgeCount         =  0;
+        let openChainCount    =  0;
+        let partCount         =  0;
+        let segmentCount      =  0;
 
         for (let m = 0; m < meshes.length; m++) {
-            if (!VghLantern__CrossSection__CapGeometry__ExtractMeshSegments(meshes[m], plane, basis, segments, maxSegments)) {
-                aborted  =  true;                                            // <-- Density guard tripped
-                break;
+            const segments  =  [];
+            const budget    =  maxSegments - segmentCount;                   // <-- One ceiling shared by every part
+            if (!VghLantern__CrossSection__CapGeometry__ExtractMeshSegments(meshes[m], plane, basis, segments, budget)) {
+                return { FillPositions : null, OutlinePositions : null, LoopCount : 0, OpenChainCount : 0,
+                         PartCount : partCount, SegmentCount : segmentCount + segments.length / 4, Aborted : true };
+            }
+            if (segments.length === 0) continue;                             // <-- This part does not reach the plane
+
+            partCount     +=  1;
+            segmentCount  +=  segments.length / 4;
+
+            const welded          =  VghLantern__CrossSection__CapPolygonOps__WeldAndCancel(segments, weldTol);
+            const chained         =  VghLantern__CrossSection__CapPolygonOps__ChainSimpleLoops(welded.PointsX, welded.PointsY, welded.SegmentCounts);
+            const polygons        =  VghLantern__CrossSection__CapPolygonOps__ClassifyAndUnionLoops(chained.Loops, minLoopArea, weldTol);
+            const capTriangles2d  =  VghLantern__CrossSection__CapGeometry__TriangulatePolygons(polygons);
+
+            openChainCount  +=  chained.OpenChainCount;
+            if (capTriangles2d.length > 0) {
+                triangleChunks.push(capTriangles2d);
+                triangleFloats  +=  capTriangles2d.length;
+            }
+
+            for (let i = 0; i < polygons.length; i++) {
+                const poly  =  polygons[i];
+                outlineRings.push(poly.Points);
+                edgeCount   +=  poly.Points.length;
+
+                const holes  =  poly.Holes || [];
+                for (let h = 0; h < holes.length; h++) {
+                    outlineRings.push(holes[h]);
+                    edgeCount  +=  holes[h].length;
+                }
             }
         }
-        if (aborted || segments.length === 0) {
-            return { FillPositions : null, OutlinePositions : null, LoopCount : 0, OpenChainCount : 0, Aborted : aborted };
-        }
-
-        // WELD -> PRUNE & CHAIN SIMPLE LOOPS -> CLIPPER2 UNION & HOLE ASSIGNMENT -> TRIANGULATE
-        const welded          =  VghLantern__CrossSection__CapPolygonOps__WeldAndCancel(segments, weldTol);
-        const chained         =  VghLantern__CrossSection__CapPolygonOps__ChainSimpleLoops(welded.PointsX, welded.PointsY, welded.SegmentCounts);
-        const polygons        =  VghLantern__CrossSection__CapPolygonOps__ClassifyAndUnionLoops(chained.Loops, minLoopArea, weldTol);
-        const capTriangles2d  =  VghLantern__CrossSection__CapGeometry__TriangulatePolygons(polygons);
 
         // WORLD SPACE OUTPUT | Plane 2D coordinates lifted back through the basis
         const u       =  basis.u;
@@ -437,29 +482,18 @@ import {
 
         // CAP FILL TRIANGLES
         let fillPositions  =  null;
-        if (capTriangles2d.length > 0) {
-            fillPositions  =  new Float32Array((capTriangles2d.length / 2) * 3);
-            for (let i = 0, o = 0; i < capTriangles2d.length; i += 2, o += 3) {
-                lift(capTriangles2d[i], capTriangles2d[i + 1], fillPositions, o);
+        if (triangleFloats > 0) {
+            fillPositions  =  new Float32Array((triangleFloats / 2) * 3);
+            let o  =  0;
+            for (let c = 0; c < triangleChunks.length; c++) {
+                const chunk  =  triangleChunks[c];
+                for (let i = 0; i < chunk.length; i += 2, o += 3) {
+                    lift(chunk[i], chunk[i + 1], fillPositions, o);
+                }
             }
         }
 
-        // PROFILE OUTLINE SEGMENTS | Every kept outer ring + assigned hole ring
-        const outlineRings  =  [];
-        let edgeCount       =  0;
-
-        for (let i = 0; i < polygons.length; i++) {
-            const poly  =  polygons[i];
-            outlineRings.push(poly.Points);
-            edgeCount   +=  poly.Points.length;
-
-            const holes  =  poly.Holes || [];
-            for (let h = 0; h < holes.length; h++) {
-                outlineRings.push(holes[h]);
-                edgeCount  +=  holes[h].length;
-            }
-        }
-
+        // PROFILE OUTLINE SEGMENTS | Every part's kept outer rings and hole rings
         let outlinePositions  =  null;
         if (edgeCount > 0) {
             outlinePositions  =  new Float32Array(edgeCount * 6);
@@ -481,7 +515,9 @@ import {
             FillPositions    : fillPositions,
             OutlinePositions : outlinePositions,
             LoopCount        : outlineRings.length,
-            OpenChainCount   : chained.OpenChainCount,
+            OpenChainCount   : openChainCount,
+            PartCount        : partCount,
+            SegmentCount     : segmentCount,
             Aborted          : false
         };
     }

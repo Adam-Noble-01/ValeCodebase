@@ -1,0 +1,100 @@
+{
+    "VghLantern__Env3d__RoofVents__Config": {
+        "VghLantern__Env3d__RoofVents__Config__Meta": {
+            "ConfigLabel"                               : "3D Roof Vents (Detail Library SSOT)",
+            "ConfigVersion"                             : "0.0.1",
+            "ConfigNote"                                : "Read by the roof vent host adapter and the roof vent mesh builder in 06__Env3d__ThreeRenderPipeline (their owner), and read only by the SketchUp export for the finish map (R11). Holds no Detail Library data: every vent part, size, finish rule and travel comes from the Detail Library at runtime (Lantern lesson L224). Kept in its own file so the vents need no edit to the shared Na__Env3d__Config.json or the config loader."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Runtime": {
+            "Enabled"                                   : true,
+            "EnabledNote"                               : "Master switch. Off means the vent builder draws nothing and never loads the Detail Library runtime: the lantern shows its own glazing only.",
+            "DetailLibraryBaseUrl"                      : "/detail-library",
+            "RuntimeFolder"                             : "/02__Src__AppModules/80__System__SsotSharedRuntime/",
+            "IndexModuleFile"                           : "Na__DetailLibrary__SsotRuntime__Index__.js",
+            "StylesFile"                                : "Na__DetailLibrary__SsotRuntime__Styles__.css",
+            "RuntimeNote"                               : "The runtime is loaded by dynamic import() with a catch, never a static import: a static import that fails would take down the whole 3D bootstrap. One import of the runtime Index (SsotSharedRuntime RELEASE 1) brings the loader, the scene build, the kinematics rig, the clone and the hover chip. Vents with the same build key share one build through the runtime clone, each with its own rig (the first ETR vent carries the sensors, so a Front and Back pair are usually two builds). The paths are absolute on the same origin, so the page import map resolves the runtime's own three imports to the Lantern's vendored r184 copy.",
+            "AssemblyValeId"                            : "44_3001",
+            "LeanBundle"                                : true,
+            "IncludeUnderReview"                        : true,
+            "BundleNote"                                : "Lean asks for the GLB copies instead of inline arrays. The opener comes from each vent's DetailParams, so only that opener's parts are fetched (R18). Under Review parts are used now (R15); a user whose level cannot see them gets a 403 and no vent.",
+            "ExcludeRefPrefixes"                        : ["45_", "47_"],
+            "ExcludeValeIds"                            : ["44_1004", "30_2003", "44_2021", "44_2022", "44_2023", "44_2024", "44_2017", "44_1006"],
+            "ExcludeNodeUids"                           : ["GRP-01-HOSTLANTERNCONTEXT"],
+            "ExcludeNote"                               : "D2: the lantern keeps its own ridge, bars and glazing, so every 45_ and 47_ node and the host fixed unit 44_1004 are left out. D3: the wall thermostat 30_2003 is a takeoff item only. D24 (board POST 32, 08-Dec-2026, provisional): the Detail Library host ridge lead, body 44_2021 and pieces 44_2022 (SWP-HOST-RDG), is left out too: on the Lantern it lay exactly on the Lantern's own Ridge Lead Flashing (a double layer) and cut up to 2.16 mm into the hip blocking, hip lead and apex cowl at the vent ends. The Lantern's own ridge and hip lead stand. One list for every build, so the drawings and the SketchUp export drop them as well. D25 (board POST 33, 08-Dec-2026): three more parts of the Detail Library host context (GRP-01-HOSTLANTERNCONTEXT) are left out for the same reason: the hinge-bay ridge lead 44_2023 (up to 33.1 mm into the Lantern's Ridge Lead Flashing), the ridge tenons 44_2024 (up to 12.6 mm into the glaze bar core, 7.9 mm into the ridge and hip blocking) and the host glass seals 44_2017 (up to 17.2 mm into the Lantern's glass, 6.3 mm into the eaves extrusion). Each lives only in the host context group, so nothing of the kerb or the sash goes with them. D25 widened (board POST 34, 08-Dec-2026): the whole host context group is left out. The ridge lead saddles 44_1006 (up to 2.14 mm into the Lantern's hip blocking and hip lead) join ExcludeValeIds, as they live only in that group; the host foams 44_2019 and 44_2020 cannot go by id, because the sash's own foams share those ids, so ExcludeNodeUids names the group node GRP-01-HOSTLANTERNCONTEXT, which the runtime skips with its whole subtree (49 nodes, all host parts; the kerb and sash groups are untouched). A uid in ExcludeNodeUids that is not in the record (a renamed node) is named in the build summary's Errors, never quietly built. Node uids are a build matter only: the bundle request still sends the prefixes and ids.",
+            "DrawingExcludeValeIds"                     : ["44_2015", "44_2017", "44_2018", "44_2019", "44_2020"],
+            "DrawingExcludeNote"                        : "R14 (board POST 04, item 5): a Drawing build is shut and simplified, so the EPDM flipper gasket 44_2015, the DGU edge seals 44_2017 and 44_2018 and the foam strips 44_2019 and 44_2020 are left out as well as the D2 and D3 parts. A caller may add more with ExtraExcludeValeIds.",
+            "ShowDetailLibraryEdgeLines"                : false,
+            "ShowDetailLibraryEdgeLinesNote"            : "The Detail Library draws fat edge lines on its parts. The Lantern 3D View draws none on its own members, so the vent lines are hidden to match. The cross section ignores lines either way.",
+            "DataLibMaterialsPath"                      : "/api/datalib/materials",
+            "DataLibFallbackUrl"                        : "https://raw.githubusercontent.com/Adam-Noble-01/Plugins/main/Na__Common__DataLib__CoreSuEntityStandards/Na__DataLib__CoreIndex__Materials__.json",
+            "DataLibNote"                               : "Brass, stainless, seals and any other fixed part take the DataLib material itself (R11: brass and stainless fixed). The Detail Library API serves this PC's DataLib when present; otherwise the published DataLib on GitHub, the same SSOT the Detail Library viewer falls back to."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Placement": {
+            "DeterminantTolerance"                      : 0.0001,
+            "DeterminantNote"                           : "Every MatrixDetailToModel must have determinant +1: a vent is turned, never mirrored, because the ETR trunnions are not symmetric. A matrix further than this from +1 is refused and reported, and that vent is not drawn.",
+            "SolveGlobalObject"                         : "VghLantern__Geometry__RoofVentPlacement",
+            "SolveFunctionName"                         : "VghLantern__RoofVentPlacement__Solve",
+            "RulesGlobalObject"                         : "VghLantern__AppData__RoofVentRulesLoader",
+            "RulesLoadFunctionName"                     : "VghLantern__RoofVentRulesLoader__LoadRules",
+            "SolveNote"                                 : "Where the vent builder finds the placement solve and its rules loader (placement contract v1.1, section 6.5: every consumer calls the solve itself; VentPlacement RELEASE 1). The builder awaits the loader once before solving (its promise never rejects), then calls the solve with no rules argument, so the solve reads the loader's rules itself. An empty object name means the function is a window global itself."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Finishes": {
+            "SlotMap"                                   : {"External" : {"LanternRole" : "Frame", "HostFinishField" : "OutsideFinishName", "FinishFields" : [{"Block" : "Lantern__FinishAndGlazing__Config", "Field" : "Lantern__FinishAndGlazing__Config__FrameFinish"}], "ElementType" : "Structural", "SpecMaterial" : "Powder Coated Aluminium"}, "Internal" : {"LanternRole" : "GlazeBarTrim", "HostFinishField" : "InsideFinishName", "FinishFields" : [{"Block" : "Lantern__FinishAndGlazing__Config", "Field" : "Lantern__FinishAndGlazing__Config__JoineryPaintFinish"}], "ElementType" : "Trim", "SpecMaterial" : "Painted Timber"}, "Hardware" : {"LanternRole" : "DataLib", "HostFinishField" : "", "FinishFields" : [], "ElementType" : "Trim", "SpecMaterial" : "Ironmongery"}},
+            "SlotMapNote"                               : "R11 and D15: the vent's colour follows the finish SLOT the Detail Library builder reports, never its MAT key. External (the aluminium) takes the lantern's outside colour through the Lantern frame material; Internal (the timber) takes its inside colour through the Lantern trim material; Hardware keeps its DataLib material. One home for which lantern fields those are: the placement solve, whose vent.HostFinishes names them (HostFinishField). FinishFields is read only when a vent carries no HostFinishes, and lists the same fields the solve reads (the frame finish outside, the joinery paint inside).",
+            "SlotAliases"                               : {"External" : "External", "ExternalFinishMat" : "External", "external" : "External", "Internal" : "Internal", "InternalFinishMat" : "Internal", "internal" : "Internal", "Hardware" : "Hardware", "HardwareFinishMat" : "Hardware", "hardware" : "Hardware"},
+            "InferSlotFromFinishMatKeys"                : true,
+            "InferSlotNote"                             : "Used only when the runtime gives no slot with a material: a face whose MAT key equals the vent's ExternalFinishMat, InternalFinishMat or HardwareFinishMat is taken as that slot. Known limit: the opener bodies share MAT310 with the default inside finish, so with the inference they follow the inside colour too. The runtime's own slot (asked of SsotSharedRuntime) removes it.",
+            "MaterialMap"                               : {"MAT101__Glass__ClearDefault" : {"LanternRole" : "Glazing", "ElementType" : "Glazing", "SpecMaterial" : "Glass"}, "MAT621__Metal__Sheet__WeatheredLead" : {"LanternRole" : "LeadFlashing", "ElementType" : "Flashing", "SpecMaterial" : "Code 4 Lead"}, "MAT622__Metal__Extrusion__MillAluminium" : {"LanternRole" : "MillAluminium", "ElementType" : "Structural", "SpecMaterial" : "Mill Finish Aluminium"}, "MAT542__Timber__Accoya" : {"LanternRole" : "DataLib", "ElementType" : "Structural", "SpecMaterial" : "Accoya Timber"}, "MAT180__Seal__EpdmGasket__Black" : {"LanternRole" : "DataLib", "ElementType" : "Trim", "SpecMaterial" : "EPDM Seal"}},
+            "MaterialMapNote"                           : "DataLib materials outside the finish slots that the Lantern already draws its own way: the vent's sash glass is the Lantern glass, its lead is the Lantern lead, its mill brackets the Lantern mill aluminium. DataLib means the DataLib material itself. ElementType and SpecMaterial drive the element views (Glazing hides in No Glazing; only Structural aluminium stays in Aluminium Structure).",
+            "DataLibDefault"                            : {"ElementType" : "Trim", "SpecMaterial" : ""},
+            "DataLibDefaultNote"                        : "Any other DataLib material (brass, stainless, bronze, blackened glass): its own DataLib surface, judged as Trim."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__DataLibSurface": {
+            "Roughness"                                 : 0.5,
+            "Metalness"                                 : 0.0,
+            "UnknownMaterialHex"                        : "#b4b8bc",
+            "ForceDoubleSided"                          : false,
+            "SurfaceNote"                               : "Used only where a DataLib entry leaves a field out, or the key is missing from the DataLib altogether (a plain mid grey that matches no real finish, so it reads as wrong rather than as a plausible part). Double sided follows each entry's IsDoubleSided unless forced."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Interaction": {
+            "PickCategoryKey"                           : "roofVent",
+            "PickRoleKey"                               : "roofVent",
+            "HolderElementType"                         : "Structural",
+            "HolderNote"                                : "Each vent hangs under one holder group placed by MatrixDetailToModel. The holder carries the pick table (the whole vent is one pick instance, its record the solve's vent) and the element type the views judge it by.",
+            "RefreshCrossSectionWhenSettled"            : true,
+            "RefreshNote"                               : "When every rig on a surface stops moving the cross section cap and the measure snaps are refreshed once; never during the motion.",
+            "ShutVentsForCapture"                       : true,
+            "ShutVentsForCaptureNote"                   : "R14 and issued documents: snapshots for sheets and the pack always show the vents shut; the live state comes back when the capture ends.",
+            "FirstFrameStepMs"                          : 16,
+            "MaxFrameStepMs"                            : 50,
+            "FrameStepNote"                             : "The rigs are stepped on their own clock, which only runs while a vent moves: the first frame of a movement advances by FirstFrameStepMs, and no frame by more than MaxFrameStepMs, so a vent opened after a long idle, or on a stalled tab, still animates rather than jumping to the end."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Notices": {
+            "RuntimeUnavailable"                        : "Roof vents could not be loaded from the Detail Library.",
+            "NoAccess"                                  : "Roof vents are not shown: your account cannot see these Detail Library parts yet.",
+            "BuildFailed"                               : "A roof vent could not be built. The lantern is shown without it.",
+            "NoticesNote"                               : "One short line for the 3D View when the vents cannot be drawn (placement contract v1.1, section 6.7). The lantern itself is never affected."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Describe": {
+            "CategoryLabel"                             : "Roof Vent",
+            "OpenerLabels"                              : {"etr" : "ETR Vent", "manual" : "Manual Winder Vent"},
+            "SideLabels"                                : {"front" : "Front", "back" : "Back", "left" : "Left", "right" : "Right"},
+            "InstanceLabel"                             : "Vent {id}",
+            "FactLabels"                                : {"Side" : "Side", "Position" : "Position on side", "Bays" : "Bays", "Width" : "Width across outer bars", "Pitch" : "Pitch", "IntoEaves" : "Into the eaves", "Item" : "Detail Library item", "State" : "State"},
+            "StateLabels"                               : {"Open" : "Open", "Shut" : "Shut"},
+            "YesNoLabels"                               : {"Yes" : "Yes", "No" : "No"},
+            "PositionLabel"                             : "{n} of {count}",
+            "MmFormat"                                  : "{value} mm",
+            "DegreesFormat"                             : "{value} degrees",
+            "PitchDecimals"                             : 1,
+            "DescribeNote"                              : "What the 3D View's inspector panel shows for a vent (the hover and pin panel). InspectStats knows only the Lantern's own parts, so the vent builder composes this itself in the same shape. The open or shut state is the rig's own, read when the panel is drawn."
+        }
+    }
+}

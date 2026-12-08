@@ -16,6 +16,15 @@
      its precision and the dimensions taken. The list is repainted in place from
      the tool's reports (SetMeasurements), never by repainting the card, so a row
      clicked mid-measure is never rebuilt out from under the cursor.
+   - The Cross Section section (08-Dec-2026, v0.10.12) adds a Cut Position slider
+     under the cuts, with a typed box in mm from the lantern's centre, shown only
+     while a cut is on. A drag reports every step (OnSectionPosition); the Layout
+     coalesces them to one cut a frame. Moved in place by SetSectionPosition,
+     never by repainting the card.
+   - The Model Display section (08-Dec-2026, v0.10.17) holds a Roof Vents group:
+     one Open All Vents / Shut All Vents button and a notice line, shown only
+     while the lantern has vents or there is something to say about them. Kept
+     in step by SetRoofVents, in place, never by repainting the card.
    - Owns no surface and no renderer. It reports user intent back to the Layout
      module through a callback map, so the menu can be rebuilt at will without
      touching the live GL context.
@@ -43,6 +52,12 @@
    The menu is markup plus intent. Layout holds the surface handle and decides what
    a preset click actually means. Keeping that split means this module never needs
    to know the pipeline exists, and Layout never needs to parse the DOM.
+
+   -----------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   08-Dec-2026 - v0.10.17 - The Roof Vents group (Open All Vents and the notice).
+   08-Dec-2026 - v0.10.12 - The Cut Position slider and typed box under the cuts.
 
    ============================================================================= */
 
@@ -95,6 +110,13 @@ const VghLantern__Viewport3d__Controls = (function() {
     const CSS_ROW_NOTE      =  'VghLantern__Viewport3d__MeasureRowNote';
     const CSS_ROW_DELETE    =  'VghLantern__Viewport3d__MeasureRowDelete';
     const CSS_AXIS_CHIP     =  'VghLantern__Viewport3d__MeasureAxis';        // <-- + --x | --y | --z | --square | --free
+    const CSS_CUT_POSITION  =  'VghLantern__Viewport3d__CutPosition';        // <-- The Cut Position group, hidden while uncut
+    const CSS_ROOF_VENTS    =  'VghLantern__Viewport3d__RoofVents';          // <-- The Roof Vents group, hidden with no vents and nothing to say
+    const CSS_NOTICE        =  'VghLantern__Viewport3d__MenuNotice';         // <-- One plain line of news under a group's controls
+    const CSS_SLIDER_ROW    =  'VghLantern__Viewport3d__MenuSliderRow';
+    const CSS_SLIDER        =  'VghLantern__Viewport3d__MenuSlider';
+    const CSS_NUMERIC       =  'VghLantern__Viewport3d__MenuNumeric';
+    const CSS_UNIT          =  'VghLantern__Viewport3d__MenuUnit';
     // ------------------------------------------------------------
 
 
@@ -113,8 +135,10 @@ const VghLantern__Viewport3d__Controls = (function() {
     const ATTR_PRECISION     =  'data-vgh-measure-precision';
     const ATTR_MEASURE_DO    =  'data-vgh-measure-action';                    // <-- One of the three actions below
     const ATTR_MEASURE_ID    =  'data-vgh-measure-id';
+    const ATTR_CUT_POSITION  =  'data-vgh-section-position';                  // <-- 'slider' or 'numeric': the two Cut Position inputs
 
     const ACTION_ZOOM_FIT    =  'zoomExtents';
+    const ACTION_ROOF_VENTS  =  'roofVents';                                  // <-- Open All Vents, or Shut All while any is open
     const ACTION_CLEAR       =  'clear';                                      // <-- The Measure section's Clear All
     const ACTION_SELECT      =  'select';                                     // <-- A row of the dimensions list
     const ACTION_DELETE      =  'delete';                                     // <-- A row's cross
@@ -146,6 +170,14 @@ const VghLantern__Viewport3d__Controls = (function() {
     const LABEL_DELETE_ROW   =  'Delete dimension ';
     const LABEL_MEASURE_TIP  =  'How measuring snaps';
     const TIP_MEASURE        =  'measure3d.snapping';                         // <-- Its words are in Na__InfoTooltip__Config.json
+    const LABEL_CUT_POSITION =  'Cut Position';
+    const LABEL_CUT_TIP      =  'Where the cut is';
+    const LABEL_CUT_UNIT     =  'mm';
+
+    const LABEL_ROOF_VENTS   =  'Roof Vents';
+    const LABEL_OPEN_ALL     =  'Open All Vents';
+    const LABEL_SHUT_ALL     =  'Shut All Vents';
+    const TIP_CUT_POSITION   =  'crossSection.position';                      // <-- Its words are in Na__InfoTooltip__Config.json
     // ------------------------------------------------------------
 
 
@@ -219,6 +251,8 @@ const VghLantern__Viewport3d__Controls = (function() {
     let VghLantern__Viewport3dControls__ActivePreset  =  '';                  // <-- Preset key currently highlighted
     let VghLantern__Viewport3dControls__ActiveDisplay =  '';                  // <-- Display mode key currently highlighted
     let VghLantern__Viewport3dControls__ActiveSection =  '';                  // <-- Cross section cut key currently highlighted
+    let VghLantern__Viewport3dControls__CutPosition   =  null;                // <-- { PositionMm, MinMm, MaxMm, StepMm } of the cut on screen, null while uncut
+    let VghLantern__Viewport3dControls__RoofVents     =  { VentCount : 0, AnyOpen : false, Notice : '' };   // <-- As the surface last reported them
     let VghLantern__Viewport3dControls__ActiveElement =  '';                  // <-- Element view key currently highlighted
     let VghLantern__Viewport3dControls__IsBound       =  false;               // <-- Guards duplicate delegated listeners
     let VghLantern__Viewport3dControls__PrefsRequested=  false;               // <-- Guards a second load of the user file
@@ -535,7 +569,83 @@ const VghLantern__Viewport3d__Controls = (function() {
         if (!modes.length) return '';
 
         return VghLantern__Viewport3dControls__BuildChoiceStack(
-            modes, ATTR_SECTION_MODE, VghLantern__Viewport3dControls__ActiveSection);
+                   modes, ATTR_SECTION_MODE, VghLantern__Viewport3dControls__ActiveSection) +
+               VghLantern__Viewport3dControls__BuildCutPositionGroup();
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Build the Cut Position Slider and Its Typed Box
+    // ------------------------------------------------------------
+    // Always in the markup, hidden while there is no cut, so showing it is an
+    // attribute change rather than a repaint (SetSectionPosition). Millimetres from
+    // the lantern's centre, the same measure as the cut's configured start.
+    function VghLantern__Viewport3dControls__BuildCutPositionGroup() {
+        var E     =  VghLantern__Viewport3dControls__Escape;
+        var info  =  VghLantern__Viewport3dControls__CutPosition;
+
+        var minMm   =  info ? info.MinMm      : 0;
+        var maxMm   =  info ? info.MaxMm      : 0;
+        var stepMm  =  info ? info.StepMm     : 1;
+        var valMm   =  info ? VghLantern__Viewport3dControls__RoundToStep(info.PositionMm, stepMm) : 0;
+        var limits  =  ' min="' + E(minMm) + '" max="' + E(maxMm) + '" step="' + E(stepMm) + '" value="' + E(valMm) + '"';
+
+        var InfoTooltip  =  window.VghLantern__AppCore__InfoTooltip;
+        var tipHtml      =  (InfoTooltip && InfoTooltip.VghLantern__InfoTooltip__IconMarkup)
+            ? InfoTooltip.VghLantern__InfoTooltip__IconMarkup(TIP_CUT_POSITION, LABEL_CUT_TIP, '') : '';
+
+        return '<div class="' + CSS_GROUP + ' ' + CSS_CUT_POSITION + '"' + (info ? '' : ' hidden') + '>' +
+               '<span class="' + CSS_GROUP_LABEL + ' ' + CSS_GROUP_HEAD + '">' + E(LABEL_CUT_POSITION) + tipHtml + '</span>' +
+               '<div class="' + CSS_SLIDER_ROW + '">' +
+                   '<input type="range" class="' + CSS_SLIDER + '" ' + ATTR_CUT_POSITION + '="slider"' + limits +
+                   ' aria-label="' + E(LABEL_CUT_POSITION) + '">' +
+                   '<input type="number" class="' + CSS_NUMERIC + '" ' + ATTR_CUT_POSITION + '="numeric"' + limits +
+                   ' aria-label="' + E(LABEL_CUT_POSITION + ' (' + LABEL_CUT_UNIT + ')') + '">' +
+                   '<span class="' + CSS_UNIT + '">' + E(LABEL_CUT_UNIT) + '</span>' +
+               '</div>' +
+               '</div>';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Round a Position to the Slider's Step
+    // ------------------------------------------------------------
+    function VghLantern__Viewport3dControls__RoundToStep(valueMm, stepMm) {
+        var step  =  (typeof stepMm === 'number' && stepMm > 0) ? stepMm : 1;
+        return Math.round(valueMm / step) * step;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Whether the Roof Vents Group Has Anything to Show
+    // ------------------------------------------------------------
+    function VghLantern__Viewport3dControls__RoofVentsShown(info) {
+        return !!info && (info.VentCount > 0 || !!info.Notice);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Build the Roof Vents Group (v0.10.17)
+    // ------------------------------------------------------------
+    // Always in the markup while the Model Display section is, hidden while there
+    // is nothing to show, so a lantern gaining or losing its vents is an attribute
+    // change (SetRoofVents) rather than a repaint. One button: Open All Vents, or
+    // Shut All Vents while any vent is open or opening. The notice line says why
+    // vents chosen in the editor are not drawn (the Detail Library unreachable).
+    function VghLantern__Viewport3dControls__BuildRoofVentsGroup() {
+        var E       =  VghLantern__Viewport3dControls__Escape;
+        var info    =  VghLantern__Viewport3dControls__RoofVents;
+        var hasAny  =  info.VentCount > 0;
+
+        return '<div class="' + CSS_GROUP + ' ' + CSS_ROOF_VENTS + '"' +
+               (VghLantern__Viewport3dControls__RoofVentsShown(info) ? '' : ' hidden') + '>' +
+               '<span class="' + CSS_GROUP_LABEL + '">' + E(LABEL_ROOF_VENTS) + '</span>' +
+               '<button type="button" class="' + CSS_BTN + (info.AnyOpen ? ' ' + CSS_BTN_ACTIVE : '') + '" ' +
+               ATTR_ACTION + '="' + ACTION_ROOF_VENTS + '" aria-pressed="' + (info.AnyOpen ? 'true' : 'false') + '"' +
+               (hasAny ? '' : ' hidden') + '>' +
+               E(info.AnyOpen ? LABEL_SHUT_ALL : LABEL_OPEN_ALL) + '</button>' +
+               '<span class="' + CSS_NOTICE + '"' + (info.Notice ? '' : ' hidden') + '>' + E(info.Notice) + '</span>' +
+               '</div>';
     }
     // ------------------------------------------------------------
 
@@ -761,6 +871,13 @@ const VghLantern__Viewport3d__Controls = (function() {
     function VghLantern__Viewport3dControls__BuildCard(modeConfig) {
         var displayBody  =  VghLantern__Viewport3dControls__BuildDisplayGroup(modeConfig) +
                             VghLantern__Viewport3dControls__BuildElementGroup(modeConfig);
+
+        // The Roof Vents group rides in Model Display. It never makes that section
+        // appear on its own while hidden: a config with no display controls gets
+        // the section only when there are vents to open (SetRoofVents repaints then).
+        if (displayBody || VghLantern__Viewport3dControls__RoofVentsShown(VghLantern__Viewport3dControls__RoofVents)) {
+            displayBody  +=  VghLantern__Viewport3dControls__BuildRoofVentsGroup();
+        }
 
         var cameraBody   =  VghLantern__Viewport3dControls__BuildPresetGroup() +
                             VghLantern__Viewport3dControls__BuildToolGroup(modeConfig);
@@ -1012,13 +1129,30 @@ const VghLantern__Viewport3d__Controls = (function() {
             var actionEl  =  ev.target.closest('[' + ATTR_ACTION + ']');
             if (actionEl && actionEl.getAttribute(ATTR_ACTION) === ACTION_ZOOM_FIT) {
                 VghLantern__Viewport3dControls__Invoke('OnZoomExtents');
+                return;
+            }
+            if (actionEl && actionEl.getAttribute(ATTR_ACTION) === ACTION_ROOF_VENTS) {
+                VghLantern__Viewport3dControls__Invoke('OnRoofVents');
             }
         });
 
         hostElement.addEventListener('change', function(ev) {
+            var cutEl  =  ev.target.closest('[' + ATTR_CUT_POSITION + ']');
+            if (cutEl) {
+                VghLantern__Viewport3dControls__OnCutPositionInput(cutEl);    // <-- A typed value lands on Enter or leaving the box
+                return;
+            }
+
             var selectEl  =  ev.target.closest('[' + ATTR_LANTERN + ']');
             if (!selectEl) return;
             VghLantern__Viewport3dControls__Invoke('OnLanternSelected', parseInt(selectEl.value, 10));
+        });
+
+        // Every step of a slider drag, so the cut follows the hand. The typed box
+        // reports on change only: a half-typed number is not a position.
+        hostElement.addEventListener('input', function(ev) {
+            var cutEl  =  ev.target.closest('[' + ATTR_CUT_POSITION + '="slider"]');
+            if (cutEl) VghLantern__Viewport3dControls__OnCutPositionInput(cutEl);
         });
 
         // Drag is bound to the column too, so the handle inside a repainted card is
@@ -1048,6 +1182,33 @@ const VghLantern__Viewport3d__Controls = (function() {
         });
 
         VghLantern__Viewport3dControls__IsBound  =  true;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Report a Cut Position Moved by the Slider or Typed
+    // ------------------------------------------------------------
+    // The other input is brought into step at once, so the box reads the slider's
+    // value while it is dragged. An empty or unreadable box returns the cut to its
+    // configured start (the Layout passes anything but a number on as that).
+    function VghLantern__Viewport3dControls__OnCutPositionInput(inputEl) {
+        var hostElement  =  VghLantern__Viewport3dControls__HostElement;
+        var info         =  VghLantern__Viewport3dControls__CutPosition;
+        if (!hostElement || !info) return;
+
+        var valueMm  =  parseFloat(inputEl.value);
+        if (isNaN(valueMm)) {
+            VghLantern__Viewport3dControls__Invoke('OnSectionPosition', null);
+            return;
+        }
+
+        valueMm  =  Math.min(info.MaxMm, Math.max(info.MinMm, valueMm));
+        var role     =  inputEl.getAttribute(ATTR_CUT_POSITION);
+        var otherEl  =  hostElement.querySelector('[' + ATTR_CUT_POSITION + '="' + (role === 'slider' ? 'numeric' : 'slider') + '"]');
+        if (otherEl) otherEl.value  =  String(VghLantern__Viewport3dControls__RoundToStep(valueMm, info.StepMm));
+        if (role === 'numeric') inputEl.value  =  String(VghLantern__Viewport3dControls__RoundToStep(valueMm, info.StepMm));
+
+        VghLantern__Viewport3dControls__Invoke('OnSectionPosition', valueMm);
     }
     // ------------------------------------------------------------
 
@@ -1228,6 +1389,80 @@ const VghLantern__Viewport3d__Controls = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Show Where the Cut Is, or Hide the Slider While Uncut
+    // ------------------------------------------------------------
+    // info is the pipeline's GetSectionPosition: { PositionMm, MinMm, MaxMm, StepMm }
+    // or null. Moved in place; an input that has the focus (being dragged or typed
+    // in) keeps its own value, so a report never fights the hand.
+    function VghLantern__Viewport3d__Controls__SetSectionPosition(info) {
+        VghLantern__Viewport3dControls__CutPosition  =  info || null;
+
+        var hostElement  =  VghLantern__Viewport3dControls__HostElement;
+        if (!hostElement) return;
+
+        var group  =  hostElement.querySelector('.' + CSS_CUT_POSITION);
+        if (!group) return;
+
+        if (!info) {
+            group.hidden  =  true;
+            return;
+        }
+        group.hidden  =  false;
+
+        var inputs  =  group.querySelectorAll('[' + ATTR_CUT_POSITION + ']');
+        var valueText  =  String(VghLantern__Viewport3dControls__RoundToStep(info.PositionMm, info.StepMm));
+        var i;
+        for (i = 0; i < inputs.length; i++) {
+            inputs[i].min   =  String(info.MinMm);
+            inputs[i].max   =  String(info.MaxMm);
+            inputs[i].step  =  String(info.StepMm);
+            if (inputs[i] !== document.activeElement) inputs[i].value  =  valueText;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Show the Roof Vents Group as the Surface Reports It (v0.10.17)
+    // ------------------------------------------------------------
+    // info: { VentCount, AnyOpen, Notice } from the pipeline. Updated in place; the
+    // card is repainted only when the group must appear and is not in the markup
+    // (a config with no other display controls).
+    function VghLantern__Viewport3d__Controls__SetRoofVents(info) {
+        var next  =  {
+            VentCount : (info && typeof info.VentCount === 'number') ? info.VentCount : 0,
+            AnyOpen   : !!(info && info.AnyOpen),
+            Notice    : (info && typeof info.Notice === 'string') ? info.Notice : ''
+        };
+        VghLantern__Viewport3dControls__RoofVents  =  next;
+
+        var hostElement  =  VghLantern__Viewport3dControls__HostElement;
+        if (!hostElement) return;
+
+        var shown  =  VghLantern__Viewport3dControls__RoofVentsShown(next);
+        var group  =  hostElement.querySelector('.' + CSS_ROOF_VENTS);
+        if (!group) {
+            if (shown) VghLantern__Viewport3dControls__Paint();
+            return;
+        }
+        group.hidden  =  !shown;
+
+        var button  =  group.querySelector('[' + ATTR_ACTION + '="' + ACTION_ROOF_VENTS + '"]');
+        if (button) {
+            button.hidden       =  next.VentCount === 0;
+            button.textContent  =  next.AnyOpen ? LABEL_SHUT_ALL : LABEL_OPEN_ALL;
+            button.classList.toggle(CSS_BTN_ACTIVE, next.AnyOpen);
+            button.setAttribute('aria-pressed', next.AnyOpen ? 'true' : 'false');
+        }
+
+        var notice  =  group.querySelector('.' + CSS_NOTICE);
+        if (notice) {
+            notice.hidden       =  !next.Notice;
+            notice.textContent  =  next.Notice;
+        }
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Highlight the Measure Tool That Is On ('' for none)
     // ------------------------------------------------------------
     function VghLantern__Viewport3d__Controls__SetActiveMeasureTool(toolKey) {
@@ -1283,6 +1518,8 @@ const VghLantern__Viewport3d__Controls = (function() {
         VghLantern__Viewport3d__Controls__SetActiveDisplayMode : VghLantern__Viewport3d__Controls__SetActiveDisplayMode,
         VghLantern__Viewport3d__Controls__SetActiveElementView : VghLantern__Viewport3d__Controls__SetActiveElementView,
         VghLantern__Viewport3d__Controls__SetActiveSectionMode : VghLantern__Viewport3d__Controls__SetActiveSectionMode,
+        VghLantern__Viewport3d__Controls__SetSectionPosition   : VghLantern__Viewport3d__Controls__SetSectionPosition,
+        VghLantern__Viewport3d__Controls__SetRoofVents         : VghLantern__Viewport3d__Controls__SetRoofVents,
         VghLantern__Viewport3d__Controls__SetActiveMeasureTool : VghLantern__Viewport3d__Controls__SetActiveMeasureTool,
         VghLantern__Viewport3d__Controls__SetActiveMeasurePrecision : VghLantern__Viewport3d__Controls__SetActiveMeasurePrecision,
         VghLantern__Viewport3d__Controls__SetMeasurements      : VghLantern__Viewport3d__Controls__SetMeasurements

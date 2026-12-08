@@ -176,6 +176,12 @@
                  explicit render. StripStaleBlock removes, after an edit, a block
                  made for another shape, so slider autosaves stop carrying it.
                  StoreOnLantern takes markDirty. Never stores while paused.
+   08-Dec-2026 - Version 0.10.19 - The roof vents are staged (ModelStage). A stage
+                 that lost a vent the design asks for (ModelStage IncompleteReason)
+                 is refused in GetLantern: never cached, so the next render builds
+                 it again, and the render fails with the reason, so nothing of it
+                 is drawn as finished or stored on the lantern. An explicit render
+                 (EnsureRendered) passes the error to its caller.
 
    ============================================================================= */
 
@@ -193,7 +199,8 @@ import {
 import {
     VghLantern__ProjectedEdges__ModelStage__Build,
     VghLantern__ProjectedEdges__ModelStage__PrimeBoundsTrees,
-    VghLantern__ProjectedEdges__ModelStage__CountTriangles
+    VghLantern__ProjectedEdges__ModelStage__CountTriangles,
+    VghLantern__ProjectedEdges__ModelStage__IncompleteReason
 } from './VghLantern__ProjectedEdges__ModelStage__.mjs';
 
 import {
@@ -932,6 +939,20 @@ import {
             const builtAtStart  =  performance.now();
             const stage         =  await VghLantern__ProjectedEdges__ModelStage__Build(job.Skeleton, job.BarSet, job.Snapshot);
             report.StageMs      =  Math.round(performance.now() - builtAtStart);
+
+            // A stage that lost a roof vent the design asks for is refused
+            // (v0.10.19). Drawn, it would look finished; cached or stored under the
+            // lantern's key, it would outlive the fault. Thrown before the cache, so
+            // the next render builds the stage again; not an AbortError, so an
+            // explicit render passes it to its caller (EnsureRendered).
+            const incomplete    =  VghLantern__ProjectedEdges__ModelStage__IncompleteReason(stage);
+            if (incomplete) {
+                const refusal  =  new Error('[VghLantern ProjectedEdges] The drawings were not made, because the roof vents ' +
+                                            'could not be staged: ' + incomplete);
+                refusal.IsIncompleteStage  =  true;
+                throw refusal;
+            }
+
             report.Triangles    =  VghLantern__ProjectedEdges__ModelStage__CountTriangles(stage);
 
             const primedAtStart =  performance.now();

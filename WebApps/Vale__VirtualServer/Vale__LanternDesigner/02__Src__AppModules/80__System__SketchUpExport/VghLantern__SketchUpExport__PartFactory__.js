@@ -388,19 +388,32 @@ const VghLantern__SketchUpExport__PartFactory = (function() {
     // rotation angle, because a finial standing on a hip has no single angle
     // that describes it and SketchUp builds a transformation from axes directly.
     //
+    // AxisDecimals is optional. The axes are unit vectors, so the coordinate
+    // decimals (three) leave a sloped part's axes off by up to half a
+    // thousandth, which tilts a roof vent part a visible fraction of a degree
+    // and reads as a part out of square. The roof vent encoder asks for more;
+    // every other caller leaves it out and its record is unchanged.
+    //
+    // GroupKey, GroupName and GroupAttributes are optional and written only when
+    // given (payload 1.3.1): the importer nests the instance in a lazily made
+    // group of that key, the way it already nests linework, and stamps
+    // GroupAttributes on that group when it makes it.
+    //
     // @param definitionKey  Key into the payload Definitions table
     // @param transform      { Origin, XAxis, YAxis, ZAxis, ScaleFactor }
-    // @param options        { Name, TagKey, MaterialKey, Attributes }
+    // @param options        { Name, TagKey, MaterialKey, Attributes,
+    //                         AxisDecimals?, GroupKey?, GroupName?, GroupAttributes? }
     function VghLantern__SketchUpExport__PartFactory__Instance(definitionKey, transform, options) {
         if (!definitionKey || !transform || !transform.Origin) return null;
 
         var factor      =  Math.pow(10, VghLantern__PartFactory__Decimals());
+        var axisFactor  =  (typeof options.AxisDecimals === 'number') ? Math.pow(10, options.AxisDecimals) : factor;
         var attributes  =  options.Attributes || {};
 
         attributes.ElementType  =  attributes.ElementType
             || VghLantern__SketchUpExport__PartFactory__ElementTypeFor(options.TagKey);
 
-        return {
+        var record  =  {
             Kind          : KIND_INSTANCE,
             Name          : options.Name,
             TagKey        : options.TagKey,
@@ -408,13 +421,20 @@ const VghLantern__SketchUpExport__PartFactory = (function() {
             DefinitionKey : definitionKey,
             Transform     : {
                 Origin      : VghLantern__PartFactory__Triples([transform.Origin], factor)[0],
-                XAxis       : VghLantern__PartFactory__Triples([transform.XAxis], factor)[0],
-                YAxis       : VghLantern__PartFactory__Triples([transform.YAxis], factor)[0],
-                ZAxis       : VghLantern__PartFactory__Triples([transform.ZAxis], factor)[0],
+                XAxis       : VghLantern__PartFactory__Triples([transform.XAxis], axisFactor)[0],
+                YAxis       : VghLantern__PartFactory__Triples([transform.YAxis], axisFactor)[0],
+                ZAxis       : VghLantern__PartFactory__Triples([transform.ZAxis], axisFactor)[0],
                 ScaleFactor : (typeof transform.ScaleFactor === 'number') ? transform.ScaleFactor : 1.0
             },
             Attributes    : attributes
         };
+
+        if (options.GroupKey) {
+            record.GroupKey   =  options.GroupKey;
+            record.GroupName  =  options.GroupName || options.GroupKey;
+            if (options.GroupAttributes) record.GroupAttributes = options.GroupAttributes;
+        }
+        return record;
     }
     // ------------------------------------------------------------
 

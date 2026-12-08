@@ -16,6 +16,10 @@
    - Computes no geometry and reads no files. The SkeletonSolver has already
      answered every geometric question by the time this runs; the encoders turn
      those answers into prisms; this file puts a header on them.
+   - Roof vents (v0.10.20) are the one part that is not the lantern's own: their
+     encoder asks the vent solve where they go and the Detail Library what they
+     are, at export time, because the Detail Library is the vent's single
+     source of truth. A lantern without vents never reaches it.
 
    ---------------------------------------------------------------------------
 
@@ -70,6 +74,8 @@ const VghLantern__SketchUpExport__PayloadBuilder = (function() {
     const ASSEMBLIES_CONFIG_KEY  =  'VghLantern__SketchUpExport__Config__Assemblies';
     const APPLICATION_CONFIG_KEY =  'VghLantern__Application__Config';
     const PAYLOAD_LABEL          =  'Na__SketchUpExport__Config.json -> VghLantern__SketchUpExport__Config__Payload';
+    const VENTS_CONFIG_KEY       =  'VghLantern__SketchUpExport__Config__RoofVents';
+    const VENTS_NOTICES_LABEL    =  'Na__SketchUpExport__Config.json -> VghLantern__SketchUpExport__Config__RoofVents -> Notices';
     // ------------------------------------------------------------
 
 
@@ -91,6 +97,7 @@ const VghLantern__SketchUpExport__PayloadBuilder = (function() {
     const ASSEMBLY_JOINERY    =  'interiorJoinery';
     const ASSEMBLY_COMPONENTS =  'components';
     const ASSEMBLY_SETTING_OUT =  'settingOut';
+    const ASSEMBLY_ROOF_VENTS =  'roofVents';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -249,6 +256,17 @@ const VghLantern__SketchUpExport__PayloadBuilder = (function() {
         VghLantern__PayloadBuilder__PushAssembly(
             assemblies, ASSEMBLY_SETTING_OUT, setOutResult.Parts, warnings, setOutResult.Checks);
 
+        // ROOF VENTS | The Detail Library's vent parts where the vent solve puts
+        // them (v0.10.20). Pushed last so the assemblies stay in SortOrder. A
+        // lantern that asks for no vent gets no assembly, no tags and no rows:
+        // its payload is the one it was before vents existed.
+        var ventResult  =  await VghLantern__PayloadBuilder__RoofVents(skeleton, barSet, lantern, warnings);
+        if (ventResult.Emit) {
+            definitions  =  definitions.concat(ventResult.Definitions);
+            VghLantern__PayloadBuilder__PushAssembly(
+                assemblies, ASSEMBLY_ROOF_VENTS, ventResult.Parts, warnings, ventResult.Attributes);
+        }
+
         if (Array.isArray(skeleton.Meta && skeleton.Meta.Warnings)) {
             warnings  =  warnings.concat(skeleton.Meta.Warnings);             // <-- The solver's own reservations travel with the file
         }
@@ -263,8 +281,9 @@ const VghLantern__SketchUpExport__PayloadBuilder = (function() {
             Model   : {
                 RootGroupName : VghLantern__PayloadBuilder__RootGroupName(project, lantern),
                 Options       : VghLantern__PayloadBuilder__OptionsBlock(),
-                Tags          : Factory.VghLantern__SketchUpExport__PartFactory__TagTable().concat(extraTags),
-                Materials     : VghLantern__PayloadBuilder__MaterialTable(lantern, Factory, Fittings, Bars, RidgeHips),
+                Tags          : Factory.VghLantern__SketchUpExport__PartFactory__TagTable().concat(extraTags).concat(ventResult.Tags),
+                Materials     : VghLantern__PayloadBuilder__AppendRows(
+                    VghLantern__PayloadBuilder__MaterialTable(lantern, Factory, Fittings, Bars, RidgeHips), ventResult.Materials),
                 Definitions   : definitions,
                 Assemblies    : assemblies
             },
@@ -277,6 +296,48 @@ const VghLantern__SketchUpExport__PayloadBuilder = (function() {
             Filename : VghLantern__PayloadBuilder__Filename(project, lantern),
             Message  : ''
         };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Run the Roof Vent Encoder When It Is Switched On and Loaded
+    // ------------------------------------------------------------
+    // The vent encoder is its own script. A page or runner that has not loaded
+    // it still exports the lantern; if that lantern asks for a vent, the file
+    // says the vents are missing rather than leaving them out silently.
+    async function VghLantern__PayloadBuilder__RoofVents(skeleton, barSet, lantern, warnings) {
+        var nothing    =  { Emit: false, Parts: [], Definitions: [], Materials: [], Tags: [], Attributes: null };
+        if (!VghLantern__PayloadBuilder__BuildSwitch('IncludeRoofVents')) return nothing;
+
+        var Vents      =  window.VghLantern__SketchUpExport__Encoders__RoofVents;
+        if (Vents) return Vents.VghLantern__SketchUpExport__Encoders__RoofVents(skeleton, barSet, lantern, warnings);
+
+        var Placement  =  window.VghLantern__Geometry__RoofVentPlacement;
+        if (Placement && Placement.VghLantern__RoofVentPlacement__IsVentRequested &&
+            Placement.VghLantern__RoofVentPlacement__IsVentRequested(lantern)) {
+            // The words live in the vent encoder's Notices (JSON trumps JS); a missing key names itself.
+            var notices  =  (VghLantern__PayloadBuilder__ConfigBlock(VENTS_CONFIG_KEY) || {}).Notices || {};
+            var text     =  window.VghLantern__AppCore__ConfigLoader.VghLantern__ConfigLoader__RequireString(
+                notices, 'EncoderNotLoaded', VENTS_NOTICES_LABEL);
+            warnings.push(text || ('[' + VENTS_NOTICES_LABEL + ' -> EncoderNotLoaded is missing] '));
+        }
+        return nothing;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Append Material Rows Whose Keys Are Not Already Present
+    // ------------------------------------------------------------
+    function VghLantern__PayloadBuilder__AppendRows(materials, rows) {
+        var present  =  {};
+        var i;
+        for (i = 0; i < materials.length; i++) present[materials[i].Key] = true;
+        for (i = 0; i < (rows || []).length; i++) {
+            if (!rows[i] || present[rows[i].Key]) continue;
+            present[rows[i].Key]  =  true;
+            materials.push(rows[i]);
+        }
+        return materials;
     }
     // ------------------------------------------------------------
 

@@ -50,7 +50,6 @@
             "RidgeDepthAdjustmentMm": { "Min": -100, "Max": 100, "Step": 5  },
             "HipDepthAdjustmentMm"  : { "Min": -100, "Max": 100, "Step": 5  },
             "CorniceHeightOffsetMm" : { "Min": -100, "Max": 100, "Step": 5  },
-            "VentCount"             : { "Min": 0,   "Max": 12,   "Step": 1  },
             "Quantity"              : { "Min": 1,   "Max": 99,   "Step": 1  }
         },
 
@@ -76,11 +75,24 @@
             "CancelLabel"   : "Close"
         },
 
-        "VghLantern__LanternEditor__Config__VentOperationTypes": [
-            "Manual Winder",
-            "Electric Actuator",
-            "Thermostatic Actuator"
-        ],
+        "VghLantern__LanternEditor__Config__Ventilation": {
+            "Description"          : "Words and standard values for the Ventilation section (v0.10.16). The roof vent comes from the Detail Library (44_3001); its width limits and set-out are read from there by the placement solve, never typed here.",
+            "StandardSet"          : { "VentBays" : 2, "VentsPerSide" : 1, "VentSides" : "both" },
+            "StandardSetNote"      : "Applied when a vent is picked on a lantern that had No Vent: Adam, 08-Dec-2026, two vents, one each side of the ridge, each two bays (R1).",
+            "BlockTitle"           : "Roof Vent Will Not Fit",
+            "BlockIntro"           : "This change was not made:",
+            "BlockConfirmLabel"    : "OK",
+            "BlockNote"            : "A one-button notice shown before a Ventilation change is stored when the placement solve reports an error for the changed design (R6). The change is never stored.",
+            "PyramidNote"          : "A pyramid has no ridge, so it cannot take a roof vent.",
+            "ForcedBaysTemplate"   : "Using {bays}: {reason}.",
+            "ForcedBaysReasons"    : {
+                "OnePaneRidge"     : "one glazed pane between the hips",
+                "CentralBarOnly"   : "only a central glaze bar at the ridge",
+                "Centring"         : "the nearest bay count that centres on the ridge"
+            },
+            "ForcedBaysNote"       : "Shown under Vent Bays when the placement solve uses a different bay count from the one chosen (R4, D5). {bays} becomes '1 Bay', '2 Bays' or '3 Bays'.",
+            "WordingNote"          : "Vents Per Side and Vent Sides wording is provisional (contract v1): Adam to confirm."
+        },
 
         "VghLantern__LanternEditor__Config__Viewport2d": {
             "DefaultView"              : "plan",

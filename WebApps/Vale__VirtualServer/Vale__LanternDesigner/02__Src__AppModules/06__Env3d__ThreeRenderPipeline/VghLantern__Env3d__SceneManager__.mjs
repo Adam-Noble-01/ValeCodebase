@@ -34,7 +34,11 @@
                            because these are the meshes the element type filter
                            isolates and the cutting list is measured from.
        Solid3d__Glazing    translucent glass faces
-       Solid3d__Components loaded GLB finials, bases, cresting, vents
+       Solid3d__Components loaded GLB finials, bases, cresting
+       Solid3d__RoofVents  the roof vents, built by the Detail Library runtime.
+                           KEPT across solves (D19): a vent is rebuilt only when
+                           its own inputs change, so it is not in the Rebuilt
+                           set and its owner (MeshBuilder__RoofVents) clears it.
        SetOut__Lines       datum and construction linework, the setting-out view
        Overlay__Section    cross section cut face and its profile line, transient
        Overlay__Highlight  hover inspector instance overlay, transient
@@ -93,6 +97,7 @@ import {
         Solid3d__GlazeBars  : 'solid3d__glazeBars',
         Solid3d__Glazing    : 'solid3d__glazing',
         Solid3d__Components : 'solid3d__components',
+        Solid3d__RoofVents  : 'solid3d__roofVents',
         SetOut__Lines       : 'setOut__lines',
         Overlay__Section    : 'overlay__section',
         Overlay__Highlight  : 'overlay__highlight'
@@ -110,6 +115,7 @@ import {
         VghLantern__Env3d__SceneGroup.Solid3d__GlazeBars,
         VghLantern__Env3d__SceneGroup.Solid3d__Glazing,
         VghLantern__Env3d__SceneGroup.Solid3d__Components,
+        VghLantern__Env3d__SceneGroup.Solid3d__RoofVents,
         VghLantern__Env3d__SceneGroup.SetOut__Lines,
         VghLantern__Env3d__SceneGroup.Overlay__Section,
         VghLantern__Env3d__SceneGroup.Overlay__Highlight
@@ -119,7 +125,8 @@ import {
         VghLantern__Env3d__SceneGroup.Solid3d__Frame,
         VghLantern__Env3d__SceneGroup.Solid3d__GlazeBars,
         VghLantern__Env3d__SceneGroup.Solid3d__Glazing,
-        VghLantern__Env3d__SceneGroup.Solid3d__Components
+        VghLantern__Env3d__SceneGroup.Solid3d__Components,
+        VghLantern__Env3d__SceneGroup.Solid3d__RoofVents                      // <-- Kept across solves (D19): never in the Rebuilt set
     ];
 
     export const VghLantern__Env3d__SceneGroupSet__Rebuilt  =  [             // <-- Cleared and rebuilt on every solve

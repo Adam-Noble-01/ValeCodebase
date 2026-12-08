@@ -17,6 +17,9 @@
      caches both. The cap file alone is 650 kB and its section is 205 segments,
      so neither the fetch nor the stitch should happen twice, let alone once per
      rebuild.
+   - Answers a single bar's own trim too (ResolveTrimPartForAsset and
+     GetTrimPartForAssetSync, 08-Dec-2026): a roof vent's flanking and stopped
+     bars carry TrimProfileId, a deeper trim than the lantern's.
 
    WHY THIS IS SEPARATE FROM THE PROFILE AND COMPONENT LOADERS:
    - A profile is one section a user picks from a catalogue and sweeps along a
@@ -512,6 +515,86 @@ const VghLantern__AppData__GlazeBarSystemLoader = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Per-Bar Trim (roof vents, placement contract v1.4 section 9)
+// -----------------------------------------------------------------------------
+// A roof vent's flanking and stopped bars take a deeper trim than the rest of
+// the lantern: GlazeBarLayout stamps such a bar with TrimProfileId (the trim's
+// asset id). ResolveParts still answers the lantern's own trim; these two answer
+// a bar's. Every consumer (3D bars, the cutting list, the bar encoder) uses them,
+// so there is one loader and one cache: where a bar has TrimProfileId use this
+// part, otherwise the lantern's trim exactly as before.
+// -----------------------------------------------------------------------------
+
+    // MODULE VARIABLES | Per-Bar Trim Caches
+    // ------------------------------------------------------------
+    let VghLantern__GlazeBarSystemLoader__TrimPartCache    =  {};             // <-- AssetId -> resolved trim part record
+    let VghLantern__GlazeBarSystemLoader__TrimPartPromise  =  {};             // <-- AssetId -> in-flight resolve, shared by concurrent callers
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Resolve the Trim Part for One Trim Asset Id (async, cached per id)
+    // ------------------------------------------------------------
+    // The same record ResolveParts gives for the lantern's trim (PartKey 'trim',
+    // PartName, AssetId, ElementType, SpecMaterial, SectionAreaSqMm, Faces) plus
+    // DepthMm. Null, with a warning, for an id the system does not offer: the
+    // caller then keeps the lantern's own trim.
+    function VghLantern__GlazeBarSystemLoader__ResolveTrimPartForAsset(assetId) {
+        if (VghLantern__GlazeBarSystemLoader__TrimPartCache[assetId]) {
+            return Promise.resolve(VghLantern__GlazeBarSystemLoader__TrimPartCache[assetId]);
+        }
+        if (VghLantern__GlazeBarSystemLoader__TrimPartPromise[assetId]) {
+            return VghLantern__GlazeBarSystemLoader__TrimPartPromise[assetId];
+        }
+
+        VghLantern__GlazeBarSystemLoader__TrimPartPromise[assetId]  =  (async function() {
+            try {
+                await VghLantern__GlazeBarSystemLoader__LoadIndex();
+
+                var trim     =  VghLantern__GlazeBarSystemLoader__GetPart(PART_TRIM);
+                var options  =  (trim && Array.isArray(trim.Options)) ? trim.Options : [];
+                var option   =  null;
+                var i;
+                for (i = 0; i < options.length; i++) {
+                    if (options[i].AssetId === assetId) { option  =  options[i]; break; }
+                }
+                if (!option) {
+                    console.warn('[VghLantern__GlazeBarSystemLoader] No trim option has asset id "' + assetId + '" - the bar keeps the lantern\'s trim.');
+                    return null;
+                }
+
+                var part  =  await VghLantern__GlazeBarSystemLoader__BuildPart(
+                    trim.PartKey, trim.PartName + ' - ' + option.Label,
+                    option.AssetId, option.ElementType, option.SpecMaterial);
+                if (!part) return null;
+
+                part.DepthMm  =  option.DepthMm;
+                VghLantern__GlazeBarSystemLoader__TrimPartCache[assetId]  =  part;
+                return part;
+
+            } finally {
+                delete VghLantern__GlazeBarSystemLoader__TrimPartPromise[assetId];
+            }
+        })();
+
+        return VghLantern__GlazeBarSystemLoader__TrimPartPromise[assetId];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Read a Resolved Per-Bar Trim Part (synchronous)
+    // ------------------------------------------------------------
+    // From the cache only: null until ResolveTrimPartForAsset has finished for
+    // that id. For a synchronous build that draws what it has and asks for a
+    // rebuild once the resolve lands.
+    function VghLantern__GlazeBarSystemLoader__GetTrimPartForAssetSync(assetId) {
+        return VghLantern__GlazeBarSystemLoader__TrimPartCache[assetId] || null;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Public API
 // -----------------------------------------------------------------------------
 
@@ -530,7 +613,9 @@ const VghLantern__AppData__GlazeBarSystemLoader = (function() {
         VghLantern__GlazeBarSystemLoader__GlazingInterface      : VghLantern__GlazeBarSystemLoader__GlazingInterface,
         VghLantern__GlazeBarSystemLoader__LoadEndCapAsset       : VghLantern__GlazeBarSystemLoader__LoadEndCapAsset,
         VghLantern__GlazeBarSystemLoader__PeekAsset             : VghLantern__GlazeBarSystemLoader__PeekAsset,
-        VghLantern__GlazeBarSystemLoader__ResolveParts          : VghLantern__GlazeBarSystemLoader__ResolveParts
+        VghLantern__GlazeBarSystemLoader__ResolveParts          : VghLantern__GlazeBarSystemLoader__ResolveParts,
+        VghLantern__GlazeBarSystemLoader__ResolveTrimPartForAsset  : VghLantern__GlazeBarSystemLoader__ResolveTrimPartForAsset,
+        VghLantern__GlazeBarSystemLoader__GetTrimPartForAssetSync  : VghLantern__GlazeBarSystemLoader__GetTrimPartForAssetSync
     };
 
 // endregion -------------------------------------------------------------------

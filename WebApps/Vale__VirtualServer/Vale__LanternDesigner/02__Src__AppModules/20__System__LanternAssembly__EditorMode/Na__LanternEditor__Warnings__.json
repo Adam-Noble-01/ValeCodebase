@@ -175,14 +175,6 @@
                 "Message"    : "Largest glazing pane is {value} m2, above the {limit} m2 handling limit; subdivide the slope."
             },
             {
-                "Key"        : "ventsExceedPanes",
-                "Severity"   : "error",
-                "Metric"     : "ventCountOverPaneCount",
-                "Operator"   : "gt",
-                "LimitValue" : 0,
-                "Message"    : "More opening vents are specified than there are glazing panes to fit them into."
-            },
-            {
                 "Key"        : "finialsEnabledWithoutComponent",
                 "Severity"   : "warning",
                 "Metric"     : "finialsEnabledWithoutComponent",

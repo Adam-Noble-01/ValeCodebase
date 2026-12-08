@@ -23,6 +23,12 @@
      alive at once with no reason to agree about which one this panel speaks for.
      So they are re-derived here from the lantern and its skeleton, which is what
      keeps this module a pure function of the configuration.
+   - The roof vents (v0.10.16) contribute by the placement solve itself: its
+     Errors (a vent that no longer fits after a size or pitch change: R6) and
+     its Warnings (pitch below 15 degrees, a remapped side, the Detail Library
+     out of reach). The Ventilation panel refuses such a change when it is
+     made there; anywhere else this list is where it shows, and an error
+     blocks issue.
    - Renders that list into the editor and answers one question the downstream
      modes need: is this configuration safe to issue.
 
@@ -79,7 +85,6 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
     const BLOCK_UPSTAND        =  'Lantern__BuildersUpstandAndBase__Config';
     const BLOCK_BARS        =  'Lantern__GlazingBars__Config';
     const BLOCK_FINIALS     =  'Lantern__Finials__Config';
-    const BLOCK_VENTS       =  'Lantern__Ventilation__Config';
     const BLOCK_NOTES       =  'Lantern__Notes__Config';
     // ------------------------------------------------------------
 
@@ -203,28 +208,6 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
     // ------------------------------------------------------------
 
 
-    // SUB HELPER FUNCTION | Count the Total Glazing Panes on the Lantern
-    // ------------------------------------------------------------
-    function VghLantern__WarningSystem__PaneCount(skeleton, barSet) {
-        if (!skeleton || !Array.isArray(skeleton.Faces)) return 0;
-
-        var meta       =  (barSet && barSet.Meta) || {};
-        var longBars   =  Number(meta.LongSlopeBarCount)  || 0;
-        var shortBars  =  Number(meta.ShortSlopeBarCount) || 0;
-        var transomFactor  =  meta.TransomEnabled === true ? 2 : 1;
-        var total      =  0;
-        var i, isLongSlope;
-
-        for (i = 0; i < skeleton.Faces.length; i++) {
-            isLongSlope  =  String(skeleton.Faces[i].SlopeKey || '').indexOf('long') === 0;
-            total       +=  ((isLongSlope ? longBars : shortBars) + 1) * transomFactor;
-        }
-
-        return total;
-    }
-    // ------------------------------------------------------------
-
-
     // FUNCTION | Measure Every Metric the Rule Table Can Reference
     // ------------------------------------------------------------
     // One measurement pass per evaluation, so a rule table with a dozen entries
@@ -236,9 +219,6 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
         var finialsOn      =  (lantern && lantern[BLOCK_FINIALS]) ? lantern[BLOCK_FINIALS]['Lantern__Finials__Config__Enabled'] === true : false;
         var finialChosen   =  VghLantern__WarningSystem__ReadText(lantern, BLOCK_FINIALS, 'Lantern__Finials__Config__FinialComponentId') !== '';
 
-        var ventsOn        =  (lantern && lantern[BLOCK_VENTS]) ? lantern[BLOCK_VENTS]['Lantern__Ventilation__Config__Enabled'] === true : false;
-        var ventCount      =  ventsOn ? VghLantern__WarningSystem__ReadNumber(lantern, BLOCK_VENTS, 'Lantern__Ventilation__Config__VentCount') : 0;
-        var paneCount      =  VghLantern__WarningSystem__PaneCount(skeleton, barSet);
 
         return {
             widthMm                        : VghLantern__WarningSystem__ReadNumber(lantern, BLOCK_DIMENSIONS, 'Lantern__Dimensions__Config__WidthMm'),
@@ -253,8 +233,6 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
             minBarSpacingMm                : spacing.Min,
             maxBarSpacingMm                : spacing.Max,
             maxPaneAreaSqM                 : VghLantern__WarningSystem__MaxPaneAreaSqM(skeleton, barSet),
-            paneCount                      : paneCount,
-            ventCountOverPaneCount         : Math.max(0, ventCount - paneCount),
             finialsEnabledWithoutComponent : (finialsOn && !finialChosen) ? 1 : 0
         };
     }
@@ -493,6 +471,41 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
     // ------------------------------------------------------------
 
 
+    // SUB FUNCTION | Collect the Roof Vent Placement Notes
+    // ------------------------------------------------------------
+    // The placement solve's own words, codes kept as keys (v0.10.16). Errors
+    // are errors, so an unbuildable vent blocks issue; warnings are advisory.
+    // The Ventilation section owns the one call into the solve, so the panel's
+    // gate and this list can never disagree about a vent.
+    function VghLantern__WarningSystem__CollectRoofVentNotes(lantern, skeleton, barSet) {
+        var Ventilation  =  window.VghLantern__LanternEditor__Section__Ventilation;
+        if (!Ventilation || !skeleton) return [];
+
+        var result   =  Ventilation.VghLantern__Section__Ventilation__SolvePlacement(lantern, skeleton, barSet);
+        var entries  =  [];
+        var groups   =  [
+            { List : (result && result.Errors) || [],   Severity : SEVERITY_ERROR },
+            { List : (result && result.Warnings) || [], Severity : SEVERITY_WARNING }
+        ];
+        var g, i, note;
+
+        for (g = 0; g < groups.length; g++) {
+            for (i = 0; i < groups[g].List.length; i++) {
+                note  =  groups[g].List[i] || {};
+                entries.push({
+                    Key      : 'roofVent:' + String(note.Code || 'Note') + ':' + i,
+                    Severity : groups[g].Severity,
+                    Message  : String(note.Message || note.Code || ''),
+                    Origin   : 'roofVent'
+                });
+            }
+        }
+
+        return entries;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Evaluate the Rule Table Against a Lantern
     // ------------------------------------------------------------
     // Returns a severity-sorted entry list and caches it for HasBlockingWarnings.
@@ -526,6 +539,7 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
 
         entries  =  entries.concat(VghLantern__WarningSystem__CollectGeometryNotes(skeleton, barSet));
         entries  =  entries.concat(VghLantern__WarningSystem__CollectRidgeAndHipNotes(lantern, skeleton));
+        entries  =  entries.concat(VghLantern__WarningSystem__CollectRoofVentNotes(lantern, skeleton, barSet));
         entries  =  entries.concat(VghLantern__WarningSystem__CollectUserWarning(lantern));
         entries  =  entries.concat(VghLantern__WarningSystem__CollectMixedJoineryFinishes(lantern));
         entries  =  entries.concat(VghLantern__WarningSystem__CollectMixedExteriorFinishes(lantern));

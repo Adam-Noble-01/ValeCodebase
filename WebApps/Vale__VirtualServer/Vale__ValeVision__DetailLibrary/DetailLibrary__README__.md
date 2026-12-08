@@ -23,6 +23,7 @@ Approved construction detail maquettes and **Vale Object Library 2.1** single so
 | `50__UserData__DetailLibrary/` | Server-authoritative revocable client share links (`UserData__ShareLinks/`) |
 | `60__Dev__WebBuildUtils/` | Object Library schema validator, seeder, and house-style JSON formatter |
 | `80__Testing__LocalTestServer/` | Local sandbox testing server config and overlay (`localhost:8033`) |
+| `02__Src__AppModules/80__System__SsotSharedRuntime/` | The SSOT shared runtime: other apps (the Lantern Designer's roof vents) fetch a detail through the API's bundle options, build it and open and shut it with this, never a copy; the viewer's SceneBuilder and Kinematics are adapters over it (v0.7.16) |
 | `96__Dev__McpServer__Python/` | `valedetaillibrary` stdio MCP server (`vvdl_*` tools) |
 
 ## Running Locally

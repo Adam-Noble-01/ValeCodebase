@@ -275,7 +275,7 @@
                     if (res.nothing) return 'Nothing to push.';
                     return 'Pushed: ' + (res.plans || []).map(function(p) {
                         return p.id + ' +' + p.added.length + ' ~' + p.replaced.length + ' \u2212' + p.deleted.length;
-                    }).join(', ');
+                    }).join(', ') + Vsm.RestartText(res);                    // <-- 0.17.4: the API services it restarted
                 });
             } }
         ]);
@@ -330,7 +330,7 @@
             '<p>Files that push added are removed; files it replaced or deleted are restored from the server-side backup. ' +
             'It refuses if those files changed again since.</p>',
             [{ label: 'Cancel' }, { label: 'Undo last push', cls: 'Vsm__BtnDanger', run: function() {
-                Vsm.Operate('undo', { id: id }, function(r) { return 'Undid ' + r.undid + ': removed ' + r.removed + ', restored ' + r.restored + '.'; });
+                Vsm.Operate('undo', { id: id }, function(r) { return 'Undid ' + r.undid + ': removed ' + r.removed + ', restored ' + r.restored + Vsm.RestartText(r) + '.'; });
             } }]);
     };
 

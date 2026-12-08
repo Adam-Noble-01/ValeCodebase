@@ -1,6 +1,38 @@
 # Vale Virtual Server Manager: DEVLOG
 
 
+## Version 0.17.4, 08-Dec-2026: A Push Restarts the APIs It Changed
+
+**Why:** a push never restarted an API, so a service kept running the code it had loaded beside newer files on disk. The
+Detail Library API pushed on 04-Dec-2026 was never restarted, and on 08-Dec a save on the live site rebuilt the master index
+by the old code's rules: all 38 profiles left the index and the roof vent lost every swept member (Detail Library lesson
+L072).
+
+**Changes:**
+- **The engine's agent (`SyncEngine__.py`, `mode_apply` and `mode_undo`):** once the files are in place and the deploy stamp
+  is written, it restarts every `vale@` service whose `WorkingDirectory` (from `systemctl show`) is the
+  `Server__Api/Api__<X>` folder of a changed `.py`. A `.py` in `Api__Shared` restarts every `vale@` service. Content, JSON,
+  `.venv` and `__pycache__` restart nothing, and a stopped service is left stopped.
+- **Each restart:** `sudo -n systemctl restart <unit>`, then up to 30 s for `active` and 2 s more to prove it stayed up.
+- **Reported:** the result's `restarts` (unit, state, error), a `restart` line in `sync.log` for each, the console's JSON,
+  the window's toast and the mapping's row note.
+- **A failed restart never fails or rolls back the push.** It is reported loudly instead: the result's `warning`, `!!` in
+  the console, a red toast and "RESTART FAILED" in the row.
+- **Not covered:** the explorer's Delete of API code, and `pip install -r` after `requirements.txt` changes (a restart that
+  needs a new package fails and says so).
+- **Version in the page and the local server:** the engine is loaded once, at start, so a manager still running 0.17.3
+  shows the restart note, and its pushes restart nothing until it is restarted.
+
+**Tested offline (no push, nothing restarted):**
+- The agent's own source, run with `systemctl` and `sudo` faked, against three plans: one Detail Library `.py` restarts only
+  `vale@ValeVision__DetailLibrary`; an `Api__Shared` `.py` restarts every running service and leaves a stopped one stopped;
+  content only makes no `systemctl` call. Also: a failed restart, a service that never comes up, a missing `systemctl`, and a
+  folder no service runs from.
+- A whole push and its undo through the real boot line, JSON line and tar stream on a temporary root.
+- The live server's real `systemctl` output (read only) parsed by the same code.
+- A read-only compare of `server-api` scoped to the Detail Library ran the new agent on the server's Python 3.12.3.
+
+
 ## Version 0.17.3, 02-Dec-2026: ValeVision Detail Library in User Activity and User Analytics
 
 **Asked:** Adam, 02-Dec-2026: "Add server support for vale detail library and report users key actions when using the

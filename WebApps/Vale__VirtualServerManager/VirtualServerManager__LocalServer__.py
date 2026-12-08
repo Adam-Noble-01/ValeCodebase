@@ -34,6 +34,11 @@ DESCRIPTION:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+08-Dec-2026 - Version 0.17.4
+- The engine's API restart: a push or undo that changes an API's Python code restarts its vale@ service.
+  The row note says "restarted vale@<App>" or "RESTART FAILED vale@<App>" (Na__Server__RestartText).
+  The engine is loaded once, at start, so the page's version check asks for a restart.
+
 02-Dec-2026 - Version 0.17.3
 - Version only: tabs 05 and 06 know ValeVision Detail Library (the page's two modules).
 
@@ -146,7 +151,7 @@ from pathlib import Path
 # -----------------------------------------------------------------------------
 
 NA__SERVER__APP_ROOT_PATH         = Path(__file__).resolve().parent
-NA__SERVER__VERSION               = "0.17.3"                                # <-- Keep equal to Vsm.PageVersion in Ui__Core__.js
+NA__SERVER__VERSION               = "0.17.4"                               # <-- Keep equal to Vsm.PageVersion in Ui__Core__.js
 NA__SERVER__DEFAULT_PORT          = 8020
 NA__SERVER__ENTRY_FILE            = "VirtualServerManager__App__.html"
 NA__SERVER__ROOT_FILES            = (NA__SERVER__ENTRY_FILE,                   # <-- Served from the app root
@@ -390,6 +395,14 @@ def Na__Server__ValidateConfig(cfg: dict) -> str:
     return ""
 # ---------------------------------------------------------------
 
+# HELPER FUNCTION | The API Restarts a Push or Undo Made, for the Row Note (0.17.4)
+# ------------------------------------------------------------
+def Na__Server__RestartText(res: dict) -> str:
+    done = [r["unit"].replace(".service", "") for r in res.get("restarts") or [] if r.get("ok") and r.get("state") == "active"]
+    bad = [(r.get("unit") or r.get("folder") or "?").replace(".service", "") for r in res.get("restarts") or [] if not r.get("ok")]
+    return (f"; restarted {', '.join(done)}" if done else "") + (f"; RESTART FAILED {', '.join(bad)}" if bad else "")
+# ---------------------------------------------------------------
+
 # HELPER FUNCTION | Fresh Compared Plans for the Requested Ids
 # ------------------------------------------------------------
 def Na__Server__FreshPlans(ids: list) -> tuple:
@@ -466,7 +479,8 @@ def Na__Server__Operate(action: str, body: dict) -> dict:
                                                   allow_deletes=bool(body.get("allow_deletes", True)))
                 for p in res.get("plans", []) if res.get("ok") else []:
                     NA__SERVER__LAST_ACTION[p["id"]] = {"t": stamp, "text": f"pushed +{len(p['added'])} "
-                                                        f"~{len(p['replaced'])} -{len(p['deleted'])}"}
+                                                        f"~{len(p['replaced'])} -{len(p['deleted'])}"
+                                                        + Na__Server__RestartText(res)}
             else:
                 res = Na__Engine.Na__Engine__Collect(cfg, chosen, bool(body.get("with_content")),
                                                      bool(body.get("force_userdata")))
@@ -480,7 +494,8 @@ def Na__Server__Operate(action: str, body: dict) -> dict:
             res = Na__Engine.Na__Engine__Undo(cfg, body["id"], body.get("stamp", ""), bool(body.get("force")))
             NA__SERVER__PLANS.pop(body["id"], None)
             if res.get("ok"):
-                NA__SERVER__LAST_ACTION[body["id"]] = {"t": stamp, "text": f"undid push {res.get('undid')}"}
+                NA__SERVER__LAST_ACTION[body["id"]] = {"t": stamp, "text": f"undid push {res.get('undid')}"
+                                                                          + Na__Server__RestartText(res)}
         elif action == "delete":                                               # <-- Explorer: named files, root-relative paths
             files = body.get("files")
             if not isinstance(files, dict) or not all(isinstance(v, dict) for v in files.values()):

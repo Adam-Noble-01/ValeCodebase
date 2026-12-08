@@ -63,6 +63,18 @@ USAGE (CLI, used by Claude):
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+08-Dec-2026 - Version 0.17.4
+- A push restarts the APIs it changed. Once the files are in place and the deploy stamp is written, the
+  agent's apply (and undo) restarts every vale@ service whose WorkingDirectory is the Server__Api/Api__<X>
+  folder of a changed .py (read from systemctl show); a .py in Api__Shared restarts every vale@ service.
+  Content, JSON, .venv and __pycache__ restart nothing; a stopped service is left stopped. Each restart
+  is sudo -n systemctl restart, then up to 30 s for active and 2 s to prove it stayed up. The result's
+  "restarts" lists each unit and its state, and sync.log has a line for each. A failed restart never fails
+  or rolls back the job: the result gains "warning", which the console prints after "!!".
+- Why: the Detail Library API pushed on 04-Dec-2026 was never restarted, and a save on 08-Dec rebuilt the
+  live index by the old code's rules (Detail Library lesson L072).
+- Not covered: the explorer's Delete of API code, and pip install after requirements.txt changes.
+
 02-Dec-2026 - Version 0.17.2
 - AppPaths: an app route may name paths under it that open its entry page while the address stays, so a
   link opens straight into one of the app's tabs. "AppPaths": ["components"] serves the entry at
@@ -491,7 +503,7 @@ def Na__Walk__ScanLocal(base: Path, r: dict, deep: bool = False) -> dict:
 # -----------------------------------------------------------------------------
 
 NA__AGENT__SOURCE = r'''
-import fnmatch, hashlib, json, os, re, shutil, socket, subprocess, sys, tarfile, time
+import fnmatch, hashlib, json, os, posixpath, re, shutil, socket, subprocess, sys, tarfile, time
 from pathlib import Path
 
 ARGS = json.loads(sys.stdin.buffer.readline())
@@ -786,6 +798,123 @@ def deploy_note_safe(kind, plans, rules):
         say(f"  (deploy stamp not written: {e})")
         log_line(f"deploy-stamp FAILED {kind}: {e}")
 
+# The API restart (0.17.4): a push or undo that changes an API's Python code restarts the vale@ service
+# running it, so no process keeps serving the old code (08-Dec-2026: a 04-Dec API push was never followed
+# by a restart, and a save rebuilt the live Detail Library index by the old code's rules).
+API_DIR = "Server__Api"
+API_SHARED = "Api__Shared"                                                     # <-- Imported by every API: a change restarts them all
+RESTART_TIMEOUT = 120                                                          # <-- Seconds for systemctl restart itself (a graceful stop included)
+RESTART_WAIT = 30                                                              # <-- Seconds a restarted service may take to report active
+RESTART_POLL = 0.5
+RESTART_SETTLE = 2                                                             # <-- Still active this long after: it did not die on start
+
+def run_cmd(cmd, timeout=20):                                                  # <-- One place for the restart's commands (the tests replace it)
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+
+def api_folders_touched(plans):
+    # The API folders whose Python code this job changed, and whether Api__Shared was one of them.
+    api_root = posixpath.normpath(posixpath.join(ROOT.as_posix(), API_DIR))
+    folders, shared = set(), False
+    for p in plans:
+        base = Path(p.get("path") or ".").as_posix()
+        for rel in p.get("added", []) + p.get("replaced", []) + p.get("deleted", []):
+            full = posixpath.normpath(posixpath.join(base, rel))
+            if not full.startswith(api_root + "/") or not full.endswith(".py"):
+                continue                                                       # <-- Not an API, or not code (JSON, text, pictures)
+            parts = full[len(api_root) + 1:].split("/")
+            if len(parts) < 2 or ".venv" in parts or "__pycache__" in parts:
+                continue                                                       # <-- Loose in Server__Api, a virtual env or a bytecode cache
+            if parts[0] == API_SHARED:
+                shared = True
+            elif parts[0].startswith("Api__"):
+                folders.add(posixpath.join(api_root, parts[0]))
+    return sorted(folders), shared
+
+def vale_units():
+    # Every vale@ service systemd knows: {unit: {"dir": its WorkingDirectory, "state": its ActiveState}}.
+    listed = run_cmd(["systemctl", "list-units", "--type=service", "--all", "--no-legend", "--plain", "vale@*"]).stdout
+    names = sorted({ln.split()[0] for ln in listed.splitlines() if ln.split() and ln.split()[0].startswith("vale@")})
+    if not names:
+        return {}
+    shown = run_cmd(["systemctl", "show", "-p", "Id", "-p", "WorkingDirectory", "-p", "ActiveState"] + names).stdout
+    units, cur = {}, {}
+    for ln in shown.splitlines() + [""]:
+        if not ln.strip():                                                     # <-- A blank line ends one unit's block
+            if cur.get("Id"):
+                wd = cur.get("WorkingDirectory", "").lstrip("-!+")             # <-- "-/srv/..." means "missing is fine": still that folder
+                units[cur["Id"]] = {"dir": posixpath.normpath(wd) if wd else "", "state": cur.get("ActiveState", "")}
+            cur = {}
+        elif "=" in ln:
+            k, v = ln.split("=", 1)
+            cur[k.strip()] = v.strip()
+    return units
+
+def restart_unit(unit):
+    try:
+        r = run_cmd(["sudo", "-n", "systemctl", "restart", unit], timeout=RESTART_TIMEOUT)
+    except Exception as e:
+        return {"unit": unit, "ok": False, "state": "not restarted", "error": str(e)}
+    if r.returncode != 0:
+        why = ((r.stderr or "") + (r.stdout or "")).strip()[-300:] or f"exit {r.returncode}"
+        return {"unit": unit, "ok": False, "state": "not restarted", "error": why}
+    deadline = time.monotonic() + RESTART_WAIT
+    while True:
+        state = run_cmd(["systemctl", "is-active", unit]).stdout.strip() or "unknown"
+        if state in ("active", "failed") or time.monotonic() >= deadline:
+            break
+        time.sleep(RESTART_POLL)
+    if state == "active":
+        time.sleep(RESTART_SETTLE)
+        state = run_cmd(["systemctl", "is-active", unit]).stdout.strip() or "unknown"
+    if state == "active":
+        return {"unit": unit, "ok": True, "state": state}
+    return {"unit": unit, "ok": False, "state": state, "error": f"restarted, but {state} after {RESTART_WAIT} s"}
+
+def restart_apis(plans):
+    folders, shared = api_folders_touched(plans)
+    if not folders and not shared:
+        return []                                                              # <-- No API code changed: nothing to restart
+    units = vale_units()
+    near = lambda d, f: d == f or d.startswith(f + "/")
+    out = []
+    for f in folders:
+        if not any(near(u["dir"], f) for u in units.values()):
+            out.append({"unit": "", "folder": posixpath.basename(f), "ok": False, "state": "no service",
+                        "error": "its code changed, but no vale@ service runs from that folder"})
+    if shared and not units:
+        out.append({"unit": "", "folder": API_SHARED, "ok": False, "state": "no service",
+                    "error": "Api__Shared changed, but no vale@ service was found"})
+    targets = sorted(units) if shared else sorted(n for n, u in units.items() if any(near(u["dir"], f) for f in folders))
+    for name in targets:
+        if units[name]["state"] == "inactive":
+            res = {"unit": name, "ok": True, "state": "inactive", "note": "stopped before the push: left stopped"}
+        else:
+            res = restart_unit(name)
+        out.append(res)
+    return out
+
+def restart_apis_safe(plans):
+    # Never fails the job: the files are in place. A restart that fails is reported loudly instead.
+    try:
+        out = restart_apis(plans)
+    except Exception as e:
+        out = [{"unit": "", "ok": False, "state": "not restarted", "error": f"the restart step failed: {e}"}]
+    for r in out:
+        if r["ok"]:
+            say(f"  restarted {r['unit']}: {r['state']}" + (f" ({r['note']})" if r.get("note") else ""))
+            log_line(f"restart {STAMP} {r['unit']} {r['state']}")
+        else:
+            say(f"  !! API RESTART FAILED {r['unit'] or r.get('folder', '')}: {r['error']}")
+            log_line(f"restart FAILED {STAMP} {r['unit'] or r.get('folder', '')}: {r['state']}: {r['error']}")
+    return out
+
+def restart_warning(restarts):
+    bad = [r["unit"] or r.get("folder", "?") for r in restarts if not r["ok"]]
+    if not bad:
+        return {}
+    return {"warning": "API RESTART FAILED for " + ", ".join(bad) + ": the files are in place, but a service may still run "
+                       "the old code. Restart it by hand (sudo systemctl restart <unit>) and check its health."}
+
 def mode_scan():
     check_paths()
     result({"ok": True, "scans": {r["id"]: scan(r, ARGS.get("deep")) for r in ARGS["mappings"]}})
@@ -865,7 +994,9 @@ def mode_apply():
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     trim_journals()
-    result({"ok": True, "stamp": STAMP, "plans": [{k: v for k, v in p.items() if k != "after"} for p in journal["plans"]]})
+    restarts = restart_apis_safe(journal["plans"])                             # <-- After the files and the deploy stamp; never fails the push
+    result({"ok": True, "stamp": STAMP, "plans": [{k: v for k, v in p.items() if k != "after"} for p in journal["plans"]],
+            "restarts": restarts, **restart_warning(restarts)})
 
 def excluded(rel, r):                                                          # left out of sync by the mapping's rules, as scan() decides
     parts, lane = rel.split("/"), r.get("default_lane", "code")
@@ -976,8 +1107,9 @@ def mode_undo():
     jf.write_text(json.dumps(j), encoding="utf-8")
     log_line(f"undo {j['stamp']} {pid}")
     deploy_note_safe("undo", [p], {r["id"]: r for r in ARGS.get("mappings", [])})
+    restarts = restart_apis_safe([p])                                          # <-- The rolled-back code must run too
     result({"ok": True, "undid": j["stamp"], "id": pid, "removed": len(p["added"]),
-            "restored": len(p["replaced"]) + len(p["deleted"])})
+            "restored": len(p["replaced"]) + len(p["deleted"]), "restarts": restarts, **restart_warning(restarts)})
 
 def mode_seed():
     check_paths()
@@ -3237,6 +3369,9 @@ def Na__Cli__Main() -> int:
                                "result": {k: v for k, v in out.items() if k != "_session"},
                                "error": "" if out.get("ok") else str(out.get("error") or "failed")})
                 print(json.dumps(report["result"], indent=1))
+                if out.get("warning"):
+                    print()
+                    print(f"!! {out['warning']}")                            # <-- 0.17.4: an API restart that failed, loudly
                 return 0 if out.get("ok") else 1
             except Exception as e:
                 report["error"] = str(e) if isinstance(e, RuntimeError) else f"{type(e).__name__}: {e}"
@@ -3329,6 +3464,9 @@ def Na__Cli__Main() -> int:
         else:
             out = Na__Engine__PrepareRoot(cfg)
         print(json.dumps(out, indent=1))
+        if out.get("warning"):
+            print()
+            print(f"!! {out['warning']}")                                    # <-- 0.17.4: an API restart that failed, loudly
         return 0 if out.get("ok") else 1
     except RuntimeError as e:
         print(str(e), file=sys.stderr)

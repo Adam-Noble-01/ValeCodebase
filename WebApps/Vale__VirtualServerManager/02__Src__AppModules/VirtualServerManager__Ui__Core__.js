@@ -19,6 +19,10 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   08-Dec-2026 - Version 0.17.4
+   - Vsm.RestartText: the API services a push or undo restarted, for its toast; Operate shows the toast
+     red when the job's result carries a warning (an API restart that failed).
+
    02-Dec-2026 - Version 0.17.3
    - Tabs 05 and 06 know ValeVision Detail Library (Ui__Activity__ and Ui__Analytics__ 0.17.3).
 
@@ -63,7 +67,7 @@
     // MODULE VARIABLES | Shared State
     // ------------------------------------------------------------
     var Vsm = window.Vsm = {
-        PageVersion: '0.17.3',                                               // <-- Must match the local server's version
+        PageVersion: '0.17.4',                                             // <-- Must match the local server's version
         State      : null,                                                     // <-- Last /api/state payload
         Running    : false,                                                    // <-- A job request is in flight
         Restarting : false,                                                    // <-- Restart manager: waiting for the next copy
@@ -195,6 +199,21 @@
     };
     // ------------------------------------------------------------
 
+
+    // HELPER FUNCTION | The API Restarts a Push or Undo Made (0.17.4)
+    // ------------------------------------------------------------
+    Vsm.RestartText = function(res) {
+        var rs = (res && res.restarts) || [], done = [], bad = [];
+        rs.forEach(function(r) {
+            var name = (r.unit || r.folder || '?').replace(/\.service$/, '');
+            if (!r.ok) bad.push(name);
+            else if (r.state === 'active') done.push(name);
+        });
+        return (done.length ? '; restarted ' + done.join(', ') : '') +
+               (bad.length ? '. API RESTART FAILED: ' + bad.join(', ') + ': restart it by hand' : '');
+    };
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -268,7 +287,7 @@
         return Vsm.Post('/api/op/' + action, body).then(function(res) {
             Vsm.Running = false;
             if (res.ok) {
-                if (okText) Vsm.Toast(typeof okText === 'function' ? okText(res) : okText);
+                if (okText) Vsm.Toast(typeof okText === 'function' ? okText(res) : okText, !!res.warning);   // <-- 0.17.4: a failed API restart shows red
             } else {
                 var extra = res.conflicts ? ' (' + res.conflict_count + ' file(s) changed on the server)' : '';
                 Vsm.Toast((res.error || 'Failed') + extra, true);

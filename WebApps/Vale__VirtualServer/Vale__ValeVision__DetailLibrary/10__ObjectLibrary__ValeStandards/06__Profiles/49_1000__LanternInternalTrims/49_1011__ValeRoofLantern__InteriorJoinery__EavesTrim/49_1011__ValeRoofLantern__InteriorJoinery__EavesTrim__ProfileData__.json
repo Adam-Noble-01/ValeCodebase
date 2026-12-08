@@ -1,0 +1,710 @@
+{
+    "DetailAsset__Record__Schema": "ObjectLibrary__Schema__UnifiedAsset__0.0.2",
+
+    "DetailAsset__Record__Meta": {
+        "Meta__FileName"      : "49_1011__ValeRoofLantern__InteriorJoinery__EavesTrim__ProfileData__.json",
+        "Meta__SchemaVersion" : 2,
+        "Meta__Version"       : "1.0.0",
+        "Meta__Created"       : "08-Dec-2026",
+        "Meta__Author"        : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailAsset__Record__Identity": {
+        "Identity__ValeId"       : "49_1011",
+        "Identity__Tier"         : "profile",
+        "Identity__Name"         : "Vale Lantern Interior Eaves Trim Moulding Profile",
+        "Identity__Slug"         : "ValeRoofLantern__InteriorJoinery__EavesTrim",
+        "Identity__Summary"      : "Painted interior lantern eaves trim profile anchored to 03 - Datum.",
+        "Identity__Shelf"        : "Roof",
+        "Identity__Collection"   : "Roof Lantern",
+        "Identity__Range"        : "Lantern & Conservatory Roofs",
+        "Identity__Status"       : "Under Review",
+        "Identity__Version"      : "1.0.0",
+        "Identity__ApprovedBy"   : "USR00000001",
+        "Identity__ApprovedOn"   : "08-Dec-2026",
+        "Identity__ThumbnailUrl" : "Content__Thumbnails/49_1011__Thumbnail__.webp",
+        "Identity__Keywords"     : ["49_1011", "eaves trim", "interior joinery", "lantern", "profile"]
+    },
+
+    "DetailAsset__Record__Specification": {
+        "Spec__Summary"          : "Painted interior lantern eaves trim profile anchored to 03 - Datum.",
+        "Spec__GeometryNote"     : "2D cross-section profile anchored to 03 - Datum with deterministic 300 mm +Z reference extrusion.",
+        "Spec__ResourceIds"      : ["RES-MAT-ACCOYA", "RES-FIN-VALE-WHITE"],
+        "Spec__DefaultFaceMat"   : "MAT310__Paint__ValeCard__ValeWhite",
+        "Spec__DefaultEdgeMat"   : "MTE103__LineColour__DarkGrey__L40",
+        "Spec__WidthMm"          : 18.0,
+        "Spec__DepthMm"          : 106.55,
+        "Spec__HeightMm"         : 300.0,
+        "Spec__Parameters"       : [],
+        "Spec__SectionProfileMm" : "18.0 x 106.6"
+    },
+
+    "DetailAsset__Record__OriginAndBounds": {
+        "Origin__MarkerName" : "00__OriginPoint",
+        "Origin__Frame"      : "SketchUpMm_ZUp",
+        "Bounds__MinMm"      : [0.0, -100.0, 0.0],
+        "Bounds__MaxMm"      : [18.0, 6.551, 300.0]
+    },
+
+    "DetailAsset__Record__Profile2d": {
+        "Profile__SectionFrame"          : "AcrossX_OutwardY_DatumOrigin",
+        "Profile__Units"                 : "mm",
+        "Profile__OriginPointMm"         : [0.0, 0.0],
+        "Profile__ReferenceStubLengthMm" : 300.0,
+        "Profile__BoundsMm": {
+            "MinMm"          : [0.0, -100.0],
+            "MaxMm"          : [18.0, 6.551],
+            "WidthAcrossMm"  : 18.0,
+            "DepthOutwardMm" : 106.551
+        },
+        "Profile__Regions"               : [
+            {
+                "Region__Id"          : "REG-01",
+                "Region__Material"    : "MAT310__Paint__ValeCard__ValeWhite",
+                "Region__SlotTag"     : "InternalTimberFinish",
+                "Region__OuterRingMm" : [
+                    [7.0, -100.0],
+                    [18.0, -89.395],
+                    [18.0, 6.551],
+                    [0.0, 0.879],
+                    [0.0, -100.0]
+                ],
+                "Region__HoleRingsMm" : [],
+                "Region__VerticesMm"  : [
+                    [7.0, -100.0],
+                    [18.0, -89.395],
+                    [18.0, 6.551],
+                    [0.0, 0.879],
+                    [0.0, -100.0]
+                ],
+                "Region__Triangles"   : [4, 0, 1, 4, 1, 2, 2, 3, 4],
+                "Region__AreaSqMm"    : 1808.543
+            }
+        ],
+        "Profile__PerimeterEdges"        : [
+            {
+                "Edge__StartMm"              : [7.0, -100.0],
+                "Edge__EndMm"                : [18.0, -89.395],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [18.0, -89.395],
+                "Edge__EndMm"                : [18.0, 6.551],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [18.0, 6.551],
+                "Edge__EndMm"                : [0.0, 0.879],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [0.0, 0.879],
+                "Edge__EndMm"                : [0.0, -100.0],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [0.0, -100.0],
+                "Edge__EndMm"                : [7.0, -100.0],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            }
+        ],
+        "LanternCompat__Plan2dPaths"     : [
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 7.0, "Y": -100.0 },
+                "End_mm"     : { "X": 18.0, "Y": -89.395 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 18.0, "Y": -89.395 },
+                "End_mm"     : { "X": 18.0, "Y": 6.551 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 18.0, "Y": 6.551 },
+                "End_mm"     : { "X": 0.0, "Y": 0.879 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": 0.879 },
+                "End_mm"     : { "X": 0.0, "Y": -100.0 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": -100.0 },
+                "End_mm"     : { "X": 7.0, "Y": -100.0 }
+            }
+        ]
+    },
+
+    "DetailAsset__Record__Views2d": {
+        "Views2d__FrontElevation": {
+            "View__Label"       : "Front Elevation",
+            "View__AxesNote"    : "Screen X = +X, Screen Y = +Z",
+            "View__BoundsMinMm" : [0.0, 0.0],
+            "View__BoundsMaxMm" : [18.0, 300.0],
+            "View__SegmentsMm"  : [
+                [
+                    [7.0, 0.0],
+                    [7.0, 300.0]
+                ],
+                [
+                    [7.0, 0.0],
+                    [18.0, 0.0]
+                ],
+                [
+                    [7.0, 300.0],
+                    [18.0, 300.0]
+                ],
+                [
+                    [18.0, 0.0],
+                    [18.0, 300.0]
+                ],
+                [
+                    [18.0, 0.0],
+                    [18.0, 300.0]
+                ],
+                [
+                    [18.0, 0.0],
+                    [0.0, 0.0]
+                ],
+                [
+                    [18.0, 300.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [7.0, 0.0]
+                ],
+                [
+                    [0.0, 300.0],
+                    [7.0, 300.0]
+                ]
+            ],
+            "View__ArcsMm"      : []
+        },
+        "Views2d__RightElevation": {
+            "View__Label"       : "Right Elevation",
+            "View__AxesNote"    : "Screen X = +Y, Screen Y = +Z",
+            "View__BoundsMinMm" : [-100.0, 0.0],
+            "View__BoundsMaxMm" : [6.55, 300.0],
+            "View__SegmentsMm"  : [
+                [
+                    [-100.0, 0.0],
+                    [-100.0, 300.0]
+                ],
+                [
+                    [-100.0, 0.0],
+                    [-89.4, 0.0]
+                ],
+                [
+                    [-100.0, 300.0],
+                    [-89.4, 300.0]
+                ],
+                [
+                    [-89.4, 0.0],
+                    [-89.4, 300.0]
+                ],
+                [
+                    [-89.4, 0.0],
+                    [6.55, 0.0]
+                ],
+                [
+                    [-89.4, 300.0],
+                    [6.55, 300.0]
+                ],
+                [
+                    [6.55, 0.0],
+                    [6.55, 300.0]
+                ],
+                [
+                    [6.55, 0.0],
+                    [0.88, 0.0]
+                ],
+                [
+                    [6.55, 300.0],
+                    [0.88, 300.0]
+                ],
+                [
+                    [0.88, 0.0],
+                    [0.88, 300.0]
+                ],
+                [
+                    [0.88, 0.0],
+                    [-100.0, 0.0]
+                ],
+                [
+                    [0.88, 300.0],
+                    [-100.0, 300.0]
+                ],
+                [
+                    [-100.0, 0.0],
+                    [-100.0, 300.0]
+                ]
+            ],
+            "View__ArcsMm"      : []
+        },
+        "Views2d__TopPlan": {
+            "View__Label"       : "Top Plan (1:1 Section)",
+            "View__AxesNote"    : "Screen X = +X (Across), Screen Y = +Y (Outward)",
+            "View__BoundsMinMm" : [0.0, -100.0],
+            "View__BoundsMaxMm" : [18.0, 6.551],
+            "View__SegmentsMm"  : [
+                [
+                    [7.0, -100.0],
+                    [18.0, -89.395]
+                ],
+                [
+                    [18.0, -89.395],
+                    [18.0, 6.551]
+                ],
+                [
+                    [18.0, 6.551],
+                    [0.0, 0.879]
+                ],
+                [
+                    [0.0, 0.879],
+                    [0.0, -100.0]
+                ],
+                [
+                    [0.0, -100.0],
+                    [7.0, -100.0]
+                ]
+            ],
+            "View__ArcsMm"      : []
+        }
+    },
+
+    "DetailAsset__Record__Geometry3d": {
+        "Geometry__Mode"        : "InlineMesh3d",
+        "Geometry__GlbMeshUrl"  : null,
+        "Geometry__GlbLinesUrl" : null,
+        "Geometry__VerticesMm"  : [
+            [7.0, -100.0, 0.0],
+            [7.0, -100.0, 300.0],
+            [18.0, -89.395, 0.0],
+            [18.0, -89.395, 300.0],
+            [18.0, 6.551, 0.0],
+            [18.0, 6.551, 300.0],
+            [0.0, 0.879, 0.0],
+            [0.0, 0.879, 300.0],
+            [0.0, -100.0, 0.0],
+            [0.0, -100.0, 300.0],
+            [7.0, -100.0, 0.0],
+            [18.0, -89.395, 0.0],
+            [18.0, -89.395, 300.0],
+            [7.0, -100.0, 300.0],
+            [18.0, -89.395, 0.0],
+            [18.0, 6.551, 0.0],
+            [18.0, 6.551, 300.0],
+            [18.0, -89.395, 300.0],
+            [18.0, 6.551, 0.0],
+            [0.0, 0.879, 0.0],
+            [0.0, 0.879, 300.0],
+            [18.0, 6.551, 300.0],
+            [0.0, 0.879, 0.0],
+            [0.0, -100.0, 0.0],
+            [0.0, -100.0, 300.0],
+            [0.0, 0.879, 300.0],
+            [0.0, -100.0, 0.0],
+            [7.0, -100.0, 0.0],
+            [7.0, -100.0, 300.0],
+            [0.0, -100.0, 300.0]
+        ],
+        "Geometry__Normals"     : [
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [0.694063, -0.719914, 0.0],
+            [0.694063, -0.719914, 0.0],
+            [0.694063, -0.719914, 0.0],
+            [0.694063, -0.719914, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [-0.300543, 0.953768, 0.0],
+            [-0.300543, 0.953768, 0.0],
+            [-0.300543, 0.953768, 0.0],
+            [-0.300543, 0.953768, 0.0],
+            [-1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, -1.0, 0.0]
+        ],
+        "Geometry__Uvs"         : [
+            [0.007, -0.1],
+            [0.007, -0.1],
+            [0.018, -0.0894],
+            [0.018, -0.0894],
+            [0.018, 0.0066],
+            [0.018, 0.0066],
+            [0.0, 0.0009],
+            [0.0, 0.0009],
+            [0.0, -0.1],
+            [0.0, -0.1],
+            [0.0, 0.0],
+            [0.0153, 0.0],
+            [0.0153, 0.3],
+            [0.0, 0.3],
+            [0.0153, 0.0],
+            [0.1112, 0.0],
+            [0.1112, 0.3],
+            [0.0153, 0.3],
+            [0.1112, 0.0],
+            [0.1301, 0.0],
+            [0.1301, 0.3],
+            [0.1112, 0.3],
+            [0.1301, 0.0],
+            [0.231, 0.0],
+            [0.231, 0.3],
+            [0.1301, 0.3],
+            [0.231, 0.0],
+            [0.238, 0.0],
+            [0.238, 0.3],
+            [0.231, 0.3]
+        ],
+        "Geometry__Faces"       : [
+            {
+                "Face__Indices"  : [
+                    2,
+                    0,
+                    8,
+                    9,
+                    1,
+                    3,
+                    4,
+                    2,
+                    8,
+                    9,
+                    3,
+                    5,
+                    8,
+                    6,
+                    4,
+                    5,
+                    7,
+                    9,
+                    10,
+                    11,
+                    12,
+                    10,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    14,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    18,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    22,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    26,
+                    28,
+                    29
+                ],
+                "Face__Material" : "MAT310__Paint__ValeCard__ValeWhite",
+                "Face__IsHidden" : false
+            }
+        ],
+        "Geometry__Edges"       : [
+            {
+                "Edge__StartMm"     : [7.0, -100.0, 0.0],
+                "Edge__EndMm"       : [7.0, -100.0, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [7.0, -100.0, 0.0],
+                "Edge__EndMm"       : [18.0, -89.395, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [7.0, -100.0, 300.0],
+                "Edge__EndMm"       : [18.0, -89.395, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [18.0, -89.395, 0.0],
+                "Edge__EndMm"       : [18.0, -89.395, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [18.0, -89.395, 0.0],
+                "Edge__EndMm"       : [18.0, 6.551, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [18.0, -89.395, 300.0],
+                "Edge__EndMm"       : [18.0, 6.551, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [18.0, 6.551, 0.0],
+                "Edge__EndMm"       : [18.0, 6.551, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [18.0, 6.551, 0.0],
+                "Edge__EndMm"       : [0.0, 0.879, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [18.0, 6.551, 300.0],
+                "Edge__EndMm"       : [0.0, 0.879, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, 0.879, 0.0],
+                "Edge__EndMm"       : [0.0, 0.879, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, 0.879, 0.0],
+                "Edge__EndMm"       : [0.0, -100.0, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, 0.879, 300.0],
+                "Edge__EndMm"       : [0.0, -100.0, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, -100.0, 0.0],
+                "Edge__EndMm"       : [0.0, -100.0, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, -100.0, 0.0],
+                "Edge__EndMm"       : [7.0, -100.0, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, -100.0, 300.0],
+                "Edge__EndMm"       : [7.0, -100.0, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            }
+        ]
+    },
+
+    "Na__Asset__Plan2D__Top": {
+        "Na__View__SourceSceneName" : "FixedAxis__TopPlan",
+        "Na__View__ViewDirection"   : "-Z",
+        "Na__Geometry__OriginNote"  : "Local 0,0 = 00__OriginPoint centre on shared Vale 03 - Datum.",
+        "Na__Geometry__CoordSystem" : "View plane | X=Across, Y=Outward | Units=mm",
+        "Na__Geometry__BoundingBox": {
+            "Na__Geometry__MinX_mm"   : 0.0,
+            "Na__Geometry__MaxX_mm"   : 18.0,
+            "Na__Geometry__MinY_mm"   : -100.0,
+            "Na__Geometry__MaxY_mm"   : 6.551,
+            "Na__Geometry__Width_mm"  : 18.0,
+            "Na__Geometry__Height_mm" : 106.551
+        },
+        "Na__Geometry__Counts": {
+            "Na__Geometry__EdgeCount"    : 5,
+            "Na__Geometry__ArcCount"     : 0,
+            "Na__Geometry__LineCount"    : 5,
+            "Na__Geometry__PolygonCount" : 1,
+            "Na__Geometry__CircleCount"  : 0
+        },
+        "Na__Geometry__Paths"       : [
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 7.0, "Y": -100.0 },
+                "End_mm"     : { "X": 18.0, "Y": -89.395 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 18.0, "Y": -89.395 },
+                "End_mm"     : { "X": 18.0, "Y": 6.551 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 18.0, "Y": 6.551 },
+                "End_mm"     : { "X": 0.0, "Y": 0.879 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": 0.879 },
+                "End_mm"     : { "X": 0.0, "Y": -100.0 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": -100.0 },
+                "End_mm"     : { "X": 7.0, "Y": -100.0 }
+            }
+        ]
+    },
+
+    "DetailAsset__Record__SourceFiles": {
+        "Source__FolderNote"   : "ServerData__SourceCadFiles is 404-shielded from direct public URLs and Client Share Links; downloadable by signed-in Employees via API X-Accel-Redirect.",
+        "Source__SketchUpFile" : "ServerData__SourceCadFiles/49_1011__ValeRoofLantern__InteriorJoinery__EavesTrim__.skp",
+        "Source__Cad2dFile"    : "ServerData__SourceCadFiles/49_1011__ValeRoofLantern__InteriorJoinery__EavesTrim__.dxf"
+    }
+}

@@ -1,0 +1,1832 @@
+{
+    "DetailAsset__Record__Schema": "ObjectLibrary__Schema__UnifiedAsset__0.0.2",
+
+    "DetailAsset__Record__Meta": {
+        "Meta__FileName"      : "44_2017__RoofVentProfile__Glazing__DguSecondaryEdgeSeal28p4__ProfileData__.json",
+        "Meta__SchemaVersion" : 2,
+        "Meta__Version"       : "1.0.0",
+        "Meta__Created"       : "08-Dec-2026",
+        "Meta__Author"        : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailAsset__Record__Identity": {
+        "Identity__ValeId"       : "44_2017",
+        "Identity__Tier"         : "profile",
+        "Identity__Name"         : "28.4mm Roof DGU Secondary Edge Seal Profile",
+        "Identity__Slug"         : "RoofVentProfile__Glazing__DguSecondaryEdgeSeal28p4",
+        "Identity__Summary"      : "16.0 x 7.0 mm black secondary edge sealant profile (PRF94417) with 2.0 mm concave meniscus filling the 7.0 mm perimeter spacer rebate of 28.4 mm fixed roof DGUs.",
+        "Identity__Shelf"        : "Roof",
+        "Identity__Collection"   : "Roof Lantern",
+        "Identity__Range"        : "Vale Roof System Opening Vents",
+        "Identity__Status"       : "Under Review",
+        "Identity__Version"      : "1.0.0",
+        "Identity__ApprovedBy"   : "USR00000001",
+        "Identity__ApprovedOn"   : "08-Dec-2026",
+        "Identity__ThumbnailUrl" : "Content__Thumbnails/44_2017__Thumbnail__.webp",
+        "Identity__Keywords"     : ["44_2017", "prf94417", "dgu edge seal", "28.4mm dgu", "secondary seal", "profile"]
+    },
+
+    "DetailAsset__Record__Specification": {
+        "Spec__Summary"          : "16.0 x 7.0 mm black secondary edge sealant profile (PRF94417) with 2.0 mm concave meniscus filling the 7.0 mm perimeter spacer rebate of 28.4 mm fixed roof DGUs.",
+        "Spec__GeometryNote"     : "16.0 x 7.0 mm DGU perimeter secondary edge sealant profile (PRF94417) with 2.0 mm concave outer meniscus across the 16.0 mm warm-edge cavity for 28.4 mm fixed roof DGUs (clockwise perimeter sweep, outward = +X_2d).",
+        "Spec__ResourceIds"      : ["RES-SPC-EPDM-SEAL", "RES-SPC-DGU-28MM-ROOF"],
+        "Spec__DefaultFaceMat"   : "MAT180__Seal__EpdmGasket__Black",
+        "Spec__DefaultEdgeMat"   : "MTE103__LineColour__DarkGrey__L40",
+        "Spec__WidthMm"          : 6.96,
+        "Spec__DepthMm"          : 15.92,
+        "Spec__HeightMm"         : 300.0,
+        "Spec__Parameters"       : [],
+        "Spec__SectionProfileMm" : "7.0 x 15.9"
+    },
+
+    "DetailAsset__Record__OriginAndBounds": {
+        "Origin__MarkerName" : "00__OriginPoint",
+        "Origin__Frame"      : "SketchUpMm_ZUp",
+        "Bounds__MinMm"      : [-6.96, -7.96, 0.0],
+        "Bounds__MaxMm"      : [0.0, 7.96, 300.0]
+    },
+
+    "DetailAsset__Record__Profile2d": {
+        "Profile__SectionFrame"          : "AcrossX_OutwardY_DatumOrigin",
+        "Profile__Units"                 : "mm",
+        "Profile__OriginPointMm"         : [0.0, 0.0],
+        "Profile__ReferenceStubLengthMm" : 300.0,
+        "Profile__BoundsMm": {
+            "MinMm"          : [-6.96, -7.96],
+            "MaxMm"          : [0.0, 7.96],
+            "WidthAcrossMm"  : 6.96,
+            "DepthOutwardMm" : 15.92
+        },
+        "Profile__Regions"               : [
+            {
+                "Region__Id"          : "REG-01",
+                "Region__Material"    : "MAT180__Seal__EpdmGasket__Black",
+                "Region__SlotTag"     : null,
+                "Region__OuterRingMm" : [
+                    [-0.45, -6.68],
+                    [-0.821, -5.374],
+                    [-1.111, -4.049],
+                    [-1.318, -2.708],
+                    [-1.443, -1.356],
+                    [-1.485, 0.0],
+                    [-1.443, 1.356],
+                    [-1.318, 2.708],
+                    [-1.111, 4.049],
+                    [-0.821, 5.374],
+                    [-0.45, 6.68],
+                    [0.0, 7.96],
+                    [-6.96, 7.96],
+                    [-6.96, -7.96],
+                    [0.0, -7.96]
+                ],
+                "Region__HoleRingsMm" : [],
+                "Region__VerticesMm"  : [
+                    [-0.45, -6.68],
+                    [-0.821, -5.374],
+                    [-1.111, -4.049],
+                    [-1.318, -2.708],
+                    [-1.443, -1.356],
+                    [-1.485, 0.0],
+                    [-1.443, 1.356],
+                    [-1.318, 2.708],
+                    [-1.111, 4.049],
+                    [-0.821, 5.374],
+                    [-0.45, 6.68],
+                    [0.0, 7.96],
+                    [-6.96, 7.96],
+                    [-6.96, -7.96],
+                    [0.0, -7.96]
+                ],
+                "Region__Triangles"   : [
+                    10,
+                    11,
+                    12,
+                    9,
+                    10,
+                    12,
+                    8,
+                    9,
+                    12,
+                    7,
+                    8,
+                    12,
+                    6,
+                    7,
+                    12,
+                    5,
+                    6,
+                    12,
+                    4,
+                    5,
+                    12,
+                    3,
+                    4,
+                    12,
+                    2,
+                    3,
+                    12,
+                    1,
+                    2,
+                    12,
+                    0,
+                    1,
+                    12,
+                    14,
+                    0,
+                    12,
+                    12,
+                    13,
+                    14
+                ],
+                "Region__AreaSqMm"    : 95.047
+            }
+        ],
+        "Profile__PerimeterEdges"        : [
+            {
+                "Edge__StartMm"              : [-0.45, -6.68],
+                "Edge__EndMm"                : [-0.821, -5.374],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-0.821, -5.374],
+                "Edge__EndMm"                : [-1.111, -4.049],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.111, -4.049],
+                "Edge__EndMm"                : [-1.318, -2.708],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.318, -2.708],
+                "Edge__EndMm"                : [-1.443, -1.356],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.443, -1.356],
+                "Edge__EndMm"                : [-1.485, 0.0],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.485, 0.0],
+                "Edge__EndMm"                : [-1.443, 1.356],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.443, 1.356],
+                "Edge__EndMm"                : [-1.318, 2.708],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.318, 2.708],
+                "Edge__EndMm"                : [-1.111, 4.049],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-1.111, 4.049],
+                "Edge__EndMm"                : [-0.821, 5.374],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-0.821, 5.374],
+                "Edge__EndMm"                : [-0.45, 6.68],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-0.45, 6.68],
+                "Edge__EndMm"                : [0.0, 7.96],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : true,
+                "Edge__IsSmooth"             : true,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : true,
+                "Edge__StartVertexIsSmooth"  : true,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [0.0, 7.96],
+                "Edge__EndMm"                : [-6.96, 7.96],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-6.96, 7.96],
+                "Edge__EndMm"                : [-6.96, -7.96],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [-6.96, -7.96],
+                "Edge__EndMm"                : [0.0, -7.96],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            },
+            {
+                "Edge__StartMm"              : [0.0, -7.96],
+                "Edge__EndMm"                : [-0.45, -6.68],
+                "Edge__Material"             : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"            : "#666666",
+                "Edge__IsDisplayed"          : true,
+                "Edge__IsSoft"               : false,
+                "Edge__IsSmooth"             : false,
+                "Edge__IsHidden"             : false,
+                "Edge__StartVertexIsSoft"    : false,
+                "Edge__StartVertexIsSmooth"  : false,
+                "Edge__StartVertexIsHidden"  : false,
+                "Edge__StartVertexMaterial"  : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__StartVertexColourHex" : "#666666"
+            }
+        ],
+        "LanternCompat__Plan2dPaths"     : [
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.45, "Y": -6.68 },
+                "End_mm"     : { "X": -0.821, "Y": -5.374 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.821, "Y": -5.374 },
+                "End_mm"     : { "X": -1.111, "Y": -4.049 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.111, "Y": -4.049 },
+                "End_mm"     : { "X": -1.318, "Y": -2.708 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.318, "Y": -2.708 },
+                "End_mm"     : { "X": -1.443, "Y": -1.356 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.443, "Y": -1.356 },
+                "End_mm"     : { "X": -1.485, "Y": 0.0 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.485, "Y": 0.0 },
+                "End_mm"     : { "X": -1.443, "Y": 1.356 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.443, "Y": 1.356 },
+                "End_mm"     : { "X": -1.318, "Y": 2.708 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.318, "Y": 2.708 },
+                "End_mm"     : { "X": -1.111, "Y": 4.049 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.111, "Y": 4.049 },
+                "End_mm"     : { "X": -0.821, "Y": 5.374 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.821, "Y": 5.374 },
+                "End_mm"     : { "X": -0.45, "Y": 6.68 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.45, "Y": 6.68 },
+                "End_mm"     : { "X": 0.0, "Y": 7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": 7.96 },
+                "End_mm"     : { "X": -6.96, "Y": 7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -6.96, "Y": 7.96 },
+                "End_mm"     : { "X": -6.96, "Y": -7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -6.96, "Y": -7.96 },
+                "End_mm"     : { "X": 0.0, "Y": -7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": -7.96 },
+                "End_mm"     : { "X": -0.45, "Y": -6.68 }
+            }
+        ]
+    },
+
+    "DetailAsset__Record__Views2d": {
+        "Views2d__FrontElevation": {
+            "View__Label"       : "Front Elevation",
+            "View__AxesNote"    : "Screen X = +X, Screen Y = +Z",
+            "View__BoundsMinMm" : [-6.96, 0.0],
+            "View__BoundsMaxMm" : [0.0, 300.0],
+            "View__SegmentsMm"  : [
+                [
+                    [-0.45, 0.0],
+                    [-0.82, 0.0]
+                ],
+                [
+                    [-0.45, 300.0],
+                    [-0.82, 300.0]
+                ],
+                [
+                    [-0.82, 0.0],
+                    [-1.11, 0.0]
+                ],
+                [
+                    [-0.82, 300.0],
+                    [-1.11, 300.0]
+                ],
+                [
+                    [-1.11, 0.0],
+                    [-1.32, 0.0]
+                ],
+                [
+                    [-1.11, 300.0],
+                    [-1.32, 300.0]
+                ],
+                [
+                    [-1.32, 0.0],
+                    [-1.44, 0.0]
+                ],
+                [
+                    [-1.32, 300.0],
+                    [-1.44, 300.0]
+                ],
+                [
+                    [-1.44, 0.0],
+                    [-1.49, 0.0]
+                ],
+                [
+                    [-1.44, 300.0],
+                    [-1.49, 300.0]
+                ],
+                [
+                    [-1.49, 0.0],
+                    [-1.44, 0.0]
+                ],
+                [
+                    [-1.49, 300.0],
+                    [-1.44, 300.0]
+                ],
+                [
+                    [-1.44, 0.0],
+                    [-1.32, 0.0]
+                ],
+                [
+                    [-1.44, 300.0],
+                    [-1.32, 300.0]
+                ],
+                [
+                    [-1.32, 0.0],
+                    [-1.11, 0.0]
+                ],
+                [
+                    [-1.32, 300.0],
+                    [-1.11, 300.0]
+                ],
+                [
+                    [-1.11, 0.0],
+                    [-0.82, 0.0]
+                ],
+                [
+                    [-1.11, 300.0],
+                    [-0.82, 300.0]
+                ],
+                [
+                    [-0.82, 0.0],
+                    [-0.45, 0.0]
+                ],
+                [
+                    [-0.82, 300.0],
+                    [-0.45, 300.0]
+                ],
+                [
+                    [-0.45, 0.0],
+                    [0.0, 0.0]
+                ],
+                [
+                    [-0.45, 300.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [-6.96, 0.0]
+                ],
+                [
+                    [0.0, 300.0],
+                    [-6.96, 300.0]
+                ],
+                [
+                    [-6.96, 0.0],
+                    [-6.96, 300.0]
+                ],
+                [
+                    [-6.96, 0.0],
+                    [-6.96, 300.0]
+                ],
+                [
+                    [-6.96, 0.0],
+                    [0.0, 0.0]
+                ],
+                [
+                    [-6.96, 300.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [-0.45, 0.0]
+                ],
+                [
+                    [0.0, 300.0],
+                    [-0.45, 300.0]
+                ]
+            ],
+            "View__ArcsMm"      : []
+        },
+        "Views2d__RightElevation": {
+            "View__Label"       : "Right Elevation",
+            "View__AxesNote"    : "Screen X = +Y, Screen Y = +Z",
+            "View__BoundsMinMm" : [-7.96, 0.0],
+            "View__BoundsMaxMm" : [7.96, 300.0],
+            "View__SegmentsMm"  : [
+                [
+                    [-6.68, 0.0],
+                    [-5.37, 0.0]
+                ],
+                [
+                    [-6.68, 300.0],
+                    [-5.37, 300.0]
+                ],
+                [
+                    [-5.37, 0.0],
+                    [-4.05, 0.0]
+                ],
+                [
+                    [-5.37, 300.0],
+                    [-4.05, 300.0]
+                ],
+                [
+                    [-4.05, 0.0],
+                    [-2.71, 0.0]
+                ],
+                [
+                    [-4.05, 300.0],
+                    [-2.71, 300.0]
+                ],
+                [
+                    [-2.71, 0.0],
+                    [-1.36, 0.0]
+                ],
+                [
+                    [-2.71, 300.0],
+                    [-1.36, 300.0]
+                ],
+                [
+                    [-1.36, 0.0],
+                    [0.0, 0.0]
+                ],
+                [
+                    [-1.36, 300.0],
+                    [0.0, 300.0]
+                ],
+                [
+                    [0.0, 0.0],
+                    [1.36, 0.0]
+                ],
+                [
+                    [0.0, 300.0],
+                    [1.36, 300.0]
+                ],
+                [
+                    [1.36, 0.0],
+                    [2.71, 0.0]
+                ],
+                [
+                    [1.36, 300.0],
+                    [2.71, 300.0]
+                ],
+                [
+                    [2.71, 0.0],
+                    [4.05, 0.0]
+                ],
+                [
+                    [2.71, 300.0],
+                    [4.05, 300.0]
+                ],
+                [
+                    [4.05, 0.0],
+                    [5.37, 0.0]
+                ],
+                [
+                    [4.05, 300.0],
+                    [5.37, 300.0]
+                ],
+                [
+                    [5.37, 0.0],
+                    [6.68, 0.0]
+                ],
+                [
+                    [5.37, 300.0],
+                    [6.68, 300.0]
+                ],
+                [
+                    [6.68, 0.0],
+                    [7.96, 0.0]
+                ],
+                [
+                    [6.68, 300.0],
+                    [7.96, 300.0]
+                ],
+                [
+                    [7.96, 0.0],
+                    [7.96, 300.0]
+                ],
+                [
+                    [7.96, 0.0],
+                    [7.96, 300.0]
+                ],
+                [
+                    [7.96, 0.0],
+                    [-7.96, 0.0]
+                ],
+                [
+                    [7.96, 300.0],
+                    [-7.96, 300.0]
+                ],
+                [
+                    [-7.96, 0.0],
+                    [-7.96, 300.0]
+                ],
+                [
+                    [-7.96, 0.0],
+                    [-7.96, 300.0]
+                ],
+                [
+                    [-7.96, 0.0],
+                    [-6.68, 0.0]
+                ],
+                [
+                    [-7.96, 300.0],
+                    [-6.68, 300.0]
+                ]
+            ],
+            "View__ArcsMm"      : []
+        },
+        "Views2d__TopPlan": {
+            "View__Label"       : "Top Plan (1:1 Section)",
+            "View__AxesNote"    : "Screen X = +X (Across), Screen Y = +Y (Outward)",
+            "View__BoundsMinMm" : [-6.96, -7.96],
+            "View__BoundsMaxMm" : [0.0, 7.96],
+            "View__SegmentsMm"  : [
+                [
+                    [-0.45, -6.68],
+                    [-0.821, -5.374]
+                ],
+                [
+                    [-0.821, -5.374],
+                    [-1.111, -4.049]
+                ],
+                [
+                    [-1.111, -4.049],
+                    [-1.318, -2.708]
+                ],
+                [
+                    [-1.318, -2.708],
+                    [-1.443, -1.356]
+                ],
+                [
+                    [-1.443, -1.356],
+                    [-1.485, 0.0]
+                ],
+                [
+                    [-1.485, 0.0],
+                    [-1.443, 1.356]
+                ],
+                [
+                    [-1.443, 1.356],
+                    [-1.318, 2.708]
+                ],
+                [
+                    [-1.318, 2.708],
+                    [-1.111, 4.049]
+                ],
+                [
+                    [-1.111, 4.049],
+                    [-0.821, 5.374]
+                ],
+                [
+                    [-0.821, 5.374],
+                    [-0.45, 6.68]
+                ],
+                [
+                    [-0.45, 6.68],
+                    [0.0, 7.96]
+                ],
+                [
+                    [0.0, 7.96],
+                    [-6.96, 7.96]
+                ],
+                [
+                    [-6.96, 7.96],
+                    [-6.96, -7.96]
+                ],
+                [
+                    [-6.96, -7.96],
+                    [0.0, -7.96]
+                ],
+                [
+                    [0.0, -7.96],
+                    [-0.45, -6.68]
+                ]
+            ],
+            "View__ArcsMm"      : []
+        }
+    },
+
+    "DetailAsset__Record__Geometry3d": {
+        "Geometry__Mode"        : "InlineMesh3d",
+        "Geometry__GlbMeshUrl"  : null,
+        "Geometry__GlbLinesUrl" : null,
+        "Geometry__VerticesMm"  : [
+            [-0.45, -6.68, 0.0],
+            [-0.45, -6.68, 300.0],
+            [-0.821, -5.374, 0.0],
+            [-0.821, -5.374, 300.0],
+            [-1.111, -4.049, 0.0],
+            [-1.111, -4.049, 300.0],
+            [-1.318, -2.708, 0.0],
+            [-1.318, -2.708, 300.0],
+            [-1.443, -1.356, 0.0],
+            [-1.443, -1.356, 300.0],
+            [-1.485, 0.0, 0.0],
+            [-1.485, 0.0, 300.0],
+            [-1.443, 1.356, 0.0],
+            [-1.443, 1.356, 300.0],
+            [-1.318, 2.708, 0.0],
+            [-1.318, 2.708, 300.0],
+            [-1.111, 4.049, 0.0],
+            [-1.111, 4.049, 300.0],
+            [-0.821, 5.374, 0.0],
+            [-0.821, 5.374, 300.0],
+            [-0.45, 6.68, 0.0],
+            [-0.45, 6.68, 300.0],
+            [0.0, 7.96, 0.0],
+            [0.0, 7.96, 300.0],
+            [-6.96, 7.96, 0.0],
+            [-6.96, 7.96, 300.0],
+            [-6.96, -7.96, 0.0],
+            [-6.96, -7.96, 300.0],
+            [0.0, -7.96, 0.0],
+            [0.0, -7.96, 300.0],
+            [-0.45, -6.68, 0.0],
+            [-0.821, -5.374, 0.0],
+            [-0.821, -5.374, 300.0],
+            [-0.45, -6.68, 300.0],
+            [-0.821, -5.374, 0.0],
+            [-1.111, -4.049, 0.0],
+            [-1.111, -4.049, 300.0],
+            [-0.821, -5.374, 300.0],
+            [-1.111, -4.049, 0.0],
+            [-1.318, -2.708, 0.0],
+            [-1.318, -2.708, 300.0],
+            [-1.111, -4.049, 300.0],
+            [-1.318, -2.708, 0.0],
+            [-1.443, -1.356, 0.0],
+            [-1.443, -1.356, 300.0],
+            [-1.318, -2.708, 300.0],
+            [-1.443, -1.356, 0.0],
+            [-1.485, 0.0, 0.0],
+            [-1.485, 0.0, 300.0],
+            [-1.443, -1.356, 300.0],
+            [-1.485, 0.0, 0.0],
+            [-1.443, 1.356, 0.0],
+            [-1.443, 1.356, 300.0],
+            [-1.485, 0.0, 300.0],
+            [-1.443, 1.356, 0.0],
+            [-1.318, 2.708, 0.0],
+            [-1.318, 2.708, 300.0],
+            [-1.443, 1.356, 300.0],
+            [-1.318, 2.708, 0.0],
+            [-1.111, 4.049, 0.0],
+            [-1.111, 4.049, 300.0],
+            [-1.318, 2.708, 300.0],
+            [-1.111, 4.049, 0.0],
+            [-0.821, 5.374, 0.0],
+            [-0.821, 5.374, 300.0],
+            [-1.111, 4.049, 300.0],
+            [-0.821, 5.374, 0.0],
+            [-0.45, 6.68, 0.0],
+            [-0.45, 6.68, 300.0],
+            [-0.821, 5.374, 300.0],
+            [-0.45, 6.68, 0.0],
+            [0.0, 7.96, 0.0],
+            [0.0, 7.96, 300.0],
+            [-0.45, 6.68, 300.0],
+            [0.0, 7.96, 0.0],
+            [-6.96, 7.96, 0.0],
+            [-6.96, 7.96, 300.0],
+            [0.0, 7.96, 300.0],
+            [-6.96, 7.96, 0.0],
+            [-6.96, -7.96, 0.0],
+            [-6.96, -7.96, 300.0],
+            [-6.96, 7.96, 300.0],
+            [-6.96, -7.96, 0.0],
+            [0.0, -7.96, 0.0],
+            [0.0, -7.96, 300.0],
+            [-6.96, -7.96, 300.0],
+            [0.0, -7.96, 0.0],
+            [-0.45, -6.68, 0.0],
+            [-0.45, -6.68, 300.0],
+            [0.0, -7.96, 300.0]
+        ],
+        "Geometry__Normals"     : [
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [-0.0, -0.0, -1.0],
+            [0.0, 0.0, 1.0],
+            [0.953116, 0.302605, -0.0],
+            [0.969864, 0.243649, -0.0],
+            [0.969864, 0.243649, -0.0],
+            [0.953116, 0.302605, -0.0],
+            [0.969864, 0.243649, -0.0],
+            [0.983063, 0.18327, -0.0],
+            [0.983063, 0.18327, -0.0],
+            [0.969864, 0.243649, -0.0],
+            [0.983063, 0.18327, -0.0],
+            [0.992485, 0.122366, -0.0],
+            [0.992485, 0.122366, -0.0],
+            [0.983063, 0.18327, -0.0],
+            [0.992485, 0.122366, -0.0],
+            [0.998105, 0.06154, -0.0],
+            [0.998105, 0.06154, -0.0],
+            [0.992485, 0.122366, -0.0],
+            [0.998105, 0.06154, -0.0],
+            [1.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.998105, 0.06154, -0.0],
+            [1.0, 0.0, 0.0],
+            [0.998105, -0.06154, 0.0],
+            [0.998105, -0.06154, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.998105, -0.06154, 0.0],
+            [0.992485, -0.122366, 0.0],
+            [0.992485, -0.122366, 0.0],
+            [0.998105, -0.06154, 0.0],
+            [0.992485, -0.122366, 0.0],
+            [0.983063, -0.18327, 0.0],
+            [0.983063, -0.18327, 0.0],
+            [0.992485, -0.122366, 0.0],
+            [0.983063, -0.18327, 0.0],
+            [0.969864, -0.243649, 0.0],
+            [0.969864, -0.243649, 0.0],
+            [0.983063, -0.18327, 0.0],
+            [0.969864, -0.243649, 0.0],
+            [0.953116, -0.302605, 0.0],
+            [0.953116, -0.302605, 0.0],
+            [0.969864, -0.243649, 0.0],
+            [0.953116, -0.302605, 0.0],
+            [0.943398, -0.331663, 0.0],
+            [0.943398, -0.331663, 0.0],
+            [0.953116, -0.302605, 0.0],
+            [0.0, 1.0, -0.0],
+            [0.0, 1.0, -0.0],
+            [0.0, 1.0, -0.0],
+            [0.0, 1.0, -0.0],
+            [-1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.943398, 0.331663, -0.0],
+            [0.953116, 0.302605, -0.0],
+            [0.953116, 0.302605, -0.0],
+            [0.943398, 0.331663, -0.0]
+        ],
+        "Geometry__Uvs"         : [
+            [-0.0005, -0.0067],
+            [-0.0005, -0.0067],
+            [-0.0008, -0.0054],
+            [-0.0008, -0.0054],
+            [-0.0011, -0.004],
+            [-0.0011, -0.004],
+            [-0.0013, -0.0027],
+            [-0.0013, -0.0027],
+            [-0.0014, -0.0014],
+            [-0.0014, -0.0014],
+            [-0.0015, 0.0],
+            [-0.0015, 0.0],
+            [-0.0014, 0.0014],
+            [-0.0014, 0.0014],
+            [-0.0013, 0.0027],
+            [-0.0013, 0.0027],
+            [-0.0011, 0.004],
+            [-0.0011, 0.004],
+            [-0.0008, 0.0054],
+            [-0.0008, 0.0054],
+            [-0.0005, 0.0067],
+            [-0.0005, 0.0067],
+            [0.0, 0.008],
+            [0.0, 0.008],
+            [-0.007, 0.008],
+            [-0.007, 0.008],
+            [-0.007, -0.008],
+            [-0.007, -0.008],
+            [0.0, -0.008],
+            [0.0, -0.008],
+            [0.0, 0.0],
+            [0.0014, 0.0],
+            [0.0014, 0.3],
+            [0.0, 0.3],
+            [0.0014, 0.0],
+            [0.0027, 0.0],
+            [0.0027, 0.3],
+            [0.0014, 0.3],
+            [0.0027, 0.0],
+            [0.0041, 0.0],
+            [0.0041, 0.3],
+            [0.0027, 0.3],
+            [0.0041, 0.0],
+            [0.0054, 0.0],
+            [0.0054, 0.3],
+            [0.0041, 0.3],
+            [0.0054, 0.0],
+            [0.0068, 0.0],
+            [0.0068, 0.3],
+            [0.0054, 0.3],
+            [0.0068, 0.0],
+            [0.0081, 0.0],
+            [0.0081, 0.3],
+            [0.0068, 0.3],
+            [0.0081, 0.0],
+            [0.0095, 0.0],
+            [0.0095, 0.3],
+            [0.0081, 0.3],
+            [0.0095, 0.0],
+            [0.0109, 0.0],
+            [0.0109, 0.3],
+            [0.0095, 0.3],
+            [0.0109, 0.0],
+            [0.0122, 0.0],
+            [0.0122, 0.3],
+            [0.0109, 0.3],
+            [0.0122, 0.0],
+            [0.0136, 0.0],
+            [0.0136, 0.3],
+            [0.0122, 0.3],
+            [0.0136, 0.0],
+            [0.0149, 0.0],
+            [0.0149, 0.3],
+            [0.0136, 0.3],
+            [0.0149, 0.0],
+            [0.0219, 0.0],
+            [0.0219, 0.3],
+            [0.0149, 0.3],
+            [0.0219, 0.0],
+            [0.0378, 0.0],
+            [0.0378, 0.3],
+            [0.0219, 0.3],
+            [0.0378, 0.0],
+            [0.0448, 0.0],
+            [0.0448, 0.3],
+            [0.0378, 0.3],
+            [0.0448, 0.0],
+            [0.0461, 0.0],
+            [0.0461, 0.3],
+            [0.0448, 0.3]
+        ],
+        "Geometry__Faces"       : [
+            {
+                "Face__Indices"  : [
+                    24,
+                    22,
+                    20,
+                    21,
+                    23,
+                    25,
+                    24,
+                    20,
+                    18,
+                    19,
+                    21,
+                    25,
+                    24,
+                    18,
+                    16,
+                    17,
+                    19,
+                    25,
+                    24,
+                    16,
+                    14,
+                    15,
+                    17,
+                    25,
+                    24,
+                    14,
+                    12,
+                    13,
+                    15,
+                    25,
+                    24,
+                    12,
+                    10,
+                    11,
+                    13,
+                    25,
+                    24,
+                    10,
+                    8,
+                    9,
+                    11,
+                    25,
+                    24,
+                    8,
+                    6,
+                    7,
+                    9,
+                    25,
+                    24,
+                    6,
+                    4,
+                    5,
+                    7,
+                    25,
+                    24,
+                    4,
+                    2,
+                    3,
+                    5,
+                    25,
+                    24,
+                    2,
+                    0,
+                    1,
+                    3,
+                    25,
+                    24,
+                    0,
+                    28,
+                    29,
+                    1,
+                    25,
+                    28,
+                    26,
+                    24,
+                    25,
+                    27,
+                    29,
+                    30,
+                    31,
+                    32,
+                    30,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    34,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    38,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    42,
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    46,
+                    48,
+                    49,
+                    50,
+                    51,
+                    52,
+                    50,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    54,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    58,
+                    60,
+                    61,
+                    62,
+                    63,
+                    64,
+                    62,
+                    64,
+                    65,
+                    66,
+                    67,
+                    68,
+                    66,
+                    68,
+                    69,
+                    70,
+                    71,
+                    72,
+                    70,
+                    72,
+                    73,
+                    74,
+                    75,
+                    76,
+                    74,
+                    76,
+                    77,
+                    78,
+                    79,
+                    80,
+                    78,
+                    80,
+                    81,
+                    82,
+                    83,
+                    84,
+                    82,
+                    84,
+                    85,
+                    86,
+                    87,
+                    88,
+                    86,
+                    88,
+                    89
+                ],
+                "Face__Material" : "MAT180__Seal__EpdmGasket__Black",
+                "Face__IsHidden" : false
+            }
+        ],
+        "Geometry__Edges"       : [
+            {
+                "Edge__StartMm"     : [-0.45, -6.68, 0.0],
+                "Edge__EndMm"       : [-0.45, -6.68, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-0.45, -6.68, 0.0],
+                "Edge__EndMm"       : [-0.821, -5.374, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.45, -6.68, 300.0],
+                "Edge__EndMm"       : [-0.821, -5.374, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.821, -5.374, 0.0],
+                "Edge__EndMm"       : [-0.821, -5.374, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-0.821, -5.374, 0.0],
+                "Edge__EndMm"       : [-1.111, -4.049, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.821, -5.374, 300.0],
+                "Edge__EndMm"       : [-1.111, -4.049, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.111, -4.049, 0.0],
+                "Edge__EndMm"       : [-1.111, -4.049, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.111, -4.049, 0.0],
+                "Edge__EndMm"       : [-1.318, -2.708, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.111, -4.049, 300.0],
+                "Edge__EndMm"       : [-1.318, -2.708, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.318, -2.708, 0.0],
+                "Edge__EndMm"       : [-1.318, -2.708, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.318, -2.708, 0.0],
+                "Edge__EndMm"       : [-1.443, -1.356, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.318, -2.708, 300.0],
+                "Edge__EndMm"       : [-1.443, -1.356, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.443, -1.356, 0.0],
+                "Edge__EndMm"       : [-1.443, -1.356, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.443, -1.356, 0.0],
+                "Edge__EndMm"       : [-1.485, 0.0, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.443, -1.356, 300.0],
+                "Edge__EndMm"       : [-1.485, 0.0, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.485, 0.0, 0.0],
+                "Edge__EndMm"       : [-1.485, 0.0, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.485, 0.0, 0.0],
+                "Edge__EndMm"       : [-1.443, 1.356, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.485, 0.0, 300.0],
+                "Edge__EndMm"       : [-1.443, 1.356, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.443, 1.356, 0.0],
+                "Edge__EndMm"       : [-1.443, 1.356, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.443, 1.356, 0.0],
+                "Edge__EndMm"       : [-1.318, 2.708, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.443, 1.356, 300.0],
+                "Edge__EndMm"       : [-1.318, 2.708, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.318, 2.708, 0.0],
+                "Edge__EndMm"       : [-1.318, 2.708, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.318, 2.708, 0.0],
+                "Edge__EndMm"       : [-1.111, 4.049, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.318, 2.708, 300.0],
+                "Edge__EndMm"       : [-1.111, 4.049, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.111, 4.049, 0.0],
+                "Edge__EndMm"       : [-1.111, 4.049, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-1.111, 4.049, 0.0],
+                "Edge__EndMm"       : [-0.821, 5.374, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-1.111, 4.049, 300.0],
+                "Edge__EndMm"       : [-0.821, 5.374, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.821, 5.374, 0.0],
+                "Edge__EndMm"       : [-0.821, 5.374, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-0.821, 5.374, 0.0],
+                "Edge__EndMm"       : [-0.45, 6.68, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.821, 5.374, 300.0],
+                "Edge__EndMm"       : [-0.45, 6.68, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.45, 6.68, 0.0],
+                "Edge__EndMm"       : [-0.45, 6.68, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : true,
+                "Edge__IsSmooth"    : true,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : false
+            },
+            {
+                "Edge__StartMm"     : [-0.45, 6.68, 0.0],
+                "Edge__EndMm"       : [0.0, 7.96, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-0.45, 6.68, 300.0],
+                "Edge__EndMm"       : [0.0, 7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, 7.96, 0.0],
+                "Edge__EndMm"       : [0.0, 7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, 7.96, 0.0],
+                "Edge__EndMm"       : [-6.96, 7.96, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, 7.96, 300.0],
+                "Edge__EndMm"       : [-6.96, 7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-6.96, 7.96, 0.0],
+                "Edge__EndMm"       : [-6.96, 7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-6.96, 7.96, 0.0],
+                "Edge__EndMm"       : [-6.96, -7.96, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-6.96, 7.96, 300.0],
+                "Edge__EndMm"       : [-6.96, -7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-6.96, -7.96, 0.0],
+                "Edge__EndMm"       : [-6.96, -7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-6.96, -7.96, 0.0],
+                "Edge__EndMm"       : [0.0, -7.96, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [-6.96, -7.96, 300.0],
+                "Edge__EndMm"       : [0.0, -7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, -7.96, 0.0],
+                "Edge__EndMm"       : [0.0, -7.96, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, -7.96, 0.0],
+                "Edge__EndMm"       : [-0.45, -6.68, 0.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            },
+            {
+                "Edge__StartMm"     : [0.0, -7.96, 300.0],
+                "Edge__EndMm"       : [-0.45, -6.68, 300.0],
+                "Edge__Material"    : "MTE103__LineColour__DarkGrey__L40",
+                "Edge__ColourHex"   : "#666666",
+                "Edge__IsSoft"      : false,
+                "Edge__IsSmooth"    : false,
+                "Edge__IsHidden"    : false,
+                "Edge__IsDisplayed" : true
+            }
+        ]
+    },
+
+    "Na__Asset__Plan2D__Top": {
+        "Na__View__SourceSceneName" : "FixedAxis__TopPlan",
+        "Na__View__ViewDirection"   : "-Z",
+        "Na__Geometry__OriginNote"  : "Local 0,0 = 00__OriginPoint centre on shared Vale 03 - Datum.",
+        "Na__Geometry__CoordSystem" : "View plane | X=Across, Y=Outward | Units=mm",
+        "Na__Geometry__BoundingBox": {
+            "Na__Geometry__MinX_mm"   : -6.96,
+            "Na__Geometry__MaxX_mm"   : 0.0,
+            "Na__Geometry__MinY_mm"   : -7.96,
+            "Na__Geometry__MaxY_mm"   : 7.96,
+            "Na__Geometry__Width_mm"  : 6.96,
+            "Na__Geometry__Height_mm" : 15.92
+        },
+        "Na__Geometry__Counts": {
+            "Na__Geometry__EdgeCount"    : 15,
+            "Na__Geometry__ArcCount"     : 0,
+            "Na__Geometry__LineCount"    : 15,
+            "Na__Geometry__PolygonCount" : 1,
+            "Na__Geometry__CircleCount"  : 0
+        },
+        "Na__Geometry__Paths"       : [
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.45, "Y": -6.68 },
+                "End_mm"     : { "X": -0.821, "Y": -5.374 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.821, "Y": -5.374 },
+                "End_mm"     : { "X": -1.111, "Y": -4.049 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.111, "Y": -4.049 },
+                "End_mm"     : { "X": -1.318, "Y": -2.708 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.318, "Y": -2.708 },
+                "End_mm"     : { "X": -1.443, "Y": -1.356 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.443, "Y": -1.356 },
+                "End_mm"     : { "X": -1.485, "Y": 0.0 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.485, "Y": 0.0 },
+                "End_mm"     : { "X": -1.443, "Y": 1.356 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.443, "Y": 1.356 },
+                "End_mm"     : { "X": -1.318, "Y": 2.708 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.318, "Y": 2.708 },
+                "End_mm"     : { "X": -1.111, "Y": 4.049 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -1.111, "Y": 4.049 },
+                "End_mm"     : { "X": -0.821, "Y": 5.374 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.821, "Y": 5.374 },
+                "End_mm"     : { "X": -0.45, "Y": 6.68 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -0.45, "Y": 6.68 },
+                "End_mm"     : { "X": 0.0, "Y": 7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": 7.96 },
+                "End_mm"     : { "X": -6.96, "Y": 7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -6.96, "Y": 7.96 },
+                "End_mm"     : { "X": -6.96, "Y": -7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": -6.96, "Y": -7.96 },
+                "End_mm"     : { "X": 0.0, "Y": -7.96 }
+            },
+            {
+                "PathType"   : "Line",
+                "VertexName" : "",
+                "Start_mm"   : { "X": 0.0, "Y": -7.96 },
+                "End_mm"     : { "X": -0.45, "Y": -6.68 }
+            }
+        ]
+    },
+
+    "DetailAsset__Record__SourceFiles": {
+        "Source__FolderNote"   : "ServerData__SourceCadFiles is 404-shielded from direct public URLs and Client Share Links; downloadable by signed-in Employees via API X-Accel-Redirect.",
+        "Source__SketchUpFile" : "ServerData__SourceCadFiles/44_2017__RoofVentProfile__Glazing__DguSecondaryEdgeSeal28p4__.skp",
+        "Source__Cad2dFile"    : "ServerData__SourceCadFiles/44_2017__RoofVentProfile__Glazing__DguSecondaryEdgeSeal28p4__.dxf"
+    }
+}

@@ -382,6 +382,102 @@ html.na-client-mode .na-dl-edge-reopen--left {
 }
 
 /* -----------------------------------------------------------------------------
+   REGION | Right Menu Groups: Actions Then Configuration (Adam, 08-Dec-2026)
+   One menu, no tabs; both groups fold on load and opening one folds the other.
+   ----------------------------------------------------------------------------- */
+
+.na-dl-rgroup {
+    border-bottom                      : 1px solid rgba(23, 43, 58, 0.14);
+}
+
+.na-dl-rgroup[hidden] {
+    display                            : none !important;
+}
+
+.na-dl-rgroup__toggle {
+    width                              : 100%;
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 10px;
+    min-height                         : 50px;
+    padding                            : 13px 16px;
+    border                             : none;
+    background                         : rgba(233, 237, 240, 0.48);
+    color                              : var(--Vale_PrimaryBrand);
+    font-family                        : inherit;
+    font-size                          : 14.5px;
+    font-weight                        : 700;
+    line-height                        : 1.35;
+    letter-spacing                     : 0.015em;
+    text-align                         : left;
+    cursor                             : pointer;
+    transition                         : background-color 0.2s ease;
+}
+
+.na-dl-rgroup__toggle::before {
+    content                            : '';
+    flex                               : 0 0 auto;
+    width                              : 0;
+    height                             : 0;
+    border-left                        : 5px solid transparent;
+    border-right                       : 5px solid transparent;
+    border-top                         : 6px solid var(--Vale_PrimaryBrand);
+    transition                         : transform 0.15s ease;
+}
+
+.na-dl-rgroup.is-folded > .na-dl-rgroup__toggle::before {
+    transform                          : rotate(-90deg);
+}
+
+.na-dl-rgroup__toggle > .na-dl-icon.na-dl-icon--lead {
+    width                              : 18px;
+    height                             : 18px;
+}
+
+.na-dl-rgroup__title {
+    flex                               : 1 1 auto;
+    min-width                          : 0;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    white-space                        : nowrap;
+}
+
+.na-dl-panel:hover .na-dl-rgroup__toggle,
+.na-dl-panel:focus-within .na-dl-rgroup__toggle,
+.na-dl-panel.na-dl-panel--wake .na-dl-rgroup__toggle,
+.na-dl-panel:has(.na-dl-infotip-icon--active) .na-dl-rgroup__toggle,
+body.na-dl-resizing .na-dl-panel .na-dl-rgroup__toggle {
+    background                         : #e9edf0;
+}
+
+.na-dl-panel .na-dl-rgroup__toggle:hover {
+    background                         : #dfe6ec;
+}
+
+.na-dl-rgroup:not(.is-folded) > .na-dl-rgroup__toggle {
+    border-bottom                      : 1px solid rgba(23, 43, 58, 0.10);
+}
+
+.na-dl-rgroup__toggle:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : -2px;
+}
+
+.na-dl-rgroup.is-folded > .na-dl-rgroup__body {
+    display                            : none;
+}
+
+/* Nested sections sit one step in from their group heading */
+.na-dl-rgroup__body .na-dl-acc__toggle {
+    padding-left                       : 34px;
+}
+
+.na-dl-rgroup__body > .na-dl-acc-section:last-child,
+.na-dl-rgroup__body > :last-child .na-dl-acc-section:last-child {
+    border-bottom                      : none;
+}
+
+/* -----------------------------------------------------------------------------
    REGION | Strict Single-Open Nested Accordion Sections (Readable & Spacious)
    ----------------------------------------------------------------------------- */
 
@@ -573,6 +669,226 @@ body.na-dl-resizing .na-dl-panel .na-dl-acc__body {
     padding                            : 9px 11px;
     font-size                          : 12.5px;
     line-height                        : 1.4;
+}
+
+/* -----------------------------------------------------------------------------
+   REGION | Picture Cards & Segmented Choices (Configuration)
+   -----------------------------------------------------------------------------
+   Adam, 08-Dec-2026: "The lantern designer uses csg graphics to explain items
+   in the menu rather than these hideous dropdowns". The Lantern Designer's Set
+   Out To cards, carried across: one row of landscape cards, a simplified 2D
+   section on each, the chosen card ticked in Vale navy and the others faded
+   back (most of the way back under the pointer, so they still invite the
+   click), an (i) in each card's top left for the words.
+   The drawings (na-dl-vent-graphic) carry class names only and are styled
+   here: the roof as light grey silhouettes, glass a pale tint, the closed
+   vent a dashed ghost, the opener the only navy, its travel a blue arrow.
+   Strokes are non-scaling, so the weights hold at every card width.
+   ----------------------------------------------------------------------------- */
+
+.na-dl-pick-cards {
+    display                            : grid;
+    grid-auto-flow                     : column;
+    grid-auto-columns                  : minmax(0, 1fr);
+    gap                                : 8px;
+}
+
+.na-dl-pick-card__wrap {
+    position                           : relative;
+    display                            : flex;
+    min-width                          : 0;
+}
+
+.na-dl-pick-card {
+    position                           : relative;
+    display                            : flex;
+    flex-direction                     : column;
+    align-items                        : stretch;
+    gap                                : 3px;
+    width                              : 100%;
+    min-width                          : 0;
+    padding                            : 28px 8px 9px;
+    font-family                        : var(--Vale_FontFamily);
+    text-align                         : center;
+    background                         : var(--Vale_BackgroundWhite);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 8px;
+    cursor                             : pointer;
+    transition                         : opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.na-dl-pick-cards .na-dl-pick-card:not(.is-selected) {
+    opacity                            : 0.5;
+}
+
+.na-dl-pick-cards .na-dl-pick-card:not(.is-selected):hover {
+    opacity                            : 0.88;
+    border-color                       : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-pick-card.is-selected {
+    background                         : var(--Vale_BackgroundPage);
+    cursor                             : default;
+}
+
+.na-dl-pick-card:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : 1px;
+}
+
+.na-dl-pick-card__art {
+    display                            : block;
+    width                              : 100%;
+    line-height                        : 0;
+}
+
+.na-dl-pick-card__name {
+    margin-top                         : 4px;
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    line-height                        : 1.25;
+    color                              : var(--Vale_TextPrimary);
+}
+
+.na-dl-pick-card__sub {
+    font-size                          : 11.5px;
+    line-height                        : 1.25;
+    color                              : var(--Vale_TextMuted);
+}
+
+.na-dl-pick-card__tick {
+    position                           : absolute;
+    top                                : 6px;
+    right                              : 6px;
+    width                              : 20px;
+    height                             : 20px;
+    line-height                        : 0;
+    pointer-events                     : none;
+    display                            : none;
+}
+
+.na-dl-pick-card.is-selected .na-dl-pick-card__tick {
+    display                            : block;
+}
+
+.na-dl-pick-card__tick svg {
+    width                              : 100%;
+    height                             : 100%;
+    overflow                           : visible;
+}
+
+.na-dl-pick-card__tick circle {
+    fill                               : var(--Vale_BackgroundWhite);
+    stroke                             : var(--Vale_PrimaryBrand);
+    stroke-width                       : 1.5;
+}
+
+.na-dl-pick-card__tick path {
+    fill                               : none;
+    stroke                             : var(--Vale_PrimaryBrand);
+    stroke-width                       : 2;
+    stroke-linecap                     : round;
+    stroke-linejoin                    : round;
+}
+
+/* The (i) sits over the card's top left as the card's sibling, never inside
+   the button: a tap on it reads the tip and leaves the choice alone. */
+.na-dl-pick-card__wrap > .na-dl-pick-card__info {
+    position                           : absolute;
+    top                                : 8px;
+    left                               : 8px;
+    z-index                            : 1;
+}
+
+/* The drawing */
+.na-dl-vent-graphic {
+    display                            : block;
+    width                              : 100%;
+    height                             : auto;
+    aspect-ratio                       : 790 / 463;
+    overflow                           : visible;
+}
+
+.na-dl-vent-graphic path {
+    vector-effect                      : non-scaling-stroke;
+}
+
+.na-dl-vent-graphic__ridge,
+.na-dl-vent-graphic__kerb,
+.na-dl-vent-graphic__sash {
+    fill                               : var(--Vale_BackgroundWhite);
+    stroke                             : #b9c3ce;
+    stroke-width                       : 0.9;
+}
+
+.na-dl-vent-graphic__glass {
+    fill                               : #e9f0f6;
+    stroke                             : #b9c3ce;
+    stroke-width                       : 0.9;
+}
+
+.na-dl-vent-graphic__ghost {
+    fill                               : none;
+    stroke                             : #b9c3ce;
+    stroke-width                       : 0.8;
+    stroke-dasharray                   : 3.5 2.5;
+}
+
+.na-dl-vent-graphic__opener {
+    fill                               : var(--Vale_BackgroundWhite);
+    stroke                             : var(--Vale_PrimaryBrand);
+    stroke-width                       : 1.3;
+}
+
+.na-dl-vent-graphic__travel {
+    fill                               : none;
+    stroke                             : var(--Vale_AccentBlue);
+    stroke-width                       : 1.1;
+}
+
+/* Segmented either-or choice (ETR rain sensor fitted or not) */
+.na-dl-segmented {
+    display                            : grid;
+    grid-auto-flow                     : column;
+    grid-auto-columns                  : minmax(0, 1fr);
+    padding                            : 3px;
+    gap                                : 3px;
+    background                         : var(--Vale_BackgroundPage);
+    border                             : 1px solid var(--Vale_BorderColour);
+    border-radius                      : 8px;
+}
+
+.na-dl-segmented__btn {
+    min-width                          : 0;
+    height                             : 30px;
+    padding                            : 0 8px;
+    font-family                        : var(--Vale_FontFamily);
+    font-size                          : 12.5px;
+    font-weight                        : 600;
+    color                              : var(--Vale_TextMuted);
+    background                         : transparent;
+    border                             : 0;
+    border-radius                      : 6px;
+    cursor                             : pointer;
+    white-space                        : nowrap;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+    transition                         : background-color 0.15s ease, color 0.15s ease;
+}
+
+.na-dl-segmented__btn:hover {
+    color                              : var(--Vale_PrimaryBrand);
+}
+
+.na-dl-segmented__btn.is-selected {
+    color                              : var(--Vale_BackgroundWhite);
+    background                         : var(--Vale_PrimaryBrand);
+    cursor                             : default;
+}
+
+.na-dl-segmented__btn:focus-visible {
+    outline                            : 2px solid var(--Vale_AccentBlue);
+    outline-offset                     : 1px;
 }
 
 /* -----------------------------------------------------------------------------

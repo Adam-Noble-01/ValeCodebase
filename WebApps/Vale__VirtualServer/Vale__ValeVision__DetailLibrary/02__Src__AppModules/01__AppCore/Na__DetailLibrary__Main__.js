@@ -10,14 +10,25 @@
 //              <-> 3D Viewer routing, MaxEngine Studio Stage, ValeVision 3D
 //              Layout-Editor-style Left ("Settings & Tools") and Right
 //              ("Actions" | "Configure") full-height drag-resizable side
-//              panels, Left-to-Right Assembly Outliner, Kinematics & Exploded
-//              precision sliders, Section/Measure tools, Authoring Studio, and
-//              the Playwright MCP bridge
+//              panels, the Assembly Outliner (its own window or docked),
+//              Kinematics & Exploded precision sliders, Section/Measure tools,
+//              Authoring Studio, and the Playwright MCP bridge
 // CREATED    : 01-Dec-2026
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 08-Dec-2026 - Detail Library v0.7.12 (the Assembly Outliner window)
+// - The outliner opens and closes through its own module (O, the header
+//   button, the left panel's button): in ValeVision's pop-out window by
+//   default, or docked on the stage. It stays open from detail to detail and
+//   empties in the gallery (ClearScene) instead of being hidden.
+// - The stage's arrow keys go to the outliner first while it is open; a
+//   group row lights every part in it (ApplyFocusState takes a list); the
+//   left panel redraws 90 ms after the last outliner selection, so held
+//   arrows stay smooth. "Show All Parts" also shows parts hidden there.
+// - The MCP bridge reads getState().outliner and drives outliner(cmd, arg).
+//
 // 02-Dec-2026 - Detail Library v0.7.3 (Key Actions in the Server's Activity Ledger)
 // - Start initialises Na__DetailLibrary__ActivityLog__.js with a getter for
 //   this module's state; it only listens (no other line here changed).
@@ -71,6 +82,7 @@ import {
 import { Na__DlIcon__Put, Na__DlIcon__Make, Na__DlIcon__Lead } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
 import { Na__DlTip__Attach, Na__DlTip__Set, Na__DlTip__Hide } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 import { Na__DlCoords__MetresToThreeMm } from '../04__MathUtils/Na__DetailLibrary__Coords__.js';
+import { Na__DlSectionBake__Slice, Na__DlSectionBake__PartBounds } from '../04__MathUtils/Na__DetailLibrary__SectionBake2d__.js';
 import {
     Na__DlUi__InitSidePanels,
     Na__DlUi__SetColumnWidth,
@@ -138,7 +150,14 @@ import {
 import {
     Na__DlOutliner__Initialize,
     Na__DlOutliner__BindScene,
-    Na__DlOutliner__RevealNode
+    Na__DlOutliner__ClearScene,
+    Na__DlOutliner__RevealNode,
+    Na__DlOutliner__Render,
+    Na__DlOutliner__Toggle,
+    Na__DlOutliner__IsOpen,
+    Na__DlOutliner__HandleStageKey,
+    Na__DlOutliner__GetSnapshot,
+    Na__DlOutliner__Command
 } from '../26__System__AssemblyOutliner/Na__DetailLibrary__AssemblyOutliner__.js';
 import { Na__DlInspector__RenderPartBody } from '../30__System__ViewerTools/Na__DetailLibrary__InspectorAndViews2d__.js';
 import {
@@ -186,7 +205,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         selectedEntry        : null,
         focusMode            : 'highlight',
         activeSceneId        : null,
-        activeRightTab       : 'actions',                                       // <-- 'actions' | 'configure'
+        activeRightTab       : null,                                            // <-- Open right group: 'actions' | 'configure' | null (both folded)
         lastExplodeGuardOn   : false,
         clientParamOverrides : null
     };
@@ -206,44 +225,52 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         return Na__DlParametric__HasConfigurator(rawAsm);
     }
 
+    // FUNCTION | Sync the Single Right Menu: Actions Group Then Configuration Group
+    // ------------------------------------------------------------
+    // Adam (08-Dec-2026): no tabs; Actions and Configuration sit in one menu, Actions first,
+    // both folded by default. Opening one group folds the other (nest complexity until needed).
+    // ------------------------------------------------------------
     function Na__DlMain__SyncRightTabsDom() {
+        const grpActions = document.getElementById('naDlGroupActions');
+        const grpConfig  = document.getElementById('naDlGroupConfigure');
         const tabActions = document.getElementById('naDlTabActions');
         const tabConfig  = document.getElementById('naDlTabConfigure');
-        const actScroll  = document.getElementById('naDlActionsScroll');
         const cfgScroll  = document.getElementById('naDlConfiguratorDrawer');
-        const reopenR    = document.getElementById('naDlRightReopenBtn');
 
         const canCfg = Na__DlMain__IsConfigureAvailable();
         if (!canCfg && Na__DlMain__State.activeRightTab === 'configure') {
-            Na__DlMain__State.activeRightTab = 'actions';
+            Na__DlMain__State.activeRightTab = null;
         }
+        const onAct = Na__DlMain__State.activeRightTab === 'actions';
         const onCfg = canCfg && Na__DlMain__State.activeRightTab === 'configure';
 
-        if (tabConfig) {
-            tabConfig.hidden = !canCfg;
-            tabConfig.classList.toggle('is-active', onCfg);
-            tabConfig.setAttribute('aria-selected', String(onCfg));
-        }
-        if (tabActions) {
-            tabActions.classList.toggle('is-active', !onCfg);
-            tabActions.setAttribute('aria-selected', String(!onCfg));
-        }
-        if (actScroll) actScroll.hidden = onCfg;
-        if (cfgScroll) cfgScroll.hidden = !onCfg;
-        if (reopenR) reopenR.textContent = onCfg ? '\u2039 Configure' : '\u2039 Actions';
-    }
+        if (grpActions) grpActions.classList.toggle('is-folded', !onAct);
+        if (tabActions) tabActions.setAttribute('aria-expanded', String(onAct));
 
+        if (grpConfig) {
+            grpConfig.hidden = !canCfg;
+            grpConfig.classList.toggle('is-folded', !onCfg);
+        }
+        if (tabConfig) tabConfig.setAttribute('aria-expanded', String(onCfg));
+        if (cfgScroll) cfgScroll.hidden = !onCfg;
+    }
+    // ------------------------------------------------------------
+
+    // FUNCTION | Unfold One Right Group ('actions' | 'configure'), or Fold Both (null)
+    // ------------------------------------------------------------
     function Na__DlMain__SetRightTab(tabId, resetTabFolds) {
-        const canCfg = Na__DlMain__IsConfigureAvailable();
-        const next   = (tabId === 'configure' && canCfg) ? 'configure' : 'actions';
+        const canCfg  = Na__DlMain__IsConfigureAvailable();
+        let next      = null;
+        if (tabId === 'actions') next = 'actions';
+        if (tabId === 'configure' && canCfg) next = 'configure';
         const changed = Na__DlMain__State.activeRightTab !== next;
         Na__DlMain__State.activeRightTab = next;
 
-        if (Na__DlUi__IsColumnFolded('right')) {
+        if (next && Na__DlUi__IsColumnFolded('right')) {
             Na__DlUi__SetColumnFolded('right', false);
         }
 
-        if (changed && resetTabFolds !== false) {
+        if (changed && next && resetTabFolds !== false) {
             const grp   = next === 'configure' ? 'right_configure' : 'right_actions';
             const scope = document.getElementById(next === 'configure' ? 'naDlConfiguratorDrawer' : 'naDlActionsScroll');
             Na__DlUi__SetOpenSection(grp, null, scope);
@@ -252,6 +279,12 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         Na__DlMain__SyncRightTabsDom();
         Na__DlMain__SyncHeaderControls();
     }
+
+    function Na__DlMain__ToggleRightGroup(groupId) {
+        const isOpen = Na__DlMain__State.activeRightTab === groupId;
+        Na__DlMain__SetRightTab(isOpen ? null : groupId, true);
+    }
+    // ------------------------------------------------------------
 
     function Na__DlMain__SyncHeaderControls() {
         if (Na__DlMain__State.isClientLink) return;
@@ -270,8 +303,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         }
 
         const outToggle = document.getElementById('naDlOutlinerToggle');
-        const outDrawer = document.getElementById('naDlOutlinerDrawer');
-        if (outToggle && outDrawer) outToggle.classList.toggle('na-dl-btn--active', !outDrawer.hidden);
+        if (outToggle) outToggle.classList.toggle('na-dl-btn--active', Na__DlOutliner__IsOpen());   // <-- Open docked or in its own window
 
         const cfgToggle = document.getElementById('naDlConfiguratorToggle');
         if (cfgToggle) {
@@ -1317,9 +1349,9 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         }
         host.appendChild(secAcc.sectionEl);
 
-        // Section 3: Assembly Outliner
-        const outDrawer = document.getElementById('naDlOutlinerDrawer');
-        const outOpen   = Boolean(outDrawer && !outDrawer.hidden);
+        // Section 3: Assembly Outliner (its own window, or docked on the stage)
+        const outOpen   = Na__DlOutliner__IsOpen();
+        const outHidden = Na__DlOutliner__GetSnapshot().hidden.length;
         const nodeCount = ctx.nodeMap ? ctx.nodeMap.size : 0;
 
         const outAcc = Na__DlUi__CreateAccordionSection({
@@ -1329,7 +1361,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             title     : 'Assembly Outliner',
             badgeText : outOpen ? 'Open' : (nodeCount + ' nodes'),
             infoText  : [
-                'Opens the Left-to-Right Miller-column Assembly Tree Outliner (Shortcut: O) beside this panel to audit sub-assemblies, components, products, and shared resources.'
+                'Every part of this detail as a tree, in its own window (or docked on the stage). Up and Down step through the parts, Right and Left go into and out of each assembly. While it is open, a click on a part in 3D selects it instead of opening it. Right-click a part to copy its details for a bug report. Shortcut: O.'
             ],
             scopeEl   : host
         });
@@ -1342,24 +1374,23 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         toggleOutBtn.type        = 'button';
         toggleOutBtn.className   = 'na-dl-btn' + (outOpen ? ' na-dl-btn--primary' : '');
         toggleOutBtn.style.flex  = '1';
-        toggleOutBtn.textContent = outOpen ? 'Hide Tree Outliner (O)' : 'Open Tree Outliner (O)';
+        toggleOutBtn.textContent = outOpen ? 'Close Assembly Outliner (O)' : 'Open Assembly Outliner (O)';
         Na__DlIcon__Lead(toggleOutBtn, 'Outliner');
         toggleOutBtn.addEventListener('click', () => {
-            if (outDrawer) outDrawer.hidden = !outDrawer.hidden;
-            Na__DlMain__SyncHeaderControls();
-            Na__DlMain__RenderLeftPanel();
+            Na__DlOutliner__Toggle();                                           // <-- Its onOpenChange syncs the header and this panel
         });
         outBtnRow.appendChild(toggleOutBtn);
 
-        if (Na__DlMain__State.selectedEntry) {
+        if (Na__DlMain__State.selectedEntry || outHidden > 0) {
             const clrSelBtn = Na__DlMain__IconButton({
                 icon    : 'Show',
                 word    : 'Show All Parts',
-                help    : 'Clear active part selection and restore full assembly visibility.',
+                help    : 'Clear active part selection and restore full assembly visibility, parts hidden in the Assembly Outliner too.',
                 onClick : () => {
                     Na__DlMain__State.selectedEntry = null;
                     Na__DlBuilder__ApplyFocusState(ctx, null, 'highlight');
                     Na__DlOutliner__RevealNode(null);
+                    if (outHidden > 0) Na__DlOutliner__Command('showAll');
                     Na__DlMain__RenderLeftPanel();
                 }
             });
@@ -1396,6 +1427,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                     newMode
                 );
                 Na__DlMain__RenderLeftPanel();
+                Na__DlOutliner__Render();                                       // <-- The outliner's Isolate and Ghost buttons show the new mode
             }
         );
         host.appendChild(inspAcc.sectionEl);
@@ -1605,8 +1637,8 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         document.getElementById('naDlBreadcrumbBack').hidden     = true;
         document.getElementById('naDlConfiguratorToggle').hidden = true;
         document.getElementById('naDlOutlinerToggle').hidden     = true;
-        document.getElementById('naDlOutlinerDrawer').hidden     = true;
         document.getElementById('naDlShareBtn').hidden           = true;
+        Na__DlOutliner__ClearScene();                                           // <-- No detail open: the outliner empties; its window stays where it is
         Na__DlCarousel__Hide();
 
         if (pushHistory !== false) {
@@ -1667,9 +1699,6 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         // CRITICAL UI RULE (Adam, 02-Dec-2026): Every accordion section across Left & Right panels starts folded on init/load
         Na__DlUi__ResetAllAccordions();
 
-        const outDrawer = document.getElementById('naDlOutlinerDrawer');
-        if (outDrawer) outDrawer.hidden = true;
-
         if (!Na__DlMain__State.isClientLink) {
             Na__DlConfigurator__BindDetail(
                 valeId,
@@ -1679,9 +1708,9 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             );
 
             const canCfg = Na__DlParametric__HasConfigurator(rawBundle.record) && Na__DlMain__State.canConfigure;
-            Na__DlMain__State.activeRightTab = (openConfigurator && canCfg) ? 'configure' : 'actions';
+            Na__DlMain__State.activeRightTab = (openConfigurator && canCfg) ? 'configure' : null;
         } else {
-            Na__DlMain__State.activeRightTab = 'actions';
+            Na__DlMain__State.activeRightTab = null;
         }
 
         Na__DlMain__SyncRightTabsDom();
@@ -1762,7 +1791,9 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         const leftTitle  = document.getElementById('naDlLeftPanelTitle');
         const tabActions = document.getElementById('naDlTabActions');
         const tabConfig  = document.getElementById('naDlTabConfigure');
+        const rightTitle = document.getElementById('naDlRightPanelTitle');
         if (leftTitle) Na__DlIcon__Lead(leftTitle, 'StageDisplay');
+        if (rightTitle) Na__DlIcon__Lead(rightTitle, 'Animated');
         if (tabActions) Na__DlIcon__Lead(tabActions, 'Animated');
         if (tabConfig) Na__DlIcon__Lead(tabConfig, 'Configurator');
 
@@ -1798,8 +1829,8 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             Na__DlTip__Attach(rightFoldBtn, { Title : 'Fold Right Panel', Help : 'Collapse the right panel to expand the 3D stage.' });
             rightFoldBtn.addEventListener('click', () => Na__DlUi__SetColumnFolded('right', true));
         }
-        if (tabActions) tabActions.addEventListener('click', () => Na__DlMain__SetRightTab('actions', true));
-        if (tabConfig) tabConfig.addEventListener('click', () => Na__DlMain__SetRightTab('configure', true));
+        if (tabActions) tabActions.addEventListener('click', () => Na__DlMain__ToggleRightGroup('actions'));
+        if (tabConfig) tabConfig.addEventListener('click', () => Na__DlMain__ToggleRightGroup('configure'));
 
         const canvasEl = document.getElementById('renderCanvas');
 
@@ -1870,13 +1901,44 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                     });
                 }
             },
-            onClose : () => Na__DlMain__SetRightTab('actions', true)
+            onClose : () => Na__DlMain__SetRightTab(null, true)
         });
 
+        // Assembly Outliner (26): its own window or docked; arrows step the parts, pick only in 3D while open, right-click to copy
+        let outLeftPanelTimer = 0;
+        const outRenderLeftPanelSoon = () => {                                  // <-- Held arrow keys select many parts a second: the 3D lights at once, the panel once they rest
+            window.clearTimeout(outLeftPanelTimer);
+            outLeftPanelTimer = window.setTimeout(() => Na__DlMain__RenderLeftPanel(), 90);
+        };
         Na__DlOutliner__Initialize(document.getElementById('naDlOutlinerDrawer'), (entry) => {
             Na__DlMain__State.selectedEntry = entry;
             Na__DlBuilder__ApplyFocusState(Na__DlMain__State.sceneCtx, entry ? entry.uid : null, Na__DlMain__State.focusMode);
-            Na__DlMain__RenderLeftPanel();
+            outRenderLeftPanelSoon();
+        }, {
+            canvasEl      : canvasEl,
+            onSelectGroup : (uids) => {                                         // <-- A group row (one Vale ID, material or tier): light every part in it
+                Na__DlMain__State.selectedEntry = null;
+                Na__DlBuilder__ApplyFocusState(Na__DlMain__State.sceneCtx, uids, Na__DlMain__State.focusMode);
+                outRenderLeftPanelSoon();
+            },
+            getFocusMode  : () => Na__DlMain__State.focusMode,
+            setFocusMode  : (mode) => {
+                Na__DlMain__State.focusMode = mode || 'highlight';
+                Na__DlBuilder__ApplyFocusState(
+                    Na__DlMain__State.sceneCtx,
+                    Na__DlMain__State.selectedEntry ? Na__DlMain__State.selectedEntry.uid : null,
+                    Na__DlMain__State.focusMode
+                );
+                outRenderLeftPanelSoon();
+            },
+            onOpenChange  : () => {
+                Na__DlMain__SyncHeaderControls();
+                Na__DlMain__RenderLeftPanel();
+            },
+            getContext    : () => ({
+                demoId         : Na__DlMain__State.activeDemoId,
+                sectionEnabled : Na__DlTools3d__State.sectionEnabled
+            })
         });
 
         Na__DlKinematics__Initialize(canvasEl, {
@@ -1933,17 +1995,14 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
         document.getElementById('naDlConfiguratorToggle').addEventListener('click', () => {
             if (!Na__DlMain__IsConfigureAvailable()) return;
             if (!Na__DlUi__IsColumnFolded('right') && Na__DlMain__State.activeRightTab === 'configure') {
-                Na__DlMain__SetRightTab('actions', true);
+                Na__DlMain__SetRightTab(null, true);
             } else {
                 Na__DlMain__SetRightTab('configure', true);
             }
         });
 
         document.getElementById('naDlOutlinerToggle').addEventListener('click', () => {
-            const outDrw = document.getElementById('naDlOutlinerDrawer');
-            outDrw.hidden = !outDrw.hidden;
-            Na__DlMain__SyncHeaderControls();
-            Na__DlMain__RenderLeftPanel();
+            Na__DlOutliner__Toggle();                                           // <-- In its own window by default (a click may open one); its onOpenChange syncs the header and the left panel
         });
 
         document.getElementById('naDlShareBtn').addEventListener('click', () => {
@@ -1967,6 +2026,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 return;
             }
             if (ev.ctrlKey || ev.metaKey || ev.altKey) return;                  // <-- Ctrl+S, Ctrl+C, Ctrl+F, Ctrl+L belong to the browser and the annotation editor, not the plain-letter keys
+            if (Na__DlOutliner__HandleStageKey(ev)) return;                     // <-- Outliner open: Up and Down step the parts, Right and Left go in and out of assemblies
             const inViewer = !document.getElementById('naDlViewerRoot').hidden;
             if (ev.key === '/' && !document.getElementById('naDlGalleryRoot').hidden) {
                 ev.preventDefault();
@@ -2040,8 +2100,10 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 configurator    : Na__DlConfigurator__GetSnapshot(),
                 viewCarousel    : Na__DlCarousel__GetSnapshot(),
                 sectionEnabled  : Na__DlTools3d__State.sectionEnabled,
-                meshCount       : Na__DlMain__State.sceneCtx ? Na__DlMain__State.sceneCtx.meshNodes.length : 0
+                meshCount       : Na__DlMain__State.sceneCtx ? Na__DlMain__State.sceneCtx.meshNodes.length : 0,
+                outliner        : Na__DlOutliner__GetSnapshot()
             }),
+            outliner            : (cmd, arg) => Na__DlOutliner__Command(cmd, arg),   // <-- Drive the Assembly Outliner as a person would (open, select, step, into, out, search, hide, menu, copyText...)
             openDetail : (id, demoId, openConfig) => Na__DlMain__OpenDetail3d(id, true, {
                 demoId           : demoId || '',
                 openConfigurator : Boolean(openConfig)
@@ -2058,6 +2120,8 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                     right_configure : 'naDlConfiguratorDrawer'
                 };
                 const scopeEl = document.getElementById(scopeMap[groupKey] || '');
+                if (sectionId && groupKey === 'right_actions') Na__DlMain__SetRightTab('actions', false);
+                if (sectionId && groupKey === 'right_configure') Na__DlMain__SetRightTab('configure', false);
                 Na__DlUi__SetOpenSection(groupKey, sectionId || null, scopeEl);
                 return Na__DlUi__GetOpenSection(groupKey);
             },
@@ -2094,6 +2158,8 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                 Na__DlTools3d__UpdateSection();
                 Na__DlMain__RenderLeftPanel();
             },
+            bakeSection2d         : (opts) => Na__DlSectionBake__Slice(Na__DlMain__State.sceneCtx, opts),
+            partBounds            : (filterText) => Na__DlSectionBake__PartBounds(Na__DlMain__State.sceneCtx, filterText),
             zoomExtents           : () => Na__DlEngine__ZoomExtents(),
             frameForCardThumbnail : (opts) => Na__DlEngine__FrameForCardThumbnail(opts),
             applyCameraScene      : (sc) => Na__DlEngine__ApplyCameraScene(sc),

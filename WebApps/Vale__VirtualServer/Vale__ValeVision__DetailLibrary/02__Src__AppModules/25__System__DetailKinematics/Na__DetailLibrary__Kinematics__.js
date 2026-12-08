@@ -13,6 +13,22 @@
 //              prompt chips, and Exploded Assembly separation
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 08-Dec-2026 - Detail Library v0.7.12 (the Assembly Outliner window)
+// - Pick only: while the Assembly Outliner is open a click on a part selects
+//   it and never runs its open or shut action, and the hover chip names the
+//   part instead of offering the action. Adam, 08-Dec-2026: "when menu is
+//   open animations stop otherwise yiy cant selkect items".
+// - Na__DlKinematics__StopAnimations freezes every joint, cue and explode
+//   tween where it stands; Na__DlKinematics__SetPickOnly calls it on opening.
+// - A pick skips a part hidden by a hidden parent (the outliner hides a part
+//   by its unit group), and Na__DlKinematics__PickNodeAtClient lends the pick
+//   to the outliner's right-click menu on the 3D stage.
+// - Na__DlKinematics__HidePrompt is exported so that menu can clear the hover
+//   chip, which otherwise showed behind the menu's title.
+//
 // =============================================================================
 
 import * as THREE from 'three';
@@ -27,10 +43,11 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 // REGION | Module State & Reusable Math Scratch Objects
 // -----------------------------------------------------------------------------
 
-    const Na__DlKinematics__Raycaster = new THREE.Raycaster();
-    const Na__DlKinematics__Pointer   = new THREE.Vector2();
-    const Na__DlKinematics__AxisY     = new THREE.Vector3(0, 1, 0);
-    const Na__DlKinematics__AxisZ     = new THREE.Vector3(0, 0, 1);
+    const Na__DlKinematics__Raycaster        = new THREE.Raycaster();
+    const Na__DlKinematics__Pointer          = new THREE.Vector2();
+    const Na__DlKinematics__AxisY            = new THREE.Vector3(0, 1, 0);
+    const Na__DlKinematics__AxisZ            = new THREE.Vector3(0, 0, 1);
+    const Na__DlKinematics__ANIM_SPEED_SCALE = 0.75;                            // <-- Rev 04 Item 8: global 75% animation speed (1.3333x duration & cues)
 
     const Na__DlKinematics__State = {
         sceneCtx        : null,
@@ -43,6 +60,7 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         explodeTween    : null,
         hoverPromptsOn  : true,
         suspended       : false,                                                // <-- Suspended while Measure tool is active
+        pickOnly        : false,                                                // <-- The Assembly Outliner is open: a click selects, never opens or shuts
         pointerDownPos  : null,
         promptEl        : null,
         onPoseChange    : null,
@@ -469,20 +487,28 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 
     // HELPER FUNCTION | Solve Roof Vent Manual Brass Screwjack Closed-Loop 3D Linkage
     // ------------------------------------------------------------
-    // Aligned to Modeller 6's released 30_2061..2064 definitions (CAD R4 & R6):
+    // Aligned to Rev 02 Dual-Stage Counter-Rotating Telescopic Winder Contract
+    // (Rev02__ManualWinderTelescopicSpec__.json, Modeller 6 30_2061..2065):
     // - 30_2062 (OuterSleeve__SwivelBarrel, bore along +Z_SU / +Y_Three) pitches
     //   around ROT_MAN_TRUNNION X-axis toward P_clevis(theta).
     // - 30_2064 (SashBracket__PivotMount) rides flush on VentSashLeaf at
     //   P_clevis(theta) (or pitches if Mech__PitchSashBracket is set).
-    // - 30_2063 (ThreadedRod__WithHookEye, spindle along -Z_SU / -Y_Three) seats
-    //   at P_clevis(theta), aims straight down through ROT_MAN_TRUNNION, and spins
-    //   axially by (L(theta) - L(0)) / 2.0 * 2 * Math.PI (2.0 mm thread lead).
+    // - Dual-stage telescopic mode (when 30_2065 innerSpindleUid is present):
+    //     stage1TravelMm = stage1Fraction * totalExtensionMm  (0.50 default)
+    //     stage2TravelMm = stage2Fraction * totalExtensionMm  (0.50 default)
+    //     pOuter30_2063  = pTrunnion + (closedLengthMm + stage1TravelMm) * uHat
+    //     pInner30_2065  = pClevis(theta)                     (0.000 mm drift)
+    //     outerSpinRad   = +(stage1TravelMm / lead) * 2 * PI  (RH about +uHat)
+    //     innerSpinRad   = -(stage2TravelMm / lead) * 2 * PI  (LH counter-spin about +uHat)
+    // - Backward-compatible 1-stage fallback when innerSpindleUid is omitted.
     // ------------------------------------------------------------
     function Na__DlKinematics__SolveManualScrewjack(mech, ctx) {
-        const barrelEntry     = mech.outerBarrelUid ? ctx.nodeMap.get(mech.outerBarrelUid) : null;
-        const spindleEntry    = mech.threadedSpindleUid ? ctx.nodeMap.get(mech.threadedSpindleUid) : null;
-        const sashClevisEntry = mech.sashClevisUid ? ctx.nodeMap.get(mech.sashClevisUid) : null;
-        if (!barrelEntry && !spindleEntry && !sashClevisEntry) return;
+        const barrelEntry       = mech.outerBarrelUid ? ctx.nodeMap.get(mech.outerBarrelUid) : null;
+        const spindleEntry      = mech.threadedSpindleUid ? ctx.nodeMap.get(mech.threadedSpindleUid) : null;
+        const innerSpindleEntry = mech.innerSpindleUid ? ctx.nodeMap.get(mech.innerSpindleUid) : null;
+        const swivelHeadEntry   = mech.swivelHeadUid ? ctx.nodeMap.get(mech.swivelHeadUid) : null;
+        const sashClevisEntry   = mech.sashClevisUid ? ctx.nodeMap.get(mech.sashClevisUid) : null;
+        if (!barrelEntry && !spindleEntry && !innerSpindleEntry && !swivelHeadEntry && !sashClevisEntry) return;
 
         const pTrunnion = mech.trunnionWorldM;
         const pClevis   = Na__DlKinematics__ResolveSashPinWorldM(
@@ -520,28 +546,72 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
             Na__DlKinematics__SetNodeWorldPose(sashClevisEntry, pClevis, qBarrel);
         }
 
-        // 3. Seat threaded rod + hook eye (30_2063) at P_clevis(theta), aim through trunnion & spin axially
-        const extMm   = lenMm - mech.closedLengthMm;
-        const spinRad = (extMm / mech.threadLeadMm) * Math.PI * 2.0;
-        if (spindleEntry) {
-            const ySpindle = mech.spindlePointsPositiveZ ? downAxis : uHat;
-            const zSpindle = new THREE.Vector3().crossVectors(mech.axisT, ySpindle).normalize();
-            const qAimed   = new THREE.Quaternion().setFromRotationMatrix(
-                new THREE.Matrix4().makeBasis(mech.axisT, ySpindle, zSpindle)
-            );
-            const qSpin    = new THREE.Quaternion().setFromAxisAngle(downAxis, spinRad);
-            const qSpindle = qSpin.multiply(qAimed);
-            Na__DlKinematics__SetNodeWorldPose(spindleEntry, pClevis, qSpindle);
+        // 2B. Rev 04 Item 3: Non-spinning upper clevis swivel head (30_2066) pinned at P_clevis(theta) (spinRad === 0.0 ALWAYS)
+        if (swivelHeadEntry) {
+            Na__DlKinematics__SetNodeWorldPose(swivelHeadEntry, pClevis, qBarrel);
         }
 
-        // Analytical radial coaxiality check at trunnion (0.000 mm drift)
-        const pOnShaftAtTrunnion = pClevis.clone().addScaledVector(downAxis, lenM);
-        const driftMm            = pOnShaftAtTrunnion.distanceTo(pTrunnion) * 1000.0;
+        // 3. Dual-stage counter-rotating telescopic screwjack (30_2063 outer RH tube + 30_2065 inner LH spindle)
+        const totalExtMm     = lenMm - mech.closedLengthMm;
+        const hasInnerStage  = Boolean(innerSpindleEntry);
+        const stage1Frac     = hasInnerStage ? mech.stage1Fraction : 1.0;
+        const stage2Frac     = hasInnerStage ? mech.stage2Fraction : 0.0;
+        const stage1TravelMm = stage1Frac * totalExtMm;
+        const stage2TravelMm = stage2Frac * totalExtMm;
 
-        mech.rodLengthMm          = Math.round(lenMm * 1000) / 1000;
-        mech.rodExtensionMm       = Math.round(extMm * 1000) / 1000;
+        const outerSpinRad   = +(stage1TravelMm / mech.threadLeadMm) * Math.PI * 2.0;
+        const innerSpinRad   = hasInnerStage ? -(stage2TravelMm / mech.threadLeadMm) * Math.PI * 2.0 : 0.0;
+
+        const pOuterWorld    = hasInnerStage
+            ? pTrunnion.clone().addScaledVector(uHat, (mech.closedLengthMm + stage1TravelMm) * 0.001)
+            : pClevis;
+
+        if (spindleEntry) {
+            const ySpindle   = mech.spindlePointsPositiveZ ? downAxis : uHat;
+            const zSpindle   = new THREE.Vector3().crossVectors(mech.axisT, ySpindle).normalize();
+            const qAimed     = new THREE.Quaternion().setFromRotationMatrix(
+                new THREE.Matrix4().makeBasis(mech.axisT, ySpindle, zSpindle)
+            );
+            const qOuterSpin = new THREE.Quaternion().setFromAxisAngle(uHat, outerSpinRad);
+            const qOuter     = qOuterSpin.multiply(qAimed);
+            Na__DlKinematics__SetNodeWorldPose(spindleEntry, pOuterWorld, qOuter);
+        }
+
+        if (innerSpindleEntry) {
+            const yInner     = mech.innerPointsPositiveZ ? downAxis : uHat;
+            const zInner     = new THREE.Vector3().crossVectors(mech.axisT, yInner).normalize();
+            const qAimedIn   = new THREE.Quaternion().setFromRotationMatrix(
+                new THREE.Matrix4().makeBasis(mech.axisT, yInner, zInner)
+            );
+            const qInnerSpin = new THREE.Quaternion().setFromAxisAngle(uHat, innerSpinRad);
+            const qInner     = qInnerSpin.multiply(qAimedIn);
+            Na__DlKinematics__SetNodeWorldPose(innerSpindleEntry, pClevis, qInner);
+        }
+
+        // Analytical coaxiality & clevis convergence check (0.000 mm drift)
+        const pOnShaftAtTrunnion = pClevis.clone().addScaledVector(downAxis, lenM);
+        const pClevisFromStages  = pOuterWorld.clone().addScaledVector(uHat, stage2TravelMm * 0.001);
+        const driftMm            = Math.max(
+            pOnShaftAtTrunnion.distanceTo(pTrunnion) * 1000.0,
+            pClevisFromStages.distanceTo(pClevis) * 1000.0
+        );
+
+        const boundCasJoint       = mech.casementJointId ? Na__DlKinematics__State.joints.get(mech.casementJointId) : null;
+        mech.rodLengthMm          = Math.round(lenMm * 10000) / 10000;
+        mech.rodExtensionMm       = Math.round(totalExtMm * 10000) / 10000;
+        mech.stage1TravelMm       = Math.round(stage1TravelMm * 10000) / 10000;
+        mech.stage2TravelMm       = Math.round(stage2TravelMm * 10000) / 10000;
+        mech.outerSpinRad         = outerSpinRad;
+        mech.innerSpinRad         = innerSpinRad;
+        mech.outerSpinTurns       = Math.round((outerSpinRad / (Math.PI * 2.0)) * 10000) / 10000;
+        mech.innerSpinTurns       = Math.round((innerSpinRad / (Math.PI * 2.0)) * 10000) / 10000;
+        mech.swivelHeadSpinRad    = 0.0;
+        mech.swivelHeadSpins      = false;
+        mech.hasSwivelHead        = Boolean(swivelHeadEntry);
+        mech.counterRotating      = hasInnerStage;
+        mech.maxAngleManualDeg    = boundCasJoint ? boundCasJoint.maxValue : 17.5;
         mech.barrelPitchDeltaDeg  = Math.round(THREE.MathUtils.radToDeg(deltaPsi) * 1000) / 1000;
-        mech.spinTurns            = Math.round((extMm / mech.threadLeadMm) * 1000) / 1000;
+        mech.spinTurns            = Math.round((totalExtMm / mech.threadLeadMm) * 1000) / 1000;
         mech.clevisDriftMm        = Math.round(driftMm * 1000000) / 1000000;
     }
     // ------------------------------------------------------------
@@ -626,14 +696,24 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Scale Raw Duration or Delay Milliseconds by Global Speed Scale (0.75x)
+    // ------------------------------------------------------------
+    function Na__DlKinematics__ScaleAnimMs(rawMs) {
+        return Math.round((Number(rawMs) || 0) / Na__DlKinematics__ANIM_SPEED_SCALE);
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Start a Single Smooth Joint Tween After Optional Delay
     // ------------------------------------------------------------
-    function Na__DlKinematics__AnimateJointTo(jointId, targetVal, durationMs, delayMs) {
+    function Na__DlKinematics__AnimateJointTo(jointId, targetVal, durationMs, delayMs, preScaled) {
         const j = Na__DlKinematics__State.joints.get(jointId);
         if (!j) return;
         const clamped = Math.max(j.minValue, Math.min(j.maxValue, Number(targetVal) || 0));
-        const dur     = Math.max(120, Number(durationMs) || j.durationMs || 520);
-        const dly     = Math.max(0, Number(delayMs) || 0);
+        const rawDur  = Math.max(120, Number(durationMs) || j.baseDurationMs || 520);
+        const rawDly  = Math.max(0, Number(delayMs) || 0);
+        const dur     = preScaled ? rawDur : Math.max(160, Na__DlKinematics__ScaleAnimMs(rawDur));
+        const dly     = preScaled ? rawDly : Na__DlKinematics__ScaleAnimMs(rawDly);
 
         if (dly <= 1) {
             j.startValue  = j.currentValue;
@@ -773,7 +853,7 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 moving = true;
                 if (cues[c].waitMs <= 0) {
                     const cue = cues.splice(c, 1)[0];
-                    Na__DlKinematics__AnimateJointTo(cue.jointId, cue.targetVal, cue.durationMs, 0);
+                    Na__DlKinematics__AnimateJointTo(cue.jointId, cue.targetVal, cue.durationMs, 0, true);
                 }
             }
 
@@ -815,6 +895,12 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 return;
             }
             const hit    = Na__DlKinematics__PickAtClient(ev.clientX, ev.clientY);
+            if (Na__DlKinematics__State.pickOnly) {                             // <-- Outliner open: name the part, offer no action
+                canvasEl.style.cursor = hit ? 'pointer' : 'grab';
+                if (hit && hit.nodeEntry) Na__DlKinematics__ShowPrompt(ev.clientX, ev.clientY, hit.nodeEntry.label || hit.nodeEntry.uid);
+                else Na__DlKinematics__HidePrompt();
+                return;
+            }
             const action = hit ? Na__DlKinematics__ResolveInteractiveTarget(hit.nodeEntry) : null;
 
             if (action && Na__DlKinematics__State.hoverPromptsOn) {
@@ -852,8 +938,15 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 return;
             }
 
-            const action       = Na__DlKinematics__ResolveInteractiveTarget(hit.nodeEntry);
             const isClientMode = document.documentElement.classList.contains('na-client-mode');
+            if (Na__DlKinematics__State.pickOnly && !isClientMode) {            // <-- Outliner open: select only
+                if (typeof Na__DlKinematics__State.onPartClick === 'function') {
+                    Na__DlKinematics__State.onPartClick(hit.nodeEntry);
+                }
+                return;
+            }
+
+            const action       = Na__DlKinematics__ResolveInteractiveTarget(hit.nodeEntry);
 
             if (action && (!isClientMode || action.clientInteractive !== false)) {
                 Na__DlKinematics__ExecuteAction(action);
@@ -886,7 +979,7 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 
         for (let i = 0; i < hits.length; i++) {
             const h = hits[i];
-            if (!h.object.visible) continue;
+            if (!Na__DlKinematics__IsShown(h.object)) continue;                 // <-- Its own flag, or a hidden parent (the outliner's eye)
             if (clipPlanes && clipPlanes.length > 0) {
                 const clipped = clipPlanes.some((pl) => pl.distanceToPoint(h.point) < -1e-4);
                 if (clipped) continue;
@@ -896,6 +989,28 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
             }
         }
         return null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Is an Object Drawn? (It and Every Parent Visible)
+    // ------------------------------------------------------------
+    function Na__DlKinematics__IsShown(obj) {
+        let cur = obj;
+        while (cur) {
+            if (cur.visible === false) return false;
+            cur = cur.parent;
+        }
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Part Under a Point of the Screen, or Null (the Outliner's Right-Click)
+    // ------------------------------------------------------------
+    function Na__DlKinematics__PickNodeAtClient(clientX, clientY) {
+        const hit = Na__DlKinematics__PickAtClient(clientX, clientY);
+        return hit ? hit.nodeEntry : null;
     }
     // ------------------------------------------------------------
 
@@ -1059,7 +1174,8 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 currentValue      : defV,
                 startValue        : defV,
                 targetValue       : defV,
-                durationMs        : jRec.Joint__DurationMs || 650,
+                baseDurationMs    : jRec.Joint__DurationMs || 650,
+                durationMs        : Na__DlKinematics__ScaleAnimMs(jRec.Joint__DurationMs || 650),
                 elapsedMs         : 0,
                 animating         : false,
                 clientInteractive : jRec.Joint__ClientInteractive !== false,
@@ -1274,16 +1390,20 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     if (uid) Na__DlKinematics__State.nodePickMap.set(uid, { kind : 'etr_actuator', mech : mechObj, casementJointId : casJointId });
                 });
             } else if (mRec.Mech__Type === 'ManualScrewjackLinkage') {
-                const casJointId      = mRec.Mech__CasementJointId || defaultPrimaryJointId;
-                const baseUid         = mRec.Mech__BaseGimbalNodeUid || null;
-                const barrelUid       = mRec.Mech__OuterBarrelNodeUid || mRec.Mech__SwivelBarrelNodeUid || null;
-                const spindleUid      = mRec.Mech__ThreadedSpindleNodeUid || mRec.Mech__ThreadedRodNodeUid || null;
-                const sashClevisUid   = mRec.Mech__SashClevisNodeUid || mRec.Mech__SashBracketNodeUid || null;
+                const casJointId        = mRec.Mech__CasementJointId || defaultPrimaryJointId;
+                const baseUid           = mRec.Mech__BaseGimbalNodeUid || null;
+                const barrelUid         = mRec.Mech__OuterBarrelNodeUid || mRec.Mech__SwivelBarrelNodeUid || null;
+                const spindleUid        = mRec.Mech__ThreadedSpindleNodeUid || mRec.Mech__ThreadedRodNodeUid || null;
+                const innerSpindleUid   = mRec.Mech__InnerSpindleNodeUid || mRec.Mech__InnerRodNodeUid || null;
+                const swivelHeadUid     = mRec.Mech__SwivelHeadNodeUid || mRec.Mech__UpperSwivelHeadNodeUid || null;
+                const sashClevisUid     = mRec.Mech__SashClevisNodeUid || mRec.Mech__SashBracketNodeUid || null;
 
-                const baseEntry       = (sceneCtx && baseUid) ? sceneCtx.nodeMap.get(baseUid) : null;
-                const barrelEntry     = (sceneCtx && barrelUid) ? sceneCtx.nodeMap.get(barrelUid) : null;
-                const spindleEntry    = (sceneCtx && spindleUid) ? sceneCtx.nodeMap.get(spindleUid) : null;
-                const sashClevisEntry = (sceneCtx && sashClevisUid) ? sceneCtx.nodeMap.get(sashClevisUid) : null;
+                const baseEntry         = (sceneCtx && baseUid) ? sceneCtx.nodeMap.get(baseUid) : null;
+                const barrelEntry       = (sceneCtx && barrelUid) ? sceneCtx.nodeMap.get(barrelUid) : null;
+                const spindleEntry      = (sceneCtx && spindleUid) ? sceneCtx.nodeMap.get(spindleUid) : null;
+                const innerSpindleEntry = (sceneCtx && innerSpindleUid) ? sceneCtx.nodeMap.get(innerSpindleUid) : null;
+                const swivelHeadEntry   = (sceneCtx && swivelHeadUid) ? sceneCtx.nodeMap.get(swivelHeadUid) : null;
+                const sashClevisEntry   = (sceneCtx && sashClevisUid) ? sceneCtx.nodeMap.get(sashClevisUid) : null;
 
                 const basis           = buildSagittalBasis(mRec.Mech__TrunnionAxisSuVector, mRec.Mech__UpSlopeSuVector);
                 const sashPivotLocalM = Na__DlCoords__SuMmToThreeMetres(mRec.Mech__SashPivotLocalSuMm || mRec.Mech__SashPinLocalSuMm || [0.0, 0.0, 0.0]);
@@ -1314,6 +1434,12 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 const threadLead = Number.isFinite(Number(mRec.Mech__ThreadLeadMm)) && Number(mRec.Mech__ThreadLeadMm) > 0
                     ? Number(mRec.Mech__ThreadLeadMm)
                     : 2.0;
+                const stage1Frac = Number.isFinite(Number(mRec.Mech__Stage1Fraction))
+                    ? Number(mRec.Mech__Stage1Fraction)
+                    : 0.50;
+                const stage2Frac = Number.isFinite(Number(mRec.Mech__Stage2Fraction))
+                    ? Number(mRec.Mech__Stage2Fraction)
+                    : (1.0 - stage1Frac);
 
                 let barrelLateralOffsetM = 0.0;
                 if (barrelEntry && barrelEntry.object3d) {
@@ -1323,16 +1449,16 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 }
 
                 // Detect if a custom spindle asset extends along +Z_SU instead of Modeller 6's canonical -Z_SU
-                let spindlePointsPositiveZ = false;
-                if (spindleEntry && spindleEntry.assetDoc && spindleEntry.assetDoc.DetailAsset__Record__Geometry3d) {
-                    const vts = spindleEntry.assetDoc.DetailAsset__Record__Geometry3d.Geometry__VerticesMm || [];
-                    if (vts.length > 0) {
-                        let sumZ = 0.0;
-                        for (let vi = 0; vi < vts.length; vi++) sumZ += Number(vts[vi][2]) || 0.0;
-                        spindlePointsPositiveZ = (sumZ / vts.length) > 10.0;
-                    }
-                }
+                const detectPositiveZ = (entry) => {
+                    if (!entry || !entry.assetDoc || !entry.assetDoc.DetailAsset__Record__Geometry3d) return false;
+                    const vts = entry.assetDoc.DetailAsset__Record__Geometry3d.Geometry__VerticesMm || [];
+                    if (vts.length === 0) return false;
+                    let sumZ = 0.0;
+                    for (let vi = 0; vi < vts.length; vi++) sumZ += Number(vts[vi][2]) || 0.0;
+                    return (sumZ / vts.length) > 10.0;
+                };
 
+                const boundCasJoint = casJointId ? Na__DlKinematics__State.joints.get(casJointId) : null;
                 const mechObj = {
                     id                      : mRec.Mech__Id || 'MECH-RV-MANUAL',
                     type                    : 'ManualScrewjackLinkage',
@@ -1340,6 +1466,8 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     baseGimbalUid           : baseUid,
                     outerBarrelUid          : barrelUid,
                     threadedSpindleUid      : spindleUid,
+                    innerSpindleUid         : innerSpindleUid,
+                    swivelHeadUid           : swivelHeadUid,
                     sashClevisUid           : sashClevisUid,
                     axisT                   : basis.axisT,
                     basisU                  : basis.basisU,
@@ -1350,17 +1478,31 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                     psi0Rad                 : psi0Rad,
                     closedLengthMm          : closedLen,
                     threadLeadMm            : threadLead,
+                    stage1Fraction          : stage1Frac,
+                    stage2Fraction          : stage2Frac,
                     pitchSashBracket        : Boolean(mRec.Mech__PitchSashBracket),
                     barrelLateralOffsetM    : barrelLateralOffsetM,
-                    spindlePointsPositiveZ  : spindlePointsPositiveZ,
-                    rodLengthMm             : Math.round(closedLen * 1000) / 1000,
+                    spindlePointsPositiveZ  : detectPositiveZ(spindleEntry),
+                    innerPointsPositiveZ    : detectPositiveZ(innerSpindleEntry),
+                    rodLengthMm             : Math.round(closedLen * 10000) / 10000,
                     rodExtensionMm          : 0.0,
+                    stage1TravelMm          : 0.0,
+                    stage2TravelMm          : 0.0,
+                    outerSpinRad            : 0.0,
+                    innerSpinRad            : 0.0,
+                    outerSpinTurns          : 0.0,
+                    innerSpinTurns          : 0.0,
+                    swivelHeadSpinRad       : 0.0,
+                    swivelHeadSpins         : false,
+                    hasSwivelHead           : Boolean(swivelHeadEntry),
+                    counterRotating         : Boolean(innerSpindleEntry),
+                    maxAngleManualDeg       : boundCasJoint ? boundCasJoint.maxValue : 17.5,
                     barrelPitchDeltaDeg     : 0.0,
                     spinTurns               : 0.0,
                     clevisDriftMm           : 0.0
                 };
                 Na__DlKinematics__State.mechanisms.push(mechObj);
-                [baseUid, barrelUid, spindleUid, sashClevisUid].forEach((uid) => {
+                [baseUid, barrelUid, spindleUid, innerSpindleUid, swivelHeadUid, sashClevisUid].forEach((uid) => {
                     if (uid) Na__DlKinematics__State.nodePickMap.set(uid, { kind : 'manual_screwjack', mech : mechObj, casementJointId : casJointId });
                 });
             }
@@ -1380,13 +1522,13 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         if (!j.isVirtual) {
             const openDeg = Na__DlKinematics__PreferredOpenAngle(j);
             const target  = (j.currentValue > 2.0) ? j.minValue : openDeg;
-            Na__DlKinematics__ChoreographCasementTo(jointId, target, j.durationMs || 640);
+            Na__DlKinematics__ChoreographCasementTo(jointId, target, j.baseDurationMs || 640);
             return;
         }
 
         const midPoint = (j.minValue + j.maxValue) * 0.5;
         const nextVal  = (j.currentValue > midPoint * 0.35) ? j.minValue : j.maxValue;
-        Na__DlKinematics__AnimateJointTo(jointId, nextVal, j.durationMs || 340, 0);
+        Na__DlKinematics__AnimateJointTo(jointId, nextVal, j.baseDurationMs || 340, 0);
     }
     // ------------------------------------------------------------
 
@@ -1508,12 +1650,13 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
     // FUNCTION | Smoothly Animate Joints & Explode Factor Toward a Saved Scene Pose
     // ------------------------------------------------------------
     function Na__DlKinematics__TransitionToScenePose(jointPoses, targetExplode, durationMs) {
-        const dur   = Math.max(220, Number(durationMs) || 920);
-        const poses = jointPoses || {};
+        const rawDur    = Math.max(220, Number(durationMs) || 920);
+        const scaledDur = Math.max(293, Na__DlKinematics__ScaleAnimMs(rawDur));
+        const poses     = jointPoses || {};
         Na__DlKinematics__ClearTimelines();
 
         Object.keys(poses).forEach((jid) => {
-            Na__DlKinematics__AnimateJointTo(jid, poses[jid], dur, 0);
+            Na__DlKinematics__AnimateJointTo(jid, poses[jid], scaledDur, 0, true);
         });
 
         if (Number.isFinite(targetExplode)) {
@@ -1522,7 +1665,7 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
                 Na__DlKinematics__State.explodeTween = {
                     start      : Na__DlKinematics__State.explodeFactor,
                     target     : clampedEx,
-                    durationMs : dur,
+                    durationMs : scaledDur,
                     elapsedMs  : 0
                 };
                 Na__DlEngine__RequestRender();
@@ -1541,6 +1684,50 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
     function Na__DlKinematics__SetSuspended(isSuspended) {
         Na__DlKinematics__State.suspended = Boolean(isSuspended);
         if (isSuspended) Na__DlKinematics__HidePrompt();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Stop Every Moving Part Where It Stands
+    // ------------------------------------------------------------
+    // Pending cues are dropped, each tweening joint is held at its present
+    // angle and the explode tween at its present factor, so nothing moves
+    // under a pointer that is trying to pick a part.
+    // ------------------------------------------------------------
+    function Na__DlKinematics__StopAnimations() {
+        Na__DlKinematics__ClearTimelines();
+        let changed = false;
+        for (const j of Na__DlKinematics__State.joints.values()) {
+            if (!j.animating) continue;
+            j.animating   = false;
+            j.targetValue = j.currentValue;
+            changed       = true;
+        }
+        if (Na__DlKinematics__State.explodeTween) {
+            Na__DlKinematics__State.explodeTween = null;
+            changed = true;
+        }
+        if (changed) Na__DlKinematics__ApplyAllTransforms();
+        return changed;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Pick Only: a Click Selects a Part, Never Opens or Shuts It (the Outliner Is Open)
+    // ------------------------------------------------------------
+    function Na__DlKinematics__SetPickOnly(isPickOnly) {
+        const on = Boolean(isPickOnly);
+        Na__DlKinematics__State.pickOnly = on;
+        Na__DlKinematics__HidePrompt();
+        if (on) Na__DlKinematics__StopAnimations();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Is Pick Only On?
+    // ------------------------------------------------------------
+    function Na__DlKinematics__IsPickOnly() {
+        return Na__DlKinematics__State.pickOnly;
     }
     // ------------------------------------------------------------
 
@@ -1581,6 +1768,17 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
             visibleLinkCount     : Number.isFinite(m.visibleLinkCount) ? m.visibleLinkCount : undefined,
             rodLengthMm          : Number.isFinite(m.rodLengthMm) ? m.rodLengthMm : undefined,
             rodExtensionMm       : Number.isFinite(m.rodExtensionMm) ? m.rodExtensionMm : undefined,
+            stage1TravelMm       : Number.isFinite(m.stage1TravelMm) ? m.stage1TravelMm : undefined,
+            stage2TravelMm       : Number.isFinite(m.stage2TravelMm) ? m.stage2TravelMm : undefined,
+            outerSpinRad         : Number.isFinite(m.outerSpinRad) ? m.outerSpinRad : undefined,
+            innerSpinRad         : Number.isFinite(m.innerSpinRad) ? m.innerSpinRad : undefined,
+            outerSpinTurns       : Number.isFinite(m.outerSpinTurns) ? m.outerSpinTurns : undefined,
+            innerSpinTurns       : Number.isFinite(m.innerSpinTurns) ? m.innerSpinTurns : undefined,
+            swivelHeadSpinRad    : Number.isFinite(m.swivelHeadSpinRad) ? m.swivelHeadSpinRad : undefined,
+            swivelHeadSpins      : typeof m.swivelHeadSpins === 'boolean' ? m.swivelHeadSpins : undefined,
+            hasSwivelHead        : typeof m.hasSwivelHead === 'boolean' ? m.hasSwivelHead : undefined,
+            counterRotating      : typeof m.counterRotating === 'boolean' ? m.counterRotating : undefined,
+            maxAngleManualDeg    : Number.isFinite(m.maxAngleManualDeg) ? m.maxAngleManualDeg : undefined,
             barrelPitchDeltaDeg  : Number.isFinite(m.barrelPitchDeltaDeg) ? m.barrelPitchDeltaDeg : undefined,
             spinTurns            : Number.isFinite(m.spinTurns) ? m.spinTurns : undefined,
             clevisDriftMm        : Number.isFinite(m.clevisDriftMm) ? m.clevisDriftMm : undefined
@@ -1603,8 +1801,10 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
 // -----------------------------------------------------------------------------
 
     export {
+        Na__DlKinematics__ANIM_SPEED_SCALE,
         Na__DlKinematics__Initialize,
         Na__DlKinematics__BindScene,
+        Na__DlKinematics__AnimateJointTo,
         Na__DlKinematics__ToggleJoint,
         Na__DlKinematics__ChoreographCasementTo,
         Na__DlKinematics__ToggleFastenerLatch,
@@ -1614,6 +1814,11 @@ import { Na__DlEngine__State, Na__DlEngine__RequestRender } from '../10__System_
         Na__DlKinematics__SetExplodeFactor,
         Na__DlKinematics__TransitionToScenePose,
         Na__DlKinematics__SetSuspended,
+        Na__DlKinematics__StopAnimations,
+        Na__DlKinematics__SetPickOnly,
+        Na__DlKinematics__IsPickOnly,
+        Na__DlKinematics__PickNodeAtClient,
+        Na__DlKinematics__HidePrompt,
         Na__DlKinematics__GetSnapshot,
         Na__DlKinematics__SolveEtrChainActuator,
         Na__DlKinematics__SolveManualScrewjack

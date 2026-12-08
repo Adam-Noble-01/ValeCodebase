@@ -57,7 +57,7 @@
         maxUpSlopeMm            : 1400,
         hingeUvMm               : [-25.0, 90.0],                                // <-- ROT001__VentTopHinge in Top-Rail-Back (u, v) frame
         maxAngleEtrDeg          : 17.5,
-        maxAngleManualDeg       : 12.5,
+        maxAngleManualDeg       : 17.5,                                         // <-- Rev 04 Item 1: widened Manual max opening angle matching ETR (17.5 deg)
         etrTrunnionUvMm         : [-538.7297, -21.8366],                        // <-- ROT_ETR_MOTOR
         etrClevisClosedUvMm     : [-513.2982, 23.9731],                         // <-- ROT_ETR_CLEVIS
         etrTrunnionLeftXMm      : -132.0,                                       // <-- Modeller 5 30_2051 exact X on ROT_ETR_MOTOR
@@ -72,10 +72,19 @@
         manTrunnionUvMm         : [-552.0, -50.4281],                           // <-- ROT_MAN_TRUNNION (+4.48 mm room-side stand-off)
         manClevisClosedUvMm     : [-542.0, 18.0096],                            // <-- ROT_MAN_CLEVIS
         manThreadLeadMm         : 2.0,
-        outerDguOffsetFromBarMm : 70.5,                                         // <-- Vent DGU outer glass edge inboard of flanking bar CL
-        mullionDguHalfGapMm     : 3.5,                                          // <-- Vent DGU glass edge offset from intermediate mullion CL
-        hostDguHalfGapMm        : 22.5,                                         // <-- Fixed lower 28.4 mm DGU edge offset from roof bar CL
-        hingeCornerInsetMm      : 135.0                                         // <-- ~108.5 mm inboard of outer sash corner
+        outerDguOffsetFromBarMm : 70.5,                                         // <-- Vent DGU outer glass edge inboard of flanking bar CL (67.5 web + 3.0 gap)
+        mullionDguHalfGapMm     : 3.5,                                          // <-- Vent DGU glass edge offset from intermediate mullion CL (1.5 stem + 2.0 gap)
+        hostDguHalfGapMm        : 4.5,                                          // <-- Fixed lower 28.4 mm DGU edge offset from roof bar CL (2.5 web + 2.0 gap)
+        hostDguSlopeLengthMm    : 328.0,                                        // <-- Canonical 28.4 mm lower roof DGU slope depth (ds = 622.0..950.0 mm)
+        hostDguHeadDsMm         : 622.0,                                        // <-- Fixed lower 28.4 mm DGU head edge station (0.10 mm clear of 44_2001 clamp)
+        hostDguSeatVMm          : 7.1,                                          // <-- Fixed lower 28.4 mm DGU soffit elevation above 03 - Datum (+7.10..+35.50 mm)
+        sashDguHeadDsMm         : 69.0,                                         // <-- Stepped 20.4 mm sash DGU head edge station
+        sashDguInnerStepDsMm    : 582.0,                                        // <-- Stepped 20.4 mm sash DGU inner laminate cill step station
+        sashDguSeatVMm          : 55.9731,                                      // <-- Stepped 20.4 mm sash DGU soffit elevation above 03 - Datum
+        ridgeTimberHalfWidthMm  : 28.0,                                         // <-- Half-width of 56 mm 47_2021 RidgeTimber
+        ridgeCoreWebHalfWidthMm : 6.0,                                          // <-- Half-width of 12 mm central vertical web on 47_2001 RidgeCore
+        topRailSoffitDepthMm    : 45.0,                                         // <-- Top Rail soffit depth below 03 - Datum at ridge abutment
+        hingeCornerInsetMm      : 140.0                                         // <-- Canonical 140.0 mm corner inset (+/-310.0 mm on 900 mm 2-bay)
     });
 
     const Na__DlRoofVent__FINISH_LABELS = Object.freeze({
@@ -93,11 +102,15 @@
     });
 
     const Na__DlRoofVent__EXTERNAL_CAP_IDS = new Set([
+        '44_1005',
         '44_2006',
         '44_2007',
         '44_2010',
         '44_2013',
+        '45_1001',
         '45_2021',
+        '47_1011',
+        '47_1012',
         '47_2201'
     ]);
 
@@ -109,6 +122,7 @@
         '44_2011',
         '44_2012',
         '44_2014',
+        '44_2016',
         '45_2031',
         '45_2032',
         '45_2033',
@@ -137,7 +151,9 @@
         '30_2061',
         '30_2062',
         '30_2063',
-        '30_2064'
+        '30_2064',
+        '30_2065',
+        '30_2066'
     ]);
 
     const Na__DlRoofVent__SWAPPABLE_PAINT_TIMBER_MATS = new Set([
@@ -566,7 +582,9 @@
         const widthMm = Math.round(Number(p.OverallVentWidthMm) || (bays * (Number(p.BarCentresMm) || 450)));
         const ctrsMm  = Math.round(widthMm / bays);
         const isMan   = String(p.OpenerType || 'etr') === 'manual';
-        const opLbl   = isMan ? 'Manual Brass (12.5°)' : 'ETR Chain (17.5°)';
+        const opLbl   = isMan
+            ? ('Manual Brass (' + Na__DlRoofVent__CAD.maxAngleManualDeg + '°)')
+            : ('ETR Chain (' + Na__DlRoofVent__CAD.maxAngleEtrDeg + '°)');
         const trLbl   = String(p.TopRailWidthMm || '79') === '82' ? ' · 82mm Top Rail' : '';
         const extLbl  = Na__DlRoofVent__FINISH_LABELS[p.ExternalFinishMat] || 'Vale Anthracite';
         const intLbl  = Na__DlRoofVent__FINISH_LABELS[p.InternalFinishMat] || 'Vale White';
@@ -586,13 +604,21 @@
         return Math.round(n * 1000) / 1000;
     }
 
+    function Na__DlRoofVent__Round4(n) {
+        return Math.round(n * 10000) / 10000;
+    }
+
+    function Na__DlRoofVent__Round6(n) {
+        return Math.round(n * 1000000) / 1000000;
+    }
+
     function Na__DlRoofVent__PointAtXuv(datumOriginSu, xMm, uMm, vMm) {
         const U = Na__DlRoofVent__UP_SLOPE_SU;
         const V = Na__DlRoofVent__ROOF_NORMAL_SU;
         return [
-            Na__DlRoofVent__Round3(xMm),
-            Na__DlRoofVent__Round3(datumOriginSu[1] + uMm * U[1] + vMm * V[1]),
-            Na__DlRoofVent__Round3(datumOriginSu[2] + uMm * U[2] + vMm * V[2])
+            Na__DlRoofVent__Round4(xMm),
+            Na__DlRoofVent__Round4(datumOriginSu[1] + uMm * U[1] + vMm * V[1]),
+            Na__DlRoofVent__Round4(datumOriginSu[2] + uMm * U[2] + vMm * V[2])
         ];
     }
 
@@ -600,11 +626,1087 @@
         if (!Array.isArray(ptSuMm) || Math.abs(deltaSlopeMm) < 0.005) return ptSuMm;
         const D = Na__DlRoofVent__DOWN_SLOPE_SU;
         return [
-            Na__DlRoofVent__Round3(ptSuMm[0]),
-            Na__DlRoofVent__Round3(ptSuMm[1] + deltaSlopeMm * D[1]),
-            Na__DlRoofVent__Round3(ptSuMm[2] + deltaSlopeMm * D[2])
+            Na__DlRoofVent__Round4(ptSuMm[0]),
+            Na__DlRoofVent__Round4(ptSuMm[1] + deltaSlopeMm * D[1]),
+            Na__DlRoofVent__Round4(ptSuMm[2] + deltaSlopeMm * D[2])
         ];
     }
+
+    // FUNCTION | Pitch-General Top Rail Back Datum Station s0(theta) From Ridge Centreline (Rev 03 Item 1)
+    // ------------------------------------------------------------
+    // s0(theta) = (d_timber + soffitDepth * sin(theta)) / cos(theta)  (= 48.946592 mm at 22.5 deg)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(pitchDeg = Na__DlRoofVent__PITCH_DEG, dTimberMm = 28.0, soffitDepthMm = 45.0) {
+        const theta = (Number(pitchDeg) * Math.PI) / 180.0;
+        return (Number(dTimberMm) + Number(soffitDepthMm) * Math.sin(theta)) / Math.cos(theta);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Pitch-General Plumb-Cut Profile Coordinate u_plumb(theta, v) Against 47_2001 Ridge Core Web
+    // ------------------------------------------------------------
+    // u_plumb(theta, v) = s0(theta) - (d_web + c_clear) / cos(theta) + v * tan(theta)
+    //                   = (d_timber - (d_web + c_clear)) / cos(theta) + (soffitDepth + v) * tan(theta)
+    // At theta = 22.5 deg:
+    //   44_2005 (c_clear = 0.05 mm): v = 22.0 -> 51.5108 mm, v = 34.0 -> 56.4814 mm
+    //   44_2009 (c_clear = 0.06 mm): v = 34.0 -> 56.4706 mm, v = 35.8 -> 57.2161 mm
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__ComputeRidgePlumbCutUMm(pitchDeg = Na__DlRoofVent__PITCH_DEG, vMm = 22.0, cClearMm = 0.05, dWebMm = 6.0, dTimberMm = 28.0, soffitDepthMm = 45.0) {
+        const theta = (Number(pitchDeg) * Math.PI) / 180.0;
+        const uRaw  = (Number(dTimberMm) - (Number(dWebMm) + Number(cClearMm))) / Math.cos(theta)
+            + (Number(soffitDepthMm) + Number(vMm)) * Math.tan(theta);
+        return Na__DlRoofVent__Round4(uRaw);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Rev 03 Fallback Glazing Seal & Foam Profile2d Docs (44_2017..2020) When Absent
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__EnsureRev03GlazingSealProfiles(derivedAsst) {
+        if (!derivedAsst || typeof derivedAsst !== 'object' || Object.keys(derivedAsst).length === 0) return;
+        const SEAL_MAT = 'MAT180__Seal__EpdmGasket__Black';
+
+        const makeProfileDoc = (valeId, ring) => {
+            let minU = Infinity;
+            let maxU = -Infinity;
+            let minV = Infinity;
+            let maxV = -Infinity;
+            for (let i = 0; i < ring.length; i++) {
+                if (ring[i][0] < minU) minU = ring[i][0];
+                if (ring[i][0] > maxU) maxU = ring[i][0];
+                if (ring[i][1] < minV) minV = ring[i][1];
+                if (ring[i][1] > maxV) maxV = ring[i][1];
+            }
+            const perim = [];
+            for (let i = 0; i < ring.length; i++) {
+                perim.push({
+                    Edge__StartMm     : ring[i].slice(),
+                    Edge__EndMm       : ring[(i + 1) % ring.length].slice(),
+                    Edge__ColourHex   : '#404040',
+                    Edge__IsDisplayed : true
+                });
+            }
+            return {
+                DetailAsset__Record__Schema   : 'ObjectLibrary__Schema__UnifiedAsset__0.0.2',
+                DetailAsset__Record__Identity : {
+                    Identity__ValeId : valeId,
+                    Identity__Tier   : 'profile',
+                    Identity__Status : 'Under Review'
+                },
+                DetailAsset__Record__Profile2d : {
+                    Profile__SectionFrame          : 'AcrossX_OutwardY_DatumOrigin',
+                    Profile__Units                 : 'mm',
+                    Profile__OriginPointMm         : [0.0, 0.0],
+                    Profile__ReferenceStubLengthMm : 300.0,
+                    Profile__BoundsMm              : {
+                        MinMm          : [Na__DlRoofVent__Round4(minU), Na__DlRoofVent__Round4(minV)],
+                        MaxMm          : [Na__DlRoofVent__Round4(maxU), Na__DlRoofVent__Round4(maxV)],
+                        WidthAcrossMm  : Na__DlRoofVent__Round4(maxU - minU),
+                        DepthOutwardMm : Na__DlRoofVent__Round4(maxV - minV)
+                    },
+                    Profile__Regions : [
+                        {
+                            Region__Id          : 'REG-01',
+                            Region__Material    : SEAL_MAT,
+                            Region__SlotTag     : null,
+                            Region__OuterRingMm : ring,
+                            Region__HoleRingsMm : []
+                        }
+                    ],
+                    Profile__PerimeterEdges : perim
+                },
+                DetailAsset__Record__Geometry3d : {
+                    Geometry__Mode       : 'InlineMesh3d',
+                    Geometry__VerticesMm : [],
+                    Geometry__Normals    : [],
+                    Geometry__Uvs        : [],
+                    Geometry__Faces      : [],
+                    Geometry__Edges      : []
+                }
+            };
+        };
+
+        if (!derivedAsst['44_2017']) {
+            derivedAsst['44_2017'] = makeProfileDoc('44_2017', [
+                [-6.96, -7.96], [0.0, -7.96], [-0.4502, -6.6798], [-0.8208, -5.3744], [-1.1106, -4.0487],
+                [-1.3183, -2.7076], [-1.4433, -1.3564], [-1.485, 0.0], [-1.4433, 1.3564], [-1.3183, 2.7076],
+                [-1.1106, 4.0487], [-0.8208, 5.3744], [-0.4502, 6.6798], [0.0, 7.96], [-6.96, 7.96]
+            ]);
+        }
+        if (!derivedAsst['44_2018']) {
+            derivedAsst['44_2018'] = makeProfileDoc('44_2018', [
+                [-2.96, -4.96], [0.0, -4.96], [-0.1768, -3.9773], [-0.3145, -2.9885], [-0.4131, -1.9949],
+                [-0.4723, -0.9982], [-0.492, 0.0], [-0.4723, 0.9982], [-0.4131, 1.9949], [-0.3145, 2.9885],
+                [-0.1768, 3.9773], [0.0, 4.96], [-2.96, 4.96]
+            ]);
+        }
+        if (!derivedAsst['44_2019']) {
+            derivedAsst['44_2019'] = makeProfileDoc('44_2019', [
+                [-4.75, 0.0], [4.75, 0.0], [4.75, 2.9], [-4.75, 2.9]
+            ]);
+        }
+        if (!derivedAsst['44_2020']) {
+            const rWave = 9.0 / 14.0;
+            const yMid  = 1.9 - rWave;
+            const ring  = [[-4.5, 0.0], [4.5, 0.0]];
+            for (let j = 0; j < 7; j++) {
+                const xc     = 4.5 - (2 * j + 1) * rWave;
+                const isPeak = (j % 2) === 0;
+                const kStart = (j === 0) ? 0 : 1;
+                for (let k = kStart; k <= 6; k++) {
+                    const phi = isPeak ? ((k * Math.PI) / 6.0) : (-(k * Math.PI) / 6.0);
+                    ring.push([
+                        Na__DlRoofVent__Round4(xc + rWave * Math.cos(phi)),
+                        Na__DlRoofVent__Round4(yMid + rWave * Math.sin(phi))
+                    ]);
+                }
+            }
+            derivedAsst['44_2020'] = makeProfileDoc('44_2020', ring);
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Rev 04 Fallback Ridge Flashing, Tenon, Saddle & Swivel-Head Assets When Absent
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__EnsureRev04RidgeFlashingAssets(derivedAsst) {
+        if (!derivedAsst || typeof derivedAsst !== 'object' || Object.keys(derivedAsst).length === 0) return;
+        const LEAD_MAT  = 'MAT621__Metal__Sheet__WeatheredLead';
+        const MILL_MAT  = 'MAT622__Metal__Extrusion__MillAluminium';
+        const ACCOY_MAT = 'MAT542__Timber__Accoya';
+        const BRASS_MAT = 'MAT612__Metal__Ironmongery__Brass';
+
+        const makeProfileDoc = (valeId, faceMat, ring) => {
+            let minU = Infinity;
+            let maxU = -Infinity;
+            let minV = Infinity;
+            let maxV = -Infinity;
+            for (let i = 0; i < ring.length; i++) {
+                if (ring[i][0] < minU) minU = ring[i][0];
+                if (ring[i][0] > maxU) maxU = ring[i][0];
+                if (ring[i][1] < minV) minV = ring[i][1];
+                if (ring[i][1] > maxV) maxV = ring[i][1];
+            }
+            const perim = [];
+            for (let i = 0; i < ring.length; i++) {
+                perim.push({
+                    Edge__StartMm     : ring[i].slice(),
+                    Edge__EndMm       : ring[(i + 1) % ring.length].slice(),
+                    Edge__ColourHex   : '#666666',
+                    Edge__IsDisplayed : true
+                });
+            }
+            return {
+                DetailAsset__Record__Schema   : 'ObjectLibrary__Schema__UnifiedAsset__0.0.2',
+                DetailAsset__Record__Identity : {
+                    Identity__ValeId : valeId,
+                    Identity__Tier   : 'profile',
+                    Identity__Status : 'Under Review'
+                },
+                DetailAsset__Record__Profile2d : {
+                    Profile__SectionFrame          : 'AcrossX_OutwardY_DatumOrigin',
+                    Profile__Units                 : 'mm',
+                    Profile__OriginPointMm         : [0.0, 0.0],
+                    Profile__ReferenceStubLengthMm : 300.0,
+                    Profile__BoundsMm              : {
+                        MinMm          : [Na__DlRoofVent__Round4(minU), Na__DlRoofVent__Round4(minV)],
+                        MaxMm          : [Na__DlRoofVent__Round4(maxU), Na__DlRoofVent__Round4(maxV)],
+                        WidthAcrossMm  : Na__DlRoofVent__Round4(maxU - minU),
+                        DepthOutwardMm : Na__DlRoofVent__Round4(maxV - minV)
+                    },
+                    Profile__Regions : [
+                        {
+                            Region__Id          : 'REG-01',
+                            Region__Material    : faceMat,
+                            Region__SlotTag     : null,
+                            Region__OuterRingMm : ring,
+                            Region__HoleRingsMm : []
+                        }
+                    ],
+                    Profile__PerimeterEdges : perim
+                },
+                DetailAsset__Record__Geometry3d : {
+                    Geometry__Mode       : 'InlineMesh3d',
+                    Geometry__VerticesMm : [],
+                    Geometry__Normals    : [],
+                    Geometry__Uvs        : [],
+                    Geometry__Faces      : [],
+                    Geometry__Edges      : []
+                }
+            };
+        };
+
+        const makeBoxMeshDoc = (valeId, tier, xRange, yRange, zRange, faceMat) => {
+            const [x0, x1] = xRange;
+            const [y0, y1] = yRange;
+            const [z0, z1] = zRange;
+            const verts = [
+                [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+                [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+            ];
+            return {
+                DetailAsset__Record__Schema   : 'ObjectLibrary__Schema__UnifiedAsset__0.0.2',
+                DetailAsset__Record__Identity : {
+                    Identity__ValeId : valeId,
+                    Identity__Tier   : tier,
+                    Identity__Status : 'Under Review'
+                },
+                DetailAsset__Record__Geometry3d : {
+                    Geometry__Mode       : 'InlineMesh3d',
+                    Geometry__VerticesMm : verts,
+                    Geometry__Normals    : verts.map(() => [0, 0, 1]),
+                    Geometry__Uvs        : verts.map(() => [0, 0]),
+                    Geometry__Faces      : [
+                        { Face__Material : faceMat, Face__Indices : [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7] }
+                    ],
+                    Geometry__Edges      : [
+                        { Edge__StartMm : [x0, y0, z0], Edge__EndMm : [x1, y0, z0], Edge__IsDisplayed : true },
+                        { Edge__StartMm : [x1, y0, z0], Edge__EndMm : [x1, y1, z0], Edge__IsDisplayed : true },
+                        { Edge__StartMm : [x1, y1, z0], Edge__EndMm : [x0, y1, z0], Edge__IsDisplayed : true },
+                        { Edge__StartMm : [x0, y1, z0], Edge__EndMm : [x0, y0, z0], Edge__IsDisplayed : true }
+                    ]
+                }
+            };
+        };
+
+        if (!derivedAsst['44_2021']) {
+            derivedAsst['44_2021'] = makeProfileDoc('44_2021', LEAD_MAT, [
+                [41.0, 74.98], [40.8478, 75.7454], [40.4142, 76.3942], [39.7654, 76.8278], [39.0, 76.98],
+                [-39.0, 76.98], [-39.7654, 76.8278], [-40.4142, 76.3942], [-40.8478, 75.7454], [-41.0, 74.98],
+                [-41.0, 56.5], [-39.02, 56.5], [-39.02, 75.02], [39.02, 75.02], [39.02, 27.15],
+                [39.093, 26.271], [39.352, 25.323], [39.809, 24.441], [40.448, 23.682], [41.225, 23.08],
+                [42.027, 22.668], [89.813, 2.845], [90.578, 4.692], [42.848, 24.465], [42.283, 24.755],
+                [41.821, 25.113], [41.462, 25.539], [41.205, 26.034], [41.051, 26.598], [41.0, 27.231]
+            ]);
+        }
+        if (!derivedAsst['44_2022']) {
+            derivedAsst['44_2022'] = makeProfileDoc('44_2022', LEAD_MAT, [
+                [-39.02, 56.45], [-41.0, 56.45], [-41.0, 27.231], [-41.051, 26.598], [-41.205, 26.034],
+                [-41.462, 25.539], [-41.821, 25.113], [-42.283, 24.755], [-42.848, 24.465], [-90.578, 4.692],
+                [-89.813, 2.845], [-42.027, 22.668], [-41.225, 23.08], [-40.448, 23.682], [-39.809, 24.441],
+                [-39.352, 25.323], [-39.093, 26.271], [-39.02, 27.15]
+            ]);
+        }
+        if (!derivedAsst['44_2023']) {
+            derivedAsst['44_2023'] = makeProfileDoc('44_2023', LEAD_MAT, [
+                [-39.02, 56.45], [-41.0, 56.45], [-41.0, 27.231], [-41.051, 26.598], [-41.205, 26.034],
+                [-41.462, 25.539], [-41.821, 25.113], [-42.283, 24.755], [-42.848, 24.465], [-55.9, 19.058],
+                [-55.135, 17.2304], [-42.027, 22.668], [-41.225, 23.08], [-40.448, 23.682], [-39.809, 24.441],
+                [-39.352, 25.323], [-39.093, 26.271], [-39.02, 27.15]
+            ]);
+        }
+        if (!derivedAsst['44_2024']) {
+            derivedAsst['44_2024'] = makeProfileDoc('44_2024', MILL_MAT, [
+                [-0.5, 53.0], [-5.0, 53.0], [-5.0, 45.7], [-2.5, 45.7], [-2.5, 5.0],
+                [-19.5, 5.0], [-19.5, 0.65], [19.5, 0.65], [19.5, 5.0], [2.5, 5.0],
+                [2.5, 45.7], [5.0, 45.7], [5.0, 53.0], [0.5, 53.0], [0.0, 52.5]
+            ]);
+        }
+        if (!derivedAsst['47_2101']) {
+            derivedAsst['47_2101'] = makeProfileDoc('47_2101', ACCOY_MAT, [
+                [39.0, 75.0], [-39.0, 75.0], [-39.0, 23.894], [-6.0, 37.565], [-6.0, 60.0],
+                [-20.0, 60.0], [-20.0, 63.0], [20.0, 63.0], [20.0, 60.0], [6.0, 60.0],
+                [6.0, 37.565], [39.0, 23.894]
+            ]);
+        }
+        if (!derivedAsst['44_1006']) {
+            derivedAsst['44_1006'] = makeBoxMeshDoc('44_1006', 'component', [-24.5, 24.5], [-93.028, -39.02], [2.845, 56.45], LEAD_MAT);
+        }
+        if (derivedAsst['30_2065'] && !derivedAsst['30_2066']) {
+            derivedAsst['30_2066'] = makeBoxMeshDoc('30_2066', 'product', [-4.5, 4.5], [-4.7, 4.7], [-14.3, 4.7], BRASS_MAT);
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Rev 04 Unbroken Full-Width Sash Cill Drip Angle Sweep (44_2007, Item 4)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid) {
+        const xDrip  = Na__DlRoofVent__Round4(halfW - 67.55);
+        const dsDrip = 560.05 + deltaSlopeMm;
+        const upVec  = [0.0, Na__DlRoofVent__Round6(-Na__DlRoofVent__SIN_PITCH), Na__DlRoofVent__Round6(Na__DlRoofVent__COS_PITCH)];
+        const pStart = Na__DlRoofVent__PointAtXuv(datumOriginSu, -xDrip, -dsDrip, 0.0);
+        const pEnd   = Na__DlRoofVent__PointAtXuv(datumOriginSu, xDrip, -dsDrip, 0.0);
+
+        return {
+            Node__Uid             : 'SWP-SASH-CILL-DRIP',
+            Node__ParentUid       : sashUid,
+            Node__Kind            : 'ProfileSweepInstance',
+            Node__RefValeId       : '44_2007',
+            Node__Label           : 'Vent Sash Continuous Cill Drip Angle (25.4x32 Ali)',
+            Node__Quantity        : 1,
+            Node__PositionSuMm    : [0.0, 0.0, 0.0],
+            Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+            Node__Scale           : [1.0, 1.0, 1.0],
+            Node__ExplodeOffsetMm : [0.0, -75.0, 125.0],
+            Node__Sweep           : {
+                Sweep__StartSuMm         : pStart,
+                Sweep__EndSuMm           : pEnd,
+                Sweep__UpSuVector        : upVec,
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : {
+                    PointSuMm      : pStart.slice(),
+                    NormalSuVector : [-1.0, 0.0, 0.0]
+                },
+                Sweep__EndCutPlane       : {
+                    PointSuMm      : pEnd.slice(),
+                    NormalSuVector : [1.0, 0.0, 0.0]
+                },
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Rev 04 Watertight Ridge Lead, Saddles, Flashing Block & Flanking Glaze Bars (Items 5, 6, 7, 9 & 10)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildRev04RidgeAndFlankingNodes(datumOriginSu, ridgeDatumSu, halfW, deltaSlopeMm, hingeXs, eavesEndPt, hostUid, derivedAsst) {
+        const out      = [];
+        const hasAsset = (refId) => (!derivedAsst || Object.keys(derivedAsst).length === 0 || Boolean(derivedAsst[refId]));
+        const yRdg     = Na__DlRoofVent__Round4(ridgeDatumSu[1]);
+        const zRdg     = Na__DlRoofVent__Round4(ridgeDatumSu[2]);
+        const tanP     = Math.tan(Na__DlRoofVent__PITCH_RAD);
+        const cosP     = Na__DlRoofVent__COS_PITCH;
+        const sinP     = Na__DlRoofVent__SIN_PITCH;
+        const slopeUp  = [0.0, Na__DlRoofVent__Round6(-sinP), Na__DlRoofVent__Round6(cosP)];
+        const xRdgEnd  = Na__DlRoofVent__Round4(halfW + 110.0);
+
+        const pushRidgeSweep = (uid, refId, label, xStart, xEnd, explodeMm) => {
+            if (!hasAsset(refId)) return;
+            const pS = [Na__DlRoofVent__Round4(xStart), yRdg, zRdg];
+            const pE = [Na__DlRoofVent__Round4(xEnd), yRdg, zRdg];
+            out.push({
+                Node__Uid             : uid,
+                Node__ParentUid       : hostUid,
+                Node__Kind            : 'ProfileSweepInstance',
+                Node__RefValeId       : refId,
+                Node__Label           : label,
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : [0.0, 0.0, 0.0],
+                Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : explodeMm,
+                Node__Sweep           : {
+                    Sweep__StartSuMm         : pS,
+                    Sweep__EndSuMm           : pE,
+                    Sweep__UpSuVector        : [0.0, 0.0, 1.0],
+                    Sweep__DatumOffsetMm     : [0.0, 0.0],
+                    Sweep__FlipAcrossX       : false,
+                    Sweep__StartCutPlane     : { PointSuMm : pS.slice(), NormalSuVector : [-1.0, 0.0, 0.0] },
+                    Sweep__EndCutPlane       : { PointSuMm : pE.slice(), NormalSuVector : [1.0, 0.0, 0.0] },
+                    Sweep__ShowStartCapEdges : true,
+                    Sweep__ShowEndCapEdges   : true
+                }
+            });
+        };
+
+        // 1. Concealed 47_2101 Ridge Flashing Block Split +-5.05 mm Around Flanking Glaze Bar Tenons (Item 6)
+        pushRidgeSweep('SWP-HOST-RDG-BLK-L', '47_2101', 'Timber Ridge Flashing Block - Left Outboard (47_2101)',  -xRdgEnd, -(halfW + 5.05), [-140.0, 154.8, 78.0]);
+        pushRidgeSweep('SWP-HOST-RDG-BLK-C', '47_2101', 'Timber Ridge Flashing Block - Vent Span (47_2101)',       -(halfW - 5.05), halfW - 5.05, [0.0, 154.8, 78.0]);
+        pushRidgeSweep('SWP-HOST-RDG-BLK-R', '47_2101', 'Timber Ridge Flashing Block - Right Outboard (47_2101)', halfW + 5.05, xRdgEnd, [140.0, 154.8, 78.0]);
+
+        // 2. Unbroken Full-Ridge Back Apron + Top Bridge + Upper Front Lead Flashing (44_2021, Item 10 - ZERO Back Notches)
+        pushRidgeSweep('SWP-HOST-RDG-LEAD-BODY', '44_2021', 'Continuous Un-Notched Back & Upper Ridge Code 4 Lead Flashing (44_2021)', -xRdgEnd, xRdgEnd, [0.0, 165.0, 82.0]);
+
+        // 3. Dynamic Front Lower Apron (44_2022) & Hinge-Bay (44_2023) Partitions (Item 5 - Zero Exposed 47_2101 Timber)
+        pushRidgeSweep('SWP-HOST-RDG-FRONT-OUT-L', '44_2022', 'Code 4 Lead Ridge Front Apron - Left Outboard (44_2022)', -xRdgEnd, -(halfW + 24.55), [-180.0, 130.0, 74.7]);
+
+        const inL = Na__DlRoofVent__Round4(-(halfW - 24.55));
+        const inR = Na__DlRoofVent__Round4(halfW - 24.55);
+        if (inR - inL >= 1.0) {
+            const rawHinges = [];
+            for (let h = 0; h < hingeXs.length; h++) {
+                const hL = Math.max(inL, hingeXs[h] - 30.20);
+                const hR = Math.min(inR, hingeXs[h] + 30.20);
+                if (hR - hL >= 1.0) rawHinges.push([hL, hR]);
+            }
+            rawHinges.sort((a, b) => a[0] - b[0]);
+
+            const mergedHinges = [];
+            for (let h = 0; h < rawHinges.length; h++) {
+                const cur = rawHinges[h];
+                if (mergedHinges.length > 0 && cur[0] <= mergedHinges[mergedHinges.length - 1][1] + 0.20) {
+                    mergedHinges[mergedHinges.length - 1][1] = Math.max(mergedHinges[mergedHinges.length - 1][1], cur[1]);
+                } else {
+                    mergedHinges.push([cur[0], cur[1]]);
+                }
+            }
+
+            if (mergedHinges.length === 0) {
+                pushRidgeSweep('SWP-HOST-RDG-FRONT-IN-C', '44_2022', 'Code 4 Lead Ridge Front Apron - Vent Span (44_2022)', inL, inR, [0.0, 130.0, 74.7]);
+            } else {
+                const nonHingeSpans = [];
+                if ((mergedHinges[0][0] - 0.05) - inL >= 1.0) {
+                    nonHingeSpans.push([inL, Na__DlRoofVent__Round4(mergedHinges[0][0] - 0.05)]);
+                }
+                for (let k = 0; k < mergedHinges.length - 1; k++) {
+                    const segL = Na__DlRoofVent__Round4(mergedHinges[k][1] + 0.05);
+                    const segR = Na__DlRoofVent__Round4(mergedHinges[k + 1][0] - 0.05);
+                    if (segR - segL >= 1.0) nonHingeSpans.push([segL, segR]);
+                }
+                const lastEnd = Na__DlRoofVent__Round4(mergedHinges[mergedHinges.length - 1][1] + 0.05);
+                if (inR - lastEnd >= 1.0) {
+                    nonHingeSpans.push([lastEnd, inR]);
+                }
+
+                const nonHingeUids = nonHingeSpans.length === 3
+                    ? ['SWP-HOST-RDG-FRONT-IN-L', 'SWP-HOST-RDG-FRONT-IN-C', 'SWP-HOST-RDG-FRONT-IN-R']
+                    : (nonHingeSpans.length === 4
+                        ? ['SWP-HOST-RDG-FRONT-IN-L', 'SWP-HOST-RDG-FRONT-IN-CL', 'SWP-HOST-RDG-FRONT-IN-CR', 'SWP-HOST-RDG-FRONT-IN-R']
+                        : nonHingeSpans.map((_, idx) => 'SWP-HOST-RDG-FRONT-IN-' + String(idx + 1).padStart(2, '0')));
+
+                const orderedInboard = [];
+                for (let nIdx = 0; nIdx < nonHingeSpans.length; nIdx++) {
+                    orderedInboard.push({
+                        uid   : nonHingeUids[nIdx],
+                        refId : '44_2022',
+                        label : 'Code 4 Lead Ridge Front Apron (' + nonHingeUids[nIdx].replace('SWP-HOST-RDG-FRONT-', '') + ', 44_2022)',
+                        xS    : nonHingeSpans[nIdx][0],
+                        xE    : nonHingeSpans[nIdx][1]
+                    });
+                }
+                for (let hIdx = 0; hIdx < mergedHinges.length; hIdx++) {
+                    const hNum = String(hIdx + 1).padStart(2, '0');
+                    orderedInboard.push({
+                        uid   : 'SWP-HOST-RDG-FRONT-HNG-' + hNum,
+                        refId : '44_2023',
+                        label : 'Code 4 Lead Ridge Front Hinge-Bay Flashing #' + (hIdx + 1) + ' (44_2023)',
+                        xS    : Na__DlRoofVent__Round4(mergedHinges[hIdx][0] + 0.05),
+                        xE    : Na__DlRoofVent__Round4(mergedHinges[hIdx][1] - 0.05)
+                    });
+                }
+                orderedInboard.sort((a, b) => a.xS - b.xS);
+
+                for (let o = 0; o < orderedInboard.length; o++) {
+                    const seg = orderedInboard[o];
+                    const xMid = 0.5 * (seg.xS + seg.xE);
+                    pushRidgeSweep(seg.uid, seg.refId, seg.label, seg.xS, seg.xE, [Na__DlRoofVent__Round3(xMid * 0.25), 130.0, 74.7]);
+                }
+            }
+        }
+
+        pushRidgeSweep('SWP-HOST-RDG-FRONT-OUT-R', '44_2022', 'Code 4 Lead Ridge Front Apron - Right Outboard (44_2022)', halfW + 24.55, xRdgEnd, [180.0, 130.0, 74.7]);
+
+        // 4. Two Symmetric Dressed Code 4 Weathered Lead Glaze-Bar Saddles (PRT-44_1006-01 & PRT-44_1006-02, Item 9)
+        if (hasAsset('44_1006')) {
+            out.push({
+                Node__Uid             : 'PRT-44_1006-01',
+                Node__ParentUid       : hostUid,
+                Node__Kind            : 'ComponentInstance',
+                Node__RefValeId       : '44_1006',
+                Node__Label           : 'Left Flanking Glaze Bar Dressed Code 4 Lead Ridge Saddle (44_1006)',
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : [Na__DlRoofVent__Round4(-halfW), yRdg, zRdg],
+                Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : [-90.0, 35.0, 75.0]
+            });
+            out.push({
+                Node__Uid             : 'PRT-44_1006-02',
+                Node__ParentUid       : hostUid,
+                Node__Kind            : 'ComponentInstance',
+                Node__RefValeId       : '44_1006',
+                Node__Label           : 'Right Flanking Glaze Bar Dressed Code 4 Lead Ridge Saddle (44_1006)',
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : [Na__DlRoofVent__Round4(halfW), yRdg, zRdg],
+                Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : [90.0, 35.0, 75.0]
+            });
+        }
+
+        // 5. Flanking Glaze Bar Cores (45_2011), Workshop Ridge Tenons (44_2024), 70mm Trims (45_2032) & Decorative Caps (45_2021) (Items 6 & 7)
+        const eavesBaseYz = eavesEndPt
+            ? Na__DlRoofVent__AddSlopeDelta([0.0, eavesEndPt[1], eavesEndPt[2]], deltaSlopeMm)
+            : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, -950.0 - deltaSlopeMm, 0.0);
+        const eavesNormal = [0.0, Na__DlRoofVent__Round6(-cosP), Na__DlRoofVent__Round6(-sinP)];
+
+        const plumbPt = (xBar, xPlumbMm) => [
+            Na__DlRoofVent__Round4(xBar),
+            Na__DlRoofVent__Round4(yRdg - xPlumbMm),
+            Na__DlRoofVent__Round4(zRdg - xPlumbMm * tanP)
+        ];
+        const plumbCut = (xBar, xPlumbMm, normalY) => ({
+            PointSuMm      : [Na__DlRoofVent__Round4(xBar), Na__DlRoofVent__Round4(yRdg - xPlumbMm), zRdg],
+            NormalSuVector : [0.0, normalY, 0.0]
+        });
+        const eavesPt  = (xBar) => [Na__DlRoofVent__Round4(xBar), eavesBaseYz[1], eavesBaseYz[2]];
+        const eavesCut = (xBar) => ({ PointSuMm : eavesPt(xBar), NormalSuVector : eavesNormal.slice() });
+
+        const pushSlopeSweep = (uid, refId, label, startPt, endPt, startCut, endCut, explodeMm) => {
+            if (!hasAsset(refId)) return;
+            out.push({
+                Node__Uid             : uid,
+                Node__ParentUid       : hostUid,
+                Node__Kind            : 'ProfileSweepInstance',
+                Node__RefValeId       : refId,
+                Node__Label           : label,
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : [0.0, 0.0, 0.0],
+                Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : explodeMm,
+                Node__Sweep           : {
+                    Sweep__StartSuMm         : startPt,
+                    Sweep__EndSuMm           : endPt,
+                    Sweep__UpSuVector        : slopeUp.slice(),
+                    Sweep__DatumOffsetMm     : [0.0, 0.0],
+                    Sweep__FlipAcrossX       : false,
+                    Sweep__StartCutPlane     : startCut,
+                    Sweep__EndCutPlane       : endCut,
+                    Sweep__ShowStartCapEdges : true,
+                    Sweep__ShowEndCapEdges   : true
+                }
+            });
+        };
+
+        [-halfW, halfW].forEach((xBar, idx) => {
+            const tag  = idx === 0 ? 'L' : 'R';
+            const sLbl = idx === 0 ? 'Left' : 'Right';
+            const xExp = idx === 0 ? -157.5 : 157.5;
+
+            pushSlopeSweep(
+                'SWP-HOST-GB-CORE-' + tag,
+                '45_2011',
+                sLbl + ' Flanking Glaze Bar Core Extrusion (45_2011)',
+                plumbPt(xBar, 28.10),
+                eavesPt(xBar),
+                plumbCut(xBar, 28.10, 1.0),
+                eavesCut(xBar),
+                [xExp, -17.4, -2.3]
+            );
+            pushSlopeSweep(
+                'SWP-HOST-GB-TENON-' + tag,
+                '44_2024',
+                sLbl + ' Flanking Glaze Bar Ridge Tenon Extension (44_2024)',
+                plumbPt(xBar, 6.05),
+                plumbPt(xBar, 28.05),
+                plumbCut(xBar, 6.05, 1.0),
+                plumbCut(xBar, 28.05, -1.0),
+                [xExp, 12.0, 10.0]
+            );
+            pushSlopeSweep(
+                'SWP-HOST-GB-TRIM70-' + tag,
+                '45_2032',
+                sLbl + ' Flanking Glaze Bar 70mm Internal Trim (45_2032)',
+                plumbPt(xBar, 28.05),
+                eavesPt(xBar),
+                plumbCut(xBar, 28.05, 1.0),
+                eavesCut(xBar),
+                [xExp, -11.6, -19.5]
+            );
+            pushSlopeSweep(
+                'SWP-HOST-GB-CAP-' + tag,
+                '45_2021',
+                sLbl + ' Flanking Glaze Bar Decorative Cap (45_2021)',
+                plumbPt(xBar, 39.05),
+                eavesPt(xBar),
+                plumbCut(xBar, 39.05, 1.0),
+                eavesCut(xBar),
+                [xExp, -26.8, 3.6]
+            );
+        });
+
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Clockwise 45-Deg Mitred 4-Edge DGU Secondary Edge Seal Frame (Rev 03 Item 2)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildClockwiseMitredSealFrameNodes(datumOriginSu, uidPrefix, parentUid, refValeId, labelPrefix, xLeft, xRight, dsTop, dsBot, vMid, explodeMm) {
+        const pt   = (x, ds) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, -ds, vMid);
+        const gap  = 0.03;
+        const inv2 = Math.SQRT1_2;
+        const cosP = Na__DlRoofVent__COS_PITCH;
+        const sinP = Na__DlRoofVent__SIN_PITCH;
+
+        const upVec      = [0.0, Na__DlRoofVent__Round6(-sinP), Na__DlRoofVent__Round6(cosP)];
+        const nNegXPosEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nPosXPosEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nNegXNegEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+        const nPosXNegEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+
+        const makeEdge = (edgeTag, edgeLbl, startPt, endPt, startCut, endCut) => ({
+            Node__Uid             : uidPrefix + '-' + edgeTag,
+            Node__ParentUid       : parentUid,
+            Node__Kind            : 'ProfileSweepInstance',
+            Node__RefValeId       : refValeId,
+            Node__Label           : labelPrefix + ' ' + edgeLbl + ')',
+            Node__Quantity        : 1,
+            Node__PositionSuMm    : [0.0, 0.0, 0.0],
+            Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+            Node__Scale           : [1.0, 1.0, 1.0],
+            Node__ExplodeOffsetMm : explodeMm.slice(),
+            Node__Sweep           : {
+                Sweep__StartSuMm         : startPt,
+                Sweep__EndSuMm           : endPt,
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : startCut,
+                Sweep__EndCutPlane       : endCut,
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            }
+        });
+
+        return [
+            makeEdge(
+                'TOP', 'Top',
+                pt(xLeft, dsTop),
+                pt(xRight, dsTop),
+                { PointSuMm : pt(xLeft + gap, dsTop),  NormalSuVector : nNegXPosEs.slice() },
+                { PointSuMm : pt(xRight - gap, dsTop), NormalSuVector : nPosXPosEs.slice() }
+            ),
+            makeEdge(
+                'RIGHT', 'Right',
+                pt(xRight, dsTop),
+                pt(xRight, dsBot),
+                { PointSuMm : pt(xRight, dsTop + gap), NormalSuVector : nNegXNegEs.slice() },
+                { PointSuMm : pt(xRight, dsBot - gap), NormalSuVector : nNegXPosEs.slice() }
+            ),
+            makeEdge(
+                'BOT', 'Bot',
+                pt(xRight, dsBot),
+                pt(xLeft, dsBot),
+                { PointSuMm : pt(xRight - gap, dsBot), NormalSuVector : nPosXNegEs.slice() },
+                { PointSuMm : pt(xLeft + gap, dsBot),  NormalSuVector : nNegXNegEs.slice() }
+            ),
+            makeEdge(
+                'LEFT', 'Left',
+                pt(xLeft, dsBot),
+                pt(xLeft, dsTop),
+                { PointSuMm : pt(xLeft, dsBot - gap), NormalSuVector : nPosXPosEs.slice() },
+                { PointSuMm : pt(xLeft, dsTop + gap), NormalSuVector : nPosXNegEs.slice() }
+            )
+        ];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build All Rev 03 Upper Foam Tape (44_2019) & Lower Ribbed Foam (44_2020) Sweeps (Item 4)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildRev03GlazingFoamNodes(datumOriginSu, halfW, deltaSlopeMm, mullionXs, baySashSpans, hostUid, sashUid) {
+        const pt   = (x, ds, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, -ds, v);
+        const gap  = 0.03;
+        const inv2 = Math.SQRT1_2;
+        const cosP = Na__DlRoofVent__COS_PITCH;
+        const sinP = Na__DlRoofVent__SIN_PITCH;
+
+        const upVec      = [0.0, Na__DlRoofVent__Round6(-sinP), Na__DlRoofVent__Round6(cosP)];
+        const nNegXPosEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nPosXPosEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nNegXNegEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+        const nPosXNegEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+
+        const out = [];
+        const pushFoam = (uid, parentUid, refValeId, label, startPt, endPt, startCut, endCut, explodeMm) => {
+            const swp = {
+                Sweep__StartSuMm         : startPt,
+                Sweep__EndSuMm           : endPt,
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            };
+            if (startCut) swp.Sweep__StartCutPlane = startCut;
+            if (endCut)   swp.Sweep__EndCutPlane   = endCut;
+            out.push({
+                Node__Uid             : uid,
+                Node__ParentUid       : parentUid,
+                Node__Kind            : 'ProfileSweepInstance',
+                Node__RefValeId       : refValeId,
+                Node__Label           : label,
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : [0.0, 0.0, 0.0],
+                Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : explodeMm,
+                Node__Sweep           : swp
+            });
+        };
+
+        // 1. Host Main Roof Glaze Bars (GRP-01-HOSTLANTERNCONTEXT)
+        const dsHostFlankTop = 622.05 + deltaSlopeMm;
+        const dsHostUgbTop   = 631.10 + deltaSlopeMm;
+        const dsHostBot      = 949.95 + deltaSlopeMm;
+        const vHostUpper     = 35.65;
+        const vHostLower     = 5.05;
+
+        pushFoam('SWP-HOST-UFOAM-FLANK-L', hostUid, '44_2019', 'Left Flanking Glaze Bar Upper Foam Tape',  pt(-halfW + 13.45, dsHostFlankTop, vHostUpper), pt(-halfW + 13.45, dsHostBot, vHostUpper), null, null, [-85.0, -95.0, 15.0]);
+        pushFoam('SWP-HOST-UFOAM-FLANK-R', hostUid, '44_2019', 'Right Flanking Glaze Bar Upper Foam Tape', pt(halfW - 13.45, dsHostFlankTop, vHostUpper),  pt(halfW - 13.45, dsHostBot, vHostUpper),  null, null, [85.0, -95.0, 15.0]);
+        for (let m = 0; m < mullionXs.length; m++) {
+            const xMul   = mullionXs[m];
+            const idxStr = String(m + 1).padStart(2, '0');
+            pushFoam('SWP-HOST-UFOAM-UGB-' + idxStr + '-L', hostUid, '44_2019', 'Under-Vent Glaze Bar #' + (m + 1) + ' Left Upper Foam Tape',  pt(xMul - 13.45, dsHostUgbTop, vHostUpper), pt(xMul - 13.45, dsHostBot, vHostUpper), null, null, [0.0, -95.0, 15.0]);
+            pushFoam('SWP-HOST-UFOAM-UGB-' + idxStr + '-R', hostUid, '44_2019', 'Under-Vent Glaze Bar #' + (m + 1) + ' Right Upper Foam Tape', pt(xMul + 13.45, dsHostUgbTop, vHostUpper), pt(xMul + 13.45, dsHostBot, vHostUpper), null, null, [0.0, -95.0, 15.0]);
+        }
+
+        pushFoam('SWP-HOST-LFOAM-FLANK-L', hostUid, '44_2020', 'Left Flanking Glaze Bar Lower Ribbed Foam Strip',  pt(-halfW + 13.80, dsHostFlankTop, vHostLower), pt(-halfW + 13.80, dsHostBot, vHostLower), null, null, [-85.0, -95.0, -35.0]);
+        pushFoam('SWP-HOST-LFOAM-FLANK-R', hostUid, '44_2020', 'Right Flanking Glaze Bar Lower Ribbed Foam Strip', pt(halfW - 13.80, dsHostFlankTop, vHostLower),  pt(halfW - 13.80, dsHostBot, vHostLower),  null, null, [85.0, -95.0, -35.0]);
+        for (let m = 0; m < mullionXs.length; m++) {
+            const xMul   = mullionXs[m];
+            const idxStr = String(m + 1).padStart(2, '0');
+            pushFoam('SWP-HOST-LFOAM-UGB-' + idxStr + '-L', hostUid, '44_2020', 'Under-Vent Glaze Bar #' + (m + 1) + ' Left Lower Ribbed Foam',  pt(xMul - 13.80, dsHostUgbTop, vHostLower), pt(xMul - 13.80, dsHostBot, vHostLower), null, null, [0.0, -95.0, -35.0]);
+            pushFoam('SWP-HOST-LFOAM-UGB-' + idxStr + '-R', hostUid, '44_2020', 'Under-Vent Glaze Bar #' + (m + 1) + ' Right Lower Ribbed Foam', pt(xMul + 13.80, dsHostUgbTop, vHostLower), pt(xMul + 13.80, dsHostBot, vHostLower), null, null, [0.0, -95.0, -35.0]);
+        }
+
+        // 2. Vent Sash Upper Foam Tape U-Frame + Mullions (44_2019 in GRP-03-VENTSASHLEAF)
+        const xSashU     = halfW - 76.25;
+        const dsSashUTop = 74.75;
+        const dsSashUBot = 674.20 + deltaSlopeMm;
+        const vSashUpper = 76.4231;
+
+        pushFoam(
+            'SWP-SASH-UFOAM-HEAD', sashUid, '44_2019', 'Vent Sash Head Upper Glazing Foam Tape',
+            pt(-xSashU, dsSashUTop, vSashUpper),
+            pt(xSashU, dsSashUTop, vSashUpper),
+            { PointSuMm : pt(-(xSashU - gap), dsSashUTop, vSashUpper), NormalSuVector : nNegXPosEs.slice() },
+            { PointSuMm : pt(xSashU - gap, dsSashUTop, vSashUpper),    NormalSuVector : nPosXPosEs.slice() },
+            [0.0, 20.0, 230.0]
+        );
+        pushFoam(
+            'SWP-SASH-UFOAM-RIGHT', sashUid, '44_2019', 'Vent Sash Right Upper Glazing Foam Tape',
+            pt(xSashU, dsSashUTop, vSashUpper),
+            pt(xSashU, dsSashUBot, vSashUpper),
+            { PointSuMm : pt(xSashU, dsSashUTop + gap, vSashUpper), NormalSuVector : nNegXNegEs.slice() },
+            null,
+            [70.0, 0.0, 230.0]
+        );
+        pushFoam(
+            'SWP-SASH-UFOAM-LEFT', sashUid, '44_2019', 'Vent Sash Left Upper Glazing Foam Tape',
+            pt(-xSashU, dsSashUBot, vSashUpper),
+            pt(-xSashU, dsSashUTop, vSashUpper),
+            null,
+            { PointSuMm : pt(-xSashU, dsSashUTop + gap, vSashUpper), NormalSuVector : nPosXNegEs.slice() },
+            [-70.0, 0.0, 230.0]
+        );
+        for (let m = 0; m < mullionXs.length; m++) {
+            const xMul   = mullionXs[m];
+            const idxStr = String(m + 1).padStart(2, '0');
+            pushFoam('SWP-SASH-UFOAM-MUL-' + idxStr + '-L', sashUid, '44_2019', 'Vent Sash Mullion #' + (m + 1) + ' Left Upper Glazing Foam Tape',  pt(xMul - 7.75, 80.10, vSashUpper), pt(xMul - 7.75, dsSashUBot, vSashUpper), null, null, [0.0, 0.0, 230.0]);
+            pushFoam('SWP-SASH-UFOAM-MUL-' + idxStr + '-R', sashUid, '44_2019', 'Vent Sash Mullion #' + (m + 1) + ' Right Upper Glazing Foam Tape', pt(xMul + 7.75, 80.10, vSashUpper), pt(xMul + 7.75, dsSashUBot, vSashUpper), null, null, [0.0, 0.0, 230.0]);
+        }
+
+        // 3. Vent Sash Lower 4-Ribbed Soft Glazing Foam U-Frame + Per-Bay Bottom Rail + Mullions (44_2020 in GRP-03-VENTSASHLEAF)
+        const xSashL     = halfW - 77.00;
+        const dsSashLTop = 75.50;
+        const dsSashLBot = 559.95 + deltaSlopeMm;
+        const dsSashLRl  = 577.50 + deltaSlopeMm;
+        const vSashLower = 54.0231;
+
+        pushFoam(
+            'SWP-SASH-LFOAM-HEAD', sashUid, '44_2020', 'Vent Sash Head Lower Ribbed Glazing Foam Strip',
+            pt(-xSashL, dsSashLTop, vSashLower),
+            pt(xSashL, dsSashLTop, vSashLower),
+            { PointSuMm : pt(-(xSashL - gap), dsSashLTop, vSashLower), NormalSuVector : nNegXPosEs.slice() },
+            { PointSuMm : pt(xSashL - gap, dsSashLTop, vSashLower),    NormalSuVector : nPosXPosEs.slice() },
+            [0.0, 20.0, 175.0]
+        );
+        pushFoam(
+            'SWP-SASH-LFOAM-RIGHT', sashUid, '44_2020', 'Vent Sash Right Lower Ribbed Glazing Foam Strip',
+            pt(xSashL, dsSashLTop, vSashLower),
+            pt(xSashL, dsSashLBot, vSashLower),
+            { PointSuMm : pt(xSashL, dsSashLTop + gap, vSashLower), NormalSuVector : nNegXNegEs.slice() },
+            null,
+            [70.0, 0.0, 175.0]
+        );
+        pushFoam(
+            'SWP-SASH-LFOAM-LEFT', sashUid, '44_2020', 'Vent Sash Left Lower Ribbed Glazing Foam Strip',
+            pt(-xSashL, dsSashLBot, vSashLower),
+            pt(-xSashL, dsSashLTop, vSashLower),
+            null,
+            { PointSuMm : pt(-xSashL, dsSashLTop + gap, vSashLower), NormalSuVector : nPosXNegEs.slice() },
+            [-70.0, 0.0, 175.0]
+        );
+        for (let b = 0; b < baySashSpans.length; b++) {
+            const span = baySashSpans[b];
+            pushFoam(
+                'SWP-SASH-LFOAM-BOT-B' + (b + 1),
+                sashUid,
+                '44_2020',
+                'Vent Sash Bottom Rail Bay ' + (b + 1) + ' Lower Ribbed Glazing Foam Strip',
+                pt(span.sashGlassL + 0.05, dsSashLRl, vSashLower),
+                pt(span.sashGlassR - 0.05, dsSashLRl, vSashLower),
+                null,
+                null,
+                [0.0, -35.0, 175.0]
+            );
+        }
+        for (let m = 0; m < mullionXs.length; m++) {
+            const xMul       = mullionXs[m];
+            const idxStr     = String(m + 1).padStart(2, '0');
+            const dsMulEndMm = (Math.abs(xMul) < 1.0 ? 556.45 : 559.90) + deltaSlopeMm;
+            pushFoam('SWP-SASH-LFOAM-MUL-' + idxStr + '-L', sashUid, '44_2020', 'Vent Sash Mullion #' + (m + 1) + ' Left Lower Ribbed Glazing Foam Strip',  pt(xMul - 8.50, 80.10, vSashLower), pt(xMul - 8.50, dsMulEndMm, vSashLower), null, null, [0.0, 0.0, 175.0]);
+            pushFoam('SWP-SASH-LFOAM-MUL-' + idxStr + '-R', sashUid, '44_2020', 'Vent Sash Mullion #' + (m + 1) + ' Right Lower Ribbed Glazing Foam Strip', pt(xMul + 8.50, 80.10, vSashLower), pt(xMul + 8.50, dsMulEndMm, vSashLower), null, null, [0.0, 0.0, 175.0]);
+        }
+
+        return out;
+    }
+    // ------------------------------------------------------------
+
+    // HELPER FUNCTION | Build Rev 02 45-Deg Mitred & Outer-Clamped Kerb Rail Sweeps (Item 3)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, deltaSlopeMm) {
+        const pt              = (x, u, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, u, v);
+        const xIn             = halfW - 81.50;
+        const xRail           = halfW - 19.55;
+        const gap             = 0.03;
+        const dsTopIn         = 79.0;
+        const dsBotIn         = 560.0 + deltaSlopeMm;
+        const dsKerbEnd       = 631.0 + deltaSlopeMm;
+        const dsStileTopClamp = 17.10;
+        const dsStileBotClamp = 621.90 + deltaSlopeMm;
+
+        const inv2  = Math.SQRT1_2;
+        const cosP  = Na__DlRoofVent__COS_PITCH;
+        const sinP  = Na__DlRoofVent__SIN_PITCH;
+        const upVec = [0.0, Na__DlRoofVent__Round6(-sinP), Na__DlRoofVent__Round6(cosP)];
+        const Es    = [0.0, Na__DlRoofVent__Round6(-cosP), Na__DlRoofVent__Round6(-sinP)];
+        const NegEs = [0.0, Na__DlRoofVent__Round6(cosP),  Na__DlRoofVent__Round6(sinP)];
+
+        const nNegXPosEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nPosXPosEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nNegXNegEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+        const nPosXNegEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+
+        return {
+            topRail : {
+                Sweep__StartSuMm         : pt(-halfW, 0.0, 0.0),
+                Sweep__EndSuMm           : pt(halfW, 0.0, 0.0),
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : {
+                    PointSuMm      : pt(-(xIn - gap), -dsTopIn, 0.0),
+                    NormalSuVector : nNegXPosEs.slice()
+                },
+                Sweep__StartClampPlane   : {
+                    PointSuMm      : pt(-xRail, 0.0, 0.0),
+                    NormalSuVector : [-1.0, 0.0, 0.0]
+                },
+                Sweep__EndCutPlane       : {
+                    PointSuMm      : pt(xIn - gap, -dsTopIn, 0.0),
+                    NormalSuVector : nPosXPosEs.slice()
+                },
+                Sweep__EndClampPlane     : {
+                    PointSuMm      : pt(xRail, 0.0, 0.0),
+                    NormalSuVector : [1.0, 0.0, 0.0]
+                },
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            },
+            bottomRail : {
+                Sweep__StartSuMm         : pt(-halfW, -dsBotIn, 0.0),
+                Sweep__EndSuMm           : pt(halfW, -dsBotIn, 0.0),
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : {
+                    PointSuMm      : pt(-(xIn - gap), -dsBotIn, 0.0),
+                    NormalSuVector : nNegXNegEs.slice()
+                },
+                Sweep__StartClampPlane   : {
+                    PointSuMm      : pt(-xRail, -dsBotIn, 0.0),
+                    NormalSuVector : [-1.0, 0.0, 0.0]
+                },
+                Sweep__EndCutPlane       : {
+                    PointSuMm      : pt(xIn - gap, -dsBotIn, 0.0),
+                    NormalSuVector : nPosXNegEs.slice()
+                },
+                Sweep__EndClampPlane     : {
+                    PointSuMm      : pt(xRail, -dsBotIn, 0.0),
+                    NormalSuVector : [1.0, 0.0, 0.0]
+                },
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            },
+            stileLeft : {
+                Sweep__StartSuMm         : pt(-halfW, 0.0, 0.0),
+                Sweep__EndSuMm           : pt(-halfW, -dsKerbEnd, 0.0),
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : {
+                    PointSuMm      : pt(-xIn, -(dsTopIn + gap), 0.0),
+                    NormalSuVector : nPosXNegEs.slice()
+                },
+                Sweep__StartClampPlane   : {
+                    PointSuMm      : pt(-halfW, -dsStileTopClamp, 0.0),
+                    NormalSuVector : NegEs.slice()
+                },
+                Sweep__EndCutPlane       : {
+                    PointSuMm      : pt(-xIn, -(dsBotIn - gap), 0.0),
+                    NormalSuVector : nPosXPosEs.slice()
+                },
+                Sweep__EndClampPlane     : {
+                    PointSuMm      : pt(-halfW, -dsStileBotClamp, 0.0),
+                    NormalSuVector : Es.slice()
+                },
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            },
+            stileRight : {
+                Sweep__StartSuMm         : pt(halfW, -dsKerbEnd, 0.0),
+                Sweep__EndSuMm           : pt(halfW, 0.0, 0.0),
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : {
+                    PointSuMm      : pt(xIn, -(dsBotIn - gap), 0.0),
+                    NormalSuVector : nNegXPosEs.slice()
+                },
+                Sweep__StartClampPlane   : {
+                    PointSuMm      : pt(halfW, -dsStileBotClamp, 0.0),
+                    NormalSuVector : Es.slice()
+                },
+                Sweep__EndCutPlane       : {
+                    PointSuMm      : pt(xIn, -(dsTopIn + gap), 0.0),
+                    NormalSuVector : nNegXNegEs.slice()
+                },
+                Sweep__EndClampPlane     : {
+                    PointSuMm      : pt(halfW, -dsStileTopClamp, 0.0),
+                    NormalSuVector : NegEs.slice()
+                },
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build Rev 02 Seated Twin-Reed Cable Channel Cover Bead Sweeps (44_2016, Item 4)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__BuildRev02CableBeadNodes(datumOriginSu, halfW, deltaSlopeMm, isManual, kerbUid) {
+        const pt      = (x, u, v) => Na__DlRoofVent__PointAtXuv(datumOriginSu, x, u, v);
+        const xIn     = halfW - 81.50;
+        const gap     = 0.03;
+        const dsTopIn = 79.0;
+        const dsBotIn = 560.0 + deltaSlopeMm;
+
+        const inv2  = Math.SQRT1_2;
+        const cosP  = Na__DlRoofVent__COS_PITCH;
+        const sinP  = Na__DlRoofVent__SIN_PITCH;
+        const upVec = [0.0, Na__DlRoofVent__Round6(-sinP), Na__DlRoofVent__Round6(cosP)];
+
+        const nNegXPosEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nPosXPosEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)];
+        const nNegXNegEs = [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+        const nPosXNegEs = [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)];
+
+        const makeBeadNode = (uid, label, explodeMm, startPt, endPt, startCut, endCut) => ({
+            Node__Uid             : uid,
+            Node__ParentUid       : kerbUid,
+            Node__Kind            : 'ProfileSweepInstance',
+            Node__RefValeId       : '44_2016',
+            Node__Label           : label,
+            Node__Quantity        : 1,
+            Node__PositionSuMm    : [0.0, 0.0, 0.0],
+            Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+            Node__Scale           : [1.0, 1.0, 1.0],
+            Node__ExplodeOffsetMm : explodeMm,
+            Node__Sweep           : {
+                Sweep__StartSuMm         : startPt,
+                Sweep__EndSuMm           : endPt,
+                Sweep__UpSuVector        : upVec.slice(),
+                Sweep__DatumOffsetMm     : [0.0, 0.0],
+                Sweep__FlipAcrossX       : false,
+                Sweep__StartCutPlane     : startCut,
+                Sweep__EndCutPlane       : endCut,
+                Sweep__ShowStartCapEdges : true,
+                Sweep__ShowEndCapEdges   : true
+            }
+        });
+
+        const nodes = [
+            makeBeadNode(
+                'SWP-KERB-BEAD-HEAD',
+                'Head Kerb Twin-Reed Cable Channel Cover Bead (44_2016)',
+                [0.0, 95.0, 10.0],
+                pt(xIn + 30.0, -dsTopIn, 0.0),
+                pt(-(xIn + 30.0), -dsTopIn, 0.0),
+                { PointSuMm : pt(xIn - gap, -dsTopIn, 0.0),    NormalSuVector : nPosXPosEs.slice() },
+                { PointSuMm : pt(-(xIn - gap), -dsTopIn, 0.0), NormalSuVector : nNegXPosEs.slice() }
+            ),
+            makeBeadNode(
+                'SWP-KERB-BEAD-LEFT',
+                'Left Stile Twin-Reed Cable Channel Cover Bead (44_2016)',
+                [-105.0, 36.4, -18.0],
+                pt(-xIn, -(dsTopIn - 30.0), 0.0),
+                pt(-xIn, -(dsBotIn + 30.0), 0.0),
+                { PointSuMm : pt(-xIn, -(dsTopIn + gap), 0.0), NormalSuVector : nPosXNegEs.slice() },
+                { PointSuMm : pt(-xIn, -(dsBotIn - gap), 0.0), NormalSuVector : nPosXPosEs.slice() }
+            ),
+            makeBeadNode(
+                'SWP-KERB-BEAD-RIGHT',
+                'Right Stile Twin-Reed Cable Channel Cover Bead (44_2016)',
+                [105.0, 36.4, -18.0],
+                pt(xIn, -(dsBotIn + 30.0), 0.0),
+                pt(xIn, -(dsTopIn - 30.0), 0.0),
+                { PointSuMm : pt(xIn, -(dsBotIn - gap), 0.0),  NormalSuVector : nNegXPosEs.slice() },
+                { PointSuMm : pt(xIn, -(dsTopIn + gap), 0.0),  NormalSuVector : nNegXNegEs.slice() }
+            )
+        ];
+
+        if (!isManual) {
+            // ETR mode: 3-segment bottom rail clearing 30_2051 [-150..-126] & 30_2052 [+140..+164] by 0.50 mm
+            if ((-150.5) - (-xIn) >= 15.0) {
+                nodes.push(makeBeadNode(
+                    'SWP-KERB-BEAD-BOT-L',
+                    'Bottom Rail Left Twin-Reed Cable Channel Cover Bead (44_2016)',
+                    [-75.0, -35.0, -45.0],
+                    pt(-(xIn + 30.0), -dsBotIn, 0.0),
+                    pt(-150.5, -dsBotIn, 0.0),
+                    { PointSuMm : pt(-(xIn - gap), -dsBotIn, 0.0), NormalSuVector : nNegXNegEs.slice() },
+                    { PointSuMm : pt(-150.5, -dsBotIn, 0.0),       NormalSuVector : [1.0, 0.0, 0.0] }
+                ));
+            }
+            const midL = Math.max(-(xIn - 2.0), -125.5);
+            const midR = Math.min(xIn - 2.0, 139.5);
+            if (midR - midL >= 15.0) {
+                nodes.push(makeBeadNode(
+                    'SWP-KERB-BEAD-BOT-M',
+                    'Bottom Rail Centre Twin-Reed Cable Channel Cover Bead (44_2016)',
+                    [0.0, -35.0, -45.0],
+                    pt(midL, -dsBotIn, 0.0),
+                    pt(midR, -dsBotIn, 0.0),
+                    { PointSuMm : pt(midL, -dsBotIn, 0.0), NormalSuVector : [-1.0, 0.0, 0.0] },
+                    { PointSuMm : pt(midR, -dsBotIn, 0.0), NormalSuVector : [1.0, 0.0, 0.0] }
+                ));
+            }
+            if (xIn - 164.5 >= 15.0) {
+                nodes.push(makeBeadNode(
+                    'SWP-KERB-BEAD-BOT-R',
+                    'Bottom Rail Right Twin-Reed Cable Channel Cover Bead (44_2016)',
+                    [75.0, -35.0, -45.0],
+                    pt(164.5, -dsBotIn, 0.0),
+                    pt(xIn + 30.0, -dsBotIn, 0.0),
+                    { PointSuMm : pt(164.5, -dsBotIn, 0.0),   NormalSuVector : [-1.0, 0.0, 0.0] },
+                    { PointSuMm : pt(xIn - gap, -dsBotIn, 0.0), NormalSuVector : nPosXNegEs.slice() }
+                ));
+            }
+        } else {
+            // Manual mode: continuous mitred bottom cover bead clearing 30_2061 gimbal baseplate by +2.62 mm
+            nodes.push(makeBeadNode(
+                'SWP-KERB-BEAD-BOT-FULL',
+                'Bottom Rail Continuous Twin-Reed Cable Channel Cover Bead (44_2016)',
+                [0.0, -35.0, -45.0],
+                pt(-(xIn + 30.0), -dsBotIn, 0.0),
+                pt(xIn + 30.0, -dsBotIn, 0.0),
+                { PointSuMm : pt(-(xIn - gap), -dsBotIn, 0.0), NormalSuVector : nNegXNegEs.slice() },
+                { PointSuMm : pt(xIn - gap, -dsBotIn, 0.0),    NormalSuVector : nPosXNegEs.slice() }
+            ));
+        }
+
+        return nodes;
+    }
+    // ------------------------------------------------------------
 
 
     // HELPER FUNCTION | Build 82 x 71 mm Rev A Top Rail Profile From 79 x 71 mm Master
@@ -661,7 +1763,7 @@
 
     // HELPER FUNCTION | 9-Slice Stretch Stepped or Fixed Roof DGU Pane Without Distorting Spacers
     // ------------------------------------------------------------
-    function Na__DlRoofVent__BuildSizedDguAsset(baseDguDoc, targetWidthMm, deltaSlopeMm) {
+    function Na__DlRoofVent__BuildSizedDguAsset(baseDguDoc, targetWidthMm, deltaSlopeMm, targetSlopeDepthMm = null) {
         if (!baseDguDoc) return null;
         const cloned = JSON.parse(JSON.stringify(baseDguDoc));
         const geom   = cloned.DetailAsset__Record__Geometry3d;
@@ -698,26 +1800,34 @@
         const midS       = 0.5 * (minS + maxS);
         const isFlatInXy = (maxZ - minZ) < 45.0;
         const halfTgtW   = Math.max(40.0, targetWidthMm) * 0.5;
+        const depthDelta = (isFlatInXy && Number.isFinite(targetSlopeDepthMm))
+            ? (targetSlopeDepthMm - (maxY - minY))
+            : deltaSlopeMm;
 
         // Centre X around [-halfTgtW, +halfTgtW] while preserving exact warm-edge spacer borders
         const mapPoint = (pt) => {
             if (!Array.isArray(pt)) return;
             const vx = pt[0];
             pt[0] = vx <= midX
-                ? Na__DlRoofVent__Round3(-halfTgtW + (vx - minX))
-                : Na__DlRoofVent__Round3(halfTgtW - (maxX - vx));
+                ? Na__DlRoofVent__Round4(-halfTgtW + (vx - minX))
+                : Na__DlRoofVent__Round4(halfTgtW - (maxX - vx));
 
-            if (Math.abs(deltaSlopeMm) >= 0.05) {
+            if (Math.abs(depthDelta) >= 0.05) {
                 if (isFlatInXy) {
-                    // Modeller 4 flat-in-XY DGU (+Y = up-slope, -Y = down-slope): extend cill half along -Y
-                    if (pt[1] < midY) {
-                        pt[1] = Na__DlRoofVent__Round3(pt[1] - deltaSlopeMm);
+                    if (maxY > 100.0) {
+                        // Stepped sash DGU 44_1001 (origin at inner cill step Y = 0, head at Y = +513): shift head half along +Y
+                        if (pt[1] > midY) {
+                            pt[1] = Na__DlRoofVent__Round4(pt[1] + depthDelta);
+                        }
+                    } else if (pt[1] < midY) {
+                        // Fixed lower DGU 44_1004 (origin at top edge Y = 0, eaves at Y = -328): shift bottom half along -Y
+                        pt[1] = Na__DlRoofVent__Round4(pt[1] - depthDelta);
                     }
                 } else {
                     const sProj = pt[1] * D[1] + pt[2] * D[2];
                     if (sProj > midS) {
-                        pt[1] = Na__DlRoofVent__Round3(pt[1] + deltaSlopeMm * D[1]);
-                        pt[2] = Na__DlRoofVent__Round3(pt[2] + deltaSlopeMm * D[2]);
+                        pt[1] = Na__DlRoofVent__Round4(pt[1] + depthDelta * D[1]);
+                        pt[2] = Na__DlRoofVent__Round4(pt[2] + depthDelta * D[2]);
                     }
                 }
             }
@@ -806,6 +1916,7 @@
                 baseId === '30_2011' || baseId === '30_2021' ||
                 baseId === '30_2061' || baseId === '30_2062' ||
                 baseId === '30_2063' || baseId === '30_2064' ||
+                baseId === '30_2065' || baseId === '30_2066' ||
                 baseId === '30_2071' || baseId === '30_2072'
             ) {
                 rewriteAssetMat(doc, Na__DlRoofVent__SWAPPABLE_METAL_MATS, hdwMat, null);
@@ -903,50 +2014,59 @@
             });
         };
 
-        // Host flanking rafters (Left -halfW & Right +halfW)
-        [-halfW, halfW].forEach((xBar, idx) => {
-            const side = idx === 0 ? 'LEFT' : 'RIGHT';
-            const sLbl = idx === 0 ? 'Left' : 'Right';
-            pushSweep('CFG-RV-FLANK-CORE-' + side, hostUid, '45_2011', sLbl + ' Flanking Glaze Bar Core', pt(xBar, 48.0, 0.0), pt(xBar, uEaves, 0.0), false, null, null, [idx === 0 ? -90 : 90, 0, -40]);
-            pushSweep('CFG-RV-FLANK-TRIM-' + side, hostUid, '45_2032', sLbl + ' Flanking Glaze Bar 70mm Trim', pt(xBar, 48.0, 0.0), pt(xBar, uEaves, 0.0), false, null, null, [idx === 0 ? -90 : 90, 0, -85]);
-            pushSweep('CFG-RV-FLANK-CAP-' + side,  hostUid, '45_2021', sLbl + ' Flanking Glaze Bar Decorative Cap', pt(xBar, 48.0, 0.0), pt(xBar, uEaves, 0.0), false, null, null, [idx === 0 ? -90 : 90, 0, 55]);
-        });
+        // Stationary Kerb Rails & Stiles (Rev 02 45-deg mitred + outer glaze-bar-trim clamped), Upstands, Plywood, Cill Bar & Flashings
+        const rev02Kerb = Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, dSlp);
+        const pushCustomSweep = (uid, parentUid, refId, label, sweepObj, explodeMm) => {
+            if (derivedAsst && Object.keys(derivedAsst).length > 0 && !derivedAsst[refId]) return;
+            out.push({
+                Node__Uid             : uid,
+                Node__ParentUid       : parentUid,
+                Node__Kind            : 'ProfileSweepInstance',
+                Node__RefValeId       : refId,
+                Node__Label           : label,
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : [0.0, 0.0, 0.0],
+                Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : explodeMm || [0.0, 0.0, 0.0],
+                Node__Sweep           : sweepObj
+            });
+        };
 
-        // Stationary Kerb Rails, Stiles, Upstands, Plywood, Cill Weather Bar & Lead Flashings
-        pushSweep('CFG-RV-KERB-TOP',   kerbUid, topRailRefId, 'Kerb Top Rail', pt(-halfW + 11.5, 0.0, 0.0), pt(halfW - 11.5, 0.0, 0.0), false, null, null, [0, 75, 25]);
-        pushSweep('CFG-RV-KERB-BOT',   kerbUid, '44_2003', 'Kerb Bottom Rail (71x71)', pt(-halfW + 19.5, uBot, 0.0), pt(halfW - 19.5, uBot, 0.0), false, null, null, [0, -75, -25]);
-        pushSweep('CFG-RV-KERB-ST-L',  kerbUid, '44_2001', 'Kerb Left Vertical Stile Rail (70x79)', pt(-halfW, -79.0, 0.0), pt(-halfW, uBot, 0.0), false, null, null, [-80, 0, 0]);
-        pushSweep('CFG-RV-KERB-ST-R',  kerbUid, '44_2001', 'Kerb Right Vertical Stile Rail (70x79)', pt(halfW, -79.0, 0.0), pt(halfW, uBot, 0.0), true, null, null, [80, 0, 0]);
-        pushSweep('CFG-RV-UPST-L',     kerbUid, '44_2004', 'Kerb Left Weather Upstand (68x20)', pt(-halfW, -39.0, 0.0), pt(-halfW, uBot, 0.0), false, null, null, [-55, 0, 45]);
-        pushSweep('CFG-RV-UPST-R',     kerbUid, '44_2004', 'Kerb Right Weather Upstand (68x20)', pt(halfW, -39.0, 0.0), pt(halfW, uBot, 0.0), true, null, null, [55, 0, 45]);
-        pushSweep('CFG-RV-UPST-HEAD',  kerbUid, '44_2004', 'Kerb Head Weather Upstand (68x20)', pt(-halfW + 41.5, 2.5, 0.0), pt(halfW - 41.5, 2.5, 0.0), true, null, null, [0, 45, 55]);
-        pushSweep('CFG-RV-HEAD-PLY',   kerbUid, '44_2005', 'Kerb 12mm Head Deck Plywood', pt(-halfW + 41.5, 0.0, 0.0), pt(halfW - 41.5, 0.0, 0.0), false, null, null, [0, 55, 70]);
-        pushSweep('CFG-RV-CILL-WBAR',  kerbUid, '44_2006', 'Kerb Cill Weather Bar (25x63 Ali)', pt(-halfW + 21.5, uBot, 0.0), pt(halfW - 21.5, uBot, 0.0), false, null, null, [0, -95, 35]);
-        pushSweep('CFG-RV-FLASH-L',    kerbUid, '44_2008', 'Left Cheek Code 4 Lead Flashing', pt(-halfW, -37.2, 0.0), pt(-halfW, uKerbEnd + 11.0, 0.0), false, null, null, [-110, 0, 75]);
-        pushSweep('CFG-RV-FLASH-R',    kerbUid, '44_2008', 'Right Cheek Code 4 Lead Flashing', pt(halfW, -37.2, 0.0), pt(halfW, uKerbEnd + 11.0, 0.0), true, null, null, [110, 0, 75]);
-        pushSweep('CFG-RV-FLASH-HEAD', kerbUid, '44_2009', 'Head Apron Code 4 Lead Flashing', pt(-halfW, 0.0, 0.0), pt(halfW, 0.0, 0.0), false, null, null, [0, 85, 95]);
+        pushCustomSweep('SWP-KERB-TOP-RAIL',    kerbUid, topRailRefId, '79x71mm Kerb Top Rail (44_2002)',    rev02Kerb.topRail,    [0, 127.5, 47.0]);
+        pushCustomSweep('SWP-KERB-BOTTOM-RAIL', kerbUid, '44_2003',    '71x71mm Kerb Bottom Rail (44_2003)', rev02Kerb.bottomRail, [0, -54.4, -28.7]);
+        pushCustomSweep('SWP-KERB-STILE-LEFT',  kerbUid, '44_2001',    'Left 70x79mm Kerb Stile Rail (44_2001)',  rev02Kerb.stileLeft,  [-141.2, 36.4, 9.6]);
+        pushCustomSweep('SWP-KERB-STILE-RIGHT', kerbUid, '44_2001',    'Right 70x79mm Kerb Stile Rail (44_2001)', rev02Kerb.stileRight, [141.2, 36.4, 9.6]);
+
+        pushSweep('CFG-RV-UPST-L',          kerbUid, '44_2004', 'Kerb Left Weather Upstand (68x20)', pt(-halfW, -39.0, 0.0), pt(-halfW, uBot, 0.0), false, null, null, [-55, 0, 45]);
+        pushSweep('CFG-RV-UPST-R',          kerbUid, '44_2004', 'Kerb Right Weather Upstand (68x20)', pt(halfW, uBot, 0.0), pt(halfW, -39.0, 0.0), false, null, null, [55, 0, 45]);
+        pushSweep('CFG-RV-UPST-HEAD',       kerbUid, '44_2004', 'Kerb Head Weather Upstand (68x20)', pt(halfW - 41.5, 2.5, 0.0), pt(-halfW + 41.5, 2.5, 0.0), false, null, null, [0, 45, 55]);
+        pushSweep('SWP-KERB-HEAD-PLY',      kerbUid, '44_2005', '12mm Kerb Head Flashing Deck Plywood (44_2005)', pt(-halfW + 41.55, 0.0, 0.05), pt(halfW - 41.55, 0.0, 0.05), false, null, null, [0, 55, 70]);
+        pushSweep('CFG-RV-CILL-WBAR',       kerbUid, '44_2006', 'Kerb Cill Weather Bar (25x63 Ali)', pt(-halfW + 21.5, uBot, 0.0), pt(halfW - 21.5, uBot, 0.0), false, null, null, [0, -95, 35]);
+        pushSweep('CFG-RV-FLASH-L',         kerbUid, '44_2008', 'Left Cheek Code 4 Lead Flashing', pt(-halfW, -39.05, 0.0), pt(-halfW, uKerbEnd + 11.0, 0.0), false, null, null, [-110, 0, 75]);
+        pushSweep('CFG-RV-FLASH-R',         kerbUid, '44_2008', 'Right Cheek Code 4 Lead Flashing', pt(halfW, uKerbEnd + 11.0, 0.0), pt(halfW, -39.05, 0.0), false, null, null, [110, 0, 75]);
+        pushSweep('SWP-FLASH-HEAD-APRON',   kerbUid, '44_2009', 'Head Code 4 Lead Apron Flashing (44_2009)', pt(-halfW + 41.60, 0.05, 0.10), pt(halfW - 41.60, 0.05, 0.10), false, null, null, [0, 85, 95]);
         pushSweep('CFG-RV-SEAL-L',     kerbUid, '44_2015', 'Left Upstand EPDM Flipper Seal', pt(-halfW, -39.0, 0.0), pt(-halfW, uBot, 0.0), false, null, null, [-40, 0, 65]);
-        pushSweep('CFG-RV-SEAL-R',     kerbUid, '44_2015', 'Right Upstand EPDM Flipper Seal', pt(halfW, -39.0, 0.0), pt(halfW, uBot, 0.0), true, null, null, [40, 0, 65]);
+        pushSweep('CFG-RV-SEAL-R',     kerbUid, '44_2015', 'Right Upstand EPDM Flipper Seal', pt(halfW, uBot, 0.0), pt(halfW, -39.0, 0.0), false, null, null, [40, 0, 65]);
 
-        // Opening Vent Sash Perimeter Extrusions, Beads, Bottom Rail & Cill Drip Angle
-        const mitreTopL = {
-            PointSuMm      : pt(-halfW + 26.5, -25.0, 0.0),
-            NormalSuVector : [-Math.SQRT1_2, Na__DlRoofVent__COS_PITCH * Math.SQRT1_2, Na__DlRoofVent__SIN_PITCH * Math.SQRT1_2]
-        };
-        const mitreTopR = {
-            PointSuMm      : pt(halfW - 26.5, -25.0, 0.0),
-            NormalSuVector : [Math.SQRT1_2, Na__DlRoofVent__COS_PITCH * Math.SQRT1_2, Na__DlRoofVent__SIN_PITCH * Math.SQRT1_2]
-        };
-        const uSashTip = -674.301 - dSlp;
+        // Opening Vent Sash Perimeter Extrusions, Beads, Bottom Rail & Cill Drip Angle (FlipAcrossX = false on all)
+        const inv2      = Math.SQRT1_2;
+        const cosP      = Na__DlRoofVent__COS_PITCH;
+        const sinP      = Na__DlRoofVent__SIN_PITCH;
+        const xSashIn   = halfW - 81.50;
+        const uSashTip  = -674.301 - dSlp;
+        const mitreHdR  = { PointSuMm : pt(xSashIn - 0.03, -80.0, 0.0),    NormalSuVector : [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)] };
+        const mitreHdL  = { PointSuMm : pt(-(xSashIn - 0.03), -80.0, 0.0), NormalSuVector : [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(-cosP * inv2), Na__DlRoofVent__Round6(-sinP * inv2)] };
+        const mitreStL  = { PointSuMm : pt(-xSashIn, -80.03, 0.0),         NormalSuVector : [Na__DlRoofVent__Round6(inv2),  Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)] };
+        const mitreStR  = { PointSuMm : pt(xSashIn, -80.03, 0.0),          NormalSuVector : [Na__DlRoofVent__Round6(-inv2), Na__DlRoofVent__Round6(cosP * inv2),  Na__DlRoofVent__Round6(sinP * inv2)] };
 
-        pushSweep('CFG-RV-SASH-EXT-HEAD', sashUid, '44_2010', 'Vent Sash Head Extrusion (55x60 Ali)', pt(-halfW + 26.5, 1.5, 0.0), pt(halfW - 26.5, 1.5, 0.0), true, mitreTopL, mitreTopR, [0, 35, 140]);
-        pushSweep('CFG-RV-SASH-EXT-L',    sashUid, '44_2010', 'Vent Sash Left Stile Extrusion (55x60 Ali)', pt(-halfW, -25.0, 0.0), pt(-halfW, uSashTip, 0.0), false, mitreTopL, null, [-85, 0, 140]);
-        pushSweep('CFG-RV-SASH-EXT-R',    sashUid, '44_2010', 'Vent Sash Right Stile Extrusion (55x60 Ali)', pt(halfW, -25.0, 0.0), pt(halfW, uSashTip, 0.0), true, mitreTopR, null, [85, 0, 140]);
-        pushSweep('CFG-RV-SASH-BEAD-HD',  sashUid, '44_2011', 'Vent Sash Head Glazing Bead (14x26)', pt(-halfW + 67.5, 1.5, 0.0), pt(halfW - 67.5, 1.5, 0.0), true, null, null, [0, 25, 110]);
-        pushSweep('CFG-RV-SASH-BEAD-L',   sashUid, '44_2011', 'Vent Sash Left Glazing Bead (14x26)', pt(-halfW, -80.0, 0.0), pt(-halfW, uBot, 0.0), false, null, null, [-65, 0, 110]);
-        pushSweep('CFG-RV-SASH-BEAD-R',   sashUid, '44_2011', 'Vent Sash Right Glazing Bead (14x26)', pt(halfW, -80.0, 0.0), pt(halfW, uBot, 0.0), true, null, null, [65, 0, 110]);
-        pushSweep('CFG-RV-SASH-BOT-RAIL', sashUid, '44_2012', 'Vent Sash Bottom Timber Rail (25x26)', pt(-halfW + 67.5, uBot, 0.0), pt(halfW - 67.5, uBot, 0.0), false, null, null, [0, -45, 110]);
-        pushSweep('CFG-RV-SASH-DRIP',     sashUid, '44_2007', 'Vent Sash Cill Drip Angle (25.4x32 Ali)', pt(-halfW + 41.5, uBot, 0.0), pt(halfW - 41.5, uBot, 0.0), false, null, null, [0, -75, 125]);
+        pushSweep('SWP-SASH-EXTRUSION-HEAD',  sashUid, '44_2010', 'Vent Sash Head Extrusion (55x60 Ali)', pt(halfW - 20.0, 1.5, 0.0), pt(-halfW + 20.0, 1.5, 0.0), false, mitreHdR, mitreHdL, [0, 35, 140]);
+        pushSweep('SWP-SASH-EXTRUSION-LEFT',  sashUid, '44_2010', 'Vent Sash Left Stile Extrusion (55x60 Ali)', pt(-halfW, -60.0, 0.0), pt(-halfW, uSashTip, 0.0), false, mitreStL, null, [-85, 0, 140]);
+        pushSweep('SWP-SASH-EXTRUSION-RIGHT', sashUid, '44_2010', 'Vent Sash Right Stile Extrusion (55x60 Ali)', pt(halfW, uSashTip, 0.0), pt(halfW, -60.0, 0.0), false, null, mitreStR, [85, 0, 140]);
+        pushSweep('SWP-SASH-BEAD-HEAD',       sashUid, '44_2011', 'Vent Sash Head Glazing Bead (14x26)', pt(halfW - 20.0, 1.5, 0.0), pt(-halfW + 20.0, 1.5, 0.0), false, mitreHdR, mitreHdL, [0, 25, 110]);
+        pushSweep('SWP-SASH-BEAD-LEFT',       sashUid, '44_2011', 'Vent Sash Left Glazing Bead (14x26)', pt(-halfW, -60.0, 0.0), pt(-halfW, uBot, 0.0), false, mitreStL, null, [-65, 0, 110]);
+        pushSweep('SWP-SASH-BEAD-RIGHT',      sashUid, '44_2011', 'Vent Sash Right Glazing Bead (14x26)', pt(halfW, uBot, 0.0), pt(halfW, -60.0, 0.0), false, null, mitreStR, [65, 0, 110]);
+        pushSweep('SWP-SASH-BOTTOM-RAIL',     sashUid, '44_2012', 'Vent Sash Bottom Timber Rail (25x26)', pt(-halfW + 67.55, uBot, 0.0), pt(halfW - 67.55, uBot, 0.0), false, null, null, [0, -45, 110]);
 
         return out;
     }
@@ -966,6 +2086,8 @@
         const defaults    = Na__DlRoofVent__DefaultParams(rawBundle.record);
         const derivedDoc  = JSON.parse(JSON.stringify(rawBundle.record));
         const derivedAsst = JSON.parse(JSON.stringify(rawBundle.assets || {}));
+        Na__DlRoofVent__EnsureRev03GlazingSealProfiles(derivedAsst);
+        Na__DlRoofVent__EnsureRev04RidgeFlashingAssets(derivedAsst);
         const cfg         = derivedDoc.DetailAssembly__Record__Configurator || {};
         const C           = Na__DlRoofVent__CAD;
 
@@ -1011,15 +2133,33 @@
         casJoint.Joint__MaxAngleDeg     = maxDeg;
         casJoint.Joint__DefaultAngleDeg = Math.max(0.0, Math.min(maxDeg, Number(casJoint.Joint__DefaultAngleDeg) || 0.0));
         casJoint.Joint__PromptLabel     = isManual
-            ? 'Click roof vent sash to wind open or shut (0° to 12.5°)'
-            : 'Click roof vent sash to operate ETR chain actuator (0° to 17.5°)';
+            ? ('Click roof vent sash to wind open or shut (0° to ' + maxDeg + '°)')
+            : ('Click roof vent sash to operate ETR chain actuator (0° to ' + maxDeg + '°)');
 
-        const pivSu = casJoint.Joint__PivotPointSuMm || [0.0, -102.759, 54.851];
-        const datumOriginSu = [
-            0.0,
-            Na__DlRoofVent__Round3(pivSu[1] - C.hingeUvMm[0] * Na__DlRoofVent__UP_SLOPE_SU[1] - C.hingeUvMm[1] * Na__DlRoofVent__ROOF_NORMAL_SU[1]),
-            Na__DlRoofVent__Round3(pivSu[2] - C.hingeUvMm[0] * Na__DlRoofVent__UP_SLOPE_SU[2] - C.hingeUvMm[1] * Na__DlRoofVent__ROOF_NORMAL_SU[2])
-        ];
+        const pivSu   = casJoint.Joint__PivotPointSuMm || [0.0, -102.759, 54.851];
+        const rawList = Array.isArray(derivedDoc.DetailAssembly__Record__Nodes) ? derivedDoc.DetailAssembly__Record__Nodes : [];
+        let topRailDatumNode = null;
+        let ridgeDatumNode   = null;
+        for (let i = 0; i < rawList.length; i++) {
+            const rn = rawList[i];
+            if (!rn || !rn.Node__Sweep || !Array.isArray(rn.Node__Sweep.Sweep__StartSuMm)) continue;
+            if (!topRailDatumNode && (rn.Node__Uid === 'SWP-KERB-TOP-RAIL' || rn.Node__RefValeId === '44_2002')) {
+                topRailDatumNode = rn;
+            }
+            if (!ridgeDatumNode && (rn.Node__Uid === 'SWP-HOST-RDG-CORE' || rn.Node__Uid === 'SWP-HOST-RDG-TIMBER' || rn.Node__RefValeId === '47_2001')) {
+                ridgeDatumNode = rn;
+            }
+        }
+        const datumOriginSu = topRailDatumNode
+            ? [0.0, Na__DlRoofVent__Round4(topRailDatumNode.Node__Sweep.Sweep__StartSuMm[1]), Na__DlRoofVent__Round4(topRailDatumNode.Node__Sweep.Sweep__StartSuMm[2])]
+            : [
+                0.0,
+                Na__DlRoofVent__Round4(pivSu[1] - C.hingeUvMm[0] * Na__DlRoofVent__UP_SLOPE_SU[1] - C.hingeUvMm[1] * Na__DlRoofVent__ROOF_NORMAL_SU[1]),
+                Na__DlRoofVent__Round4(pivSu[2] - C.hingeUvMm[0] * Na__DlRoofVent__UP_SLOPE_SU[2] - C.hingeUvMm[1] * Na__DlRoofVent__ROOF_NORMAL_SU[2])
+            ];
+        const ridgeDatumSu = ridgeDatumNode
+            ? [0.0, Na__DlRoofVent__Round4(ridgeDatumNode.Node__Sweep.Sweep__StartSuMm[1]), Na__DlRoofVent__Round4(ridgeDatumNode.Node__Sweep.Sweep__StartSuMm[2])]
+            : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm(Na__DlRoofVent__PITCH_DEG), 0.0);
         const midSlopePt   = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, -280.0, 0.0);
         const midSlopeProj = midSlopePt[1] * Na__DlRoofVent__DOWN_SLOPE_SU[1] + midSlopePt[2] * Na__DlRoofVent__DOWN_SLOPE_SU[2];
 
@@ -1051,8 +2191,11 @@
         const templates = {
             mullionCap    : null,
             mullionBead   : null,
+            cableBead     : null,
+            sashEndCap    : null,
             underGbSweeps : [],
             underGbEndCap : null,
+            flankGbEndCap : null,
             sashDguNode   : null,
             hostDguNode   : null,
             hingeKerb     : null,
@@ -1076,6 +2219,7 @@
 
                 if (ref === '44_2013' && !templates.mullionCap)  templates.mullionCap  = JSON.parse(JSON.stringify(n));
                 if (ref === '44_2014' && !templates.mullionBead) templates.mullionBead = JSON.parse(JSON.stringify(n));
+                if (ref === '44_2016' && !templates.cableBead)   templates.cableBead   = JSON.parse(JSON.stringify(n));
 
                 if (isAlongSlope && (ref === '45_2011' || ref === '45_2031' || ref === '45_2032' || ref === '45_2033' || ref === '45_2021')) {
                     if (Math.abs(sx) < halfW0 * 0.80) {
@@ -1095,6 +2239,10 @@
                 const posX = Math.abs(Number((n.Node__PositionSuMm || [])[0]) || 0);
                 if (ref === '45_1001' && posX < halfW0 * 0.80 && !templates.underGbEndCap) {
                     templates.underGbEndCap = JSON.parse(JSON.stringify(n));
+                } else if (ref === '45_1001' && !templates.flankGbEndCap) {
+                    templates.flankGbEndCap = JSON.parse(JSON.stringify(n));
+                } else if (ref === '44_1005' && !templates.sashEndCap) {
+                    templates.sashEndCap = JSON.parse(JSON.stringify(n));
                 } else if (ref === '44_1001' && !templates.sashDguNode) {
                     templates.sashDguNode = JSON.parse(JSON.stringify(n));
                 } else if (ref === '44_1004' && !templates.hostDguNode) {
@@ -1146,8 +2294,8 @@
         });
 
         const shiftTransverseX = (xVal) => {
-            if (xVal < -2.0) return Na__DlRoofVent__Round3(xVal - dHalfW);
-            if (xVal > 2.0)  return Na__DlRoofVent__Round3(xVal + dHalfW);
+            if (xVal < -2.0) return Na__DlRoofVent__Round4(xVal - dHalfW);
+            if (xVal > 2.0)  return Na__DlRoofVent__Round4(xVal + dHalfW);
             return xVal;
         };
 
@@ -1163,29 +2311,88 @@
             return out;
         };
 
+        const rev02KerbSweeps = Na__DlRoofVent__BuildRev02KerbRailSweeps(datumOriginSu, halfW, deltaSlopeMm);
+
         if (existingSweepCount > 0) {
             for (let i = 0; i < rawNodes.length; i++) {
                 const n = rawNodes[i];
                 if (!n || n.Node__Kind === 'SubAssemblyGroup' || n.Node__Kind === 'AnimatedSubAssembly') continue;
                 const uid = String(n.Node__Uid || '');
                 const ref = String(n.Node__RefValeId || '');
-                if (uid.startsWith('CFG-RV-')) continue;
+                if (
+                    uid.startsWith('CFG-RV-') ||
+                    uid.startsWith('SWP-KERB-BEAD-') ||
+                    uid.startsWith('SWP-HOST-SEAL28-') ||
+                    uid.startsWith('SWP-SASH-SEAL20-') ||
+                    uid.startsWith('SWP-HOST-DGU-SEAL-') ||
+                    uid.startsWith('SWP-SASH-DGU-SEAL-') ||
+                    uid.startsWith('SWP-HOST-UFOAM-') ||
+                    uid.startsWith('SWP-HOST-LFOAM-') ||
+                    uid.startsWith('SWP-SASH-UFOAM-') ||
+                    uid.startsWith('SWP-SASH-LFOAM-') ||
+                    uid.startsWith('SWP-HOST-FOAM-') ||
+                    uid.startsWith('SWP-SASH-FOAM-') ||
+                    uid.startsWith('SWP-HOST-RDG-LEAD-') ||
+                    uid.startsWith('SWP-HOST-RDG-FRONT-') ||
+                    uid.startsWith('SWP-HOST-RDG-BLK') ||
+                    uid.startsWith('SWP-HOST-GB-CORE-') ||
+                    uid.startsWith('SWP-HOST-GB-TENON-') ||
+                    uid.startsWith('SWP-HOST-GB-TRIM') ||
+                    uid.startsWith('SWP-HOST-GB-CAP-') ||
+                    uid.startsWith('SWP-SASH-CILL-DRIP') ||
+                    uid.startsWith('PRT-44_1004-') ||
+                    uid.startsWith('PRT-44_1006-')
+                ) {
+                    continue;
+                }
 
-                // Skip intermediate mullions, DGUs, hinges, and opener sub-parts (regenerated cleanly below)
-                if (ref === '44_2013' || ref === '44_2014' || ref === '44_1001' || ref === '44_1004') continue;
+                // Skip intermediate mullions, cable beads, secondary seals, glazing foams, ridge flashings/saddles/tenons, unbroken sash cill drip, sash end caps, DGUs, hinges, and opener sub-parts
+                if (
+                    ref === '44_2007' ||
+                    ref === '44_2013' || ref === '44_2014' || ref === '44_2016' ||
+                    ref === '44_2017' || ref === '44_2018' || ref === '44_2019' || ref === '44_2020' ||
+                    ref === '44_2021' || ref === '44_2022' || ref === '44_2023' || ref === '44_2024' ||
+                    ref === '47_2101' || ref === '47_2121' ||
+                    ref === '44_1001' || ref === '44_1004' || ref === '44_1005' || ref === '44_1006'
+                ) {
+                    continue;
+                }
                 if (ref === '30_2071' || ref === '30_2072') continue;
                 if (Na__DlRoofVent__ETR_ONLY_IDS.has(ref) || Na__DlRoofVent__MANUAL_ONLY_IDS.has(ref)) continue;
 
                 if (n.Node__Kind === 'ProfileSweepInstance' && n.Node__Sweep) {
                     const swp = n.Node__Sweep;
+                    // Rev 03 Item 1: Plumb-cut is baked into 44_2005 & 44_2009 2D contours; strip deprecated Sweep__SectionClipUMaxMm
+                    delete swp.Sweep__SectionClipUMaxMm;
                     const sx  = Number((swp.Sweep__StartSuMm || [])[0]) || 0;
                     const ex  = Number((swp.Sweep__EndSuMm || [])[0]) || 0;
-                    const isIntermediateGlazeBar = Math.abs(ex - sx) < 5.0
-                        && (ref === '45_2011' || ref === '45_2031' || ref === '45_2032' || ref === '45_2033' || ref === '45_2021')
-                        && Math.abs(sx) < halfW0 * 0.80;
-                    if (isIntermediateGlazeBar) continue;
+                    const isSlopeGlazeBar = Math.abs(ex - sx) < 5.0
+                        && (ref === '45_2011' || ref === '45_2031' || ref === '45_2032' || ref === '45_2033' || ref === '45_2021');
+                    if (isSlopeGlazeBar) continue;
 
-                    if (ref === '44_2002') n.Node__RefValeId = topRailRefId;
+                    // Rev 02 Item 3: Upgrade all 4 kerb frame sweeps to 45-deg mitre + outer glaze-bar-trim clamp shoulders
+                    if (uid === 'SWP-KERB-TOP-RAIL' || ref === '44_2002') {
+                        n.Node__RefValeId = topRailRefId;
+                        n.Node__Sweep     = rev02KerbSweeps.topRail;
+                        nextNodes.push(n);
+                        continue;
+                    }
+                    if (uid === 'SWP-KERB-BOTTOM-RAIL' || ref === '44_2003') {
+                        n.Node__Sweep = rev02KerbSweeps.bottomRail;
+                        nextNodes.push(n);
+                        continue;
+                    }
+                    if (uid === 'SWP-KERB-STILE-LEFT' || (ref === '44_2001' && sx < 0)) {
+                        n.Node__Sweep = rev02KerbSweeps.stileLeft;
+                        nextNodes.push(n);
+                        continue;
+                    }
+                    if (uid === 'SWP-KERB-STILE-RIGHT' || (ref === '44_2001' && sx > 0)) {
+                        n.Node__Sweep = rev02KerbSweeps.stileRight;
+                        nextNodes.push(n);
+                        continue;
+                    }
+
                     swp.Sweep__StartSuMm = adjustPointForSize(swp.Sweep__StartSuMm);
                     swp.Sweep__EndSuMm   = adjustPointForSize(swp.Sweep__EndSuMm);
                     if (swp.Sweep__StartCutPlane && Array.isArray(swp.Sweep__StartCutPlane.PointSuMm)) {
@@ -1193,6 +2400,12 @@
                     }
                     if (swp.Sweep__EndCutPlane && Array.isArray(swp.Sweep__EndCutPlane.PointSuMm)) {
                         swp.Sweep__EndCutPlane.PointSuMm = adjustPointForSize(swp.Sweep__EndCutPlane.PointSuMm);
+                    }
+                    if (swp.Sweep__StartClampPlane && Array.isArray(swp.Sweep__StartClampPlane.PointSuMm)) {
+                        swp.Sweep__StartClampPlane.PointSuMm = adjustPointForSize(swp.Sweep__StartClampPlane.PointSuMm);
+                    }
+                    if (swp.Sweep__EndClampPlane && Array.isArray(swp.Sweep__EndClampPlane.PointSuMm)) {
+                        swp.Sweep__EndClampPlane.PointSuMm = adjustPointForSize(swp.Sweep__EndClampPlane.PointSuMm);
                     }
                     nextNodes.push(n);
                 } else {
@@ -1212,10 +2425,46 @@
             for (let s = 0; s < builtSweeps.length; s++) nextNodes.push(builtSweeps[s]);
         }
 
+        // 4B. Rev 02 Item 4: Emit Seated Twin-Reed Cable Channel Cover Bead (44_2016) Across All 4 Kerb Rails
+        if (derivedAsst['44_2016'] || templates.cableBead) {
+            const beadNodes = Na__DlRoofVent__BuildRev02CableBeadNodes(datumOriginSu, halfW, deltaSlopeMm, isManual, kerbUid);
+            for (let bn = 0; bn < beadNodes.length; bn++) nextNodes.push(beadNodes[bn]);
+        }
+
+        // 4C. Rev 02 Item 2: Emit Sash Perimeter Extrusion Rolled End Caps (PRT-44_1005-01 & PRT-44_1005-02)
+        if (derivedAsst['44_1005'] || templates.sashEndCap) {
+            const xCapPos  = Na__DlRoofVent__Round4(halfW - 54.0);
+            const dsCapPos = 674.351 + deltaSlopeMm;
+            nextNodes.push({
+                Node__Uid             : 'PRT-44_1005-01',
+                Node__ParentUid       : sashUid,
+                Node__Kind            : 'ComponentInstance',
+                Node__RefValeId       : '44_1005',
+                Node__Label           : 'Left Sash Extrusion Rolled End Cap (44_1005)',
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : Na__DlRoofVent__PointAtXuv(datumOriginSu, -xCapPos, -dsCapPos, 67.3731),
+                Node__RotationSuDeg   : [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : [-138.6, -95.0, 35.0]
+            });
+            nextNodes.push({
+                Node__Uid             : 'PRT-44_1005-02',
+                Node__ParentUid       : sashUid,
+                Node__Kind            : 'ComponentInstance',
+                Node__RefValeId       : '44_1005',
+                Node__Label           : 'Right Sash Extrusion Rolled End Cap (44_1005)',
+                Node__Quantity        : 1,
+                Node__PositionSuMm    : Na__DlRoofVent__PointAtXuv(datumOriginSu, xCapPos, -dsCapPos, 67.3731),
+                Node__RotationSuDeg   : [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0],
+                Node__Scale           : [1.0, 1.0, 1.0],
+                Node__ExplodeOffsetMm : [138.6, -95.0, 35.0]
+            });
+        }
+
         // 5. Generate (N - 1) Intermediate Sash Mullions (44_2013 + 44_2014) & Stopped Under RL GBs
         const mullionXs = [];
         for (let k = 1; k < bays; k++) {
-            mullionXs.push(Na__DlRoofVent__Round3(-halfW + k * (widthMm / bays)));
+            mullionXs.push(Na__DlRoofVent__Round4(-halfW + k * (widthMm / bays)));
         }
 
         const setSweepAtX = (tmplSweep, xTarget, applyBotDelta, applyBothDelta) => {
@@ -1238,6 +2487,12 @@
             }
             if (swp.Sweep__EndCutPlane && swp.Sweep__EndCutPlane.PointSuMm) {
                 swp.Sweep__EndCutPlane.PointSuMm = upd(swp.Sweep__EndCutPlane.PointSuMm, applyBothDelta);
+            }
+            if (swp.Sweep__StartClampPlane && swp.Sweep__StartClampPlane.PointSuMm) {
+                swp.Sweep__StartClampPlane.PointSuMm = upd(swp.Sweep__StartClampPlane.PointSuMm, applyBothDelta);
+            }
+            if (swp.Sweep__EndClampPlane && swp.Sweep__EndClampPlane.PointSuMm) {
+                swp.Sweep__EndClampPlane.PointSuMm = upd(swp.Sweep__EndClampPlane.PointSuMm, applyBothDelta);
             }
             return swp;
         };
@@ -1358,69 +2613,89 @@
                 });
             }
 
-            if (templates.underGbEndCap) {
-                const ecPos = adjustPointForSize([xMul, templates.underGbEndCap.Node__PositionSuMm[1], templates.underGbEndCap.Node__PositionSuMm[2]]);
+            const gbCapTmpl = templates.underGbEndCap || templates.flankGbEndCap;
+            if (gbCapTmpl) {
+                const ecPos = adjustPointForSize([xMul, gbCapTmpl.Node__PositionSuMm[1], gbCapTmpl.Node__PositionSuMm[2]]);
                 ecPos[0] = xMul;
                 nextNodes.push({
                     Node__Uid             : 'CFG-RV-UNDER-GB-ENDCAP-' + idxStr,
-                    Node__ParentUid       : templates.underGbEndCap.Node__ParentUid || hostUid,
-                    Node__Kind            : templates.underGbEndCap.Node__Kind || 'ComponentInstance',
+                    Node__ParentUid       : gbCapTmpl.Node__ParentUid || hostUid,
+                    Node__Kind            : gbCapTmpl.Node__Kind || 'ComponentInstance',
                     Node__RefValeId       : '45_1001',
                     Node__Label           : 'Stopped Under-Vent Glaze Bar End Cap #' + (m + 1),
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : ecPos,
-                    Node__RotationSuDeg   : templates.underGbEndCap.Node__RotationSuDeg || [0.0, 0.0, 0.0],
+                    Node__RotationSuDeg   : gbCapTmpl.Node__RotationSuDeg || [0.0, -22.5, 90.0],
                     Node__Scale           : [1.0, 1.0, 1.0],
-                    Node__ExplodeOffsetMm : templates.underGbEndCap.Node__ExplodeOffsetMm || [0.0, -135.0, 20.0]
+                    Node__ExplodeOffsetMm : [0.0, -178.7, -56.8]
                 });
             }
         }
 
-        // 6. Generate N Stepped Vent Sash DGUs (44_1001) & Fixed Host Lower DGUs (44_1004)
-        const barStations = [-halfW].concat(mullionXs).concat([halfW]);
+        // 6. Generate N Stepped Vent Sash DGUs (44_1001), Fixed Host Lower DGUs (44_1004, Item 3),
+        //    DGU Concave Secondary Edge Seals (44_2017 & 44_2018, Item 2), and Glazing Foam Strips (44_2019 & 44_2020, Item 4)
+        const barStations   = [-halfW].concat(mullionXs).concat([halfW]);
+        const baySashSpans  = [];
+        const dguSealNodes  = [];
+        const hasSeal28Prof = Boolean(derivedAsst['44_2017'] || Object.keys(derivedAsst).length === 0);
+        const hasSeal20Prof = Boolean(derivedAsst['44_2018'] || Object.keys(derivedAsst).length === 0);
+        const hasFoamProfs  = Boolean((derivedAsst['44_2019'] && derivedAsst['44_2020']) || Object.keys(derivedAsst).length === 0);
+
         for (let b = 0; b < bays; b++) {
-            const idxStr = String(b + 1).padStart(2, '0');
+            const idxStr    = String(b + 1).padStart(2, '0');
+            const bayNum    = b + 1;
             const xLeftBar  = barStations[b];
             const xRightBar = barStations[b + 1];
 
-            // 6A. Stepped 20.4 mm Sash DGU (44_1001)
-            const sashGlassL = (b === 0) ? (xLeftBar + C.outerDguOffsetFromBarMm) : (xLeftBar + C.mullionDguHalfGapMm);
-            const sashGlassR = (b === bays - 1) ? (xRightBar - C.outerDguOffsetFromBarMm) : (xRightBar - C.mullionDguHalfGapMm);
-            const sashPaneW  = Math.max(60.0, sashGlassR - sashGlassL);
-            const sashMidX   = Na__DlRoofVent__Round3(0.5 * (sashGlassL + sashGlassR));
+            // 6A. Stepped 20.4 mm Sash DGU (44_1001): 70.5 mm outer offset, 3.5 mm mullion half-gap (2.0 mm rebate gap)
+            const sashGlassL = Na__DlRoofVent__Round4((b === 0) ? (xLeftBar + C.outerDguOffsetFromBarMm) : (xLeftBar + C.mullionDguHalfGapMm));
+            const sashGlassR = Na__DlRoofVent__Round4((b === bays - 1) ? (xRightBar - C.outerDguOffsetFromBarMm) : (xRightBar - C.mullionDguHalfGapMm));
+            const sashPaneW  = Na__DlRoofVent__Round4(Math.max(60.0, sashGlassR - sashGlassL));
+            const sashMidX   = Na__DlRoofVent__Round4(0.5 * (sashGlassL + sashGlassR));
+            baySashSpans.push({ sashGlassL : sashGlassL, sashGlassR : sashGlassR });
 
             if (derivedAsst['44_1001'] || templates.sashDguNode) {
-                let dguRef = '44_1001';
-                let dguFlatLocal = false;
+                let dguRef       = '44_1001';
+                let dguFlatLocal = true;
                 if (derivedAsst['44_1001']) {
                     const g0 = derivedAsst['44_1001'].DetailAsset__Record__Geometry3d;
                     const v0 = (g0 && Array.isArray(g0.Geometry__VerticesMm)) ? g0.Geometry__VerticesMm : [];
                     if (v0.length > 0) {
+                        let xMin = Infinity;
+                        let xMax = -Infinity;
                         let zMin = Infinity;
                         let zMax = -Infinity;
                         for (let vi = 0; vi < v0.length; vi++) {
+                            if (v0[vi][0] < xMin) xMin = v0[vi][0];
+                            if (v0[vi][0] > xMax) xMax = v0[vi][0];
                             if (v0[vi][2] < zMin) zMin = v0[vi][2];
                             if (v0[vi][2] > zMax) zMax = v0[vi][2];
                         }
                         dguFlatLocal = (zMax - zMin) < 45.0 && Math.abs(zMin) < 10.0;
-                    }
-                    dguRef = '44_1001__CFG_W' + Math.round(sashPaneW * 10) + '_S' + Math.round(deltaSlopeMm);
-                    if (!derivedAsst[dguRef]) {
-                        derivedAsst[dguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1001'], sashPaneW, deltaSlopeMm);
+                        if (Math.abs((xMax - xMin) - sashPaneW) > 0.05 || Math.abs(deltaSlopeMm) > 0.05) {
+                            dguRef = '44_1001__CFG_W' + Math.round(sashPaneW * 10) + '_S' + Math.round(deltaSlopeMm);
+                            if (!derivedAsst[dguRef]) {
+                                derivedAsst[dguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1001'], sashPaneW, deltaSlopeMm);
+                            }
+                        }
                     }
                 }
-                const basePos = (templates.sashDguNode && Array.isArray(templates.sashDguNode.Node__PositionSuMm))
-                    ? [sashMidX, templates.sashDguNode.Node__PositionSuMm[1], templates.sashDguNode.Node__PositionSuMm[2]]
-                    : (dguFlatLocal ? Na__DlRoofVent__PointAtXuv(datumOriginSu, sashMidX, -582.0, 55.9731) : [sashMidX, 0.0, 0.0]);
-                const baseRot = (templates.sashDguNode && Array.isArray(templates.sashDguNode.Node__RotationSuDeg))
-                    ? templates.sashDguNode.Node__RotationSuDeg
-                    : (dguFlatLocal ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0] : [0.0, 0.0, 0.0]);
+                const basePos = dguFlatLocal
+                    ? Na__DlRoofVent__PointAtXuv(datumOriginSu, sashMidX, -(C.sashDguInnerStepDsMm + deltaSlopeMm), C.sashDguSeatVMm)
+                    : ((templates.sashDguNode && Array.isArray(templates.sashDguNode.Node__PositionSuMm))
+                        ? Na__DlRoofVent__AddSlopeDelta([sashMidX, templates.sashDguNode.Node__PositionSuMm[1], templates.sashDguNode.Node__PositionSuMm[2]], deltaSlopeMm)
+                        : [sashMidX, 0.0, 0.0]);
+                const baseRot = dguFlatLocal
+                    ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0]
+                    : ((templates.sashDguNode && Array.isArray(templates.sashDguNode.Node__RotationSuDeg))
+                        ? templates.sashDguNode.Node__RotationSuDeg
+                        : [0.0, 0.0, 0.0]);
                 nextNodes.push({
                     Node__Uid             : 'CFG-RV-SASH-DGU-' + idxStr,
                     Node__ParentUid       : sashUid,
                     Node__Kind            : 'ComponentInstance',
                     Node__RefValeId       : dguRef,
-                    Node__Label           : '20.4mm Stepped Roof Vent DGU (Bay ' + (b + 1) + ' · ' + Math.round(sashPaneW) + 'mm)',
+                    Node__Label           : '20.4mm Stepped Roof Vent DGU (Bay ' + bayNum + ' - ' + Math.round(sashPaneW) + 'mm)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : basePos,
                     Node__RotationSuDeg   : baseRot,
@@ -1429,59 +2704,125 @@
                 });
             }
 
-            // 6B. Fixed Lower 28.4 mm Host Roof DGU (44_1004)
+            // 6B. Fixed Lower 28.4 mm Host Roof DGU (44_1004, Rev 03 Item 3): 4.5 mm bar half-gap (2.5 mm web + 2.0 mm gap), v = +7.10 mm, Scale = [1, 1, 1]
+            const hostGlassL = Na__DlRoofVent__Round4(xLeftBar + C.hostDguHalfGapMm);
+            const hostGlassR = Na__DlRoofVent__Round4(xRightBar - C.hostDguHalfGapMm);
+            const hostPaneW  = Na__DlRoofVent__Round4(Math.max(60.0, hostGlassR - hostGlassL));
+            const hostMidX   = Na__DlRoofVent__Round4(0.5 * (hostGlassL + hostGlassR));
+
             if (derivedAsst['44_1004'] || templates.hostDguNode) {
-                const hostGlassL = xLeftBar + C.hostDguHalfGapMm;
-                const hostGlassR = xRightBar - C.hostDguHalfGapMm;
-                const hostPaneW  = Math.max(60.0, hostGlassR - hostGlassL);
-                const hostMidX   = Na__DlRoofVent__Round3(0.5 * (hostGlassL + hostGlassR));
-                let hDguRef      = '44_1004';
-                let hFlatLocal   = false;
+                let hDguRef    = '44_1004';
+                let hFlatLocal = true;
                 if (derivedAsst['44_1004']) {
                     const g0 = derivedAsst['44_1004'].DetailAsset__Record__Geometry3d;
                     const v0 = (g0 && Array.isArray(g0.Geometry__VerticesMm)) ? g0.Geometry__VerticesMm : [];
                     if (v0.length > 0) {
+                        let xMin = Infinity;
+                        let xMax = -Infinity;
+                        let yMin = Infinity;
+                        let yMax = -Infinity;
                         let zMin = Infinity;
                         let zMax = -Infinity;
                         for (let vi = 0; vi < v0.length; vi++) {
+                            if (v0[vi][0] < xMin) xMin = v0[vi][0];
+                            if (v0[vi][0] > xMax) xMax = v0[vi][0];
+                            if (v0[vi][1] < yMin) yMin = v0[vi][1];
+                            if (v0[vi][1] > yMax) yMax = v0[vi][1];
                             if (v0[vi][2] < zMin) zMin = v0[vi][2];
                             if (v0[vi][2] > zMax) zMax = v0[vi][2];
                         }
                         hFlatLocal = (zMax - zMin) < 45.0 && Math.abs(zMin) < 5.0;
-                    }
-                    hDguRef = '44_1004__CFG_W' + Math.round(hostPaneW * 10);
-                    if (!derivedAsst[hDguRef]) {
-                        derivedAsst[hDguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1004'], hostPaneW, 0.0);
+                        if (Math.abs((xMax - xMin) - hostPaneW) > 0.05 || (hFlatLocal && Math.abs((yMax - yMin) - C.hostDguSlopeLengthMm) > 0.05)) {
+                            hDguRef = '44_1004__CFG_W' + Math.round(hostPaneW * 10);
+                            if (!derivedAsst[hDguRef]) {
+                                derivedAsst[hDguRef] = Na__DlRoofVent__BuildSizedDguAsset(derivedAsst['44_1004'], hostPaneW, 0.0, C.hostDguSlopeLengthMm);
+                            }
+                        }
                     }
                 }
-                let hBasePos = (templates.hostDguNode && Array.isArray(templates.hostDguNode.Node__PositionSuMm))
-                    ? [hostMidX, templates.hostDguNode.Node__PositionSuMm[1], templates.hostDguNode.Node__PositionSuMm[2]]
-                    : (hFlatLocal ? Na__DlRoofVent__PointAtXuv(datumOriginSu, hostMidX, -612.0, 8.05) : [hostMidX, 0.0, 0.0]);
-                hBasePos = Na__DlRoofVent__AddSlopeDelta(hBasePos, deltaSlopeMm);
-                const hBaseRot = (templates.hostDguNode && Array.isArray(templates.hostDguNode.Node__RotationSuDeg))
-                    ? templates.hostDguNode.Node__RotationSuDeg
-                    : (hFlatLocal ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0] : [0.0, 0.0, 0.0]);
+                const hBasePos = hFlatLocal
+                    ? Na__DlRoofVent__PointAtXuv(datumOriginSu, hostMidX, -(C.hostDguHeadDsMm + deltaSlopeMm), C.hostDguSeatVMm)
+                    : Na__DlRoofVent__AddSlopeDelta([hostMidX, 0.0, 0.0], deltaSlopeMm);
+                const hBaseRot = hFlatLocal ? [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0] : [0.0, 0.0, 0.0];
                 nextNodes.push({
-                    Node__Uid             : 'CFG-RV-HOST-DGU-' + idxStr,
+                    Node__Uid             : 'PRT-44_1004-' + idxStr,
                     Node__ParentUid       : hostUid,
                     Node__Kind            : 'ComponentInstance',
                     Node__RefValeId       : hDguRef,
-                    Node__Label           : '28.4mm Fixed Lower Roof DGU (Bay ' + (b + 1) + ' · ' + Math.round(hostPaneW) + 'mm)',
+                    Node__Label           : '28.4mm Fixed Lower Roof DGU (Bay ' + bayNum + ' - ' + Math.round(hostPaneW) + 'mm)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : hBasePos,
                     Node__RotationSuDeg   : hBaseRot,
                     Node__Scale           : [1.0, 1.0, 1.0],
-                    Node__ExplodeOffsetMm : [0.0, -110.0, 45.0]
+                    Node__ExplodeOffsetMm : [Na__DlRoofVent__Round3(hostMidX * 0.35), -116.9, -44.4]
                 });
+            }
+
+            // 6C. Rev 03 Item 2: Clockwise 45-Deg Mitred DGU Concave Secondary Edge Seals (44_2017 & 44_2018)
+            if (hasSeal28Prof) {
+                const hostSealFrame = Na__DlRoofVent__BuildClockwiseMitredSealFrameNodes(
+                    datumOriginSu,
+                    'SWP-HOST-SEAL28-B' + bayNum,
+                    hostUid,
+                    '44_2017',
+                    '28.4mm Fixed Roof DGU Secondary Edge Seal (Bay ' + bayNum,
+                    hostGlassL,
+                    hostGlassR,
+                    C.hostDguHeadDsMm + deltaSlopeMm,
+                    C.hostDguHeadDsMm + C.hostDguSlopeLengthMm + deltaSlopeMm,
+                    21.5,
+                    [Na__DlRoofVent__Round3(hostMidX * 0.35), -116.9, -44.4]
+                );
+                for (let sf = 0; sf < hostSealFrame.length; sf++) dguSealNodes.push(hostSealFrame[sf]);
+            }
+            if (hasSeal20Prof) {
+                const sashSealFrame = Na__DlRoofVent__BuildClockwiseMitredSealFrameNodes(
+                    datumOriginSu,
+                    'SWP-SASH-SEAL20-B' + bayNum,
+                    sashUid,
+                    '44_2018',
+                    '20.4mm Stepped Sash DGU Secondary Edge Seal (Bay ' + bayNum,
+                    sashGlassL,
+                    sashGlassR,
+                    C.sashDguHeadDsMm,
+                    C.sashDguInnerStepDsMm + deltaSlopeMm,
+                    67.3731,
+                    [Na__DlRoofVent__Round3(sashMidX * 0.12), 0.0, 200.0]
+                );
+                for (let sf = 0; sf < sashSealFrame.length; sf++) dguSealNodes.push(sashSealFrame[sf]);
             }
         }
 
+        for (let dsIdx = 0; dsIdx < dguSealNodes.length; dsIdx++) {
+            nextNodes.push(dguSealNodes[dsIdx]);
+        }
+
+        // 6D. Rev 03 Item 4: Upper Foam Tape (44_2019) & Lower 4-Ribbed Soft Glazing Foam Strip (44_2020) Sweeps
+        if (hasFoamProfs) {
+            const foamNodes = Na__DlRoofVent__BuildRev03GlazingFoamNodes(
+                datumOriginSu, halfW, deltaSlopeMm, mullionXs, baySashSpans, hostUid, sashUid
+            );
+            for (let fn = 0; fn < foamNodes.length; fn++) nextNodes.push(foamNodes[fn]);
+        }
+
         // 7. Mount Top-Hung Concealed Hinges (30_2071 Kerb Leaf + 30_2072 Sash Leaf; 2 pairs for 1/2-bay, 3 pairs for 3-bay)
+        //    plus Rev 04 Item 4 Unbroken Sash Cill Drip (44_2007) & Items 5/6/7/9/10 Watertight Ridge Flashing, Saddles & Tenons
         const slopeFrameRot = [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0];
         const hingeInset    = Math.min(C.hingeCornerInsetMm, Math.max(70.0, halfW - 65.0));
         const hingeXs       = bays === 3
-            ? [Na__DlRoofVent__Round3(-halfW + hingeInset), 0.0, Na__DlRoofVent__Round3(halfW - hingeInset)]
-            : [Na__DlRoofVent__Round3(-halfW + hingeInset), Na__DlRoofVent__Round3(halfW - hingeInset)];
+            ? [Na__DlRoofVent__Round4(-halfW + hingeInset), 0.0, Na__DlRoofVent__Round4(halfW - hingeInset)]
+            : [Na__DlRoofVent__Round4(-halfW + hingeInset), Na__DlRoofVent__Round4(halfW - hingeInset)];
+
+        if (derivedAsst['44_2007'] || Object.keys(derivedAsst).length === 0) {
+            nextNodes.push(Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid));
+        }
+
+        const rev04RidgeNodes = Na__DlRoofVent__BuildRev04RidgeAndFlankingNodes(
+            datumOriginSu, ridgeDatumSu, halfW, deltaSlopeMm, hingeXs, templates.eavesEndPt, hostUid, derivedAsst
+        );
+        for (let rnIdx = 0; rnIdx < rev04RidgeNodes.length; rnIdx++) {
+            nextNodes.push(rev04RidgeNodes[rnIdx]);
+        }
 
         for (let h = 0; h < hingeXs.length; h++) {
             const xH     = hingeXs[h];
@@ -1752,19 +3093,23 @@
             activeOpenerCalloutUid    = motorUid;
             activeOpenerCalloutAnchor = motorPos.slice();
         } else {
-            // Manual Brass Wind-Up Screwjack (Modeller 6 30_2061..30_2064, CAD R4 & R6)
+            // Rev 04 Items 1 & 3: Dual-Stage Counter-Rotating Telescopic Manual Brass Winder (17.5 deg max) + Non-Spinning Upper Clevis Swivel Head (30_2061..2066)
             const pTrunnionMan = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.manTrunnionUvMm[0] - deltaSlopeMm, C.manTrunnionUvMm[1]);
             const pClevisMan   = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.manClevisClosedUvMm[0] - deltaSlopeMm, C.manClevisClosedUvMm[1]);
 
-            const baseUid   = 'CFG-RV-MAN-BASE';
-            const barrelUid = 'CFG-RV-MAN-BARREL';
-            const rodUid    = 'CFG-RV-MAN-ROD';
-            const sashBrUid = 'CFG-RV-MAN-SASH-BRKT';
+            const baseUid       = 'PRT-30_2061-01';
+            const barrelUid     = 'PRT-30_2062-01';
+            const rodUid        = 'PRT-30_2063-01';
+            const innerRodUid   = 'PRT-30_2065-01';
+            const swivelHeadUid = 'PRT-30_2066-01';
+            const sashBrUid     = 'PRT-30_2064-01';
 
-            const tBase   = templates.manNodesByRef.get('30_2061');
-            const tBarrel = templates.manNodesByRef.get('30_2062');
-            const tRod    = templates.manNodesByRef.get('30_2063');
-            const tSashBr = templates.manNodesByRef.get('30_2064');
+            const tBase       = templates.manNodesByRef.get('30_2061');
+            const tBarrel     = templates.manNodesByRef.get('30_2062');
+            const tRod        = templates.manNodesByRef.get('30_2063');
+            const tInnerRod   = templates.manNodesByRef.get('30_2065');
+            const tSwivelHead = templates.manNodesByRef.get('30_2066');
+            const tSashBr     = templates.manNodesByRef.get('30_2064');
 
             const trunPos = tBarrel && Array.isArray(tBarrel.Node__PositionSuMm)
                 ? Na__DlRoofVent__AddSlopeDelta(tBarrel.Node__PositionSuMm.slice(), deltaSlopeMm)
@@ -1787,7 +3132,7 @@
                     Node__ParentUid       : kerbUid,
                     Node__Kind            : 'ProductInstance',
                     Node__RefValeId       : '30_2061',
-                    Node__Label           : 'Manual Brass Winder Kerb Gimbal Baseplate',
+                    Node__Label           : 'Manual Brass Winder Kerb Gimbal Baseplate (30_2061)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : tBase && Array.isArray(tBase.Node__PositionSuMm)
                         ? Na__DlRoofVent__AddSlopeDelta(tBase.Node__PositionSuMm.slice(), deltaSlopeMm)
@@ -1804,7 +3149,7 @@
                     Node__ParentUid       : kerbUid,
                     Node__Kind            : 'ProductInstance',
                     Node__RefValeId       : '30_2062',
-                    Node__Label           : 'Manual Brass Winder Trunnion Swivel Barrel',
+                    Node__Label           : 'Manual Brass Winder Trunnion Swivel Barrel (30_2062)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : trunPos.slice(),
                     Node__RotationSuDeg   : manRodFrameR.slice(),
@@ -1819,12 +3164,44 @@
                     Node__ParentUid       : kerbUid,
                     Node__Kind            : 'ProductInstance',
                     Node__RefValeId       : '30_2063',
-                    Node__Label           : 'Manual 16mm Brass Threaded Screwjack Rod & Winding Eye',
+                    Node__Label           : 'Manual 16mm Outer Brass Telescopic Threaded Tube & Winding Eye (30_2063)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : clevPos.slice(),
                     Node__RotationSuDeg   : manRodFrameR.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, -165.0]
+                });
+            }
+
+            const hasInnerRod   = Boolean(derivedAsst['30_2065'] || tInnerRod);
+            const hasSwivelHead = Boolean(derivedAsst['30_2066'] || tSwivelHead);
+            if (hasInnerRod) {
+                nextNodes.push({
+                    Node__Uid             : innerRodUid,
+                    Node__ParentUid       : kerbUid,
+                    Node__Kind            : 'ProductInstance',
+                    Node__RefValeId       : '30_2065',
+                    Node__Label           : 'Manual 10mm Inner Counter-Rotating Telescopic Brass Spindle (30_2065)',
+                    Node__Quantity        : 1,
+                    Node__PositionSuMm    : clevPos.slice(),
+                    Node__RotationSuDeg   : manRodFrameR.slice(),
+                    Node__Scale           : [1.0, 1.0, 1.0],
+                    Node__ExplodeOffsetMm : [0.0, 0.0, -95.0]
+                });
+            }
+
+            if (hasSwivelHead) {
+                nextNodes.push({
+                    Node__Uid             : swivelHeadUid,
+                    Node__ParentUid       : kerbUid,
+                    Node__Kind            : 'ProductInstance',
+                    Node__RefValeId       : '30_2066',
+                    Node__Label           : 'Manual Brass Winder Non-Spinning Upper Clevis Swivel Head (30_2066)',
+                    Node__Quantity        : 1,
+                    Node__PositionSuMm    : clevPos.slice(),
+                    Node__RotationSuDeg   : manRodFrameR.slice(),
+                    Node__Scale           : [1.0, 1.0, 1.0],
+                    Node__ExplodeOffsetMm : [0.0, 0.0, -35.0]
                 });
             }
 
@@ -1834,7 +3211,7 @@
                     Node__ParentUid       : sashUid,
                     Node__Kind            : 'ProductInstance',
                     Node__RefValeId       : '30_2064',
-                    Node__Label           : 'Manual Brass Winder Sash Pivot Bracket',
+                    Node__Label           : 'Manual Brass Winder Sash Pivot Bracket (30_2064)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : clevPos.slice(),
                     Node__RotationSuDeg   : slopeFrameRot.slice(),
@@ -1850,13 +3227,18 @@
                 Mech__BaseGimbalNodeUid      : baseUid,
                 Mech__OuterBarrelNodeUid     : barrelUid,
                 Mech__ThreadedSpindleNodeUid : rodUid,
+                Mech__InnerSpindleNodeUid    : hasInnerRod ? innerRodUid : null,
+                Mech__SwivelHeadNodeUid      : hasSwivelHead ? swivelHeadUid : null,
+                Mech__UpperSwivelHeadNodeUid : hasSwivelHead ? swivelHeadUid : null,
                 Mech__SashClevisNodeUid      : sashBrUid,
                 Mech__BasePivotSuMm          : trunPos.slice(),
                 Mech__SashClevisClosedSuMm   : clevPos.slice(),
                 Mech__SashPivotLocalSuMm     : [0.0, 0.0, 0.0],
                 Mech__TrunnionAxisSuVector   : [1.0, 0.0, 0.0],
                 Mech__UpSlopeSuVector        : Na__DlRoofVent__UP_SLOPE_SU.slice(),
-                Mech__ThreadLeadMm           : C.manThreadLeadMm
+                Mech__ThreadLeadMm           : C.manThreadLeadMm,
+                Mech__Stage1Fraction         : 0.50,
+                Mech__Stage2Fraction         : 0.50
             });
             activeOpenerCalloutUid    = rodUid;
             activeOpenerCalloutAnchor = trunPos.slice();
@@ -1928,6 +3310,8 @@
         Na__DlRoofVent__IsRoofVentAssembly,
         Na__DlRoofVent__IsRoofVentParams,
         Na__DlRoofVent__ComputeWidthBoundsMm,
+        Na__DlRoofVent__ComputeTopRailRidgeDatumS0Mm,
+        Na__DlRoofVent__ComputeRidgePlumbCutUMm,
         Na__DlRoofVent__ParameterDefs,
         Na__DlRoofVent__Presets,
         Na__DlRoofVent__DefaultParams,

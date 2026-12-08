@@ -12,6 +12,19 @@
 //              pickable part metadata, ghosting, and isolation support
 // CREATED    : 01-Dec-2026
 //
+// -----------------------------------------------------------------------------
+//
+// DEVELOPMENT LOG:
+// 08-Dec-2026 - Detail Library v0.7.12 (the Assembly Outliner window)
+// - Each part's unit group (its own meshes and lines) is kept on its node
+//   entry as entry.unitGroup, marked userData.na_dlUnitGroup, so the
+//   outliner's eye hides a part without touching object3d.visible, which the
+//   kinematics own (the ETR chain links).
+// - ApplyFocusState takes one uid, or an array or Set of them (the
+//   outliner's groups light every part with one Vale ID, material or tier),
+//   and keeps one highlight material per mesh instead of cloning a new one
+//   on every selection.
+//
 // =============================================================================
 
 import * as THREE from 'three';
@@ -379,6 +392,8 @@ import {
                     effectiveAssetDoc = Object.assign({}, entry.assetDoc, { DetailAsset__Record__Geometry3d : stubGeom });
                 }
                 const unitMeshGroup = await Na__DlBuilder__BuildAssetUnitGroup(effectiveAssetDoc, entry);
+                unitMeshGroup.userData.na_dlUnitGroup = true;
+                entry.unitGroup = unitMeshGroup;                                // <-- The part's own meshes and lines: the Assembly Outliner's eye hides this, never object3d (the kinematics own that flag)
                 entry.object3d.add(unitMeshGroup);
                 unitMeshGroup.traverse((m) => {
                     if (m.isMesh && !m.isLineSegments2) meshNodes.push(m);
@@ -411,13 +426,17 @@ import {
 
     // FUNCTION | Isolate, Ghost, or Highlight Selected Node (and Descendants)
     // ------------------------------------------------------------
-    function Na__DlBuilder__ApplyFocusState(sceneCtx, selectedUid, mode) {
+    // selected : one uid, or an array or Set of uids (an Assembly Outliner
+    //            group: every part with one Vale ID, material or tier).
+    // ------------------------------------------------------------
+    function Na__DlBuilder__ApplyFocusState(sceneCtx, selected, mode) {
         if (!sceneCtx || !sceneCtx.nodeMap) return;
 
-        // Collect selectedUid + all descendant uids
+        // Collect the selected uids + all their descendant uids
         const activeSet = new Set();
-        if (selectedUid && sceneCtx.nodeMap.has(selectedUid)) {
-            activeSet.add(selectedUid);
+        const picked    = (selected instanceof Set || Array.isArray(selected)) ? Array.from(selected) : [selected];
+        picked.forEach((uid) => { if (uid && sceneCtx.nodeMap.has(uid)) activeSet.add(uid); });
+        if (activeSet.size > 0) {
             let added = true;
             while (added) {
                 added = false;
@@ -455,15 +474,20 @@ import {
                 } else {
                     obj.visible = true;
                     if (inFocus) {
-                        const baseMat = Array.isArray(obj.userData.na_savedRealMat)
-                            ? obj.userData.na_savedRealMat[0]
-                            : obj.userData.na_savedRealMat;
-                        const hl = baseMat.clone();
-                        if (hl.emissive) {
-                            hl.emissive.copy(Na__DlBuilder__HighlightEmissive);
-                            hl.emissiveIntensity = 0.22;
+                        if (!obj.userData.na_highlightMat || obj.userData.na_highlightFrom !== obj.userData.na_savedRealMat) {
+                            const baseMat = Array.isArray(obj.userData.na_savedRealMat)
+                                ? obj.userData.na_savedRealMat[0]
+                                : obj.userData.na_savedRealMat;
+                            const hl = baseMat.clone();
+                            if (hl.emissive) {
+                                hl.emissive.copy(Na__DlBuilder__HighlightEmissive);
+                                hl.emissiveIntensity = 0.22;
+                            }
+                            if (obj.userData.na_highlightMat) obj.userData.na_highlightMat.dispose();
+                            obj.userData.na_highlightMat  = hl;                     // <-- One highlight per mesh, reused: the outliner's arrow keys select many times a second
+                            obj.userData.na_highlightFrom = obj.userData.na_savedRealMat;
                         }
-                        obj.material = hl;
+                        obj.material = obj.userData.na_highlightMat;
                     } else {
                         obj.material = obj.userData.na_savedRealMat;
                     }

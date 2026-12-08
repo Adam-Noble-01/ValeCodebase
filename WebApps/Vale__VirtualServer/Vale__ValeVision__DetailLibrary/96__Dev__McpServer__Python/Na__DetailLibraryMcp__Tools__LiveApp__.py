@@ -806,7 +806,7 @@ def Na__Tool__ThumbnailBakeBatch(args: dict) -> dict:
 @Na__Tool(
     'vvdl_select_node',
     'Select Assembly Node & Set Focus Mode',
-    'Selects a part or sub-assembly by Node__Uid or Vale__Id (e.g. CMP-CILL-01 or 20_1002), reveals it in the Left-to-Right Outliner, sets focus_mode (highlight, ghost, or isolate), and renders its 2D orthographic elevations in the Part Inspector.',
+    'Selects a part or sub-assembly by Node__Uid or Vale__Id (e.g. CMP-CILL-01 or 20_1002), reveals it in the Assembly Outliner, sets focus_mode (highlight, ghost, or isolate), and renders its 2D orthographic elevations in the Part Inspector. open_outliner opens the Assembly Outliner docked on the stage (the headless page cannot show its pop-out window in a screenshot).',
     {
         'node_or_vale_id' : {'type': 'string', 'description': 'Node__Uid (e.g. CMP-CILL-01) or RefValeId (e.g. 20_1002). Pass empty string to clear selection.'},
         'focus_mode'      : {'type': 'string', 'enum': ['highlight', 'ghost', 'isolate']},
@@ -822,18 +822,85 @@ def Na__Tool__SelectNode(args: dict) -> dict:
         """([target, mode, openOut]) => {
             const b = window.__Na__DetailLibrary__McpBridge;
             if (!b) throw new Error('MCP bridge not mounted');
-            if (openOut) {
-                const legacyDrawer = document.getElementById('naDlOutlinerDrawer');
-                if (legacyDrawer) legacyDrawer.hidden = false;
-                const accHdr = document.querySelector('.na-dl-acc-section[data-acc-id="left_outliner"] .na-dl-acc__header');
-                if (accHdr && accHdr.getAttribute('aria-expanded') !== 'true') accHdr.click();
-            }
+            if (openOut && typeof b.outliner === 'function') b.outliner('open', { home : 'docked' });
             return b.selectNode(target || null, mode || null);
         }""",
         [args['node_or_vale_id'], args.get('focus_mode'), bool(args.get('open_outliner'))]
     )
     time.sleep(0.25)
     return Na__Result__Data({'selected': selected})
+
+
+NA_OUTLINER_COMMANDS = {                                                      # <-- Tool word -> the page's Na__DlOutliner__Command name
+    'state'      : 'state',
+    'open'       : 'open',
+    'close'      : 'close',
+    'select'     : 'select',
+    'step'       : 'step',
+    'into'       : 'into',
+    'out'        : 'out',
+    'key'        : 'key',
+    'search'     : 'search',
+    'group_by'   : 'groupBy',
+    'unfold_all' : 'unfoldAll',
+    'fold_all'   : 'foldAll',
+    'hide'       : 'hide',
+    'show'       : 'show',
+    'show_all'   : 'showAll',
+    'frame'      : 'frame',
+    'menu'       : 'menu',
+    'close_menu' : 'closeMenu',
+    'copy_text'  : 'copyText'
+}
+
+
+@Na__Tool(
+    'vvdl_outliner',
+    'Drive the Assembly Outliner (Tree, Arrow Keys, Hide, Copy Details)',
+    'Drives the Assembly Outliner on the open detail as a person would, then returns what it shows (rows, selection, folds, hidden parts, pick only, audit issues, menu). Commands: state; open (home docked, the default here, or window); close; select (value: a Node__Uid or Vale ID, or a group id grp:...); step (value: rows, + down or - up); into (Right: unfold and step into the first part); out (Left: step out to the parent and fold it); key (value: a key name pressed in the tree, such as ArrowDown, H, I, G, F, *, Escape, ContextMenu; shift for Shift+H); search (value: words); group_by (value: tree, code, material or tier); unfold_all; fold_all; hide and show (value: a Node__Uid, or the selection); show_all; frame (value: a Node__Uid, or the selection); menu (the right-click menu at the selection); close_menu; copy_text (value: a Node__Uid or the selection; format: details, json, branch, valeId, uid, name or path) returns the exact text Copy Details puts on the clipboard. While the outliner is open, a click on a part in 3D selects it and never opens it, and anything moving stops.',
+    {
+        'command' : {'type': 'string', 'enum': list(NA_OUTLINER_COMMANDS.keys())},
+        'value'   : {'type': 'string', 'description': 'The command\'s argument: a Node__Uid or Vale ID, a row count, a key name, search words or a group-by mode.'},
+        'home'    : {'type': 'string', 'enum': ['docked', 'window'], 'description': 'open only: docked on the stage (default here) or its own pop-out window.'},
+        'format'  : {'type': 'string', 'enum': ['details', 'json', 'branch', 'valeId', 'uid', 'name', 'path'], 'description': 'copy_text only.'},
+        'shift'   : {'type': 'boolean', 'description': 'key only: hold Shift (Shift+H shows every part).'}
+    },
+    required=['command']
+)
+def Na__Tool__Outliner(args: dict) -> dict:
+    page = NA_STATE.get('page')
+    if page is None:
+        raise Na__ToolError('No detail page is open.', 'Call vvdl_open first.')
+    word  = args['command']
+    cmd   = NA_OUTLINER_COMMANDS.get(word)
+    if not cmd:
+        raise Na__ToolError(f'Unknown outliner command: {word}', 'Use one of: ' + ', '.join(NA_OUTLINER_COMMANDS))
+    value = args.get('value')
+    if word == 'open':
+        arg = {'home': args.get('home') or 'docked'}
+    elif word == 'step':
+        try:
+            arg = int(value or 1)
+        except ValueError as error:
+            raise Na__ToolError(f'step needs a whole number of rows, not {value!r}.', 'Pass value "1", "-1" or "5".') from error
+    elif word == 'key':
+        arg = {'key': value or 'ArrowDown', 'shift': bool(args.get('shift'))}
+    elif word == 'copy_text':
+        arg = {'id': value or None, 'format': args.get('format') or 'details'}
+    else:
+        arg = value
+    result = page.evaluate(
+        """([cmd, arg]) => {
+            const b = window.__Na__DetailLibrary__McpBridge;
+            if (!b || typeof b.outliner !== 'function') throw new Error('The page has no Assembly Outliner bridge: reload it (vvdl_open).');
+            return b.outliner(cmd, arg);
+        }""",
+        [cmd, arg]
+    )
+    time.sleep(0.15)
+    if word == 'copy_text':
+        return Na__Result__Data({'text': (result or {}).get('text', ''), 'browserErrors': list(NA_STATE['errors'])})
+    return Na__Result__Data({'outliner': result, 'browserErrors': list(NA_STATE['errors'])})
 
 
 @Na__Tool(
@@ -1278,7 +1345,7 @@ def Na__Tool__PanelControl(args: dict) -> dict:
 @Na__Tool(
     'vvdl_ui_read',
     'Inspect Live UI, Configurator & Outliner State',
-    'Reads visible Gallery/Demo cards, Custom Configurator state, Left-to-Right Assembly Outliner columns, kinematics sliders, and console errors from the open page.',
+    'Reads visible Gallery/Demo cards, Custom Configurator state, the Assembly Outliner (open, docked or in its window, rows drawn), kinematics sliders, and console errors from the open page.',
     read_only=True
 )
 def Na__Tool__UiRead(_args: dict) -> dict:
@@ -1291,7 +1358,7 @@ def Na__Tool__UiRead(_args: dict) -> dict:
             const gr = document.getElementById('naDlGalleryRoot');
             const vr = document.getElementById('naDlViewerRoot');
             const cd = document.getElementById('naDlConfiguratorDrawer');
-            const od = document.getElementById('naDlOutlinerDrawer');
+            const ot = b && b.outliner ? b.outliner : null;
             return {
                 url              : location.href,
                 galleryVisible   : gr ? !gr.hidden : false,
@@ -1299,8 +1366,10 @@ def Na__Tool__UiRead(_args: dict) -> dict:
                 cardCount        : document.querySelectorAll('.na-dl-card').length,
                 demoCards        : document.querySelectorAll('[data-demo-id]').length,
                 configuratorOpen : cd ? !cd.hidden : Boolean(b && b.activeRightTab === 'configure' && !b.rightFolded),
-                outlinerOpen     : od ? !od.hidden : Boolean(b && b.openAccordions && b.openAccordions.left === 'left_outliner'),
-                outlinerCols     : document.querySelectorAll('.na-dl-outliner__col').length,
+                outlinerOpen     : Boolean(ot && ot.open),
+                outlinerHome     : ot ? ot.home : null,
+                outlinerRows     : ot ? ot.domRows : 0,
+                outlinerPickOnly : Boolean(ot && ot.pickOnly),
                 calloutPins      : document.querySelectorAll('.na-dl-callout-pin').length,
                 bridge           : b
             };

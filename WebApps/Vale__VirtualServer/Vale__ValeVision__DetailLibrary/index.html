@@ -259,29 +259,34 @@
             <!-- ValeVision 3D-Style Presentation View Thumbnail Carousel -->
             <div id="naDlViewCarousel" class="na-dl-carousel" role="region" aria-label="Saved Detail Views" hidden></div>
 
-            <!-- Left-to-Right Nested Assembly Tree Outliner (Staff Mode) -->
-            <aside id="naDlOutlinerDrawer" class="na-dl-outliner na-dl-staff-only" aria-label="Assembly Tree Outliner" hidden></aside>
+            <!-- Assembly Outliner (Staff Mode): docked here, or moved into its own pop-out window -->
+            <aside id="naDlOutlinerDrawer" class="na-dl-aot na-dl-staff-only" aria-label="Assembly Outliner" hidden></aside>
 
             <!-- Edge Reopen Handles When Side Columns Are Folded Away -->
             <button id="naDlLeftReopenBtn" type="button" class="na-dl-edge-reopen na-dl-edge-reopen--left na-dl-staff-only" hidden>Settings &amp; Tools &rsaquo;</button>
             <button id="naDlRightReopenBtn" type="button" class="na-dl-edge-reopen na-dl-edge-reopen--right" hidden>&lsaquo; Actions</button>
         </div>
 
-        <!-- Right Full-Height Drag-Resizable Column: Actions | Configure -->
+        <!-- Right Full-Height Drag-Resizable Column: One Menu, Actions Then Configuration (Both Folded on Load) -->
         <div id="naDlRightColumn" class="na-dl-column na-dl-column--right">
-            <aside id="naDlRightPanel" class="na-dl-panel na-dl-panel--right" aria-label="Detail Actions and Configurator">
+            <aside id="naDlRightPanel" class="na-dl-panel na-dl-panel--right" aria-label="Detail Actions and Configuration">
                 <div class="na-dl-panel__main">
                     <div class="na-dl-panel__topstrip">
-                        <div class="na-dl-panel__tabs" role="tablist" aria-label="Right Panel Modes">
-                            <button id="naDlTabActions" type="button" class="na-dl-panel__tab is-active" role="tab" aria-selected="true">Actions</button>
-                            <button id="naDlTabConfigure" type="button" class="na-dl-panel__tab na-dl-staff-only" role="tab" aria-selected="false" hidden>Configure</button>
-                        </div>
-                        <button id="naDlRightFoldBtn" type="button" class="na-dl-panel__fold-btn" aria-label="Fold Actions panel">&rsaquo;</button>
+                        <span id="naDlRightPanelTitle" class="na-dl-panel__title-pill">Actions &amp; Configuration</span>
+                        <button id="naDlRightFoldBtn" type="button" class="na-dl-panel__fold-btn" aria-label="Fold Actions and Configuration panel">&rsaquo;</button>
                     </div>
-                    <div id="naDlActionsScroll" class="na-dl-panel__scroll"></div>
-                    <div id="naDlConfiguratorDrawer" class="na-dl-panel__scroll na-dl-staff-only" hidden></div>
+                    <div id="naDlRightScroll" class="na-dl-panel__scroll">
+                        <section id="naDlGroupActions" class="na-dl-rgroup is-folded" data-rgroup="actions">
+                            <button id="naDlTabActions" type="button" class="na-dl-rgroup__toggle" aria-expanded="false" aria-controls="naDlActionsScroll"><span class="na-dl-rgroup__title">Actions</span></button>
+                            <div id="naDlActionsScroll" class="na-dl-rgroup__body"></div>
+                        </section>
+                        <section id="naDlGroupConfigure" class="na-dl-rgroup is-folded na-dl-staff-only" data-rgroup="configure" hidden>
+                            <button id="naDlTabConfigure" type="button" class="na-dl-rgroup__toggle" aria-expanded="false" aria-controls="naDlConfiguratorDrawer"><span class="na-dl-rgroup__title">Configuration</span></button>
+                            <div id="naDlConfiguratorDrawer" class="na-dl-rgroup__body na-dl-staff-only" hidden></div>
+                        </section>
+                    </div>
                 </div>
-                <div id="naDlRightGrip" class="na-dl-panel__grip" title="Drag to resize Actions &amp; Configure panel (double-click to reset)"></div>
+                <div id="naDlRightGrip" class="na-dl-panel__grip" title="Drag to resize Actions &amp; Configuration panel (double-click to reset)"></div>
             </aside>
         </div>
     </section>

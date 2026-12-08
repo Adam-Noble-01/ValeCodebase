@@ -52,6 +52,7 @@ import {
     Na__DlRoofVent__ParameterDefs,
     Na__DlRoofVent__Presets
 } from './Na__DetailLibrary__RoofVentBuilder__.js';
+import { Na__DlVentGraphics__SVG } from './Na__DetailLibrary__RoofVentOpenerGraphics__.js';
 
 
 // -----------------------------------------------------------------------------
@@ -413,6 +414,30 @@ import {
         return row.wrap;
     }
 
+    // CONSTANT | Opener Mechanism Picture Cards (Adam, 08-Dec-2026)
+    // ------------------------------------------------------------
+    // "The lantern designer uses csg graphics to explain items in the menu
+    // rather than these hideous dropdowns". Each card is a simplified 2D
+    // section baked from the real 3D vent (Na__DetailLibrary__RoofVentOpenerGraphics__).
+    const Na__DlConfigurator__OPENER_CARDS = [
+        {
+            Value : 'etr',
+            Name  : 'ETR Chain Actuator',
+            Sub   : 'Motorised · 17.5°',
+            Svg   : Na__DlVentGraphics__SVG.etr,
+            Tip   : 'A motorised chain actuator on the kerb pushes the sash open up to 17.5 degrees. It can carry a rain sensor and the Vale 100-T brass thermostat, so the vent closes itself when it rains.'
+        },
+        {
+            Value : 'manual',
+            Name  : 'Manual Brass Winder',
+            Sub   : 'Wind-up pole · 12.5°',
+            Svg   : Na__DlVentGraphics__SVG.manual,
+            Tip   : 'A telescopic brass screwjack opened by hand with a winding pole hooked into its eye, up to 12.5 degrees. No power, no sensors.'
+        }
+    ];
+    // ------------------------------------------------------------
+
+
     function Na__DlConfigurator__BuildSelectControl(paramDef, currentVal) {
         const key  = paramDef.Param__Key;
         const wrap = document.createElement('div');
@@ -458,6 +483,123 @@ import {
         wrap.append(head, sel);
         return wrap;
     }
+
+
+    // HELPER FUNCTION | Picture Card Strip for One Select Parameter
+    // ------------------------------------------------------------
+    // The Lantern Designer's Set Out To pattern: one row of landscape cards, the
+    // chosen one ticked and the others faded back, an (i) in each card's top
+    // left corner for the words. A tap on a card applies the value at once.
+    function Na__DlConfigurator__BuildGraphicCards(paramDef, currentVal, cards) {
+        const key  = paramDef.Param__Key;
+        const wrap = document.createElement('div');
+        wrap.className = 'na-dl-cfg-field';
+
+        const head = document.createElement('div');
+        head.className = 'na-dl-field-head';
+        const lbl = document.createElement('span');
+        lbl.className   = 'na-dl-slider-field__label';
+        lbl.textContent = paramDef.Param__Label || key;
+        head.appendChild(lbl);
+
+        const grid = document.createElement('div');
+        grid.className = 'na-dl-pick-cards';
+        grid.setAttribute('role', 'radiogroup');
+        grid.setAttribute('aria-label', paramDef.Param__Label || key);
+
+        cards.forEach((card) => {
+            const isOn = String(card.Value) === String(currentVal);
+            const cell = document.createElement('div');
+            cell.className = 'na-dl-pick-card__wrap';
+
+            const btn = document.createElement('button');
+            btn.type                = 'button';
+            btn.className           = 'na-dl-pick-card' + (isOn ? ' is-selected' : '');
+            btn.dataset.cfgParamKey = key;
+            btn.dataset.cfgValue    = String(card.Value);
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-checked', isOn ? 'true' : 'false');
+            btn.title = card.Name;
+            btn.innerHTML =
+                '<span class="na-dl-pick-card__art">' + card.Svg + '</span>' +
+                '<span class="na-dl-pick-card__name">' + card.Name + '</span>' +
+                '<span class="na-dl-pick-card__sub">' + card.Sub + '</span>' +
+                '<span class="na-dl-pick-card__tick" aria-hidden="true">' +
+                    '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5"/><path d="M6.5 11.3l3 3 6-6.4"/></svg>' +
+                '</span>';
+            btn.addEventListener('click', () => {
+                if (String(card.Value) === String(currentVal)) return;
+                Na__DlConfigurator__ApplyPatch({ [key] : card.Value }, true);
+            });
+            cell.appendChild(btn);
+
+            if (card.Tip) {
+                const ib = Na__DlUi__InfoBubble(card.Name, card.Tip);
+                if (ib) {
+                    ib.classList.add('na-dl-pick-card__info');
+                    cell.appendChild(ib);
+                }
+            }
+            grid.appendChild(cell);
+        });
+
+        wrap.append(head, grid);
+        return wrap;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Two or Three Way Segmented Choice for a Select Parameter
+    // ------------------------------------------------------------
+    // For short either-or choices that need no picture (rain sensor fitted or
+    // not): the options side by side as one pill, the chosen one filled.
+    function Na__DlConfigurator__BuildSegmentedControl(paramDef, currentVal, shortLabels) {
+        const key  = paramDef.Param__Key;
+        const wrap = document.createElement('div');
+        wrap.className = 'na-dl-cfg-field';
+
+        const head = document.createElement('div');
+        head.className = 'na-dl-field-head';
+        const lblWrap = document.createElement('div');
+        lblWrap.className = 'na-dl-slider-field__label-wrap';
+        const lbl = document.createElement('span');
+        lbl.className   = 'na-dl-slider-field__label';
+        lbl.textContent = paramDef.Param__Label || key;
+        lblWrap.appendChild(lbl);
+        const tipTxt = Na__DlConfigurator__PARAM_TIPS[key];
+        if (tipTxt) {
+            const ib = Na__DlUi__InfoBubble(paramDef.Param__Label || key, tipTxt);
+            if (ib) lblWrap.appendChild(ib);
+        }
+        head.appendChild(lblWrap);
+
+        const seg = document.createElement('div');
+        seg.className = 'na-dl-segmented';
+        seg.setAttribute('role', 'radiogroup');
+        seg.setAttribute('aria-label', paramDef.Param__Label || key);
+
+        (paramDef.Param__Options || []).forEach((opt) => {
+            const isOn = String(opt.Value) === String(currentVal);
+            const b = document.createElement('button');
+            b.type                = 'button';
+            b.className           = 'na-dl-segmented__btn' + (isOn ? ' is-selected' : '');
+            b.dataset.cfgParamKey = key;
+            b.dataset.cfgValue    = String(opt.Value);
+            b.setAttribute('role', 'radio');
+            b.setAttribute('aria-checked', isOn ? 'true' : 'false');
+            b.textContent = (shortLabels && shortLabels[opt.Value]) || opt.Label || String(opt.Value);
+            b.title       = opt.Label || String(opt.Value);
+            b.addEventListener('click', () => {
+                if (isOn) return;
+                Na__DlConfigurator__ApplyPatch({ [key] : opt.Value }, true);
+            });
+            seg.appendChild(b);
+        });
+
+        wrap.append(head, seg);
+        return wrap;
+    }
+    // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
 
@@ -713,10 +855,10 @@ import {
             });
 
             if (rvByKey.has('OpenerType')) {
-                opAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get('OpenerType'), params.OpenerType));
+                opAcc.bodyEl.appendChild(Na__DlConfigurator__BuildGraphicCards(rvByKey.get('OpenerType'), params.OpenerType, Na__DlConfigurator__OPENER_CARDS));
             }
             if (!isManualOp && rvByKey.has('ShowSensorsAndControl')) {
-                opAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSelectControl(rvByKey.get('ShowSensorsAndControl'), params.ShowSensorsAndControl));
+                opAcc.bodyEl.appendChild(Na__DlConfigurator__BuildSegmentedControl(rvByKey.get('ShowSensorsAndControl'), params.ShowSensorsAndControl, { on : 'Fitted', off : 'Actuator Only' }));
             }
             host.appendChild(opAcc.sectionEl);
 

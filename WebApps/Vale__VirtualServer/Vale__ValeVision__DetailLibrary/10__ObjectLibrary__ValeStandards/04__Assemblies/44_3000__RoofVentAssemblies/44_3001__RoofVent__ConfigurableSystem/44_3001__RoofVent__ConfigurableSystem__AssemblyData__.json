@@ -1,0 +1,3338 @@
+{
+    "DetailAssembly__Record__Schema": "ObjectLibrary__Schema__AssemblyDetail__0.0.2",
+
+    "DetailAssembly__Record__Meta": {
+        "Meta__FileName"      : "44_3001__RoofVent__ConfigurableSystem__AssemblyData__.json",
+        "Meta__SchemaVersion" : 2,
+        "Meta__Version"       : "0.0.3",
+        "Meta__Created"       : "08-Dec-2026",
+        "Meta__Author"        : "Adam Noble - Noble Architecture"
+    },
+
+    "DetailAssembly__Record__Identity": {
+        "Identity__ValeId"       : "44_3001",
+        "Identity__Tier"         : "assembly",
+        "Identity__Name"         : "Configurable Vale Roof System Opening Vent (22.5° Pitched)",
+        "Identity__Subtitle"     : "Parametric 1/2/3-bay pitched Vale glazed roof opening vent assembly with ETR electric chain actuator (17.5°) and dual-stage telescopic solid brass manual screwjack winder (12.5°).",
+        "Identity__Shelf"        : "Roof",
+        "Identity__Collection"   : "Roof Lantern",
+        "Identity__Range"        : "Vale Roof System Opening Vents",
+        "Identity__Departments"  : ["Concept", "Technical", "Production", "Sales"],
+        "Identity__Status"       : "Under Review",
+        "Identity__ApprovedBy"   : "USR00000001",
+        "Identity__ApprovedOn"   : "08-Dec-2026",
+        "Identity__Keywords"     : ["44_3001", "roof-vent", "lantern-vent", "etr-actuator", "manual-winder", "22.5-deg"],
+        "Identity__ThumbnailUrl" : "Content__Thumbnails/44_3001__Thumbnail__.webp"
+    },
+
+    "DetailAssembly__Record__Configurator": {
+        "Configurator__Enabled"         : true,
+        "Configurator__EngineType"      : "RoofVentParametric",
+        "Configurator__CasementNodeUid" : "GRP-03-VENTSASHLEAF",
+        "Configurator__ExtraAssetRefs"  : [
+            "44_1001",
+            "44_1002",
+            "44_1003",
+            "44_1004",
+            "30_2002",
+            "30_2003",
+            "30_2051",
+            "30_2052",
+            "30_2053",
+            "30_2054",
+            "30_2055",
+            "30_2056",
+            "30_2061",
+            "30_2062",
+            "30_2063",
+            "30_2064",
+            "30_2071",
+            "30_2072",
+            "45_1001",
+            "45_2011",
+            "45_2021",
+            "45_2031",
+            "45_2032",
+            "44_1005",
+            "44_2016",
+            "30_2065",
+            "44_2017",
+            "44_2018",
+            "44_2019",
+            "44_2020"
+        ],
+        "Configurator__Presets"         : [
+            {
+                "Preset__Id"    : "rv_2bay_etr_std",
+                "Preset__Label" : "2-Bay Standard ETR (900mm Default)",
+                "Preset__Params": {
+                    "VentBays"              : 2,
+                    "OverallVentWidthMm"    : 900,
+                    "BarCentresMm"          : 450,
+                    "TopRailWidthMm"        : "79",
+                    "OpenerType"            : "etr",
+                    "ShowSensorsAndControl" : "on",
+                    "ExternalFinishMat"     : "MAT312__Paint__ValeCard__Anthracite",
+                    "InternalFinishMat"     : "MAT310__Paint__ValeCard__ValeWhite",
+                    "HardwareFinishMat"     : "MAT612__Metal__Ironmongery__Brass"
+                }
+            },
+            {
+                "Preset__Id"    : "rv_3bay_etr_wide",
+                "Preset__Label" : "3-Bay Triple ETR (1350mm Option 2)",
+                "Preset__Params": {
+                    "VentBays"              : 3,
+                    "OverallVentWidthMm"    : 1350,
+                    "BarCentresMm"          : 450,
+                    "TopRailWidthMm"        : "79",
+                    "OpenerType"            : "etr",
+                    "ShowSensorsAndControl" : "on",
+                    "ExternalFinishMat"     : "MAT312__Paint__ValeCard__Anthracite",
+                    "InternalFinishMat"     : "MAT310__Paint__ValeCard__ValeWhite",
+                    "HardwareFinishMat"     : "MAT612__Metal__Ironmongery__Brass"
+                }
+            },
+            {
+                "Preset__Id"    : "rv_2bay_manual_brass",
+                "Preset__Label" : "2-Bay Classic Manual Brass Winder",
+                "Preset__Params": {
+                    "VentBays"           : 2,
+                    "OverallVentWidthMm" : 900,
+                    "BarCentresMm"       : 450,
+                    "TopRailWidthMm"     : "79",
+                    "OpenerType"         : "manual",
+                    "ExternalFinishMat"  : "MAT312__Paint__ValeCard__Anthracite",
+                    "InternalFinishMat"  : "MAT310__Paint__ValeCard__ValeWhite",
+                    "HardwareFinishMat"  : "MAT612__Metal__Ironmongery__Brass"
+                }
+            },
+            {
+                "Preset__Id"    : "rv_3bay_max_1700",
+                "Preset__Label" : "3-Bay Max Span ETR (1700mm Limit)",
+                "Preset__Params": {
+                    "VentBays"              : 3,
+                    "OverallVentWidthMm"    : 1700,
+                    "BarCentresMm"          : 567,
+                    "TopRailWidthMm"        : "79",
+                    "OpenerType"            : "etr",
+                    "ShowSensorsAndControl" : "on",
+                    "ExternalFinishMat"     : "MAT311__Paint__ValeCard__Lichen",
+                    "InternalFinishMat"     : "MAT310__Paint__ValeCard__ValeWhite",
+                    "HardwareFinishMat"     : "MAT612__Metal__Ironmongery__Brass"
+                }
+            },
+            {
+                "Preset__Id"    : "rv_1bay_single_min",
+                "Preset__Label" : "1-Bay Single ETR (475mm Min)",
+                "Preset__Params": {
+                    "VentBays"              : 1,
+                    "OverallVentWidthMm"    : 475,
+                    "BarCentresMm"          : 475,
+                    "TopRailWidthMm"        : "79",
+                    "OpenerType"            : "etr",
+                    "ShowSensorsAndControl" : "on",
+                    "ExternalFinishMat"     : "MAT312__Paint__ValeCard__Anthracite",
+                    "InternalFinishMat"     : "MAT310__Paint__ValeCard__ValeWhite",
+                    "HardwareFinishMat"     : "MAT612__Metal__Ironmongery__Brass"
+                }
+            }
+        ],
+        "Configurator__Parameters"      : [
+            {
+                "Param__Key"     : "VentBays",
+                "Param__Label"   : "Roof Vent Bays",
+                "Param__Kind"    : "select_number",
+                "Param__Default" : 2,
+                "Param__Options" : [
+                    { "Value": 2, "Label": "2 Bays (Default Double)" },
+                    { "Value": 3, "Label": "3 Bays (Option 2 Triple)" },
+                    { "Value": 1, "Label": "1 Bay (Single Rare)" }
+                ]
+            },
+            {
+                "Param__Key"     : "OverallVentWidthMm",
+                "Param__Label"   : "Overall Vent Width (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 475,
+                "Param__Max"     : 1700,
+                "Param__Step"    : 5,
+                "Param__Default" : 900
+            },
+            {
+                "Param__Key"     : "BarCentresMm",
+                "Param__Label"   : "Glaze Bar Centres (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 320,
+                "Param__Max"     : 1700,
+                "Param__Step"    : 5,
+                "Param__Default" : 450
+            },
+            {
+                "Param__Key"     : "VentUpSlopeMm",
+                "Param__Label"   : "Kerb Slope Length (mm)",
+                "Param__Kind"    : "integer",
+                "Param__Min"     : 550,
+                "Param__Max"     : 1400,
+                "Param__Step"    : 5,
+                "Param__Default" : 631
+            },
+            {
+                "Param__Key"     : "TopRailWidthMm",
+                "Param__Label"   : "Kerb Top Rail Section",
+                "Param__Kind"    : "select",
+                "Param__Default" : "79",
+                "Param__Options" : [
+                    { "Value": "79", "Label": "79 x 71 mm (ModelSpace CAD Standard)" },
+                    { "Value": "82", "Label": "82 x 71 mm (Rev A Title-Block Option)" }
+                ]
+            },
+            {
+                "Param__Key"     : "OpenerType",
+                "Param__Label"   : "Opener Mechanism",
+                "Param__Kind"    : "select",
+                "Param__Default" : "etr",
+                "Param__Options" : [
+                    { "Value": "etr", "Label": "ETR Chain Actuator (Thermostat & Rain Sensor)" },
+                    { "Value": "manual", "Label": "Manual Brass Wind-Up Screwjack" }
+                ]
+            },
+            {
+                "Param__Key"     : "ShowSensorsAndControl",
+                "Param__Label"   : "ETR Rain Sensor & Thermostat",
+                "Param__Kind"    : "select",
+                "Param__Default" : "on",
+                "Param__Options" : [
+                    { "Value": "on", "Label": "Fitted (Rain Sensor & Vale 100-T Brass Control)" },
+                    { "Value": "off", "Label": "Actuator Only (Omit Ancillary Controls)" }
+                ]
+            },
+            {
+                "Param__Key"     : "ExternalFinishMat",
+                "Param__Label"   : "Exterior Capping & Extrusion Finish",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT312__Paint__ValeCard__Anthracite",
+                "Param__Options" : [
+                    { "Value": "MAT312__Paint__ValeCard__Anthracite", "Label": "Vale Anthracite (MAT312)" },
+                    { "Value": "MAT310__Paint__ValeCard__ValeWhite", "Label": "Vale White (MAT310)" },
+                    { "Value": "MAT311__Paint__ValeCard__Lichen", "Label": "Vale Lichen (MAT311)" },
+                    { "Value": "MAT301__Paint__Farrow&Ball__Ammonite", "Label": "F&B Ammonite (MAT301)" },
+                    { "Value": "MAT303__Paint__Farrow&Ball__Mizzle", "Label": "F&B Mizzle (MAT303)" },
+                    { "Value": "MAT304__Paint__Farrow&Ball__Down Pipe", "Label": "F&B Down Pipe (MAT304)" }
+                ]
+            },
+            {
+                "Param__Key"     : "InternalFinishMat",
+                "Param__Label"   : "Interior Joinery & Trim Finish",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT310__Paint__ValeCard__ValeWhite",
+                "Param__Options" : [
+                    { "Value": "MAT310__Paint__ValeCard__ValeWhite", "Label": "Vale White (MAT310)" },
+                    { "Value": "MAT311__Paint__ValeCard__Lichen", "Label": "Vale Lichen (MAT311)" },
+                    { "Value": "MAT312__Paint__ValeCard__Anthracite", "Label": "Vale Anthracite (MAT312)" },
+                    { "Value": "MAT301__Paint__Farrow&Ball__Ammonite", "Label": "F&B Ammonite (MAT301)" },
+                    { "Value": "MAT303__Paint__Farrow&Ball__Mizzle", "Label": "F&B Mizzle (MAT303)" },
+                    { "Value": "MAT304__Paint__Farrow&Ball__Down Pipe", "Label": "F&B Down Pipe (MAT304)" },
+                    { "Value": "MAT541__Timber__Sapele", "Label": "Stained Sapele (MAT541)" },
+                    { "Value": "MAT542__Timber__Accoya", "Label": "Natural Accoya (MAT542)" }
+                ]
+            },
+            {
+                "Param__Key"     : "HardwareFinishMat",
+                "Param__Label"   : "Winder & Hinge Metal Finish",
+                "Param__Kind"    : "select",
+                "Param__Default" : "MAT612__Metal__Ironmongery__Brass",
+                "Param__Options" : [
+                    { "Value": "MAT612__Metal__Ironmongery__Brass", "Label": "Unlacquered Brass (MAT612)" },
+                    { "Value": "MAT613__Metal__Ironmongery__Bronze", "Label": "Architectural Bronze (MAT613)" },
+                    { "Value": "MAT616__Metal__Ironmongery__BrushedSteel", "Label": "Brushed Steel (MAT616)" }
+                ]
+            }
+        ]
+    },
+
+    "DetailAssembly__Record__Nodes": [
+        {
+            "Node__Uid"             : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "SubAssemblyGroup",
+            "Node__Label"           : "Host Lantern Roof Context",
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-TIMBER",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2021",
+            "Node__Label"           : "56x230mm Laminated Ridge Beam (47_2021)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 154.8, 16.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-CORE",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2001",
+            "Node__Label"           : "Aluminium Ridge Core Extrusion (47_2001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 154.8, 62.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-BLK",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2101",
+            "Node__Label"           : "Timber Ridge Flashing Block (47_2101)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 154.8, 78.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-LEAD-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2121",
+            "Node__Label"           : "Code 4 Lead Ridge Flashing - Left Bay (47_2121)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-180.7, 154.8, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [-472.5, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-472.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-LEAD-CL",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2121",
+            "Node__Label"           : "Code 4 Lead Ridge Flashing - Left Cheek (47_2121)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-134.4, 154.8, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-427.5, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [-340.5, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-427.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-340.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-LEAD-CM",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2121",
+            "Node__Label"           : "Code 4 Lead Ridge Flashing - Vent Span (47_2121)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 154.8, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-279.5, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [279.5, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-279.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [279.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-LEAD-CR",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2121",
+            "Node__Label"           : "Code 4 Lead Ridge Flashing - Right Cheek (47_2121)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [134.4, 154.8, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [340.5, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [427.5, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [340.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [427.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-LEAD-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2121",
+            "Node__Label"           : "Code 4 Lead Ridge Flashing - Right Bay (47_2121)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [180.7, 154.8, 74.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [472.5, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [472.5, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-CAPBLK",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2202",
+            "Node__Label"           : "Ridge Capping Support Block (47_2202)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 154.8, 91.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-RDG-ALICAP",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "47_2201",
+            "Node__Label"           : "Powder-Coated Ridge Top Capping (47_2201)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 154.8, 88.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-560.0, 628.1887, 260.2043],
+                "Sweep__EndSuMm"           : [560.0, 628.1887, 260.2043],
+                "Sweep__UpSuVector"        : [0.0, 0.0, 1.0],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [560.0, 628.1887, 260.2043],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-CORE-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2011",
+            "Node__Label"           : "Left Flanking Glaze Bar Core Extrusion (45_2011)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-157.5, -17.4, -2.3],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 573.7292, 237.6464],
+                "Sweep__EndSuMm"           : [-450.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-450.0, 587.1887, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-TRIM70-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2032",
+            "Node__Label"           : "Left Flanking Glaze Bar 70mm Internal Trim (45_2032)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-157.5, -11.6, -19.5],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 573.7292, 237.6464],
+                "Sweep__EndSuMm"           : [-450.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-450.0, 600.1387, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-CAP-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2021",
+            "Node__Label"           : "Left Flanking Glaze Bar Decorative Cap (45_2021)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-157.5, -26.8, 3.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 549.6159, 227.6584],
+                "Sweep__EndSuMm"           : [-450.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-450.0, 549.6159, 227.6584],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-45_1001-01",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "45_1001",
+            "Node__Label"           : "Left Flanking Glaze Bar Decorative End Cap (45_1001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-450.0, -309.172, -87.311],
+            "Node__RotationSuDeg"   : [0.0, -22.5, 90.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-157.5, -178.7, -56.8]
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-CORE-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2011",
+            "Node__Label"           : "Right Flanking Glaze Bar Core Extrusion (45_2011)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [157.5, -17.4, -2.3],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 573.7292, 237.6464],
+                "Sweep__EndSuMm"           : [450.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 587.1887, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [450.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-TRIM70-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2032",
+            "Node__Label"           : "Right Flanking Glaze Bar 70mm Internal Trim (45_2032)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [157.5, -11.6, -19.5],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 573.7292, 237.6464],
+                "Sweep__EndSuMm"           : [450.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 600.1387, 260.2043],
+                    "NormalSuVector" : [0.0, 1.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [450.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-GB-CAP-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2021",
+            "Node__Label"           : "Right Flanking Glaze Bar Decorative Cap (45_2021)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [157.5, -26.8, 3.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 549.6159, 227.6584],
+                "Sweep__EndSuMm"           : [450.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 549.6159, 227.6584],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [450.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-45_1001-02",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "45_1001",
+            "Node__Label"           : "Right Flanking Glaze Bar Decorative End Cap (45_1001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [450.0, -309.172, -87.311],
+            "Node__RotationSuDeg"   : [0.0, -22.5, 90.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [157.5, -178.7, -56.8]
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UGB-CORE",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2011",
+            "Node__Label"           : "Stopped Under-Vent Glaze Bar Core Extrusion (45_2011)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -118.8, -46.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [0.0, -0.0462, -0.0191],
+                "Sweep__EndSuMm"           : [0.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [0.0, -0.0462, -0.0191],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [0.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UGB-TRIM45",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2031",
+            "Node__Label"           : "Stopped Under-Vent Glaze Bar 45mm Internal Trim (45_2031)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -113.6, -59.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [0.0, -0.0462, -0.0191],
+                "Sweep__EndSuMm"           : [0.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [0.0, -0.0462, -0.0191],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [0.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UGB-CAP",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "45_2021",
+            "Node__Label"           : "Stopped Under-Vent Glaze Bar Decorative Cap (45_2021)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -123.0, -36.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [0.0, -0.0462, -0.0191],
+                "Sweep__EndSuMm"           : [0.0, -294.7176, -122.076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [0.0, -0.0462, -0.0191],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [0.0, -294.7176, -122.076],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-45_1001-03",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "45_1001",
+            "Node__Label"           : "Stopped Under-Vent Glaze Bar Decorative End Cap (45_1001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, -309.172, -87.311],
+            "Node__RotationSuDeg"   : [0.0, -22.5, 90.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -178.7, -56.8]
+        },
+        {
+            "Node__Uid"             : "PRT-44_1004-01",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1004",
+            "Node__Label"           : "28.4mm Fixed Lower Roof DGU (Bay 1 - 441mm)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-225.0, 5.5979, 10.0037],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-78.75, -116.9, -44.4]
+        },
+        {
+            "Node__Uid"             : "PRT-44_1004-02",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1004",
+            "Node__Label"           : "28.4mm Fixed Lower Roof DGU (Bay 2 - 441mm)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [225.0, 5.5979, 10.0037],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [78.75, -116.9, -44.4]
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B1-TOP",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 1 Top)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-445.5, 0.0872, 23.3076],
+                "Sweep__EndSuMm"           : [-4.5, 0.0872, 23.3076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-445.47, 0.0872, 23.3076],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-4.53, 0.0872, 23.3076],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B1-RIGHT",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 1 Right)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-4.5, 0.0872, 23.3076],
+                "Sweep__EndSuMm"           : [-4.5, -302.9453, -102.2126],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-4.5, 0.0595, 23.2961],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-4.5, -302.9175, -102.2011],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B1-BOT",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 1 Bot)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-4.5, -302.9453, -102.2126],
+                "Sweep__EndSuMm"           : [-445.5, -302.9453, -102.2126],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-4.53, -302.9453, -102.2126],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-445.47, -302.9453, -102.2126],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B1-LEFT",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 1 Left)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-445.5, -302.9453, -102.2126],
+                "Sweep__EndSuMm"           : [-445.5, 0.0872, 23.3076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-445.5, -302.9175, -102.2011],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-445.5, 0.0595, 23.2961],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B2-TOP",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 2 Top)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [4.5, 0.0872, 23.3076],
+                "Sweep__EndSuMm"           : [445.5, 0.0872, 23.3076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [4.53, 0.0872, 23.3076],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [445.47, 0.0872, 23.3076],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B2-RIGHT",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 2 Right)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [445.5, 0.0872, 23.3076],
+                "Sweep__EndSuMm"           : [445.5, -302.9453, -102.2126],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [445.5, 0.0595, 23.2961],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [445.5, -302.9175, -102.2011],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B2-BOT",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 2 Bot)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [445.5, -302.9453, -102.2126],
+                "Sweep__EndSuMm"           : [4.5, -302.9453, -102.2126],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [445.47, -302.9453, -102.2126],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [4.53, -302.9453, -102.2126],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-SEAL28-B2-LEFT",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2017",
+            "Node__Label"           : "28.4mm Fixed Roof DGU Secondary Edge Seal (Bay 2 Left)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [78.75, -116.9, -44.4],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [4.5, -302.9453, -102.2126],
+                "Sweep__EndSuMm"           : [4.5, 0.0872, 23.3076],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [4.5, -302.9175, -102.2011],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [4.5, 0.0595, 23.2961],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UFOAM-FLANK-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Left Flanking Glaze Bar Upper Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-85.0, -95.0, 15.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-436.55, -5.3739, 36.3613],
+                "Sweep__EndSuMm"           : [-436.55, -308.314, -89.1206],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UFOAM-FLANK-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Right Flanking Glaze Bar Upper Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [85.0, -95.0, 15.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [436.55, -5.3739, 36.3613],
+                "Sweep__EndSuMm"           : [436.55, -308.314, -89.1206],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UFOAM-UGB-01-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Under-Vent Glaze Bar #1 Left Upper Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -95.0, 15.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-13.45, -13.7351, 32.898],
+                "Sweep__EndSuMm"           : [-13.45, -308.314, -89.1206],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-UFOAM-UGB-01-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Under-Vent Glaze Bar #1 Right Upper Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -95.0, 15.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [13.45, -13.7351, 32.898],
+                "Sweep__EndSuMm"           : [13.45, -308.314, -89.1206],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-LFOAM-FLANK-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Left Flanking Glaze Bar Lower Ribbed Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-85.0, -95.0, -35.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-436.2, 6.3362, 8.0906],
+                "Sweep__EndSuMm"           : [-436.2, -296.6039, -117.3913],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-LFOAM-FLANK-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Right Flanking Glaze Bar Lower Ribbed Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [85.0, -95.0, -35.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [436.2, 6.3362, 8.0906],
+                "Sweep__EndSuMm"           : [436.2, -296.6039, -117.3913],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-LFOAM-UGB-01-L",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Under-Vent Glaze Bar #1 Left Lower Ribbed Foam",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -95.0, -35.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-13.8, -2.0249, 4.6273],
+                "Sweep__EndSuMm"           : [-13.8, -296.6039, -117.3913],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-HOST-LFOAM-UGB-01-R",
+            "Node__ParentUid"       : "GRP-01-HOSTLANTERNCONTEXT",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Under-Vent Glaze Bar #1 Right Lower Ribbed Foam",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -95.0, -35.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [13.8, -2.0249, 4.6273],
+                "Sweep__EndSuMm"           : [13.8, -296.6039, -117.3913],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "GRP-02-STATIONARYVENTKERB",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "SubAssemblyGroup",
+            "Node__Label"           : "Stationary Roof Vent Kerb",
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 0.0]
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-TOP-RAIL",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2002",
+            "Node__Label"           : "79x71mm Kerb Top Rail (44_2002)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 127.5, 47.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 582.968, 241.4732],
+                "Sweep__EndSuMm"           : [450.0, 582.968, 241.4732],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.47, 509.9815, 211.2413],
+                    "NormalSuVector" : [-0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__StartClampPlane": {
+                    "PointSuMm"      : [-430.45, 582.968, 241.4732],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.47, 509.9815, 211.2413],
+                    "NormalSuVector" : [0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__EndClampPlane": {
+                    "PointSuMm"      : [430.45, 582.968, 241.4732],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BOTTOM-RAIL",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2003",
+            "Node__Label"           : "71x71mm Kerb Bottom Rail (44_2003)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -54.4, -28.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 65.5954, 27.1705],
+                "Sweep__EndSuMm"           : [450.0, 65.5954, 27.1705],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.47, 65.5954, 27.1705],
+                    "NormalSuVector" : [-0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__StartClampPlane": {
+                    "PointSuMm"      : [-430.45, 65.5954, 27.1705],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.47, 65.5954, 27.1705],
+                    "NormalSuVector" : [0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__EndClampPlane": {
+                    "PointSuMm"      : [430.45, 65.5954, 27.1705],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-STILE-LEFT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2001",
+            "Node__Label"           : "Left 70x79mm Kerb Stile Rail (44_2001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-141.2, 36.4, 9.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 582.968, 241.4732],
+                "Sweep__EndSuMm"           : [-450.0, 0.0, 0.0],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.5, 509.9538, 211.2298],
+                    "NormalSuVector" : [0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__StartClampPlane": {
+                    "PointSuMm"      : [-450.0, 567.1696, 234.9294],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-368.5, 65.6232, 27.182],
+                    "NormalSuVector" : [0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__EndClampPlane": {
+                    "PointSuMm"      : [-450.0, 8.4073, 3.4824],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-STILE-RIGHT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2001",
+            "Node__Label"           : "Right 70x79mm Kerb Stile Rail (44_2001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [141.2, 36.4, 9.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 0.0, 0.0],
+                "Sweep__EndSuMm"           : [450.0, 582.968, 241.4732],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [368.5, 65.6232, 27.182],
+                    "NormalSuVector" : [-0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__StartClampPlane": {
+                    "PointSuMm"      : [450.0, 8.4073, 3.4824],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.5, 509.9538, 211.2298],
+                    "NormalSuVector" : [-0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__EndClampPlane": {
+                    "PointSuMm"      : [450.0, 567.1696, 234.9294],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BEAD-HEAD",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2016",
+            "Node__Label"           : "Head Kerb Twin-Reed Cable Channel Cover Bead (44_2016)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 95.0, 10.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [398.5, 509.9815, 211.2413],
+                "Sweep__EndSuMm"           : [-398.5, 509.9815, 211.2413],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [368.47, 509.9815, 211.2413],
+                    "NormalSuVector" : [0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-368.47, 509.9815, 211.2413],
+                    "NormalSuVector" : [-0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BEAD-LEFT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2016",
+            "Node__Label"           : "Left Stile Twin-Reed Cable Channel Cover Bead (44_2016)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-105.0, 36.4, -18.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-368.5, 537.6979, 222.7218],
+                "Sweep__EndSuMm"           : [-368.5, 37.8791, 15.69],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.5, 509.9538, 211.2298],
+                    "NormalSuVector" : [0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-368.5, 65.6232, 27.182],
+                    "NormalSuVector" : [0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BEAD-RIGHT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2016",
+            "Node__Label"           : "Right Stile Twin-Reed Cable Channel Cover Bead (44_2016)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [105.0, 36.4, -18.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [368.5, 37.8791, 15.69],
+                "Sweep__EndSuMm"           : [368.5, 537.6979, 222.7218],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [368.5, 65.6232, 27.182],
+                    "NormalSuVector" : [-0.707107, -0.653282, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.5, 509.9538, 211.2298],
+                    "NormalSuVector" : [-0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BEAD-BOT-L",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2016",
+            "Node__Label"           : "Bottom Rail Left Twin-Reed Cable Channel Cover Bead (44_2016)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-75.0, -35.0, -45.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-398.5, 65.5954, 27.1705],
+                "Sweep__EndSuMm"           : [-150.5, 65.5954, 27.1705],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.47, 65.5954, 27.1705],
+                    "NormalSuVector" : [-0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-150.5, 65.5954, 27.1705],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BEAD-BOT-M",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2016",
+            "Node__Label"           : "Bottom Rail Centre Twin-Reed Cable Channel Cover Bead (44_2016)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -35.0, -45.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-125.5, 65.5954, 27.1705],
+                "Sweep__EndSuMm"           : [139.5, 65.5954, 27.1705],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-125.5, 65.5954, 27.1705],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [139.5, 65.5954, 27.1705],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-BEAD-BOT-R",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2016",
+            "Node__Label"           : "Bottom Rail Right Twin-Reed Cable Channel Cover Bead (44_2016)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [75.0, -35.0, -45.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [164.5, 65.5954, 27.1705],
+                "Sweep__EndSuMm"           : [398.5, 65.5954, 27.1705],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [164.5, 65.5954, 27.1705],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.47, 65.5954, 27.1705],
+                    "NormalSuVector" : [0.707107, 0.653282, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-UPSTAND-LEFT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2004",
+            "Node__Label"           : "Left 68x20mm Kerb Weathering Upstand (44_2004)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-139.5, 34.7, 32.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 546.9367, 226.5486],
+                "Sweep__EndSuMm"           : [-450.0, 65.6416, 27.1897],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-388.5, 528.4314, 218.8834],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, 65.6416, 27.1897],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-UPSTAND-HEAD",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2004",
+            "Node__Label"           : "Head 68x20mm Kerb Weathering Upstand (44_2004)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 115.7, 65.7],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [430.0, 585.2777, 242.43],
+                "Sweep__EndSuMm"           : [-430.0, 585.2777, 242.43],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [388.47, 528.4591, 218.8949],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-388.47, 528.4591, 218.8949],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-UPSTAND-RIGHT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2004",
+            "Node__Label"           : "Right 68x20mm Kerb Weathering Upstand (44_2004)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [139.5, 34.7, 32.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 65.6416, 27.1897],
+                "Sweep__EndSuMm"           : [450.0, 546.9367, 226.5486],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 65.6416, 27.1897],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [388.5, 528.4314, 218.8834],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-HEAD-PLY",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2005",
+            "Node__Label"           : "12mm Kerb Head Flashing Deck Plywood (44_2005)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 131.1, 61.5],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-408.45, 582.9489, 241.5194],
+                "Sweep__EndSuMm"           : [408.45, 582.9489, 241.5194],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-408.45, 582.9489, 241.5194],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [408.45, 582.9489, 241.5194],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-CILL-WBAR",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2006",
+            "Node__Label"           : "25x63mm Aluminium Kerb Cill Weather Bar (44_2006)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -59.4, -19.1],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-408.45, 65.5763, 27.2167],
+                "Sweep__EndSuMm"           : [408.45, 65.5763, 27.2167],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-408.45, 65.5763, 27.2167],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [408.45, 65.5763, 27.2167],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-FLASH-SIDE-LEFT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2008",
+            "Node__Label"           : "Left Code 4 Lead Cheek Flashing (44_2008)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-149.7, 24.1, 30.1],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 546.8714, 226.5757],
+                "Sweep__EndSuMm"           : [-450.0, 10.1435, 4.2557],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-450.0, 546.8714, 226.5757],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, 10.1435, 4.2557],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-FLASH-SIDE-RIGHT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2008",
+            "Node__Label"           : "Right Code 4 Lead Cheek Flashing (44_2008)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [149.7, 24.1, 30.1],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 10.1435, 4.2557],
+                "Sweep__EndSuMm"           : [450.0, 546.8714, 226.5757],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 10.1435, 4.2557],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [450.0, 546.8714, 226.5757],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-FLASH-HEAD-APRON",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2009",
+            "Node__Label"           : "Head Code 4 Lead Apron Flashing (44_2009)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 126.6, 69.3],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-408.4, 582.9759, 241.5848],
+                "Sweep__EndSuMm"           : [408.4, 582.9759, 241.5848],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-408.4, 582.9759, 241.5848],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [408.4, 582.9759, 241.5848],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-SEAL-UP-LEFT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2015",
+            "Node__Label"           : "Left Compressed EPDM Flipper Seal (44_2015)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-139.3, 29.5, 41.8],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 546.9367, 226.5486],
+                "Sweep__EndSuMm"           : [-450.0, 65.6416, 27.1897],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-388.5, 528.4314, 218.8834],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, 65.6416, 27.1897],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-SEAL-UP-HEAD",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2015",
+            "Node__Label"           : "Head Compressed EPDM Flipper Seal (44_2015)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 111.4, 76.3],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [430.0, 585.2777, 242.43],
+                "Sweep__EndSuMm"           : [-430.0, 585.2777, 242.43],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [388.47, 528.4591, 218.8949],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-388.47, 528.4591, 218.8949],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-KERB-SEAL-UP-RIGHT",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2015",
+            "Node__Label"           : "Right Compressed EPDM Flipper Seal (44_2015)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [139.3, 29.5, 41.8],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 65.6416, 27.1897],
+                "Sweep__EndSuMm"           : [450.0, 546.9367, 226.5486],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 65.6416, 27.1897],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [388.5, 528.4314, 218.8834],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-30_2071-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2071",
+            "Node__Label"           : "Left Concealed Top Hinge Kerb Leaf (30_2071)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-310.0, 525.429, 315.055],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-108.5, 126.3, 73.8]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2071-02",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2071",
+            "Node__Label"           : "Right Concealed Top Hinge Kerb Leaf (30_2071)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [310.0, 525.429, 315.055],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [108.5, 126.3, 73.8]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2051-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2051",
+            "Node__Label"           : "ETR Left Kerb Trunnion Bracket (30_2051)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-132.0, 93.603, 15.136],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-48.3, -38.2, -26.9]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2052-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2052",
+            "Node__Label"           : "ETR Right Offset Kerb Trunnion Bracket (30_2052)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [146.0, 93.603, 15.136],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [53.2, -38.2, -26.9]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2053-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2053",
+            "Node__Label"           : "ETR Chain Actuator Motor Casing 278mm (30_2053)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 93.603, 15.136],
+            "Node__RotationSuDeg"   : [-83.858, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [2.4, -31.4, -25.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2055-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2055",
+            "Node__Label"           : "ETR Stainless Chain Lead Nose Connector (30_2055)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 99.568, 67.191],
+            "Node__RotationSuDeg"   : [-83.858, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -29.9, -9.5]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #1 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 102.564, 39.352],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -65.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-02",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #2 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 103.794, 27.918],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -69.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-03",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #3 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 105.024, 16.484],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -73.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-04",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #4 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 106.255, 5.05],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -77.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-05",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #5 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 107.485, -6.384],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -81.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-06",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #6 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 108.715, -17.818],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -85.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-07",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #7 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 109.946, -29.252],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -89.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-08",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #8 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 111.176, -40.686],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -93.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-09",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #9 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 112.407, -52.12],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -97.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-10",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #10 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 113.637, -63.554],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -101.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-11",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #11 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 114.867, -74.988],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -105.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-12",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #12 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 116.098, -86.422],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -109.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-13",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #13 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 117.328, -97.856],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -113.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-14",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #14 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 118.558, -109.29],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -117.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-15",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #15 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 119.789, -120.724],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -121.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2054-16",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2054",
+            "Node__Label"           : "ETR Rigid Stainless Push-Chain Link #16 (30_2054)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 121.019, -132.158],
+            "Node__RotationSuDeg"   : [-83.8583, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 15.0, -125.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2003-01",
+            "Node__ParentUid"       : "GRP-02-STATIONARYVENTKERB",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2003",
+            "Node__Label"           : "Vale 100-T Brass Digital Thermostat & Rain Controller (30_2003)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [565.0, 386.123, 8.402],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [135.0, 0.0, -90.0]
+        },
+        {
+            "Node__Uid"             : "GRP-03-VENTSASHLEAF",
+            "Node__ParentUid"       : null,
+            "Node__Kind"            : "AnimatedSubAssembly",
+            "Node__Label"           : "Opening Roof Vent Sash Leaf",
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 0.0],
+            "Node__JointId"         : "JNT-ROT-01"
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-EXTRUSION-HEAD",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2010",
+            "Node__Label"           : "55x60mm Aluminium Sash Head Extrusion (44_2010)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 112.2, 69.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [430.0, 584.3538, 242.0473],
+                "Sweep__EndSuMm"           : [-430.0, 584.3538, 242.0473],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [368.47, 509.0576, 210.8586],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-368.47, 509.0576, 210.8586],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-EXTRUSION-LEFT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2010",
+            "Node__Label"           : "Left 55x60mm Aluminium Sash Extrusion (44_2010)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-138.6, 15.4, 32.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 527.5352, 218.5122],
+                "Sweep__EndSuMm"           : [-450.0, -40.0049, -16.5706],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.5, 509.0299, 210.8471],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, -40.0049, -16.5706],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-EXTRUSION-RIGHT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2010",
+            "Node__Label"           : "Right 55x60mm Aluminium Sash Extrusion (44_2010)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [138.6, 15.4, 32.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, -40.0049, -16.5706],
+                "Sweep__EndSuMm"           : [450.0, 527.5352, 218.5122],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, -40.0049, -16.5706],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.5, 509.0299, 210.8471],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-44_1005-01",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1005",
+            "Node__Label"           : "Left Sash Extrusion Rolled End Cap (44_1005)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-396.0, -65.8337, 45.6549],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-138.6, -95.0, 35.0]
+        },
+        {
+            "Node__Uid"             : "PRT-44_1005-02",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1005",
+            "Node__Label"           : "Right Sash Extrusion Rolled End Cap (44_1005)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [396.0, -65.8337, 45.6549],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [138.6, -95.0, 35.0]
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-BEAD-LEFT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2011",
+            "Node__Label"           : "Left 14x26mm Internal Sash Glazing Bead (44_2011)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-131.4, 32.3, 25.5],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-450.0, 527.5352, 218.5122],
+                "Sweep__EndSuMm"           : [-450.0, 65.6416, 27.1897],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, -0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-368.5, 509.0299, 210.8471],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-450.0, 65.6416, 27.1897],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-BEAD-HEAD",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2011",
+            "Node__Label"           : "Head 14x26mm Internal Sash Glazing Bead (44_2011)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 109.9, 57.6],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [430.0, 584.3538, 242.0473],
+                "Sweep__EndSuMm"           : [-430.0, 584.3538, 242.0473],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, -0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [368.47, 509.0576, 210.8586],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-368.47, 509.0576, 210.8586],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-BEAD-RIGHT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2011",
+            "Node__Label"           : "Right 14x26mm Internal Sash Glazing Bead (44_2011)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [131.4, 32.3, 25.5],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [450.0, 65.6416, 27.1897],
+                "Sweep__EndSuMm"           : [450.0, 527.5352, 218.5122],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, -0.05],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [450.0, 65.6416, 27.1897],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [368.5, 509.0299, 210.8471],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-BOTTOM-RAIL",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2012",
+            "Node__Label"           : "25x26mm Internal Sash Bottom Rail (44_2012)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -51.6, -9.3],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-382.45, 65.6146, 27.1243],
+                "Sweep__EndSuMm"           : [382.45, 65.6146, 27.1243],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-382.45, 65.6146, 27.1243],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [382.45, 65.6146, 27.1243],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-CILL-DRIP-L",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2007",
+            "Node__Label"           : "Left Bay 25x32mm Aluminium Sash Cill Drip Angle (44_2007)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-67.2, -60.6, -9.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-382.45, 65.5493, 27.1514],
+                "Sweep__EndSuMm"           : [-1.6, 65.5493, 27.1514],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-382.45, 65.5493, 27.1514],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-1.6, 65.5493, 27.1514],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-CILL-DRIP-R",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2007",
+            "Node__Label"           : "Right Bay 25x32mm Aluminium Sash Cill Drip Angle (44_2007)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [67.2, -60.6, -9.2],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [1.6, 65.5493, 27.1514],
+                "Sweep__EndSuMm"           : [382.45, 65.5493, 27.1514],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [1.6, 65.5493, 27.1514],
+                    "NormalSuVector" : [-1.0, 0.0, 0.0]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [382.45, 65.5493, 27.1514],
+                    "NormalSuVector" : [1.0, 0.0, 0.0]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-MULLION-CAP",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2013",
+            "Node__Label"           : "26x35mm Aluminium Central Sash Mullion Cap (44_2013)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 6.6, 28.8],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [0.0, 509.0114, 210.8394],
+                "Sweep__EndSuMm"           : [0.0, -40.0049, -16.5706],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [0.0, 509.0114, 210.8394],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [0.0, -40.0049, -16.5706],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-44_1001-01",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1001",
+            "Node__Label"           : "Left Bay 20.4mm Stepped Overhanging Vent DGU (44_1001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-191.5, 23.85, 70.464],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-67.0, 10.3, 25.0]
+        },
+        {
+            "Node__Uid"             : "PRT-44_1001-02",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1001",
+            "Node__Label"           : "Right Bay 20.4mm Stepped Overhanging Vent DGU (44_1001)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [191.5, 23.85, 70.464],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [67.0, 10.3, 25.0]
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B1-TOP",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 1 Top)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-379.5, 493.4377, 277.3127],
+                "Sweep__EndSuMm"           : [-3.5, 493.4377, 277.3127],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-379.47, 493.4377, 277.3127],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-3.53, 493.4377, 277.3127],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B1-RIGHT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 1 Right)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-3.5, 493.4377, 277.3127],
+                "Sweep__EndSuMm"           : [-3.5, 19.4875, 80.9961],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-3.5, 493.41, 277.3012],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-3.5, 19.5152, 81.0076],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B1-BOT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 1 Bot)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-3.5, 19.4875, 80.9961],
+                "Sweep__EndSuMm"           : [-379.5, 19.4875, 80.9961],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-3.53, 19.4875, 80.9961],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-379.47, 19.4875, 80.9961],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B1-LEFT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 1 Left)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-379.5, 19.4875, 80.9961],
+                "Sweep__EndSuMm"           : [-379.5, 493.4377, 277.3127],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-379.5, 19.5152, 81.0076],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-379.5, 493.41, 277.3012],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B2-TOP",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 2 Top)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [3.5, 493.4377, 277.3127],
+                "Sweep__EndSuMm"           : [379.5, 493.4377, 277.3127],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [3.53, 493.4377, 277.3127],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [379.47, 493.4377, 277.3127],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B2-RIGHT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 2 Right)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [379.5, 493.4377, 277.3127],
+                "Sweep__EndSuMm"           : [379.5, 19.4875, 80.9961],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [379.5, 493.41, 277.3012],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [379.5, 19.5152, 81.0076],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B2-BOT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 2 Bot)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [379.5, 19.4875, 80.9961],
+                "Sweep__EndSuMm"           : [3.5, 19.4875, 80.9961],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [379.47, 19.4875, 80.9961],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [3.53, 19.4875, 80.9961],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-SEAL20-B2-LEFT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2018",
+            "Node__Label"           : "20.4mm Stepped Sash DGU Secondary Edge Seal (Bay 2 Left)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [22.98, 0.0, 200.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [3.5, 19.4875, 80.9961],
+                "Sweep__EndSuMm"           : [3.5, 493.4377, 277.3127],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [3.5, 19.5152, 81.0076],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [3.5, 493.41, 277.3012],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-30_2072-01",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2072",
+            "Node__Label"           : "Left Concealed Top Hinge Sash Leaf (30_2072)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [-310.0, 525.429, 315.055],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-108.5, 120.7, 77.0]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2072-02",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2072",
+            "Node__Label"           : "Right Concealed Top Hinge Sash Leaf (30_2072)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [310.0, 525.429, 315.055],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [108.5, 120.7, 77.0]
+        },
+        {
+            "Node__Uid"             : "PRT-44_1002-01",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ComponentInstance",
+            "Node__RefValeId"       : "44_1002",
+            "Node__Label"           : "2-Bay Notched Sash Actuator Bracket (44_1002)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 54.6, 53.976],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -39.1, -4.8]
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-MULLION-BEAD",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2014",
+            "Node__Label"           : "26x22mm Internal Central Sash Mullion Bead (44_2014)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 29.5, 26.1],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [0.0, 509.0306, 210.7932],
+                "Sweep__EndSuMm"           : [0.0, 65.6608, 27.1435],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [0.0, 509.0306, 210.7932],
+                    "NormalSuVector" : [0.0, 0.92388, 0.382683]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [0.0, 65.6608, 27.1435],
+                    "NormalSuVector" : [0.0, -0.92388, -0.382683]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-UFOAM-HEAD",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Vent Sash Head Upper Glazing Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 20.0, 230.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-373.75, 484.6621, 283.4734],
+                "Sweep__EndSuMm"           : [373.75, 484.6621, 283.4734],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-373.72, 484.6621, 283.4734],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [373.72, 484.6621, 283.4734],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-UFOAM-RIGHT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Vent Sash Right Upper Glazing Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [70.0, 0.0, 230.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [373.75, 484.6621, 283.4734],
+                "Sweep__EndSuMm"           : [373.75, -69.1575, 54.0738],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [373.75, 484.6344, 283.4619],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-UFOAM-LEFT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Vent Sash Left Upper Glazing Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-70.0, 0.0, 230.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-373.75, -69.1575, 54.0738],
+                "Sweep__EndSuMm"           : [-373.75, 484.6621, 283.4734],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-373.75, 484.6344, 283.4619],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-UFOAM-MUL-01-L",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Vent Sash Mullion #1 Left Upper Glazing Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 230.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-7.75, 479.7194, 281.426],
+                "Sweep__EndSuMm"           : [-7.75, -69.1575, 54.0738],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-UFOAM-MUL-01-R",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2019",
+            "Node__Label"           : "Vent Sash Mullion #1 Right Upper Glazing Foam Tape",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 230.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [7.75, 479.7194, 281.426],
+                "Sweep__EndSuMm"           : [7.75, -69.1575, 54.0738],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-HEAD",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Head Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 20.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-373.0, 492.5413, 262.4915],
+                "Sweep__EndSuMm"           : [373.0, 492.5413, 262.4915],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [-372.97, 492.5413, 262.4915],
+                    "NormalSuVector" : [-0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [372.97, 492.5413, 262.4915],
+                    "NormalSuVector" : [0.707107, -0.653281, -0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-RIGHT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Right Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [70.0, 0.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [373.0, 492.5413, 262.4915],
+                "Sweep__EndSuMm"           : [373.0, 44.9679, 77.1005],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__StartCutPlane": {
+                    "PointSuMm"      : [373.0, 492.5136, 262.48],
+                    "NormalSuVector" : [-0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-LEFT",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Left Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [-70.0, 0.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-373.0, 44.9679, 77.1005],
+                "Sweep__EndSuMm"           : [-373.0, 492.5413, 262.4915],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__EndCutPlane": {
+                    "PointSuMm"      : [-373.0, 492.5136, 262.48],
+                    "NormalSuVector" : [0.707107, 0.653281, 0.270598]
+                },
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-BOT-B1",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Bottom Rail Bay 1 Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -35.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-379.45, 28.7538, 70.3844],
+                "Sweep__EndSuMm"           : [-3.55, 28.7538, 70.3844],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-BOT-B2",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Bottom Rail Bay 2 Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -35.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [3.55, 28.7538, 70.3844],
+                "Sweep__EndSuMm"           : [379.45, 28.7538, 70.3844],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-MUL-01-L",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Mullion #1 Left Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [-8.5, 488.2915, 260.7311],
+                "Sweep__EndSuMm"           : [-8.5, 48.2015, 78.4398],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "SWP-SASH-LFOAM-MUL-01-R",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProfileSweepInstance",
+            "Node__RefValeId"       : "44_2020",
+            "Node__Label"           : "Vent Sash Mullion #1 Right Lower Ribbed Glazing Foam Strip",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 0.0, 0.0],
+            "Node__RotationSuDeg"   : [0.0, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, 0.0, 175.0],
+            "Node__Sweep": {
+                "Sweep__StartSuMm"         : [8.5, 488.2915, 260.7311],
+                "Sweep__EndSuMm"           : [8.5, 48.2015, 78.4398],
+                "Sweep__UpSuVector"        : [0.0, -0.382683, 0.92388],
+                "Sweep__DatumOffsetMm"     : [0.0, 0.0],
+                "Sweep__FlipAcrossX"       : false,
+                "Sweep__ShowStartCapEdges" : true,
+                "Sweep__ShowEndCapEdges"   : true
+            }
+        },
+        {
+            "Node__Uid"             : "PRT-30_2056-01",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2056",
+            "Node__Label"           : "ETR Sash Slotted Clevis Bracket (30_2056)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [0.0, 99.568, 67.191],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [0.0, -32.0, -7.5]
+        },
+        {
+            "Node__Uid"             : "PRT-30_2002-01",
+            "Node__ParentUid"       : "GRP-03-VENTSASHLEAF",
+            "Node__Kind"            : "ProductInstance",
+            "Node__RefValeId"       : "30_2002",
+            "Node__Label"           : "ETR Exterior Sash Rain Sensor (30_2002)",
+            "Node__Quantity"        : 1,
+            "Node__PositionSuMm"    : [396.0, 498.399, 309.758],
+            "Node__RotationSuDeg"   : [22.5, 0.0, 0.0],
+            "Node__Scale"           : [1.0, 1.0, 1.0],
+            "Node__ExplodeOffsetMm" : [138.6, 108.5, 80.3]
+        }
+    ],
+
+    "DetailAssembly__Record__Kinematics": {
+        "Kinematics__HoverPromptsEnabled" : true,
+        "Kinematics__ExplodeEnabled"      : true,
+        "Kinematics__ExplodeLabel"        : "Explode Roof Vent Kerb, Sash, Glazing & Opener Build-Up",
+        "Kinematics__Joints"              : [
+            {
+                "Joint__Id"                : "JNT-ROT-01",
+                "Joint__Label"             : "Roof Vent Sash Opening",
+                "Joint__PromptLabel"       : "Click roof vent sash to operate ETR chain actuator (0° to 17.5°)",
+                "Joint__Type"              : "HingePivot",
+                "Joint__TargetNodeUid"     : "GRP-03-VENTSASHLEAF",
+                "Joint__PivotPointSuMm"    : [0.0, 525.429, 315.055],
+                "Joint__AxisSuVector"      : [-1.0, 0.0, 0.0],
+                "Joint__MinAngleDeg"       : 0.0,
+                "Joint__MaxAngleDeg"       : 17.5,
+                "Joint__DefaultAngleDeg"   : 0.0,
+                "Joint__DurationMs"        : 650,
+                "Joint__ClientInteractive" : true
+            }
+        ],
+        "Kinematics__Mechanisms"          : [
+            {
+                "Mech__Id"                   : "MECH-RV-ETR",
+                "Mech__Type"                 : "EtrChainActuatorLinkage",
+                "Mech__CasementJointId"      : "JNT-ROT-01",
+                "Mech__MotorBodyNodeUid"     : "PRT-30_2053-01",
+                "Mech__SashBracketNodeUid"   : "PRT-30_2056-01",
+                "Mech__ChainLeadNodeUid"     : "PRT-30_2055-01",
+                "Mech__ChainLinkNodeUids"    : [
+                    "PRT-30_2054-01",
+                    "PRT-30_2054-02",
+                    "PRT-30_2054-03",
+                    "PRT-30_2054-04",
+                    "PRT-30_2054-05",
+                    "PRT-30_2054-06",
+                    "PRT-30_2054-07",
+                    "PRT-30_2054-08",
+                    "PRT-30_2054-09",
+                    "PRT-30_2054-10",
+                    "PRT-30_2054-11",
+                    "PRT-30_2054-12",
+                    "PRT-30_2054-13",
+                    "PRT-30_2054-14",
+                    "PRT-30_2054-15",
+                    "PRT-30_2054-16"
+                ],
+                "Mech__TrunnionPivotSuMm"    : [0.0, 93.603, 15.136],
+                "Mech__SashClevisClosedSuMm" : [0.0, 99.568, 67.191],
+                "Mech__SashPinLocalSuMm"     : [0.0, 0.0, 0.0],
+                "Mech__TrunnionAxisSuVector" : [1.0, 0.0, 0.0],
+                "Mech__UpSlopeSuVector"      : [0.0, 0.92388, 0.382683],
+                "Mech__PerpEccentricityMm"   : -11.5,
+                "Mech__ChainPitchMm"         : 11.5,
+                "Mech__LeadNoseLengthMm"     : 16.5,
+                "Mech__ThroatDistMm"         : 41.5,
+                "Mech__CasingRearLimitMm"    : 33.0
+            }
+        ]
+    },
+
+    "DetailAssembly__Record__Callouts": [
+        {
+            "Callout__Id"            : "CAL-1",
+            "Callout__Number"        : 1,
+            "Callout__Title"         : "55x60mm Ali Sash Extrusion",
+            "Callout__Body"          : "Mitred powder-coated aluminium perimeter sash extrusion (44_2010) with internal 14x26mm hardwood glazing bead (44_2011).",
+            "Callout__AnchorSuMm"    : [-435.0, 75.0, 32.0],
+            "Callout__OffsetSuMm"    : [-215.0, -110.0, 55.0],
+            "Callout__TargetNodeUid" : "SWP-SASH-EXTRUSION-LEFT",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-2",
+            "Callout__Number"        : 2,
+            "Callout__Title"         : "20.4mm Stepped Vent DGU",
+            "Callout__Body"          : "Stepped double glazed unit (44_1001) with extended 4mm toughened top pane overhanging the cill drip angle (44_2007).",
+            "Callout__AnchorSuMm"    : [-191.5, 315.0, 195.0],
+            "Callout__OffsetSuMm"    : [-125.0, 5.0, 145.0],
+            "Callout__TargetNodeUid" : "PRT-44_1001-01",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-3",
+            "Callout__Number"        : 3,
+            "Callout__Title"         : "Vent Opener (ETR / Manual)",
+            "Callout__Body"          : "278mm swivelling ETR push-chain actuator (30_2053, 17.5 degrees max) or solid brass acme screwjack winder (30_2061..30_2064, 12.5 degrees max).",
+            "Callout__AnchorSuMm"    : [0.0, 93.6, 15.1],
+            "Callout__OffsetSuMm"    : [-175.0, -155.0, -85.0],
+            "Callout__TargetNodeUid" : "PRT-30_2053-01",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-4",
+            "Callout__Number"        : 4,
+            "Callout__Title"         : "68x20mm Kerb Upstand & Seal",
+            "Callout__Body"          : "Planted 68x20mm Accoya kerb weathering upstand (44_2004) with compressed perimeter EPDM flipper gasket (44_2015).",
+            "Callout__AnchorSuMm"    : [410.0, 295.0, 150.0],
+            "Callout__OffsetSuMm"    : [195.0, -45.0, 125.0],
+            "Callout__TargetNodeUid" : "SWP-KERB-UPSTAND-RIGHT",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-5",
+            "Callout__Number"        : 5,
+            "Callout__Title"         : "Code 4 Lead Head Flashing",
+            "Callout__Body"          : "Code 4 lead head apron (44_2009) over 12mm plywood deck (44_2005) and cheek flashings (44_2008) dressed over flanking glaze bars.",
+            "Callout__AnchorSuMm"    : [160.0, 545.0, 275.0],
+            "Callout__OffsetSuMm"    : [110.0, 85.0, 145.0],
+            "Callout__TargetNodeUid" : "SWP-FLASH-HEAD-APRON",
+            "Callout__ClientVisible" : true
+        },
+        {
+            "Callout__Id"            : "CAL-6",
+            "Callout__Number"        : 6,
+            "Callout__Title"         : "Stopped Under-Vent Glaze Bar",
+            "Callout__Body"          : "Intermediate lantern glaze bar (45_2011/45_2031/45_2021) stopped cleanly beneath the 71x71mm kerb bottom rail (44_2003) and 25x63mm weather bar (44_2006).",
+            "Callout__AnchorSuMm"    : [0.0, -145.0, -35.0],
+            "Callout__OffsetSuMm"    : [175.0, -135.0, 75.0],
+            "Callout__TargetNodeUid" : "SWP-HOST-UGB-CAP",
+            "Callout__ClientVisible" : true
+        }
+    ],
+
+    "DetailAssembly__Record__Scenes": [
+        {
+            "Scene__Id"           : "SCN-EXT-34",
+            "Scene__Label"        : "3/4 Exterior",
+            "Scene__PositionMm"   : [-1380, 1080, 1620],
+            "Scene__TargetMm"     : [0, 90, -145],
+            "Scene__FovDeg"       : 32.0,
+            "Scene__JointPoses"   : { "JNT-ROT-01": 0.0 },
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/Content__Thumbnails/44_3001__Scene__SCN-EXT-34__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-INT-ETR",
+            "Scene__Label"        : "Open ETR Mechanism Interior",
+            "Scene__PositionMm"   : [670, -410, -430],
+            "Scene__TargetMm"     : [0, 65, -115],
+            "Scene__FovDeg"       : 30.0,
+            "Scene__JointPoses"   : { "JNT-ROT-01": 17.5 },
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/Content__Thumbnails/44_3001__Scene__SCN-INT-ETR__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-TRANS-SEC",
+            "Scene__Label"        : "Transverse Section",
+            "Scene__PositionMm"   : [1620, 125, -185],
+            "Scene__TargetMm"     : [0, 125, -185],
+            "Scene__FovDeg"       : 28.0,
+            "Scene__JointPoses"   : { "JNT-ROT-01": 0.0 },
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/Content__Thumbnails/44_3001__Scene__SCN-TRANS-SEC__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-TOP-PLAN",
+            "Scene__Label"        : "Top Plan",
+            "Scene__PositionMm"   : [0, 2180, -150],
+            "Scene__TargetMm"     : [0, 115, -165],
+            "Scene__FovDeg"       : 30.0,
+            "Scene__JointPoses"   : { "JNT-ROT-01": 0.0 },
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/Content__Thumbnails/44_3001__Scene__SCN-TOP-PLAN__.webp"
+        },
+        {
+            "Scene__Id"           : "SCN-INT-MANUAL",
+            "Scene__Label"        : "Manual Brass Winder",
+            "Scene__PositionMm"   : [-660, -410, -430],
+            "Scene__TargetMm"     : [0, 65, -115],
+            "Scene__FovDeg"       : 30.0,
+            "Scene__JointPoses"   : { "JNT-ROT-01": 12.5 },
+            "Scene__Explode"      : 0.0,
+            "Scene__ThumbnailUrl" : "04__Assemblies/44_3000__RoofVentAssemblies/44_3001__RoofVent__ConfigurableSystem/Content__Thumbnails/44_3001__Scene__SCN-INT-MANUAL__.webp"
+        }
+    ],
+
+    "DetailAssembly__Record__SourceFiles": {
+        "Source__SketchUpFile" : "ServerData__SourceCadFiles/44_3001__RoofVent__ConfigurableSystem__.skp",
+        "Source__Cad2dFile"    : "ServerData__SourceCadFiles/44_3001__RoofVent__ConfigurableSystem__.dxf"
+    }
+}

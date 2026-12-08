@@ -23,9 +23,15 @@
 //     Across  = FlipAcrossX ? -Across0 : Across0
 // - Start/End cut planes slide every section vertex along Along onto the plane
 //   with |dot(Along, PlaneNormal)| >= 0.05 guard against near-parallel cuts.
-// - PBR Normal Discipline: start caps, end caps, and crisp joinery arrises use
-//   split vertices with exact face normals; adjacent longitudinal wall quads
-//   average normals ONLY across profile vertices marked smooth.
+// - Optional Sweep__StartClampPlane and Sweep__EndClampPlane intersect a second
+//   half-space shoulder plane at each end (max slide at StartCap, min slide at
+//   EndCap), subdividing 2D perimeter rings and clipping cap triangles along
+//   the exact planar crease line so both facets carry crisp split normals,
+//   watertight manifold edges, and zero protrusion past outer trim shoulders.
+// - PBR Normal Discipline: start caps, end caps, clamp shoulders, and crisp
+//   joinery arrises use split vertices with exact face normals; adjacent
+//   longitudinal wall quads average normals ONLY across profile vertices marked
+//   smooth.
 //
 // =============================================================================
 
@@ -79,8 +85,8 @@
         return [v[0] / len, v[1] / len, v[2] / len];
     }
 
-    function Na__DlProfileSweep__Round3(n) {
-        return Math.round(n * 1000) / 1000;
+    function Na__DlProfileSweep__Round5(n) {
+        return Math.round(n * 100000) / 100000;
     }
 
     function Na__DlProfileSweep__Round6(n) {
@@ -98,8 +104,9 @@
         return sum * 0.5;
     }
 
-    function Na__DlProfileSweep__CleanRing2d(rawRing, wantCcw) {
+    function Na__DlProfileSweep__CleanRing2d(rawRing, wantCcw, dedupTolMm) {
         if (!Array.isArray(rawRing)) return [];
+        const tol = (typeof dedupTolMm === 'number' && dedupTolMm >= 0) ? dedupTolMm : 0.005;
         const pts = [];
         for (let i = 0; i < rawRing.length; i++) {
             const p = rawRing[i];
@@ -108,11 +115,11 @@
             const y = Number(p[1]) || 0;
             if (pts.length > 0) {
                 const prev = pts[pts.length - 1];
-                if (Math.hypot(x - prev[0], y - prev[1]) <= 0.005) continue;
+                if (Math.hypot(x - prev[0], y - prev[1]) <= tol) continue;
             }
             pts.push([x, y]);
         }
-        if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= 0.005) {
+        if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= tol) {
             pts.pop();
         }
         if (pts.length < 3) return [];
@@ -148,8 +155,8 @@
 
     // FUNCTION | Triangulate a CCW Outer Ring + CW Hole Rings Into Flat Vertices & Indices
     // ------------------------------------------------------------
-    function Na__DlProfileSweep__TriangulateRingWithHoles(outerRingMm, holeRingsMm) {
-        const outer = Na__DlProfileSweep__CleanRing2d(outerRingMm, true);
+    function Na__DlProfileSweep__TriangulateRingWithHoles(outerRingMm, holeRingsMm, dedupTolMm) {
+        const outer = Na__DlProfileSweep__CleanRing2d(outerRingMm, true, dedupTolMm);
         if (outer.length < 3) return { verticesMm : [], triangles : [] };
 
         const verticesMm = outer.map((p) => [p[0], p[1]]);
@@ -158,7 +165,7 @@
         const holes = [];
         const rawHoles = Array.isArray(holeRingsMm) ? holeRingsMm : [];
         for (let h = 0; h < rawHoles.length; h++) {
-            const cleanH = Na__DlProfileSweep__CleanRing2d(rawHoles[h], false);
+            const cleanH = Na__DlProfileSweep__CleanRing2d(rawHoles[h], false, dedupTolMm);
             if (cleanH.length < 3) continue;
             const startIdx = verticesMm.length;
             let maxX = -Infinity;
@@ -353,21 +360,226 @@
     }
 
 
-    function Na__DlProfileSweep__ProjectSectionPoint(originSuMm, basis, sx, sy, cutPlane) {
-        let px = originSuMm[0] + basis.Across[0] * sx + basis.Outward[0] * sy;
-        let py = originSuMm[1] + basis.Across[1] * sx + basis.Outward[1] * sy;
-        let pz = originSuMm[2] + basis.Across[2] * sx + basis.Outward[2] * sy;
+    function Na__DlProfileSweep__ComputePlaneSlide(originSuMm, basis, sx, sy, cutPlane) {
+        if (!cutPlane) return 0.0;
+        const px  = originSuMm[0] + basis.Across[0] * sx + basis.Outward[0] * sy;
+        const py  = originSuMm[1] + basis.Across[1] * sx + basis.Outward[1] * sy;
+        const pz  = originSuMm[2] + basis.Across[2] * sx + basis.Outward[2] * sy;
+        const num = (cutPlane.PointSuMm[0] - px) * cutPlane.UnitNormal[0]
+                  + (cutPlane.PointSuMm[1] - py) * cutPlane.UnitNormal[1]
+                  + (cutPlane.PointSuMm[2] - pz) * cutPlane.UnitNormal[2];
+        return num / cutPlane.Denom;
+    }
 
-        if (cutPlane) {
-            const num   = (cutPlane.PointSuMm[0] - px) * cutPlane.UnitNormal[0]
-                        + (cutPlane.PointSuMm[1] - py) * cutPlane.UnitNormal[1]
-                        + (cutPlane.PointSuMm[2] - pz) * cutPlane.UnitNormal[2];
-            const slide = num / cutPlane.Denom;
-            px += basis.Along[0] * slide;
-            py += basis.Along[1] * slide;
-            pz += basis.Along[2] * slide;
+
+    function Na__DlProfileSweep__ProjectSectionPoint(originSuMm, basis, sx, sy, cutPlane) {
+        const slide = Na__DlProfileSweep__ComputePlaneSlide(originSuMm, basis, sx, sy, cutPlane);
+        return [
+            originSuMm[0] + basis.Across[0] * sx + basis.Outward[0] * sy + basis.Along[0] * slide,
+            originSuMm[1] + basis.Across[1] * sx + basis.Outward[1] * sy + basis.Along[1] * slide,
+            originSuMm[2] + basis.Across[2] * sx + basis.Outward[2] * sy + basis.Along[2] * slide
+        ];
+    }
+
+
+    // HELPER FUNCTION | Build Single-Plane or Two-Plane Clamped End Cap Evaluator
+    // ------------------------------------------------------------
+    // At StartCap (isEndCap === false), active slide is max(slidePrimary, slideClamp).
+    // At EndCap   (isEndCap === true),  active slide is min(slidePrimary, slideClamp).
+    // diffAt(px, py) <= 0 selects primaryPlane; diffAt(px, py) >= 0 selects clampPlane;
+    // diffAt(px, py) == 0 is the exact straight 2D crease line where both planes meet.
+    // ------------------------------------------------------------
+    function Na__DlProfileSweep__BuildEndSpec(originSuMm, basis, offsetX, offsetY, rawCutPlane, rawClampPlane, isEndCap) {
+        const primaryPlane = Na__DlProfileSweep__ParseCutPlane(rawCutPlane, basis.Along, isEndCap);
+        const clampPlane   = Na__DlProfileSweep__ParseCutPlane(rawClampPlane, basis.Along, isEndCap);
+        const squareNormal = isEndCap
+            ? [basis.Along[0], basis.Along[1], basis.Along[2]]
+            : [-basis.Along[0], -basis.Along[1], -basis.Along[2]];
+
+        const primaryNormal = primaryPlane ? primaryPlane.OutNormal : squareNormal;
+        const clampNormal   = clampPlane   ? clampPlane.OutNormal   : primaryNormal;
+        const hasSplit      = Boolean(clampPlane);
+        const hasCreaseEdge = hasSplit && (Na__DlProfileSweep__VecLen(Na__DlProfileSweep__VecSub(primaryNormal, clampNormal)) > 1e-3);
+
+        const slidePrimaryAt = (px, py) => {
+            return primaryPlane
+                ? Na__DlProfileSweep__ComputePlaneSlide(originSuMm, basis, px + offsetX, py + offsetY, primaryPlane)
+                : 0.0;
+        };
+
+        const slideClampAt = (px, py) => {
+            return clampPlane
+                ? Na__DlProfileSweep__ComputePlaneSlide(originSuMm, basis, px + offsetX, py + offsetY, clampPlane)
+                : slidePrimaryAt(px, py);
+        };
+
+        const slideAt = (px, py) => {
+            const sPrim = slidePrimaryAt(px, py);
+            if (!hasSplit) return sPrim;
+            const sClmp = slideClampAt(px, py);
+            return isEndCap ? Math.min(sPrim, sClmp) : Math.max(sPrim, sClmp);
+        };
+
+        const diffAt = (px, py) => {
+            if (!hasSplit) return -1.0;
+            const sPrim = slidePrimaryAt(px, py);
+            const sClmp = slideClampAt(px, py);
+            return isEndCap ? (sPrim - sClmp) : (sClmp - sPrim);
+        };
+
+        const projectAt = (px, py) => {
+            const sx    = px + offsetX;
+            const sy    = py + offsetY;
+            const slide = slideAt(px, py);
+            return [
+                originSuMm[0] + basis.Across[0] * sx + basis.Outward[0] * sy + basis.Along[0] * slide,
+                originSuMm[1] + basis.Across[1] * sx + basis.Outward[1] * sy + basis.Along[1] * slide,
+                originSuMm[2] + basis.Across[2] * sx + basis.Outward[2] * sy + basis.Along[2] * slide
+            ];
+        };
+
+        return {
+            hasSplit      : hasSplit,
+            hasCreaseEdge : hasCreaseEdge,
+            primaryNormal : primaryNormal,
+            clampNormal   : clampNormal,
+            slideAt       : slideAt,
+            diffAt        : diffAt,
+            projectAt     : projectAt
+        };
+    }
+
+
+    // HELPER FUNCTION | Canonical Zero-Crossing Point Along 2D Segment (Order-Invariant)
+    // ------------------------------------------------------------
+    function Na__DlProfileSweep__IntersectZero2d(p0, d0, p1, d1) {
+        let a = p0, da = d0, b = p1, db = d1;
+        if (da > db) {
+            a = p1; da = d1; b = p0; db = d0;
         }
-        return [px, py, pz];
+        const span = db - da;
+        const t    = span > 1e-12 ? Math.max(0.0, Math.min(1.0, -da / span)) : 0.5;
+        return [
+            a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t
+        ];
+    }
+
+
+    // HELPER FUNCTION | Subdivide Tagged 2D Perimeter Ring Where Crease Line Crosses Chords
+    // ------------------------------------------------------------
+    function Na__DlProfileSweep__SubdivideTaggedRing(taggedItems, diffFn) {
+        const EPS = 5e-5;
+        const out = [];
+        const n   = taggedItems.length;
+        for (let i = 0; i < n; i++) {
+            const curr = taggedItems[i];
+            const next = taggedItems[(i + 1) % n];
+            out.push(curr);
+            const d0 = diffFn(curr.pt[0], curr.pt[1]);
+            const d1 = diffFn(next.pt[0], next.pt[1]);
+            if ((d0 < -EPS && d1 > EPS) || (d0 > EPS && d1 < -EPS)) {
+                const midPt = Na__DlProfileSweep__IntersectZero2d(curr.pt, d0, next.pt, d1);
+                if (Math.hypot(midPt[0] - curr.pt[0], midPt[1] - curr.pt[1]) > 5e-5 &&
+                    Math.hypot(midPt[0] - next.pt[0], midPt[1] - next.pt[1]) > 5e-5) {
+                    out.push({
+                        pt        : midPt,
+                        isSplit   : true,
+                        origPt    : null,
+                        chordEdge : curr.chordEdge
+                    });
+                }
+            }
+        }
+        return out;
+    }
+
+
+    // HELPER FUNCTION | Fan-Triangulate Clipped Convex 2D Polygon (CCW Positive Area)
+    // ------------------------------------------------------------
+    function Na__DlProfileSweep__FanConvexPoly2d(poly) {
+        const clean = [];
+        for (let i = 0; i < poly.length; i++) {
+            const p = poly[i];
+            if (clean.length === 0 || Math.hypot(p[0] - clean[clean.length - 1][0], p[1] - clean[clean.length - 1][1]) > 1e-6) {
+                clean.push(p);
+            }
+        }
+        if (clean.length > 2 && Math.hypot(clean[0][0] - clean[clean.length - 1][0], clean[0][1] - clean[clean.length - 1][1]) <= 1e-6) {
+            clean.pop();
+        }
+        const tris = [];
+        for (let i = 1; i + 1 < clean.length; i++) {
+            const a = clean[0];
+            const b = clean[i];
+            const c = clean[i + 1];
+            const area2 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if (area2 > 1e-7) {
+                tris.push([a, b, c]);
+            }
+        }
+        return tris;
+    }
+
+
+    // HELPER FUNCTION | Split One CCW 2D Cap Triangle Across Primary (d <= 0) and Clamp (d >= 0) Half-Planes
+    // ------------------------------------------------------------
+    function Na__DlProfileSweep__ClipCapTriangle2d(pA, pB, pC, diffFn) {
+        const EPS   = 5e-5;
+        const pts   = [pA, pB, pC];
+        const dVals = [diffFn(pA[0], pA[1]), diffFn(pB[0], pB[1]), diffFn(pC[0], pC[1])];
+
+        const onLinePts = [];
+        for (let i = 0; i < 3; i++) {
+            if (Math.abs(dVals[i]) <= EPS) onLinePts.push(pts[i]);
+        }
+        const boundaryCrease = onLinePts.length >= 2 ? [onLinePts[0], onLinePts[1]] : null;
+
+        if (dVals[0] <= EPS && dVals[1] <= EPS && dVals[2] <= EPS) {
+            return { negTris : [[pA, pB, pC]], posTris : [], creaseSeg : boundaryCrease };
+        }
+        if (dVals[0] >= -EPS && dVals[1] >= -EPS && dVals[2] >= -EPS) {
+            return { negTris : [], posTris : [[pA, pB, pC]], creaseSeg : boundaryCrease };
+        }
+
+        const negPoly   = [];
+        const posPoly   = [];
+        const creasePts = [];
+
+        for (let i = 0; i < 3; i++) {
+            const j  = (i + 1) % 3;
+            const u  = pts[i];
+            const v  = pts[j];
+            const du = dVals[i];
+            const dv = dVals[j];
+
+            if (du <= EPS)  negPoly.push(u);
+            if (du >= -EPS) posPoly.push(u);
+            if (Math.abs(du) <= EPS) creasePts.push(u);
+
+            if ((du < -EPS && dv > EPS) || (du > EPS && dv < -EPS)) {
+                const hit = Na__DlProfileSweep__IntersectZero2d(u, du, v, dv);
+                negPoly.push(hit);
+                posPoly.push(hit);
+                creasePts.push(hit);
+            }
+        }
+
+        let creaseSeg = null;
+        if (creasePts.length >= 2) {
+            for (let i = 1; i < creasePts.length; i++) {
+                if (Math.hypot(creasePts[i][0] - creasePts[0][0], creasePts[i][1] - creasePts[0][1]) > 1e-5) {
+                    creaseSeg = [creasePts[0], creasePts[i]];
+                    break;
+                }
+            }
+        }
+
+        return {
+            negTris   : Na__DlProfileSweep__FanConvexPoly2d(negPoly),
+            posTris   : Na__DlProfileSweep__FanConvexPoly2d(posPoly),
+            creaseSeg : creaseSeg
+        };
     }
 
 // endregion -------------------------------------------------------------------
@@ -440,11 +652,25 @@
             offsetY = Number(swp.Sweep__DatumOffsetMm);
         }
 
-        const startPlane = Na__DlProfileSweep__ParseCutPlane(swp.Sweep__StartCutPlane, basis.Along, false);
-        const endPlane   = Na__DlProfileSweep__ParseCutPlane(swp.Sweep__EndCutPlane, basis.Along, true);
-
-        const nStartOut  = startPlane ? startPlane.OutNormal : [-basis.Along[0], -basis.Along[1], -basis.Along[2]];
-        const nEndOut    = endPlane   ? endPlane.OutNormal   : [basis.Along[0], basis.Along[1], basis.Along[2]];
+        const startSpec = Na__DlProfileSweep__BuildEndSpec(
+            startSuMm,
+            basis,
+            offsetX,
+            offsetY,
+            swp.Sweep__StartCutPlane,
+            swp.Sweep__StartClampPlane,
+            false
+        );
+        const endSpec = Na__DlProfileSweep__BuildEndSpec(
+            endSuMm,
+            basis,
+            offsetX,
+            offsetY,
+            swp.Sweep__EndCutPlane,
+            swp.Sweep__EndClampPlane,
+            true
+        );
+        const hasAnyClampSplit = startSpec.hasSplit || endSpec.hasSplit;
 
         const showStartEdges = swp.Sweep__ShowStartCapEdges !== false;
         const showEndEdges   = swp.Sweep__ShowEndCapEdges   !== false;
@@ -474,9 +700,9 @@
         const pushVertex = (pt3, nrm3, u, v) => {
             const idx = verticesMm.length;
             verticesMm.push([
-                Na__DlProfileSweep__Round3(pt3[0]),
-                Na__DlProfileSweep__Round3(pt3[1]),
-                Na__DlProfileSweep__Round3(pt3[2])
+                Na__DlProfileSweep__Round5(pt3[0]),
+                Na__DlProfileSweep__Round5(pt3[1]),
+                Na__DlProfileSweep__Round5(pt3[2])
             ]);
             normalsOut.push([
                 Na__DlProfileSweep__Round6(nrm3[0]),
@@ -501,8 +727,8 @@
             if (seenEdges3.has(k3)) return;
             seenEdges3.add(k3);
             edgesOut.push({
-                Edge__StartMm     : [Na__DlProfileSweep__Round3(pStart[0]), Na__DlProfileSweep__Round3(pStart[1]), Na__DlProfileSweep__Round3(pStart[2])],
-                Edge__EndMm       : [Na__DlProfileSweep__Round3(pEnd[0]),   Na__DlProfileSweep__Round3(pEnd[1]),   Na__DlProfileSweep__Round3(pEnd[2])],
+                Edge__StartMm     : [Na__DlProfileSweep__Round5(pStart[0]), Na__DlProfileSweep__Round5(pStart[1]), Na__DlProfileSweep__Round5(pStart[2])],
+                Edge__EndMm       : [Na__DlProfileSweep__Round5(pEnd[0]),   Na__DlProfileSweep__Round5(pEnd[1]),   Na__DlProfileSweep__Round5(pEnd[2])],
                 Edge__Material    : matName || defaultEdgeMat,
                 Edge__ColourHex   : hex || Na__DlProfileSweep__DEFAULT_EDGE_HEX,
                 Edge__IsSoft      : Boolean(isSoft),
@@ -514,6 +740,101 @@
 
         const axialMetres = (pt3) => {
             return Na__DlProfileSweep__VecDot(Na__DlProfileSweep__VecSub(pt3, startSuMm), basis.Along) * Na__DlProfileSweep__MM_TO_M;
+        };
+
+        const buildTaggedRing = (rawRing) => {
+            let tagged = rawRing.map((pt, idx) => ({
+                pt        : [pt[0], pt[1]],
+                isSplit   : false,
+                origPt    : pt,
+                chordEdge : perimByChord.get(Na__DlProfileSweep__Seg2Key(pt, rawRing[(idx + 1) % rawRing.length])) || null
+            }));
+            if (startSpec.hasSplit) {
+                tagged = Na__DlProfileSweep__SubdivideTaggedRing(tagged, startSpec.diffAt);
+            }
+            if (endSpec.hasSplit) {
+                tagged = Na__DlProfileSweep__SubdivideTaggedRing(tagged, endSpec.diffAt);
+            }
+            return tagged;
+        };
+
+        const emitEndCapFromBaseTris = (capVerts2d, capTris, endSpecObj, isEndCap, matName, showCapEdges) => {
+            if (!endSpecObj.hasSplit) {
+                const capIdx = new Array(capVerts2d.length);
+                for (let v = 0; v < capVerts2d.length; v++) {
+                    const px   = Number(capVerts2d[v][0]) || 0;
+                    const py   = Number(capVerts2d[v][1]) || 0;
+                    const pt3  = endSpecObj.projectAt(px, py);
+                    const uCap = (px + offsetX) * Na__DlProfileSweep__MM_TO_M;
+                    const vCap = (py + offsetY) * Na__DlProfileSweep__MM_TO_M;
+                    capIdx[v]  = pushVertex(pt3, endSpecObj.primaryNormal, uCap, vCap);
+                }
+                for (let t = 0; t + 2 < capTris.length; t += 3) {
+                    const a = capTris[t];
+                    const b = capTris[t + 1];
+                    const c = capTris[t + 2];
+                    if (a >= capVerts2d.length || b >= capVerts2d.length || c >= capVerts2d.length) continue;
+                    const reverseWinding = isEndCap ? basis.Flipped : !basis.Flipped;
+                    if (reverseWinding) {
+                        pushTriForMat(matName, capIdx[c], capIdx[b], capIdx[a]);
+                    } else {
+                        pushTriForMat(matName, capIdx[a], capIdx[b], capIdx[c]);
+                    }
+                }
+                return;
+            }
+
+            // Piecewise two-plane clamped cap: split each base triangle into primary (d <= 0) and clamp (d >= 0) facets
+            const primVertMap  = new Map();
+            const clampVertMap = new Map();
+            const reverseWinding = isEndCap ? basis.Flipped : !basis.Flipped;
+
+            const getFacetVertIdx = (p2, nrm3, facetMap) => {
+                const key = Math.round(p2[0] * 100000) + ':' + Math.round(p2[1] * 100000);
+                if (facetMap.has(key)) return facetMap.get(key);
+                const pt3  = endSpecObj.projectAt(p2[0], p2[1]);
+                const uCap = (p2[0] + offsetX) * Na__DlProfileSweep__MM_TO_M;
+                const vCap = (p2[1] + offsetY) * Na__DlProfileSweep__MM_TO_M;
+                const idx  = pushVertex(pt3, nrm3, uCap, vCap);
+                facetMap.set(key, idx);
+                return idx;
+            };
+
+            const emitSubTris = (triList, nrm3, facetMap) => {
+                for (let s = 0; s < triList.length; s++) {
+                    const tri = triList[s];
+                    const ia  = getFacetVertIdx(tri[0], nrm3, facetMap);
+                    const ib  = getFacetVertIdx(tri[1], nrm3, facetMap);
+                    const ic  = getFacetVertIdx(tri[2], nrm3, facetMap);
+                    if (ia === ib || ib === ic || ia === ic) continue;
+                    if (reverseWinding) {
+                        pushTriForMat(matName, ic, ib, ia);
+                    } else {
+                        pushTriForMat(matName, ia, ib, ic);
+                    }
+                }
+            };
+
+            for (let t = 0; t + 2 < capTris.length; t += 3) {
+                const a = capTris[t];
+                const b = capTris[t + 1];
+                const c = capTris[t + 2];
+                if (a >= capVerts2d.length || b >= capVerts2d.length || c >= capVerts2d.length) continue;
+
+                const pA = [Number(capVerts2d[a][0]) || 0, Number(capVerts2d[a][1]) || 0];
+                const pB = [Number(capVerts2d[b][0]) || 0, Number(capVerts2d[b][1]) || 0];
+                const pC = [Number(capVerts2d[c][0]) || 0, Number(capVerts2d[c][1]) || 0];
+
+                const clipped = Na__DlProfileSweep__ClipCapTriangle2d(pA, pB, pC, endSpecObj.diffAt);
+                emitSubTris(clipped.negTris, endSpecObj.primaryNormal, primVertMap);
+                emitSubTris(clipped.posTris, endSpecObj.clampNormal,   clampVertMap);
+
+                if (showCapEdges && endSpecObj.hasCreaseEdge && clipped.creaseSeg) {
+                    const c0 = endSpecObj.projectAt(clipped.creaseSeg[0][0], clipped.creaseSeg[0][1]);
+                    const c1 = endSpecObj.projectAt(clipped.creaseSeg[1][0], clipped.creaseSeg[1][1]);
+                    pushEdge3(c0, c1, defaultEdgeMat, Na__DlProfileSweep__DEFAULT_EDGE_HEX, false, false, false, true);
+                }
+            }
         };
 
         for (let rIdx = 0; rIdx < prof.Profile__Regions.length; rIdx++) {
@@ -534,52 +855,33 @@
                 if (ch.length >= 3) holeRings.push(ch);
             }
 
-            // 1. Cap vertices & triangles (pre-triangulated or ear-clipped fallback)
-            let capVerts2d = Array.isArray(reg.Region__VerticesMm) ? reg.Region__VerticesMm : null;
-            let capTris    = Array.isArray(reg.Region__Triangles)  ? reg.Region__Triangles  : null;
+            const taggedOuter = buildTaggedRing(outerRing);
+            const taggedHoles = holeRings.map((hr) => buildTaggedRing(hr));
+
+            // 1. Cap vertices & triangles (re-triangulate subdivided rings when a clamp plane is active so zero T-junctions occur)
+            let capVerts2d = (!hasAnyClampSplit && Array.isArray(reg.Region__VerticesMm)) ? reg.Region__VerticesMm : null;
+            let capTris    = (!hasAnyClampSplit && Array.isArray(reg.Region__Triangles))  ? reg.Region__Triangles  : null;
             if (!capVerts2d || !capTris || capVerts2d.length < 3 || capTris.length < 3 || capTris.length % 3 !== 0) {
-                const builtCap = Na__DlProfileSweep__TriangulateRingWithHoles(outerRing, holeRings);
+                const builtCap = Na__DlProfileSweep__TriangulateRingWithHoles(
+                    taggedOuter.map((it) => it.pt),
+                    taggedHoles.map((th) => th.map((it) => it.pt)),
+                    hasAnyClampSplit ? 1e-6 : 0.005
+                );
                 capVerts2d = builtCap.verticesMm;
                 capTris    = builtCap.triangles;
             }
 
-            // Emit split Start Cap & End Cap triangles (exact planar cap normals, never averaged into walls)
+            // Emit split Start Cap & End Cap triangles (exact planar cap normals, never averaged into walls or across clamp creases)
             if (capVerts2d.length >= 3 && capTris.length >= 3) {
-                const startCapIdx = new Array(capVerts2d.length);
-                const endCapIdx   = new Array(capVerts2d.length);
-
-                for (let v = 0; v < capVerts2d.length; v++) {
-                    const sx = (Number(capVerts2d[v][0]) || 0) + offsetX;
-                    const sy = (Number(capVerts2d[v][1]) || 0) + offsetY;
-                    const pNear = Na__DlProfileSweep__ProjectSectionPoint(startSuMm, basis, sx, sy, startPlane);
-                    const pFar  = Na__DlProfileSweep__ProjectSectionPoint(endSuMm,   basis, sx, sy, endPlane);
-                    const uCap  = sx * Na__DlProfileSweep__MM_TO_M;
-                    const vCap  = sy * Na__DlProfileSweep__MM_TO_M;
-                    startCapIdx[v] = pushVertex(pNear, nStartOut, uCap, vCap);
-                    endCapIdx[v]   = pushVertex(pFar,  nEndOut,   uCap, vCap);
-                }
-
-                for (let t = 0; t + 2 < capTris.length; t += 3) {
-                    const a = capTris[t];
-                    const b = capTris[t + 1];
-                    const c = capTris[t + 2];
-                    if (a >= capVerts2d.length || b >= capVerts2d.length || c >= capVerts2d.length) continue;
-
-                    if (basis.Flipped) {
-                        pushTriForMat(matName, startCapIdx[a], startCapIdx[b], startCapIdx[c]);
-                        pushTriForMat(matName, endCapIdx[c],   endCapIdx[b],   endCapIdx[a]);
-                    } else {
-                        pushTriForMat(matName, startCapIdx[c], startCapIdx[b], startCapIdx[a]);
-                        pushTriForMat(matName, endCapIdx[a],   endCapIdx[b],   endCapIdx[c]);
-                    }
-                }
+                emitEndCapFromBaseTris(capVerts2d, capTris, startSpec, false, matName, showStartEdges);
+                emitEndCapFromBaseTris(capVerts2d, capTris, endSpec,   true,  matName, showEndEdges);
             }
 
-            // 2. Longitudinal Side Walls (Outer CCW ring + CW hole rings)
-            const allRings = [outerRing].concat(holeRings);
-            for (let ringIdx = 0; ringIdx < allRings.length; ringIdx++) {
-                const ring = allRings[ringIdx];
-                const m    = ring.length;
+            // 2. Longitudinal Side Walls (Outer CCW ring + CW hole rings, subdivided at any clamp crease crossings)
+            const allTaggedRings = [taggedOuter].concat(taggedHoles);
+            for (let ringIdx = 0; ringIdx < allTaggedRings.length; ringIdx++) {
+                const taggedRing = allTaggedRings[ringIdx];
+                const m          = taggedRing.length;
                 if (m < 3) continue;
 
                 const nearPts    = new Array(m);
@@ -589,25 +891,26 @@
                 perimU[0] = 0;
 
                 for (let k = 0; k < m; k++) {
-                    const p2    = ring[k];
-                    const pNext = ring[(k + 1) % m];
-                    const sx    = p2[0] + offsetX;
-                    const sy    = p2[1] + offsetY;
-                    nearPts[k]   = Na__DlProfileSweep__ProjectSectionPoint(startSuMm, basis, sx, sy, startPlane);
-                    farPts[k]    = Na__DlProfileSweep__ProjectSectionPoint(endSuMm,   basis, sx, sy, endPlane);
+                    const p2    = taggedRing[k].pt;
+                    const pNext = taggedRing[(k + 1) % m].pt;
+                    nearPts[k]   = startSpec.projectAt(p2[0], p2[1]);
+                    farPts[k]    = endSpec.projectAt(p2[0], p2[1]);
                     perimU[k + 1] = perimU[k] + Math.hypot(pNext[0] - p2[0], pNext[1] - p2[1]) * Na__DlProfileSweep__MM_TO_M;
-                    chordEdges[k] = perimByChord.get(Na__DlProfileSweep__Seg2Key(p2, pNext)) || null;
+                    chordEdges[k] = taggedRing[k].chordEdge;
                 }
 
-                // True outward face normal for each longitudinal quad k
+                // Exact outward face normal for each longitudinal quad k directly from 2D chord & sweep basis
                 const quadNormals = new Array(m);
                 for (let k = 0; k < m; k++) {
-                    const kNext = (k + 1) % m;
-                    const eSeg  = Na__DlProfileSweep__VecSub(nearPts[kNext], nearPts[k]);
-                    const eAx   = Na__DlProfileSweep__VecSub(farPts[k], nearPts[k]);
-                    const rawN  = basis.Flipped
-                        ? Na__DlProfileSweep__VecCross(eAx, eSeg)
-                        : Na__DlProfileSweep__VecCross(eSeg, eAx);
+                    const p2    = taggedRing[k].pt;
+                    const pNext = taggedRing[(k + 1) % m].pt;
+                    const dx    = pNext[0] - p2[0];
+                    const dy    = pNext[1] - p2[1];
+                    const rawN  = [
+                        basis.Across[0] * dy - basis.Outward[0] * dx,
+                        basis.Across[1] * dy - basis.Outward[1] * dx,
+                        basis.Across[2] * dy - basis.Outward[2] * dx
+                    ];
                     quadNormals[k] = Na__DlProfileSweep__VecNorm(rawN, basis.Outward);
                 }
 
@@ -618,7 +921,13 @@
                     const kPrev   = (k - 1 + m) % m;
                     const ePrev   = chordEdges[kPrev];
                     const eCurr   = chordEdges[k];
-                    const byStart = perimByStart.get(Na__DlProfileSweep__Pt2Key(ring[k])) || eCurr || ePrev;
+                    const item    = taggedRing[k];
+                    if (item.isSplit) {
+                        vertMeta[k]   = eCurr || ePrev;
+                        vertSmooth[k] = true;
+                        continue;
+                    }
+                    const byStart = (item.origPt && perimByStart.get(Na__DlProfileSweep__Pt2Key(item.origPt))) || eCurr || ePrev;
                     vertMeta[k]   = byStart;
 
                     if (byStart && typeof byStart.Edge__StartVertexIsSmooth === 'boolean') {
@@ -658,21 +967,23 @@
                         pushTriForMat(matName, iNear0, iFar1,  iFar0);
                     }
 
-                    // Longitudinal arris edge at vertex k
-                    const vm       = vertMeta[k];
-                    const ePrev    = chordEdges[kPrev];
-                    const bothSoft = Boolean(ePrev && ePrev.Edge__IsSoft === true && vm && vm.Edge__IsSoft === true);
-                    const longSoft = (vm && typeof vm.Edge__StartVertexIsSoft === 'boolean')
-                        ? vm.Edge__StartVertexIsSoft
-                        : (vertSmooth[k] || bothSoft);
-                    const longHidden = (vm && typeof vm.Edge__StartVertexIsHidden === 'boolean')
-                        ? vm.Edge__StartVertexIsHidden
-                        : Boolean(vm && vm.Edge__IsHidden === true);
-                    const longDisp = (!longSoft && !longHidden && (!vm || vm.Edge__IsDisplayed !== false));
-                    const eMat     = (vm && (vm.Edge__StartVertexMaterial || vm.Edge__Material)) || defaultEdgeMat;
-                    const eHex     = (vm && (vm.Edge__StartVertexColourHex || vm.Edge__ColourHex)) || Na__DlProfileSweep__DEFAULT_EDGE_HEX;
+                    // Longitudinal arris edge at vertex k (suppressed on flat-wall internal clamp-crease subdivisions)
+                    if (!taggedRing[k].isSplit) {
+                        const vm       = vertMeta[k];
+                        const ePrev    = chordEdges[kPrev];
+                        const bothSoft = Boolean(ePrev && ePrev.Edge__IsSoft === true && vm && vm.Edge__IsSoft === true);
+                        const longSoft = (vm && typeof vm.Edge__StartVertexIsSoft === 'boolean')
+                            ? vm.Edge__StartVertexIsSoft
+                            : (vertSmooth[k] || bothSoft);
+                        const longHidden = (vm && typeof vm.Edge__StartVertexIsHidden === 'boolean')
+                            ? vm.Edge__StartVertexIsHidden
+                            : Boolean(vm && vm.Edge__IsHidden === true);
+                        const longDisp = (!longSoft && !longHidden && (!vm || vm.Edge__IsDisplayed !== false));
+                        const eMat     = (vm && (vm.Edge__StartVertexMaterial || vm.Edge__Material)) || defaultEdgeMat;
+                        const eHex     = (vm && (vm.Edge__StartVertexColourHex || vm.Edge__ColourHex)) || Na__DlProfileSweep__DEFAULT_EDGE_HEX;
 
-                    pushEdge3(nearPts[k], farPts[k], eMat, eHex, longSoft, vertSmooth[k], longHidden, longDisp);
+                        pushEdge3(nearPts[k], farPts[k], eMat, eHex, longSoft, vertSmooth[k], longHidden, longDisp);
+                    }
 
                     // Optional Start / End cut-ring perimeter edges along chord k -> kNext
                     const ce        = chordEdges[k];

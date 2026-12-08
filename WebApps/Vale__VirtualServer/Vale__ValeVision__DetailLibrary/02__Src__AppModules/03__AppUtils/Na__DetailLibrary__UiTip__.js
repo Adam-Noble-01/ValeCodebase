@@ -31,15 +31,24 @@
 // - THE (i). Na__DlTip__Info builds the small (i) a section heading carries;
 //   its tip is this same tip, kept inside the window, so the right dock's
 //   scrolling never clips it.
+// - ANY WINDOW. A button that lives in a pop-out window (the Assembly
+//   Outliner's) shows its tip in that window: the tip is made in the
+//   button's own document, placed by that window's size, and that window's
+//   Escape, scroll and blur hide it.
 //
 // INTEGRATION:
 // - Used by every module that builds a viewer control, and by the gallery.
 //   Looks in Na__DetailLibrary__Styles__UiIcons__.css, linked on first use by
-//   Na__DetailLibrary__UiIcons__.js.
+//   Na__DetailLibrary__UiIcons__.js (a pop-out window copies the page's
+//   stylesheets when it opens).
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 08-Dec-2026 - Version 0.0.2 (Detail Library v0.7.12)
+// - Tips work in a pop-out window: made in the button's own document, kept
+//   inside that window, hidden by that window's Escape, scroll and blur.
+//
 // 02-Dec-2026 - Version 0.0.1 (Detail Library v0.5.1)
 // - Initial port: Attach, Set, Hide, FromTitle, Info and SetInfo.
 //
@@ -86,7 +95,7 @@
     let Na__DlTip__NameTimer  = 0;
     let Na__DlTip__HelpTimer  = 0;
     let Na__DlTip__LastHideMs = -Infinity;
-    let Na__DlTip__Wired      = false;
+    const Na__DlTip__Wired    = new WeakSet();                                   // <-- Windows whose Escape, scroll and blur already hide the tip
     let Na__DlTip__InfoCount  = 0;
     // ------------------------------------------------------------
 
@@ -118,20 +127,30 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | The Window an Element Lives In (This Page's, or a Pop-Out's)
+    // ------------------------------------------------------------
+    function Na__DlTip__ViewOf(element) {
+        const doc = element && element.ownerDocument;
+        return (doc && doc.defaultView) || window;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Place the Tip Beside Its Element, Inside the Window
     // ------------------------------------------------------------
     // Below the element, above it when there is no room below; centred on it,
-    // kept off the window's edges.
+    // kept off the edges of the window the element is in.
     // ------------------------------------------------------------
     function Na__DlTip__Place() {
         const tip = Na__DlTip__Element;
         if (!tip || !Na__DlTip__Owner) return;
+        const view  = Na__DlTip__ViewOf(Na__DlTip__Owner);
         const box   = Na__DlTip__Owner.getBoundingClientRect();
         const width = tip.offsetWidth;
         const tall  = tip.offsetHeight;
-        const left  = Math.max(Na__DlTip__EDGE_PX, Math.min(window.innerWidth - width - Na__DlTip__EDGE_PX, box.left + box.width / 2 - width / 2));
+        const left  = Math.max(Na__DlTip__EDGE_PX, Math.min(view.innerWidth - width - Na__DlTip__EDGE_PX, box.left + box.width / 2 - width / 2));
         const below = box.bottom + Na__DlTip__GAP_PX;
-        const top   = (below + tall <= window.innerHeight - Na__DlTip__EDGE_PX) ? below : Math.max(Na__DlTip__EDGE_PX, box.top - Na__DlTip__GAP_PX - tall);
+        const top   = (below + tall <= view.innerHeight - Na__DlTip__EDGE_PX) ? below : Math.max(Na__DlTip__EDGE_PX, box.top - Na__DlTip__GAP_PX - tall);
         tip.style.left = Math.round(left) + 'px';
         tip.style.top  = Math.round(top) + 'px';
     }
@@ -141,22 +160,23 @@
     // HELPER FUNCTION | Write the Tip's Words (the Help Only Once Asked For)
     // ------------------------------------------------------------
     function Na__DlTip__Fill(tip, what, withHelp) {
+        const doc = tip.ownerDocument || document;
         while (tip.firstChild) tip.removeChild(tip.firstChild);
-        const head = document.createElement('div');
+        const head = doc.createElement('div');
         head.className = 'na-dl-tip__head';
-        const name = document.createElement('span');
+        const name = doc.createElement('span');
         name.className   = 'na-dl-tip__name';
         name.textContent = what.Title;
         head.appendChild(name);
         if (what.Key) {
-            const key = document.createElement('span');
+            const key = doc.createElement('span');
             key.className   = 'na-dl-tip__key';
             key.textContent = what.Key;
             head.appendChild(key);
         }
         tip.appendChild(head);
         if (withHelp && what.Help) {
-            const help = document.createElement('div');
+            const help = doc.createElement('div');
             help.className   = 'na-dl-tip__help';
             help.textContent = what.Help;
             tip.appendChild(help);
@@ -171,22 +191,29 @@
         Na__DlTip__ClearTimers();
         const what = Na__DlTip__Read(element);
         if (!element.isConnected || !what) { Na__DlTip__Hide(); return; }
+        const doc  = element.ownerDocument || document;
+        const view = Na__DlTip__ViewOf(element);
+        if (Na__DlTip__Element && Na__DlTip__Element.ownerDocument !== doc) {     // <-- The last tip was in the other window: start again in this one
+            if (Na__DlTip__Element.parentNode) Na__DlTip__Element.parentNode.removeChild(Na__DlTip__Element);
+            Na__DlTip__Element = null;
+        }
         if (!Na__DlTip__Element) {
             Na__DlIcon__AddStyles();
-            const tip = document.createElement('div');
+            const tip = doc.createElement('div');
             tip.className = 'na-dl-tip';
             tip.setAttribute('role', 'tooltip');
             tip.setAttribute('data-na-dl-tip', '');
-            document.body.appendChild(tip);
+            doc.body.appendChild(tip);
             Na__DlTip__Element = tip;
         }
+        Na__DlTip__WireWindow(view);
         Na__DlTip__Owner = element;
         const showHelp = withHelpNow === true;
         Na__DlTip__Fill(Na__DlTip__Element, what, showHelp);
         Na__DlTip__Element.classList.toggle('na-dl-tip--help', showHelp && !!what.Help);
         Na__DlTip__Place();
         const tip = Na__DlTip__Element;
-        window.requestAnimationFrame(() => { if (tip === Na__DlTip__Element) tip.classList.add('na-dl-tip--shown'); });   // <-- A short fade in, never a jump
+        view.requestAnimationFrame(() => { if (tip === Na__DlTip__Element) tip.classList.add('na-dl-tip--shown'); });   // <-- A short fade in, never a jump
         if (!showHelp && what.Help) {
             Na__DlTip__HelpTimer = window.setTimeout(() => {
                 if (Na__DlTip__Owner !== element || !Na__DlTip__Element) return;
@@ -203,12 +230,16 @@
 
     // HELPER FUNCTION | The Listeners That Hide Any Tip (Escape, Scroll, the Window Losing Focus)
     // ------------------------------------------------------------
-    function Na__DlTip__WireOnce() {
-        if (Na__DlTip__Wired) return;
-        Na__DlTip__Wired = true;
-        window.addEventListener('keydown', (event) => { if (event.key === 'Escape') Na__DlTip__Hide(); }, true);
-        window.addEventListener('scroll', () => Na__DlTip__Hide(), true);        // <-- Capture: a scrolling dock moves the button out from under its tip
-        window.addEventListener('blur', () => Na__DlTip__Hide());
+    // Once per window: this page's on the first Attach, a pop-out's the first
+    // time one of its buttons shows a tip.
+    // ------------------------------------------------------------
+    function Na__DlTip__WireWindow(view) {
+        const win = view || window;
+        if (Na__DlTip__Wired.has(win)) return;
+        Na__DlTip__Wired.add(win);
+        win.addEventListener('keydown', (event) => { if (event.key === 'Escape') Na__DlTip__Hide(); }, true);
+        win.addEventListener('scroll', () => Na__DlTip__Hide(), true);           // <-- Capture: a scrolling dock moves the button out from under its tip
+        win.addEventListener('blur', () => Na__DlTip__Hide());
     }
     // ------------------------------------------------------------
 
@@ -227,7 +258,7 @@
     // ------------------------------------------------------------
     function Na__DlTip__Attach(element, content) {
         if (!element) return element;
-        Na__DlTip__WireOnce();
+        Na__DlTip__WireWindow(window);
         const first = !Na__DlTip__Content.has(element);
         Na__DlTip__Content.set(element, content);
         element.removeAttribute('title');

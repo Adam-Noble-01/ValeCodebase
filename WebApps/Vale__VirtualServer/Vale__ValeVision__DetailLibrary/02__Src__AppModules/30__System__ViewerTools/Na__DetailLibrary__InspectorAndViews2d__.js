@@ -15,6 +15,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 08-Dec-2026 - Detail Library v0.7.12 (the Assembly Outliner window)
+// - Na__DlInspector__BuildOrthoSvg is exported, so the outliner's Selection
+//   pane draws a part's Front, Right and Top views small, in its own window.
+//   It makes its SVG in the document it is given (a pop-out's or this one).
+//
 // 02-Dec-2026 - Detail Library v0.5.1 (the UI upgrade)
 // - The inspector heading has its icon and an (i); with nothing selected it
 //   shows one line, the rest of the instructions in the (i); Ghost Others,
@@ -36,9 +41,10 @@ import { Na__DlTip__Attach, Na__DlTip__Info } from '../03__AppUtils/Na__DetailLi
 
     // HELPER FUNCTION | Render One Views2d Block Into Scaled SVG Markup
     // ------------------------------------------------------------
-    function Na__DlInspector__BuildOrthoSvg(viewBlock) {
+    function Na__DlInspector__BuildOrthoSvg(viewBlock, ownerDoc) {
         const svgNs = 'http://www.w3.org/2000/svg';
-        const svg   = document.createElementNS(svgNs, 'svg');
+        const doc   = ownerDoc || document;                                    // <-- A pop-out window's document, or this page's
+        const svg   = doc.createElementNS(svgNs, 'svg');
 
         const segs  = (viewBlock && viewBlock.View__SegmentsMm) || [];
         const bMin  = (viewBlock && viewBlock.View__BoundsMinMm) || [0, 0];
@@ -61,7 +67,7 @@ import { Na__DlTip__Attach, Na__DlTip__Info } from '../03__AppUtils/Na__DetailLi
         for (let i = 0; i < segs.length; i++) {
             const s = segs[i];
             if (!s || s.length < 2) continue;
-            const line = document.createElementNS(svgNs, 'line');
+            const line = doc.createElementNS(svgNs, 'line');
             line.setAttribute('x1', String(s[0][0]));
             line.setAttribute('y1', String(-s[0][1]));
             line.setAttribute('x2', String(s[1][0]));
@@ -265,6 +271,7 @@ import { Na__DlTip__Attach, Na__DlTip__Info } from '../03__AppUtils/Na__DetailLi
 // -----------------------------------------------------------------------------
 
     export {
+        Na__DlInspector__BuildOrthoSvg,
         Na__DlInspector__OpenViews2dModal,
         Na__DlInspector__RenderPartBody,
         Na__DlInspector__RenderPartSection

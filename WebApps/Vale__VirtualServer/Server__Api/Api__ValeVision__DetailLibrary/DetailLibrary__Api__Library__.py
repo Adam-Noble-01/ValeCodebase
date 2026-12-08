@@ -18,7 +18,9 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
+import sys
 from pathlib import Path
 
 from flask import Blueprint, g, jsonify, request
@@ -33,8 +35,73 @@ ACTIVITY_APP = 'ValeVision Detail Library'
 
 
 # -----------------------------------------------------------------------------
+# REGION | Running Code Fingerprint (for /api/health)
+# -----------------------------------------------------------------------------
+
+def _api_code_fingerprint() -> str:
+    """A short sha1 of this API's own .py files and Api__Shared's, as they are on disk now."""
+    here = Path(__file__).resolve().parent
+    digest = hashlib.sha1()
+    for folder in (here, here.parent / 'Api__Shared'):
+        for f in sorted(folder.glob('*.py')):
+            try:
+                digest.update(f.name.encode('utf-8') + b'\0' + f.read_bytes() + b'\0')
+            except OSError:
+                continue
+    return digest.hexdigest()[:12]
+
+
+_API_CODE_LOADED = _api_code_fingerprint()                                      # <-- The code this process started with
+_API_STARTED_UTC = dl_core.utc_iso()
+
+# endregion -------------------------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
 # REGION | Index Rebuild Helper
 # -----------------------------------------------------------------------------
+
+def _read_record_or_none(jf: Path) -> dict | None:
+    """One record for the index, or None when it cannot be read this time (the index then keeps its last entry)."""
+    try:
+        doc = dl_core.read_json_file(jf)
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) and doc else None
+
+
+def _carry_forward_unscanned(lib_root: Path, items: list[dict]) -> list[str]:
+    """Never forget an item whose record is still on disk.
+
+    The index is rebuilt from scratch on every save, by whatever code the API process is running.
+    On 08-Dec-2026 the live process was still the 03-Dec code (the 04-Dec push was never followed
+    by a restart), which does not scan 06__Profiles: one annotation save on 44_3001 dropped all 38
+    profiles from the live index and every swept member of the roof vent vanished. So an entry from
+    the last index is kept when this scan produced neither its id nor its file and its record file
+    is still on disk. A record deleted from disk still leaves the index.
+    """
+    prev = _read_record_or_none(lib_root / 'ObjectLibrary__MasterIndex__.json') or {}
+    seen_ids   = {it.get('Item__ValeId') for it in items}
+    seen_paths = {it.get('Item__DataPath') for it in items}
+    kept: list[str] = []
+    for old in prev.get('ObjectLibrary__MasterIndex__Items') or []:
+        if not isinstance(old, dict):
+            continue
+        vid, rel = old.get('Item__ValeId'), old.get('Item__DataPath')
+        if not vid or not isinstance(rel, str) or not rel or vid in seen_ids or rel in seen_paths:
+            continue
+        rec = lib_root / rel
+        if not dl_core.is_inside(rec, lib_root) or not dl_core.fs_path(rec).is_file():
+            continue                                                            # <-- Deleted or moved on disk: it leaves the index
+        items.append(old)
+        seen_ids.add(vid)
+        seen_paths.add(rel)
+        kept.append(str(vid))
+    if kept:
+        print(f'[DetailLibrary] index rebuild kept {len(kept)} entries this code did not scan '
+              f'(is the API restarted since its last push?): {", ".join(kept[:12])}', file=sys.stderr, flush=True)
+    return kept
+
 
 def _rebuild_master_index_inline() -> dict:
     lib_root = dl_core.object_library_dir()
@@ -54,7 +121,9 @@ def _rebuild_master_index_inline() -> dict:
         is_profile = (sub == '06__Profiles')
         tier_dir = lib_root / sub
         for jf in dl_core.walk_matching(tier_dir, suffix):
-            doc = dl_core.read_json_file(jf) or {}
+            doc = _read_record_or_none(jf)
+            if doc is None:
+                continue                                                        # <-- Unreadable now: its last entry is kept below
             ident = doc.get('DetailAsset__Record__Identity') or {}
             spec = doc.get('DetailAsset__Record__Specification') or {}
             prof = doc.get('DetailAsset__Record__Profile2d') or {}
@@ -117,7 +186,9 @@ def _rebuild_master_index_inline() -> dict:
 
     asm_dir = lib_root / '04__Assemblies'
     for jf in dl_core.walk_matching(asm_dir, '__AssemblyData__.json'):
-        doc = dl_core.read_json_file(jf) or {}
+        doc = _read_record_or_none(jf)
+        if doc is None:
+            continue
         ident = doc.get('DetailAssembly__Record__Identity') or {}
         nodes = doc.get('DetailAssembly__Record__Nodes') or []
         kin = doc.get('DetailAssembly__Record__Kinematics') or {}
@@ -172,7 +243,9 @@ def _rebuild_master_index_inline() -> dict:
 
     fam_dir = lib_root / '05__Families'
     for jf in dl_core.walk_matching(fam_dir, '__FamilyData__.json'):
-        doc = dl_core.read_json_file(jf) or {}
+        doc = _read_record_or_none(jf)
+        if doc is None:
+            continue
         ident = doc.get('DetailFamily__Record__Identity') or {}
         asms = doc.get('DetailFamily__Record__Assemblies') or []
         rel_json = jf.relative_to(lib_root).as_posix()
@@ -203,6 +276,8 @@ def _rebuild_master_index_inline() -> dict:
             'Item__HasCadSource' : False,
             'Item__Keywords'     : ['family']
         })
+
+    _carry_forward_unscanned(lib_root, items)                                   # <-- Never forget a record still on disk
 
     index_doc = {
         'ObjectLibrary__MasterIndex__Meta': {
@@ -296,11 +371,16 @@ def _strip_for_client(bundle: dict) -> dict:
 
 @detail_library_api.get('/api/health')
 def health():
+    on_disk = _api_code_fingerprint()
     return jsonify({
-        'ok'      : True,
-        'status'  : 'healthy',
-        'app'     : 'ValeVision Detail Library',
-        'service' : 'vale@ValeVision__DetailLibrary'
+        'ok'            : True,
+        'status'        : 'healthy',
+        'app'           : 'ValeVision Detail Library',
+        'service'       : 'vale@ValeVision__DetailLibrary',
+        'startedUtc'    : _API_STARTED_UTC,
+        'codeLoaded'    : _API_CODE_LOADED,
+        'codeOnDisk'    : on_disk,
+        'restartNeeded' : on_disk != _API_CODE_LOADED                           # <-- True: a push changed the API, the service still runs the old code
     })
 
 

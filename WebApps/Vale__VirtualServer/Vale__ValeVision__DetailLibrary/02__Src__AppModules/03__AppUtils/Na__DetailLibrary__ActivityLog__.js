@@ -103,7 +103,7 @@
         naDlOutlinerToggle     : 'the Assembly Outliner',
         naDlShareBtn           : 'the Share Link box',
         naDlDemosBtn           : 'Client Demonstrations',
-        naDlTabConfigure       : 'the Configure tab'
+        naDlTabConfigure       : 'the Configuration section'
     };
     // ------------------------------------------------------------
 

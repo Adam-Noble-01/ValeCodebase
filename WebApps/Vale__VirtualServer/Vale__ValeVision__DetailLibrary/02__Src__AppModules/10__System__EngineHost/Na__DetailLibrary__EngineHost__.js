@@ -58,6 +58,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
 // -----------------------------------------------------------------------------
 
     const Na__DlEngine__DATALIB_GITHUB_URL = 'https://raw.githubusercontent.com/Adam-Noble-01/Plugins/main/Na__Common__DataLib__CoreSuEntityStandards/Na__DataLib__CoreIndex__Materials__.json';
+    const Na__DlEngine__ANIM_SPEED_SCALE   = 0.75;                              // <-- Global 75% animation velocity scale (duration / 0.75)
 
     const Na__DlEngine__State = {
         initialized      : false,
@@ -126,6 +127,29 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
             if (!map.has(matKey)) map.set(matKey, ironmongeryFallbacks[matKey]);
         });
 
+        // Align MAT312 Powder-Coated Anthracite & MAT622 Mill Aluminium with Lantern Designer Na__PbrMaterials__Config.json parity
+        const existingMat312 = map.get('MAT312__Paint__ValeCard__Anthracite') || {};
+        map.set('MAT312__Paint__ValeCard__Anthracite', Object.assign({}, existingMat312, {
+            SketchUpName          : 'MAT312__Paint__ValeCard__Anthracite',
+            BaseColor             : 'rgb(56, 62, 66)',
+            RenderAlbedoHex       : '#424850',
+            PbrRoughness          : 0.45,
+            PbrMetallic           : 0.08,
+            PbrClearCoat          : 0.18,
+            PbrClearCoatRoughness : 0.38,
+            EnvMapIntensity       : 0.55
+        }));
+
+        const existingMat622 = map.get('MAT622__Metal__Extrusion__MillAluminium') || {};
+        map.set('MAT622__Metal__Extrusion__MillAluminium', Object.assign({}, existingMat622, {
+            SketchUpName          : 'MAT622__Metal__Extrusion__MillAluminium',
+            BaseColor             : 'rgb(206, 211, 216)',
+            RenderAlbedoHex       : '#ced3d8',
+            PbrRoughness          : 0.50,
+            PbrMetallic           : 0.82,
+            EnvMapIntensity       : 0.85
+        }));
+
         Na__DlEngine__State.materialsLookup = map;
         return map;
     }
@@ -152,6 +176,9 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
                 Na__DlEngine__State.scene.environmentIntensity = Number.isFinite(stageCfg.Stage__EnvIntensity)
                     ? stageCfg.Stage__EnvIntensity
                     : 0.95;
+                if (!Na__DlEngine__State.whitecardMode && Na__DlEngine__State.modelRoot) {
+                    Na__DlEngine__TuneRootPbrMaterials(Na__DlEngine__State.modelRoot);
+                }
                 Na__DlEngine__RequestRender();
                 return envRT.texture;
             } catch (error) {
@@ -363,7 +390,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
             const flight = Na__DlEngine__State.cameraFlight;
             if (flight) {
                 flight.elapsedMs += dtMs;
-                const rawT = Math.min(1.0, flight.elapsedMs / Math.max(120, flight.durationMs));
+                const rawT = Math.min(1.0, flight.elapsedMs / Math.max(160, flight.durationMs));
                 const k    = rawT < 0.5
                     ? 4 * rawT * rawT * rawT
                     : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
@@ -408,6 +435,74 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Align PBR Material Working-Space Albedo and Explicit HDRI Reflection Intensity
+    // ------------------------------------------------------------
+    // MaxEngine's EffectComposer renders in tuned working space with no OutputPass
+    // (matching Na__MaterialsSystem__ParseRgbString), whereas new THREE.Color(hex)
+    // applies a one-way sRGB-to-Linear ^2.2 decode that crushes dark and midtone
+    // RenderAlbedoHex finishes. In addition, Three.js r184 ignores per-material
+    // envMapIntensity whenever mat.envMap is null (falling back to Stage__EnvIntensity),
+    // so binding st.envTexture explicitly honours DataLib EnvMapIntensity per finish.
+    // ------------------------------------------------------------
+    function Na__DlEngine__TunePbrMaterialForStage(mat, cfg) {
+        if (!mat || !cfg || !mat.isMeshStandardMaterial) return mat;
+        const matName = cfg.SketchUpName || mat.name || '';
+        if (matName === 'MAT101__Glass__ClearDefault') return mat;
+
+        if (typeof cfg.RenderAlbedoHex === 'string' && cfg.RenderAlbedoHex.length > 0) {
+            mat.color.setStyle(cfg.RenderAlbedoHex, THREE.LinearSRGBColorSpace);
+        }
+
+        if (!mat.roughnessMap && typeof cfg.PbrRoughness === 'number') {
+            mat.roughness = cfg.PbrRoughness;
+        }
+        if (typeof cfg.PbrMetallic === 'number') {
+            mat.metalness = cfg.PbrMetallic;
+        }
+        if (mat.isMeshPhysicalMaterial && typeof cfg.PbrClearCoat === 'number' && cfg.PbrClearCoat > 0) {
+            mat.clearcoat          = cfg.PbrClearCoat;
+            mat.clearcoatRoughness = (typeof cfg.PbrClearCoatRoughness === 'number')
+                ? cfg.PbrClearCoatRoughness
+                : 0.38;
+        }
+
+        if (Na__DlEngine__State.envTexture && typeof cfg.EnvMapIntensity === 'number') {
+            mat.envMap          = Na__DlEngine__State.envTexture;
+            mat.envMapIntensity = cfg.EnvMapIntensity;
+        }
+
+        mat.needsUpdate = true;
+        return mat;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Apply Stage Working-Space & EnvMap Tuning Across Scene Group
+    // ------------------------------------------------------------
+    function Na__DlEngine__TuneRootPbrMaterials(root) {
+        const st = Na__DlEngine__State;
+        if (!root || !st.materialsLookup) return;
+        const visited = new Set();
+
+        root.traverse((obj) => {
+            if (!obj || !obj.isMesh || obj.isLineSegments2 === true || obj.isLine2 === true || !obj.material) {
+                return;
+            }
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (let i = 0; i < mats.length; i++) {
+                const mat = mats[i];
+                if (!mat || visited.has(mat)) continue;
+                visited.add(mat);
+                const cfg = mat.name ? st.materialsLookup.get(mat.name) : null;
+                if (cfg) {
+                    Na__DlEngine__TunePbrMaterialForStage(mat, cfg);
+                }
+            }
+        });
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Apply Shared MaxEngine Materials (PBR or Whitecard Mode)
     // ------------------------------------------------------------
     async function Na__DlEngine__ApplyMaterialsToRoot(targetGroup) {
@@ -424,6 +519,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         } else {
             Na__MaterialsSystem__RestoreOriginalMaterials(root);
             await Na__MaterialsSystem__ApplyMaterials(root, st.materialsLookup, matCfg);
+            Na__DlEngine__TuneRootPbrMaterials(root);
             if (st.envTexture) {
                 Na__MaterialsSystem__ApplyGlassEnvironmentOverrides(root, st.envTexture, {
                     targetMaterialName   : 'MAT101__Glass__ClearDefault',
@@ -449,7 +545,8 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
         const st  = Na__DlEngine__State;
         const cfg = st.materialsLookup.get(matName);
         if (cfg) {
-            return Na__MaterialsSystem__CreatePbrMaterial(cfg, { factor : 2, units : 2 });
+            const mat = Na__MaterialsSystem__CreatePbrMaterial(cfg, { factor : 2, units : 2 });
+            return Na__DlEngine__TunePbrMaterialForStage(mat, cfg);
         }
         return new THREE.MeshStandardMaterial({
             name                : matName || 'MAT001__Default',
@@ -584,6 +681,9 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
             return;
         }
 
+        const baseDurationMs   = Number.isFinite(durationMs) ? durationMs : 1050;
+        const scaledDurationMs = Math.round(baseDurationMs / Na__DlEngine__ANIM_SPEED_SCALE);
+
         st.cameraFlight = {
             startPos    : st.camera.position.clone(),
             endPos      : endPos,
@@ -591,7 +691,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
             endTarget   : endTarget,
             startFov    : st.camera.fov,
             endFov      : endFov,
-            durationMs  : Number.isFinite(durationMs) ? Math.max(180, durationMs) : 1050,
+            durationMs  : Math.min(2600, Math.max(240, scaledDurationMs)),
             elapsedMs   : 0,
             onComplete  : onComplete || null
         };
@@ -853,6 +953,7 @@ import { Na__DlCoords__ThreeMmToMetres } from '../04__MathUtils/Na__DetailLibrar
 // -----------------------------------------------------------------------------
 
     export {
+        Na__DlEngine__ANIM_SPEED_SCALE,
         Na__DlEngine__State,
         Na__DlEngine__Initialize,
         Na__DlEngine__Resize,

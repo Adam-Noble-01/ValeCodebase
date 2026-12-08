@@ -43,7 +43,7 @@ NA_INSTRUCTIONS = (
     'Start with vvdl_status. Coordinates in Detail Library JSON follow SketchUp Z-up mm; the web app converts to Three.js Y-up metres at load time. '
     'Use target="sandbox" by default when testing edits, animations, section cuts, and thumbnails on port 8046 (vvdl_sandbox_start -> vvdl_open). '
     'Only pass confirm_real_data=true or dry_run=false when Adam explicitly asks to write to the real mirror or push to the server. '
-    'For two-way SketchUp 2027 parity, use vvdl_sketchup_export_part, vvdl_sketchup_export_profile, vvdl_sketchup_export_assembly, and vvdl_sketchup_build_from_library. '
+    'For two-way SketchUp 2027 parity, use vvdl_sketchup_place (direct MAX_PATH-safe .skp placer with JSON fallback), vvdl_sketchup_export_part, vvdl_sketchup_export_profile, vvdl_sketchup_export_assembly, and vvdl_sketchup_build_from_library. '
     'Load the vgh-vale-detail-library skill before changing code or Object Library schemas.'
 )
 

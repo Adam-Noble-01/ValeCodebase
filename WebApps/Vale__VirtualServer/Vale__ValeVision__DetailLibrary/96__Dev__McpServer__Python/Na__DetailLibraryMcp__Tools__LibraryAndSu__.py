@@ -643,6 +643,155 @@ def Na__Tool__SketchUpBuildFromLibrary(args: dict) -> dict:
     res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'), timeout_s=120.0)
     return Na__Result__Data({'sketchupImport': res})
 
+
+def Na__ResolveLibraryPathsForPlace(vale_id: str, target: str = 'real') -> dict:
+    """Resolve a Vale__Id to its JSON record and co-located .skp via Windows MAX_PATH-safe Na__FsPath."""
+    clean_id = str(vale_id or '').strip()
+    if not clean_id:
+        raise Na__ToolError('vale_id is required.')
+    eff_target = (target or 'real').strip().lower()
+    if eff_target not in ('real', 'sandbox'):
+        raise Na__ToolError(f"Invalid target '{eff_target}'.", 'Use "real" or "sandbox".')
+
+    lib_root = _library_root_for(eff_target)
+    idx      = _load_master_index(lib_root)
+    hit      = next((it for it in (idx.get('ObjectLibrary__MasterIndex__Items') or []) if it.get('Item__ValeId') == clean_id), None)
+    if not hit:
+        raise Na__ToolError(
+            f"Item '{clean_id}' not found in ObjectLibrary__MasterIndex__.json.",
+            'Call vvdl_library_list to inspect indexed Vale__Ids.'
+        )
+
+    rel_data = hit.get('Item__DataPath') or hit.get('Item__RecordPath')
+    if not rel_data:
+        raise Na__ToolError(f"MasterIndex entry for '{clean_id}' has no Item__DataPath.")
+
+    json_path = lib_root / rel_data
+    if not _fs_path(json_path).is_file():
+        raise Na__ToolError(f"Record JSON missing on disk for '{clean_id}': {json_path}")
+
+    record_dir = json_path.parent
+    src_dir    = record_dir / 'ServerData__SourceCadFiles'
+    skp_path: Path | None = None
+
+    # 1. Check Source__SketchUpFile declared in the record JSON
+    rec_doc   = _read_json(json_path)
+    src_block = rec_doc.get('DetailAsset__Record__SourceFiles') or rec_doc.get('DetailAssembly__Record__SourceFiles') or {}
+    rel_skp   = str(src_block.get('Source__SketchUpFile') or '').strip()
+    if rel_skp:
+        cand = record_dir / rel_skp
+        if _fs_path(cand).is_file():
+            skp_path = cand
+
+    # 2. Scan ServerData__SourceCadFiles/*.skp via Na__FsPath (\\?\) for >260..330+ char paths
+    if skp_path is None:
+        io_src_dir = _fs_path(src_dir)
+        if io_src_dir.is_dir():
+            skp_names = sorted(
+                (p.name for p in io_src_dir.iterdir() if p.name.lower().endswith('.skp') and p.is_file()),
+                key=lambda s: s.lower()
+            )
+            chosen_name = next(
+                (n for n in skp_names if n.startswith(f'{clean_id}__') or n.startswith(record_dir.name)),
+                skp_names[0] if skp_names else None
+            )
+            if chosen_name:
+                cand = src_dir / chosen_name
+                if _fs_path(cand).is_file():
+                    skp_path = cand
+
+    skp_exists      = bool(skp_path and _fs_path(skp_path).is_file())
+    skp_str         = str(skp_path) if skp_exists else None
+    definition_name = skp_path.stem if skp_exists else f'{record_dir.name}__'
+
+    return {
+        'vale_id'         : clean_id,
+        'target'          : eff_target,
+        'library_root'    : str(lib_root),
+        'index_entry'     : hit,
+        'json_path'       : str(json_path),
+        'json_exists'     : True,
+        'source_dir'      : str(src_dir),
+        'skp_path'        : skp_str,
+        'skp_exists'      : skp_exists,
+        'skp_path_len'    : len(skp_str) if skp_str else 0,
+        'definition_name' : definition_name
+    }
+
+
+@Na__Tool(
+    'vvdl_sketchup_place',
+    'Place Detail Library Asset or Assembly Directly Into SketchUp',
+    'Places any Detail Library component, product, profile, or assembly directly into SketchUp 2027 in ONE undo step. Resolves >260-330+ char Windows MAX_PATH .skp files via Na__FsPath (\\\\?\\), stages a short temp copy (<80 chars) for SketchUp definitions.load, reuses already-loaded definitions, supports multi-placement in one call, parent_id nesting, orthonormal frames, scale, and tag assignment, and falls back to JSON rebuild when requested or when no .skp exists.',
+    {
+        'vale_id'    : {'type': 'string', 'description': 'Vale__Id to place in SketchUp (e.g. "52_1006", "47_1001", "49_1021").'},
+        'source'     : {'type': 'string', 'enum': ['auto', 'skp', 'json'], 'description': 'Default "auto" (loads .skp if available, else JSON rebuild); "skp" requires co-located .skp; "json" forces JSON rebuild.'},
+        'position'   : {'type': 'array', 'items': {'type': 'number'}, 'description': 'World placement position [x, y, z] in mm (default [0, 0, 0]).'},
+        'positions'  : {
+            'type'        : 'array',
+            'description' : 'Optional list of placement dicts {position, rotation_z, x_axis, z_axis, scale, name, tag} to place multiple instances (e.g. 5x brackets) in ONE undo step.',
+            'items'       : {
+                'type'       : 'object',
+                'properties' : {
+                    'position'   : {'type': 'array', 'items': {'type': 'number'}},
+                    'rotation_z' : {'type': 'number'},
+                    'x_axis'     : {'type': 'array', 'items': {'type': 'number'}},
+                    'z_axis'     : {'type': 'array', 'items': {'type': 'number'}},
+                    'scale'      : {'type': 'number'},
+                    'name'       : {'type': 'string'},
+                    'tag'        : {'type': 'string'}
+                }
+            }
+        },
+        'rotation_z' : {'type': 'number', 'description': 'Rotation around local Z axis in degrees (default 0).'},
+        'x_axis'     : {'type': 'array', 'items': {'type': 'number'}, 'description': 'Optional 3D vector [x, y, z] defining local X axis (orthogonalised against z_axis).'},
+        'z_axis'     : {'type': 'array', 'items': {'type': 'number'}, 'description': 'Optional 3D vector [x, y, z] defining local Z axis (default [0, 0, 1]).'},
+        'scale'      : {'type': 'number', 'description': 'Uniform scale factor (default 1.0).'},
+        'parent_id'  : {'type': 'integer', 'description': 'Optional persistent_id of a parent Group or ComponentInstance to place inside (defaults to model.entities).'},
+        'tag'        : {'type': 'string', 'description': 'Optional SketchUp tag (layer) name; created if missing and assigned to placed instances.'},
+        'name'       : {'type': 'string', 'description': 'Optional instance name (defaults to component definition name).'},
+        'pid'        : {'type': 'integer', 'description': 'Optional SketchUp process ID (from vvdl_status).'},
+        'target'     : {'type': 'string', 'enum': ['real', 'sandbox'], 'description': 'Read-only library lookup target (default "real").'}
+    },
+    required=['vale_id']
+)
+def Na__Tool__SketchUpPlace(args: dict) -> dict:
+    vale_id = str(args['vale_id']).strip()
+    source  = (args.get('source') or 'auto').strip().lower()
+    if source not in ('auto', 'skp', 'json'):
+        raise Na__ToolError(f"Invalid source '{source}'.", 'Use "auto", "skp", or "json".')
+
+    target   = (args.get('target') or 'real').strip().lower()
+    resolved = Na__ResolveLibraryPathsForPlace(vale_id, target=target)
+
+    if source == 'skp' and not resolved['skp_exists']:
+        raise Na__ToolError(
+            f"No source .skp file found for '{vale_id}' under {resolved['source_dir']}.",
+            'Pass source: "auto" or source: "json" to rebuild from JSON instead.'
+        )
+
+    payload: dict = {
+        'vale_id'         : vale_id,
+        'source'          : source,
+        'library_root'    : resolved['library_root'].replace('\\', '/'),
+        'json_path'       : resolved['json_path'].replace('\\', '/'),
+        'definition_name' : resolved['definition_name'],
+    }
+    if resolved['skp_path']:
+        payload['skp_path'] = resolved['skp_path'].replace('\\', '/')
+
+    for key in ('position', 'positions', 'rotation_z', 'x_axis', 'z_axis', 'scale', 'parent_id', 'tag', 'name'):
+        if key in args and args[key] is not None:
+            payload[key] = args[key]
+
+    ruby = (
+        "require 'json'; "
+        f"params = JSON.parse({json.dumps(json.dumps(payload))}); "
+        "Na__ComponentEditorTools::Na__McpDetailLibrary.place_from_library(params)"
+    )
+    res = Na__Core.Na__SketchUp__CallRuby(ruby, pid=args.get('pid'), timeout_s=120.0)
+    return Na__Result__Data(res if isinstance(res, dict) else {'sketchupPlace': res})
+
 # endregion -------------------------------------------------------------------
 
 

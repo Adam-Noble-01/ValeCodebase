@@ -306,6 +306,76 @@ def run_annotation_checks() -> str:
     return f'annotation tools round trip passed, {passed} annotation model tests passed'
 
 
+def run_sketchup_place_checks(tool_defs: dict[str, dict]) -> str:
+    """Verify vvdl_sketchup_place schema, real >260-328 char MAX_PATH .skp resolution via Na__FsPath, and offline Ruby dispatch."""
+    sys.path.insert(0, str(HERE))
+    import Na__DetailLibraryMcp__Server__Core__ as core_mod         # noqa: E402
+    import Na__DetailLibraryMcp__Tools__LibraryAndSu__ as lib_mod   # noqa: E402
+
+    # 1. Schema verification from live tools/list
+    place_def = tool_defs.get('vvdl_sketchup_place')
+    assert place_def is not None, 'vvdl_sketchup_place missing from tools/list'
+    schema = place_def.get('inputSchema') or {}
+    props  = schema.get('properties') or {}
+    assert schema.get('required') == ['vale_id'], schema
+    expected_props = {
+        'vale_id', 'source', 'position', 'positions', 'rotation_z',
+        'x_axis', 'z_axis', 'scale', 'parent_id', 'tag', 'name', 'pid', 'target'
+    }
+    assert expected_props.issubset(set(props)), f'Missing schema props: {expected_props - set(props)}'
+    assert props['source'].get('enum') == ['auto', 'skp', 'json'], props['source']
+    assert props['target'].get('enum') == ['real', 'sandbox'], props['target']
+    assert props['positions'].get('type') == 'array', props['positions']
+
+    # 2. Real >260-char MAX_PATH .skp resolution via Na__FsPath (52_1006, 47_1001, 49_1021)
+    resolved_summary = []
+    for vid, min_len in (('52_1006', 260), ('47_1001', 310), ('49_1021', 320)):
+        info = lib_mod.Na__ResolveLibraryPathsForPlace(vid, target='real')
+        assert info['vale_id'] == vid, info
+        assert info['json_exists'] is True, info
+        assert info['skp_exists'] is True and info['skp_path'], info
+        assert info['skp_path_len'] >= min_len, f'Expected {vid} skp path >= {min_len} chars, got {info["skp_path_len"]}: {info["skp_path"]}'
+        io_skp = core_mod.Na__FsPath(info['skp_path'])
+        assert io_skp.is_file(), f'Na__FsPath could not stat {info["skp_path"]}'
+        assert io_skp.stat().st_size > 0, f'Empty .skp file at {info["skp_path"]}'
+        resolved_summary.append(f'{vid}({info["skp_path_len"]}c)')
+
+    # 3. Offline Ruby dispatch check (stub Na__SketchUp__CallRuby; never touches live SketchUp)
+    captured = {}
+    orig_call_ruby = core_mod.Na__SketchUp__CallRuby
+    try:
+        def _fake_call_ruby(ruby_code: str, pid=None, timeout_s=60.0, transaction=False):
+            captured['ruby'] = ruby_code
+            captured['pid']  = pid
+            return {
+                'ok'                    : True,
+                'vale_id'               : '49_1021',
+                'source_used'           : 'skp',
+                'staged_via_short_path' : True,
+                'definition_name'       : '49_1021__ValeRoofLantern__InteriorJoinery__12mmPly__CornicePacker__',
+                'reused_definition'     : False,
+                'instances'             : [{'persistent_id': 1, 'entity_id': 2, 'name': 'Test', 'tag': 'Na__Roof', 'bounds_mm': None}]
+            }
+
+        core_mod.Na__SketchUp__CallRuby = _fake_call_ruby
+        res = lib_mod.Na__Tool__SketchUpPlace({
+            'vale_id'   : '49_1021',
+            'source'    : 'auto',
+            'positions' : [{'position': [0, 0, 500], 'rotation_z': 90, 'name': 'Test'}],
+            'tag'       : 'Na__Roof',
+            'target'    : 'real'
+        })
+        assert not res.get('isError'), res
+        body = json.loads(res['content'][0]['text'])
+        assert body['ok'] is True and body['staged_via_short_path'] is True, body
+        assert 'Na__ComponentEditorTools::Na__McpDetailLibrary.place_from_library(params)' in captured['ruby'], captured
+        assert '49_1021__ValeRoofLantern__InteriorJoinery__12mmPly__CornicePacker__.skp' in captured['ruby'], captured
+    finally:
+        core_mod.Na__SketchUp__CallRuby = orig_call_ruby
+
+    return f'vvdl_sketchup_place verified ({", ".join(resolved_summary)})'
+
+
 def send_and_read(proc, msg: dict) -> dict:
     proc.stdin.write((json.dumps(msg) + '\n').encode('utf-8'))
     proc.stdin.flush()
@@ -332,13 +402,14 @@ def main() -> int:
         assert r_init['result']['serverInfo']['name'] == 'valedetaillibrary', r_init
 
         r_list = send_and_read(proc, {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list', 'params': {}})
-        tools = [t['name'] for t in r_list['result']['tools']]
-        assert len(tools) >= 39, f'Expected >=39 tools, got {len(tools)}: {tools}'
+        tool_defs = {t['name']: t for t in r_list['result']['tools']}
+        tools = list(tool_defs.keys())
+        assert len(tools) >= 40, f'Expected >=40 tools, got {len(tools)}: {tools}'
         for req_tool in ('vvdl_configure', 'vvdl_demo_save', 'vvdl_demo_get', 'vvdl_demo_update',
                          'vvdl_demo_list', 'vvdl_demo_status', 'vvdl_share_manage',
                          'vvdl_view_carousel', 'vvdl_panel_control', 'vvdl_thumbnail_bake_batch',
                          'vvdl_annotation_list', 'vvdl_annotation_add', 'vvdl_annotation_edit',
-                         'vvdl_annotation_delete', 'vvdl_annotation_live'):
+                         'vvdl_annotation_delete', 'vvdl_annotation_live', 'vvdl_sketchup_place'):
             assert req_tool in tools, f'Missing tool {req_tool}'
 
         r_demos = send_and_read(proc, {
@@ -377,9 +448,10 @@ def main() -> int:
         assert val_data['valid'] is True, val_data
 
         run_regression_checks()
-        anno_words = run_annotation_checks()
+        place_words = run_sketchup_place_checks(tool_defs)
+        anno_words  = run_annotation_checks()
 
-        print(f'Selftest PASSED: {len(tools)} tools registered, ObjectLibrary valid ({st_data["objectLibraryItems"]} items), bridge/hydration/MAX_PATH regressions passed, {anno_words}.')
+        print(f'Selftest PASSED: {len(tools)} tools registered, ObjectLibrary valid ({st_data["objectLibraryItems"]} items), bridge/hydration/MAX_PATH regressions passed, {place_words}, {anno_words}.')
         return 0
     finally:
         proc.stdin.close()

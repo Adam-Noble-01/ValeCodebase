@@ -65,6 +65,12 @@
 //   cached before the file existed (Falla Scheme-02, Full Context). The
 //   thumbnail renderer's ApplyToScene writes the version with every upload.
 //
+// 09-Dec-2026 - Version 1.4.0 (v2.99.31)
+// - Added PresentationMode__Scene__ManualDoorsOnly constant and helper
+//   (Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY and
+//   Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene) for per-scene
+//   manual-only door control in Fly and Walk modes (absent key means false).
+//
 // =============================================================================
 
 
@@ -102,7 +108,8 @@
     const Na__PresentationMode__ENABLED_KEY       = 'PresentationMode__SavedCameraScenes__Enabled'; // <-- Enabled flag key
     const Na__PresentationMode__SCENES_KEY        = 'PresentationMode__SavedCameraScenes__Scenes';  // <-- Scenes array key
     const Na__PresentationMode__DEFAULT_SCENE_KEY = 'PresentationMode__SavedCameraScenes__DefaultSceneId'; // <-- Default scene id key
-    const Na__PresentationMode__LAYOUT_ONLY_KEY   = 'PresentationMode__Scene__LayoutEditorOnly';    // <-- Per-scene viewer-hidden flag (absent means false)
+    const Na__PresentationMode__LAYOUT_ONLY_KEY       = 'PresentationMode__Scene__LayoutEditorOnly';    // <-- Per-scene viewer-hidden flag (absent means false)
+    const Na__PresentationMode__MANUAL_DOORS_ONLY_KEY = 'PresentationMode__Scene__ManualDoorsOnly';     // <-- Per-scene manual-doors-only flag in Fly/Walk (absent means false)
     const Na__PresentationMode__SOURCE_KEY        = 'PresentationMode__SavedCameraScenes__Source';  // <-- Provenance marker key ('SketchUpCameraData' or explicit/authored)
     const Na__PresentationMode__SKETCHUP_SOURCE   = 'SketchUpCameraData';                           // <-- Source value stamped by the SketchUp auto-conversion path
     // ------------------------------------------------------------
@@ -179,6 +186,17 @@
     // ------------------------------------------------------------
     function Na__PresentationMode__ProjectJson__IsLayoutEditorOnlyScene(scene) {
         return Boolean(scene) && scene[Na__PresentationMode__LAYOUT_ONLY_KEY] === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Does This Scene Require Manual Door Presses in Fly or Walk Mode?
+    // ------------------------------------------------------------
+    // True ONLY for an explicit true, so older scenes and absent keys keep the
+    // default proximity auto-opening behaviour in Fly and Walk modes.
+    // ------------------------------------------------------------
+    function Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene(scene) {
+        return Boolean(scene) && scene[Na__PresentationMode__MANUAL_DOORS_ONLY_KEY] === true;
     }
     // ------------------------------------------------------------
 
@@ -608,7 +626,9 @@
         Na__PresentationMode__ProjectJson__BroadcastScenesChanged,
         Na__PresentationMode__ProjectJson__GetAllAuthoredScenes,
         Na__PresentationMode__ProjectJson__IsLayoutEditorOnlyScene,
-        Na__PresentationMode__LAYOUT_ONLY_KEY as Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY
+        Na__PresentationMode__LAYOUT_ONLY_KEY as Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY,
+        Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene,
+        Na__PresentationMode__MANUAL_DOORS_ONLY_KEY as Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY
     };
     // ------------------------------------------------------------
 

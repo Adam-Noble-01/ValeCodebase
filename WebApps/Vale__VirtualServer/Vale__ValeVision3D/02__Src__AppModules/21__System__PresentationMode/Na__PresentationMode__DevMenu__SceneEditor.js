@@ -24,8 +24,8 @@
 // - Per-scene controls are built by Na__PresentationMode__DevMenu__SceneRowBuilders__:
 //   drag handle, picture, position title, move up/down, Name, Group, Nav Mode
 //   (Orbit | Fly | Walk), FOV with live lens-mm readout, Move Speed, then
-//   Advanced (Position, Easing, layout only, Lighting), Go To Scene, Update
-//   Scene, Add As Video Keyframe and Delete.
+//   Advanced (Position, Easing, layout only, manual doors only, Lighting), Go
+//   To Scene, Update Scene, Add As Video Keyframe and Delete.
 // - EVERY CHANGE SAVES ITSELF. A field is written a moment after it settles,
 //   without a rebuild; the Nav Mode switch is written at once and, on the
 //   scene on screen, switches the view as well. Save All To Project is gone:
@@ -92,6 +92,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.5.3 (manual doors only per scene, v2.99.31)
+// - Syncs live door proximity manual-only state (Na__DoorProximity__SetManualOnly
+//   and CloseAutoOpenedDoors) immediately when toggling Manual doors only on
+//   the scene currently on screen, and preserves it when switching Nav Mode on
+//   that scene. Update Scene preserves PresentationMode__Scene__ManualDoorsOnly.
+//
 // 26-Nov-2026 - Version 1.5.2 (the panel in its own window, v2.99.5)
 // - The panel can live in a window of its own on another screen (the shell's
 //   Pop Out). The editor never looks it up by id (GetPanel), gives every
@@ -187,7 +193,8 @@
         Na__PresentationMode__ProjectJson__SetActiveConfig,
         Na__PresentationMode__ProjectJson__GetActiveSceneId,
         Na__PresentationMode__ProjectJson__SetActiveSceneId,
-        Na__PresentationMode__ProjectJson__GetSceneById
+        Na__PresentationMode__ProjectJson__GetSceneById,
+        Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
@@ -373,6 +380,15 @@
     // @delegate: ../06__Scene__LightingEffects/Na__Scene__PerSceneLighting__.js
     // ------------------------------------------------------------
     import { Na__SceneLighting__CaptureIntoScene } from '../06__Scene__LightingEffects/Na__Scene__PerSceneLighting__.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Door Proximity Manual-Only Sync (Live Toggle on Active Scene)
+    // @delegate: ../25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js
+    // ------------------------------------------------------------
+    import {
+        Na__DoorProximity__SetManualOnly,
+        Na__DoorProximity__CloseAutoOpenedDoors
+    } from '../25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js';
     // ------------------------------------------------------------
 
     import { Na__DevGate__IsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';
@@ -903,6 +919,24 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Sync Live Door Proximity Manual-Only State for the Active Scene
+    // ------------------------------------------------------------
+    // When an author toggles Manual doors only on the scene currently showing
+    // in the viewport, update proximity immediately so the effect is visible
+    // without having to click away and fly back.
+    // ------------------------------------------------------------
+    function Na__PmDev__SyncLiveManualDoorsOnly(scene) {
+        if (!scene) return;
+        if (Na__PresentationMode__ProjectJson__GetActiveSceneId() !== scene.PresentationMode__Scene__Id) return;
+        if (Na__DrawView__IsActive() || Na__PresentationMode__Camera__IsTransitioning()) return;
+
+        const manualDoorsOnly = Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene(scene);
+        Na__DoorProximity__SetManualOnly(manualDoorsOnly);
+        if (manualDoorsOnly) Na__DoorProximity__CloseAutoOpenedDoors();
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Show a Scene's Navigation Mode at Once, When It Is the One on Screen
     // ------------------------------------------------------------
     // "On screen" is the scene the carousel last went to. Entering fly or
@@ -926,7 +960,11 @@
         if (mode === 'orbit') {
             Na__NavigationModes__ReleaseToOrbit(Na__PmDev__Camera, Na__PmDev__Controls);
         } else {
+            const manualDoorsOnly = Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene(scene);
+            Na__DoorProximity__SetManualOnly(manualDoorsOnly);
             Na__NavigationModes__EnterModeAtPose(mode, Na__PmDev__Camera, Na__PmDev__Controls);
+            Na__DoorProximity__SetManualOnly(manualDoorsOnly);
+            if (manualDoorsOnly) Na__DoorProximity__CloseAutoOpenedDoors();
         }
         return Na__NavigationModes__GetActiveMode() === mode;
     }
@@ -1053,9 +1091,10 @@
             updatedMode    = Na__PresentationMode__Camera__ResolveSceneNavigationMode(targetScene);
             thumbnailSaved = captured.thumbnailSaved;
         } else if (action === 'flag' || action === 'lighting') {
-            // The row already wrote the change to its working copy (the
-            // layout-only flag, or the Lighting subsection's Save Lighting);
+            // The row already wrote the change to its working copy (layout-only,
+            // manual-doors-only, or the Lighting subsection's Save Lighting);
             // what is left is the same commit and write every action ends in.
+            if (action === 'flag') Na__PmDev__SyncLiveManualDoorsOnly(targetScene);
             Na__PmDev__FocusedSceneId = sceneId;                             // <-- Hold focus across the rebuild the commit triggers
         } else if (action !== 'regroup') {
             return;                                                          // <-- Unknown action, do nothing

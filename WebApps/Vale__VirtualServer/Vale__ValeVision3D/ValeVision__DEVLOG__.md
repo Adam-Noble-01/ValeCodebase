@@ -1,6 +1,92 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.31 - 09-Dec-2026 - Per-Scene Manual Doors Only Option in Fly and Walk Modes
+
+**What was wrong:**
+- In small interior spaces such as conservatories, flicking to a Fly or Walk Presentation Mode scene positioned the camera within the door proximity radius and automatically swung doors open on arrival.
+
+**Now:**
+- **Per-scene Advanced option:** each 3D scene's **Advanced** section in the Presentation Mode Scenes panel now carries a `Manual doors only - require press to open doors in Fly / Walk` tick box (hidden on floor plan and elevation scenes, off by default). When ticked it writes `PresentationMode__Scene__ManualDoorsOnly: true` and saves immediately; when unticked the key is omitted rather than written as `false`. `Update Scene` preserves the setting.
+- **Manual-only door proximity state:** `Na__DoorProximity__SetManualOnly`, `Na__DoorProximity__IsManualOnly` and `Na__DoorProximity__CloseAutoOpenedDoors` keep this state separate from Video Studio's `HoldClosed`. While active, `Na__DoorProximity__Update` returns immediately so doors never auto-open or auto-close by proximity, while manual double-click (desktop) and double-tap (touch) presses continue to open and close doors smoothly.
+- **Scene transitions and navigation lifecycle:** `AnimateToScene` and `ApplySceneCameraState` sync the manual-only state and swing shut any non-fixture, non-manual proximity-opened doors when entering a manual-doors-only scene, with no gap around `EnterModeAtPose`. Toggling the tick box on the scene currently on screen updates live proximity immediately. Leaving Fly or Walk back to Orbit, manually entering Fly or Walk from the toolbar, or starting a Video Studio playback/export session clears the manual-only flag so normal proximity resumes.
+- **Door hints:** hover and tap tips on a manual-doors-only scene in Fly or Walk read `Double-click to open/close` (or `Double-tap`) instead of `and keep it open` / `Kept shut`.
+
+**Changed:**
+- `21__System__PresentationMode/Na__PresentationMode__ProjectJson__SceneData.js` 1.3.0 -> 1.4.0 (`Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY`, `Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene`).
+- `25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js` 1.4.0 -> 1.5.0 (`Na__DoorProximity__SetManualOnly`, `Na__DoorProximity__IsManualOnly`, `Na__DoorProximity__CloseAutoOpenedDoors`, early return in `Na__DoorProximity__Update`).
+- `25__System__3dObject__InteractionSystem/Na__DoorInteraction__Hints__.js` 1.1.0 -> 1.1.1 (manual-only hover/tap wording and prompt-learned guard).
+- `10__NavigationAndCameras/Na__UiFeature__FlyModeControls.js` 1.1.2 -> 1.1.3 (clears manual-only on exit and non-`preservePose` manual entry).
+- `10__NavigationAndCameras/Na__UiFeature__WalkModeControls.js` 1.1.1 -> 1.1.2 (clears manual-only on exit and non-`preservePose` manual entry).
+- `31__System__VideoStudio/Na__VideoStudio__Playback__SceneAnimations.js` 1.1.1 -> 1.1.2 (clears manual-only on session begin so Video Studio keyframes always govern doors).
+- `21__System__PresentationMode/Na__PresentationMode__Camera__SceneTransition.js` 1.5.2 -> 1.6.0 (applies manual-only and closes auto-opened doors in `ApplySceneCameraState` and `AnimateToScene` at start and arrival).
+- `21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneRowBuilders__.js` 1.4.1 -> 1.5.0 (`Na__PmRows__BuildManualDoorsOnlyRow` inside Advanced for 3D scenes).
+- `21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneEditor.js` 1.5.2 -> 1.5.3 (live proximity sync on active scene flag toggle and Nav Mode switch).
+
+**Checked:** `vv3d_check.py changed` with ESLint 8 installed (exit 0: syntax and JSON clean, 0 undeclared names across 10 changed modules and inline script, full module graph of 740 modules resolved cleanly); Node verification script against the real shipped `SceneData`, `ClickToOpenDoors`, and `ProximityToOpenDoors` modules (7/7 assertions passed covering key contract, normal proximity, `CloseAutoOpenedDoors` skipping manual doors/fixtures/fixed leaves without clearing `isManual`, early return during `ManualOnly`, manual toggle while `ManualOnly`, restore on `SetManualOnly(false)`, and independence from Video Studio `HoldClosed`).
+
+**Not checked:** live browser click-through and touch device testing.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.30 - 09-Dec-2026 - Two New Walking Cat Entourage Assets
+### Adam, 09-Dec-2026: "Add cats next ... run that same fast process and push both"
+
+**Now:**
+- Added two new 2D follow-camera line-drawing cats in family `051` (`60_0511`, `60_0512`), authored in SketchUp (`60__Scene__Entourage__2D`) with graded SSOT edge hierarchy (`L60` outer, `L70` primary facial and anatomical detail, `L80` coat texture and external whiskers) and scaled uniformly from lowest grounded paw to highest point of the raised tail (`400 mm`):
+  - `VVL_60_0511` Domestic Shorthair Cat, Walking (`486 x 400 mm`, ears `353 mm`)
+  - `VVL_60_0512` Persian Cat, Walking (`490 x 400 mm`, ears `312 mm`)
+
+**Changed:**
+- `54__Entourage__AssetLibrary/Na__Entourage__BuildUtil__Library__.py`: added display names, keywords, and descriptions for `60_0511` and `60_0512`.
+- `54__Entourage__AssetLibrary/60__SceneEntourage/`: added `VVL_60_0511` and `VVL_60_0512` JSON assets.
+- `54__Entourage__AssetLibrary/EntourageLibrary__Index__.json`: rebuilt (20 assets, 0 errors, 0 warnings).
+
+**Checked:** `Na__Entourage__BuildUtil__Library__.py validate` and `index --check` (20 assets, 0 errors, 0 warnings); live sandbox test in headless Edge on `64616__Garnett` confirming both cats render with delicate external whiskers and appear in order under Animals in the Entourage panel.
+
+**Live (Adam: "push both"), 09-Dec-2026 11:27 UTC:** `valevision3d` scoped to `54__Entourage__AssetLibrary` (stamp `20261209-112710`, `+2 ~1 -0`); verified over HTTPS against `app.valegardenhouses.com/valevision/` with SHA-256 match on `EntourageLibrary__Index__.json` and all eight animal asset files (`VVL_60_0501` to `VVL_60_0506`, `VVL_60_0511` to `VVL_60_0512`).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.29 - 09-Dec-2026 - Five New Walking Dog Entourage Assets
+### Adam, 09-Dec-2026: "Create a new asset in the same conventions for a sausage dog, a pug, and a labradoodle ... next add king charles spaniel and jack russel terriror ... run that same asset creation pipeline then push to ValeVision and Truevision all new doggies"
+
+**Now:**
+- Added five new 2D follow-camera line-drawing dogs in strict sequence after the existing Labrador (`VVL_60_0501`), authored first in SketchUp's core component library (`60__Scene__Entourage__2D`, `60_0502` to `60_0506`) with a graded SSOT edge hierarchy (`L60` outer, `L70` primary facial and anatomical detail, `L80` subtle coat texture) and scaled uniformly from lowest grounded paw to highest point of the head with ground origin at 0 mm:
+  - `VVL_60_0502` Dachshund, Walking (`620 x 350 mm`)
+  - `VVL_60_0503` Labradoodle, Walking (`985 x 750 mm`)
+  - `VVL_60_0504` Pug, Walking (`525 x 400 mm`)
+  - `VVL_60_0505` King Charles Spaniel, Walking (`719 x 430 mm`)
+  - `VVL_60_0506` Jack Russell Terrier, Walking (`486 x 420 mm`)
+
+**Changed:**
+- `54__Entourage__AssetLibrary/Na__Entourage__BuildUtil__Library__.py`: added display names, keywords, and descriptions for `60_0502` to `60_0506`.
+- `54__Entourage__AssetLibrary/60__SceneEntourage/`: added `VVL_60_0502` to `VVL_60_0506` JSON assets.
+- `54__Entourage__AssetLibrary/EntourageLibrary__Index__.json`: rebuilt (18 assets, 0 errors, 0 warnings).
+
+**Checked:** `Na__Entourage__BuildUtil__Library__.py validate` and `index --check` (18 assets, 0 errors, 0 warnings); `vv3d_check changed`; live sandbox test in headless Edge on `64616__Garnett` placing all six dogs side-by-side and verifying 3D rendering, camera facing, relative heights, and all six Animals cards in the Entourage panel.
+
+**Live (Adam: "push to ValeVision and Truevision all new doggies"), 09-Dec-2026 11:16 UTC:** `valevision3d` scoped to `54__Entourage__AssetLibrary` (stamp `20261209-111651`, `+2 ~1 -0`, `VVL_60_0502` to `VVL_60_0504` already up from an earlier sync); verified over HTTPS against `app.valegardenhouses.com/valevision/` with SHA-256 match on `EntourageLibrary__Index__.json` and all six animal asset files (`VVL_60_0501` to `VVL_60_0506`).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.28 - 09-Dec-2026 - The Upright Shrub Stands on the Ground
+### Adam, 09-Dec-2026, with a picture of the Upright Shrub (No Grass) on a planting path: "edit this one but so it touches the ground See it awkwardly hovers?"
+
+**What was wrong:**
+- `MassesUpright` puts its lowest mass about a quarter of the way up the plant, so the Upright Shrub's body started in mid-air: up to 335 mm above the ground at scale 2.6.
+
+**Now:**
+- **A grounded foot, by recipe.** An asset with `Masses__FootSinkMm` has its balls stretched down after the fit: its lowest mass comes down to the ground and that far below it (the drawer clips at the ground, so the foot reads flat, as the Rounded Shrub's does), its top stays, every ball between moves by its share. No random number is drawn, so it is the same bush with its foot brought down.
+- **Upright Shrub (No Grass), VVL_07_1012, 1.0.0 -> 1.0.1:** `Masses__FootSinkMm` 60.
+- Read only when present: every other asset, and every project's pinned copy made before today, draws exactly as before.
+
+**Changed:**
+- `24__System__Vegetation/01__Core__Engine/Na__Vegetation__BushBuilder__.js` 1.2.0 -> 1.2.1 (`Na__VegBuild__FootOf`, `Na__VegBuild__FootY`).
+- `53__Vegetation__AssetLibrary`: VVL_07_1012, the schema (`Masses__FootSinkMm`, optional), the index rebuilt.
+
+**Checked:** `vv3d_check changed`: syntax, JSON and imports clean (ESLint did not run on this PC); library validate 0 errors, index current. In Node, the real builder, seeds 1, 42, 99, 777 and 123456 at scale 2.6: lowest mass bottom before +335 / -113 / -148 / +286 / -203 mm, after -156 / -156 / -156 / -156 / -203 mm (60 x 2.6), top height unchanged to 3 mm, ball count unchanged.
+
+**Not checked:** in the browser. Projects that pinned VVL_07_1012 before today (53538 Brown, 62712 Cooper, 64260 SpinkGoodman, 64481 Telfer-Smith, 64562 Kann, 64610 Corrett, 64616 Garnett among those using the Upright Shrubs) keep their old copy until it is refreshed.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.27 - 04-Dec-2026 - The Scene Inspector's Window: Drag the Dividers to Size the Tree and the Selection
 ### Adam, 04-Dec-2026, with a picture of the window on 64260 at 1920 wide: "Update the UI, i cant resize portions of it see? see i cant make the element on the left wider so its hard to see it see?"
 ### Ported from TrueVision3D v2.190.15 by `SiTwinSync__.py` (four files of folder 72)

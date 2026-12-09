@@ -60,6 +60,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.31)
+// - On a manual-doors-only scene (Na__DoorProximity__IsManualOnly), Walk and
+//   Fly hover/tap tips read "Double-click to open/close" (or "Double-tap")
+//   instead of "and keep it open" / "Kept shut", and pressing a door there
+//   does not mark the proximity auto-open prompt as learned.
+//
 // 01-Dec-2026 - Version 1.1.0 (TrueVision3D v2.190.11; ported in ValeVision3D v2.99.23)
 // - Fixtures (Element Assembly Studio Pro's Openable Fronts): the card names a
 //   Cupboard Door, a Drawer or a Sliding Cupboard Door, and says only what a
@@ -103,6 +109,13 @@
         Na__DoorAnim__MOD_TYPE_FIXED,
         Na__DoorAnim__MOD_TYPE_MVE_ONLY
     } from './3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
+    // ------------------------------------------------------------
+
+
+    // MODULE IMPORTS | Door Proximity Manual-Only State
+    // @delegate: ./3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js
+    // ------------------------------------------------------------
+    import { Na__DoorProximity__IsManualOnly } from './3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js';
     // ------------------------------------------------------------
 
 
@@ -354,6 +367,11 @@
         if (!Na__DoorHints__IsFreeMode()) {                                      // <-- Orbit: a click with a mouse, a double-tap with a finger
             if (touch) return open ? 'Double-tap to close' : 'Double-tap to open';
             return open ? 'Click to close' : 'Click to open';
+        }
+
+        if (Na__DoorProximity__IsManualOnly()) {                                 // <-- v1.1.1: per-scene manual doors only, no auto-opening proximity
+            const Press = touch ? 'Double-tap' : 'Double-click';
+            return open ? `${Press} to close` : `${Press} to open`;
         }
 
         const press = touch ? 'double-tap' : 'double-click';
@@ -1196,7 +1214,7 @@
                 return;
             }
             case 'toggled': {                                                    // <-- A press acted: say what the next one does, and pulse
-                if (detail.freeMode === true && detail.fixture !== true) Na__DoorHints__MarkUsed();   // <-- v1.1.0: the prompt is about doors that open by themselves
+                if (detail.freeMode === true && detail.fixture !== true && !Na__DoorProximity__IsManualOnly()) Na__DoorHints__MarkUsed();   // <-- v1.1.1: the prompt is about doors that open by themselves
                 if (!detail.hit || !Na__DoorHints__CanShow()) return;
                 const touch = detail.pointerType === 'touch';
                 Na__DoorHints__Show(detail.hit, detail.clientX, detail.clientY, touch ? 'touch' : 'mouse', {

@@ -27,9 +27,9 @@
 //   the Group dropdown; the Nav Mode switch; the FOV slider with live
 //   viewport preview and the move speed value box on the same line; then
 //   Advanced (collapsed) holding Position, Easing, the layout-editor-only
-//   flag and the Lighting subsection (built by SceneLightingRows__); then Go
-//   To Scene and Update Scene; then, under a rule, Add As Video Keyframe and
-//   Delete.
+//   flag, the manual-doors-only flag (3D scenes only) and the Lighting
+//   subsection (built by SceneLightingRows__); then Go To Scene and Update
+//   Scene; then, under a rule, Add As Video Keyframe and Delete.
 // - EVERY FIELD SAVES ITSELF (26-Nov-2026). Name, FOV, Move and Easing raise
 //   onMutate('edit') once they settle, and the Nav Mode switch raises
 //   onMutate('navmode') the moment it is pressed. They used to edit only the
@@ -76,6 +76,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.5.0 (manual doors only per scene, v2.99.31)
+// - Added Manual doors only checkbox inside each 3D scene's Advanced section
+//   (hidden on drawing scenes), writing PresentationMode__Scene__ManualDoorsOnly
+//   = true when ticked and deleting the key when unticked, saving immediately
+//   via onMutate('flag', scene).
+//
 // 26-Nov-2026 - Version 1.4.1 (Presentation Mode Scenes panel, v2.99.4)
 // - Nav Mode leaves Advanced for the open row's body and saves the moment it
 //   is pressed (onMutate 'navmode'). Adam: "Updating scenes navigation mode
@@ -151,7 +157,8 @@
     import {
         Na__PresentationMode__ProjectJson__GetActiveConfig,
         Na__PresentationMode__ProjectJson__ResolveThumbnailUrl,
-        Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY
+        Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY,
+        Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
@@ -400,6 +407,51 @@
         const text = document.createElement('span');
         text.className   = 'na-pm-dev__checkbox-text';
         text.textContent = 'Layout editor only - hide from the viewer carousel';
+
+        checkbox.addEventListener('change', () => {
+            onChange(checkbox.checked === true);
+        });
+
+        label.appendChild(checkbox);
+        label.appendChild(text);
+        row.appendChild(label);
+        return row;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build the Manual-Doors-Only Checkbox Row
+    // ------------------------------------------------------------
+    // OFF BY DEFAULT, and off means the key is absent rather than false, so
+    // ticking this is the only thing that ever writes it.
+    //
+    // In small spaces such as conservatories, switching to a Fly or Walk scene
+    // can place the camera right beside a doorway and make doors fly open by
+    // proximity. Ticked, proximity pauses for this scene and doors open only
+    // when pressed manually (double-click on desktop, double-tap on touch).
+    // Returns null for drawing scenes (floor plans and elevations).
+    // ------------------------------------------------------------
+    function Na__PmRows__BuildManualDoorsOnlyRow(scene, onChange) {
+        if (scene.PresentationMode__Scene__FloorPlanId || scene.PresentationMode__Scene__ElevationId) return null;
+
+        const isManualOnly = scene[Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY] === true;
+
+        const row = document.createElement('div');
+        row.className = 'na-pm-dev__row na-pm-dev__row--checkbox';
+
+        const label = document.createElement('label');
+        label.className = 'na-pm-dev__checkbox-label';
+        label.title     = 'When ticked, doors will not auto-open by proximity when transitioning to this scene in '
+                        + 'Fly or Walk mode and must be opened manually (double-click on desktop, double-tap on touch).';
+
+        const checkbox = document.createElement('input');
+        checkbox.type      = 'checkbox';
+        checkbox.className = 'na-pm-dev__checkbox';
+        checkbox.checked   = isManualOnly;
+
+        const text = document.createElement('span');
+        text.className   = 'na-pm-dev__checkbox-text';
+        text.textContent = 'Manual doors only - require press to open doors in Fly / Walk';
 
         checkbox.addEventListener('change', () => {
             onChange(checkbox.checked === true);
@@ -1103,6 +1155,22 @@
             }
             onMutate('flag', scene);
         }));
+
+        // MANUAL DOORS ONLY TOGGLE (3D scenes only)
+        // ------------------------------------------------------------
+        // Saved immediately on toggle, and if this scene is currently active
+        // on screen the editor syncs the live door proximity manual-only state
+        // straight away. Null on floor plan and elevation cards.
+        // ------------------------------------------------------------
+        const manualDoorsRow = Na__PmRows__BuildManualDoorsOnlyRow(scene, (manualDoorsOnly) => {
+            if (manualDoorsOnly) {
+                scene[Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY] = true;
+            } else {
+                delete scene[Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY]; // <-- Omit key when default
+            }
+            onMutate('flag', scene);
+        });
+        if (manualDoorsRow) advancedBody.appendChild(manualDoorsRow);
 
         // LIGHTING SUBSECTION | This scene's own sun and fill light
         // ------------------------------------------------------------

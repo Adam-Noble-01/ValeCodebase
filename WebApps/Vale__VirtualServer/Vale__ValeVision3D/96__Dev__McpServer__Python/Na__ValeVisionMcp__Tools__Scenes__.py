@@ -4,9 +4,12 @@
 #
 # FILE       : Na__ValeVisionMcp__Tools__Scenes__.py
 # PURPOSE    : Sort a project's saved scenes into carousel groups, add 3D scenes made by
-#              camera (a 3D plan, a 3D section), bind a section cut to a scene, and draw
-#              each card's picture with the app's own thumbnail renderer
+#              camera (a 3D plan, a 3D section), configure per-scene navigation mode and
+#              advanced options (fly/walk mode, manual-doors-only, layout-editor-only),
+#              bind a section cut to a scene, and draw each card's picture with the app's
+#              own thumbnail renderer
 # CREATED    : 01-Dec-2026 (MCP 1.3.0)
+# UPDATED    : 09-Dec-2026 (MCP 1.3.1 - per-scene navigation_mode, manual_doors_only, layout_editor_only)
 #
 # DESCRIPTION:
 # - Adam, 01-Dec-2026, on 64481 Telfer-Smith: "put the exterior scenes in a scene group for
@@ -53,6 +56,10 @@ import Na__ValeVisionMcp__Tools__LiveApp__ as Na__LiveApp
 NA_SCENES_KEY      = 'PresentationMode__SavedCameraScenes'
 NA_GROUPS          = 'PresentationMode__SavedCameraScenes__Groups'
 NA_SCENES          = 'PresentationMode__SavedCameraScenes__Scenes'
+NA_NAV_MODE_KEY    = 'PresentationMode__Scene__NavigationMode'                      # <-- 'fly' or 'walk'; absent means 'orbit'
+NA_NAV_MODES       = ('orbit', 'fly', 'walk')
+NA_MANUAL_DOORS_KEY = 'PresentationMode__Scene__ManualDoorsOnly'                    # <-- True suppresses Fly/Walk door proximity on scene arrival; absent means False
+NA_LAYOUT_ONLY_KEY = 'PresentationMode__Scene__LayoutEditorOnly'                    # <-- True hides scene from viewer carousel; absent means False
 NA_CUTS_KEY        = 'CrossSection__SceneData'
 NA_CUTS_SCENES     = 'CrossSection__SceneData__Scenes'
 NA_CUTS_DESCRIPTION = ('Per-scene ValeVision cross section bindings. Keyed by Presentation Mode scene NAME (stable across '
@@ -184,6 +191,44 @@ def Na__Scenes__InGroup(block, group_id):
     rows = [scene for scene in block[NA_SCENES] if scene.get('PresentationMode__Scene__GroupId') == group_id]
     return sorted(rows, key=lambda scene: (scene.get('PresentationMode__Scene__Order') or 999))
 
+
+def Na__Scenes__ResolveNavMode(scene):
+    mode = scene.get(NA_NAV_MODE_KEY)
+    return mode if mode in ('fly', 'walk') else 'orbit'
+
+
+def Na__Scenes__ApplyOptions(scene, spec, notes):
+    """Apply per-scene navigation mode and advanced flags, omitting keys when at default."""
+    applied = []
+    if 'navigation_mode' in spec and spec['navigation_mode'] is not None:
+        mode = str(spec['navigation_mode']).strip().lower()
+        if mode not in NA_NAV_MODES:
+            raise Na__ToolError('navigation_mode must be orbit, fly, or walk (got %r).' % (spec['navigation_mode'],))
+        if mode in ('fly', 'walk'):
+            scene[NA_NAV_MODE_KEY] = mode
+        else:
+            scene.pop(NA_NAV_MODE_KEY, None)                                        # <-- Orbit is the absent key
+        applied.append('navigation_mode=%s' % mode)
+    if 'manual_doors_only' in spec and spec['manual_doors_only'] is not None:
+        if not isinstance(spec['manual_doors_only'], bool):
+            raise Na__ToolError('manual_doors_only must be true or false.')
+        if spec['manual_doors_only']:
+            scene[NA_MANUAL_DOORS_KEY] = True
+        else:
+            scene.pop(NA_MANUAL_DOORS_KEY, None)                                    # <-- Disabled by default: omit key
+        applied.append('manual_doors_only=%s' % ('true' if spec['manual_doors_only'] else 'false'))
+    if 'layout_editor_only' in spec and spec['layout_editor_only'] is not None:
+        if not isinstance(spec['layout_editor_only'], bool):
+            raise Na__ToolError('layout_editor_only must be true or false.')
+        if spec['layout_editor_only']:
+            scene[NA_LAYOUT_ONLY_KEY] = True
+        else:
+            scene.pop(NA_LAYOUT_ONLY_KEY, None)                                     # <-- Disabled by default: omit key
+        applied.append('layout_editor_only=%s' % ('true' if spec['layout_editor_only'] else 'false'))
+    if applied:
+        notes.append('%s: %s' % (scene.get('PresentationMode__Scene__Name') or scene.get('PresentationMode__Scene__Id'), ', '.join(applied)))
+    return applied
+
 # endregion -------------------------------------------------------------------
 
 
@@ -284,13 +329,15 @@ def Na__Scenes__Summary(record, folder=None):
             thumb = scene.get('PresentationMode__Scene__ThumbnailUrl')
             row = {'id': scene.get('PresentationMode__Scene__Id'), 'name': scene.get('PresentationMode__Scene__Name'),
                    'order': scene.get('PresentationMode__Scene__Order'),
+                   'navigation_mode': Na__Scenes__ResolveNavMode(scene),
+                   'manual_doors_only': scene.get(NA_MANUAL_DOORS_KEY) is True,
                    'position_mm': [pos.get('Camera__DefaultPos__PosX'), pos.get('Camera__DefaultPos__PosY'), pos.get('Camera__DefaultPos__PosZ')],
                    'target_mm': [orbit.get('OrbitHelperCube__Position__PosX'), orbit.get('OrbitHelperCube__Position__PosY'), orbit.get('OrbitHelperCube__Position__PosZ')],
                    'fov_deg': (camera.get('Camera__DefaultMisc') or {}).get('Camera__DefaultMisc__Fov'),
                    'thumbnail': thumb, 'cut': Na__Cuts__Describe(cuts, scene)}
             if folder is not None and thumb and thumb.startswith(NA_THUMBS_REL):
                 row['thumbnailOnThisPc'] = (Path(folder) / NA_THUMBS_DIR / thumb[len(NA_THUMBS_REL):]).is_file()
-            if scene.get('PresentationMode__Scene__LayoutEditorOnly'):
+            if scene.get(NA_LAYOUT_ONLY_KEY):
                 row['layoutEditorOnly'] = True
             rows.append(row)
         groups.append({'id': group.get('PresentationMode__Group__Id'), 'name': group.get('PresentationMode__Group__Name'),
@@ -304,8 +351,8 @@ def Na__Scenes__Summary(record, folder=None):
 
 
 @Na__Tool('vv3d_scenes_get', 'Read a project\'s scene groups and scenes',
-          'Every carousel group (on or off) with its scenes in order: id, name, camera and orbit target in integer mm (three.js axes), FOV, '
-          'card picture, and any section cut bound to the scene. Reads the record, no browser.',
+          'Every carousel group (on or off) with its scenes in order: id, name, navigation_mode (orbit, fly, or walk), manual_doors_only, '
+          'camera and orbit target in integer mm (three.js axes), FOV, card picture, and any section cut bound to the scene. Reads the record, no browser.',
           {'project': {'type': 'string'}, 'target': NA_TARGET_SCHEMA},
           required=['project'], read_only=True)
 def Na__Tool__ScenesGet(arguments):
@@ -413,9 +460,25 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
             notes.append('warning: "%s" is %d characters and a phone card cuts at about %d' % (spec['name'], len(spec['name']), NA_LABEL_MAX_CHARS))
         if spec.get('section'):
             notes.append('%s: %s' % (spec['name'], Na__Cuts__Bind(work, cuts, scene, spec['section'], frame)))
+        Na__Scenes__ApplyOptions(scene, spec, notes)
         if not group.get('PresentationMode__Group__Enabled'):
             group['PresentationMode__Group__Enabled'] = True
             notes.append('group %s switched on: it now has scenes' % group['PresentationMode__Group__Name'])
+
+    # SCENE OPTIONS | Per-scene navigation mode and advanced flags on existing scenes
+    for spec in arguments.get('scene_options') or []:
+        targets = []
+        if spec.get('scene'):
+            targets.append(spec['scene'])
+        if spec.get('scenes'):
+            targets.extend(spec['scenes'])
+        if not targets:
+            raise Na__ToolError('Each scene_options entry needs scene or scenes.')
+        if not any(key in spec and spec[key] is not None for key in ('navigation_mode', 'manual_doors_only', 'layout_editor_only')):
+            raise Na__ToolError('Each scene_options entry needs at least one of navigation_mode, manual_doors_only, or layout_editor_only.')
+        for wanted in targets:
+            scene = Na__Scenes__RequireScene(block, wanted)
+            Na__Scenes__ApplyOptions(scene, spec, notes)
 
     # CUTS ON EXISTING SCENES
     for spec in arguments.get('sections') or []:
@@ -437,13 +500,14 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
     return changed
 
 
-@Na__Tool('vv3d_scenes_edit', 'Group scenes, add 3D scenes and bind cuts',
+@Na__Tool('vv3d_scenes_edit', 'Group scenes, add 3D scenes, set per-scene options and bind cuts',
           'Changes a project\'s carousel: groups (make, rename, switch on or off, reorder), assign (scenes into a group, in the order given, '
           'renumbered 1..n), new_scenes (a 3D scene by camera position and target, such as a 3D plan from above or a 3D section, with an optional '
-          'section cut bound to it), sections (bind or take away a cut on an existing scene). Writes PresentationMode__SavedCameraScenes and '
-          'CrossSection__SceneData with a revision kept, as the Scenes panel does; nothing else. Sandbox by default; real needs confirm_real_data '
-          'and refuses if the server\'s copy is newer. dry_run says what would change. Then vv3d_open, vv3d_view and vv3d_screenshot to look, '
-          'and vv3d_scene_thumbnails for the cards.',
+          'section cut and per-scene options), scene_options (set navigation_mode orbit/fly/walk, manual_doors_only to require manual door press '
+          'in Fly/Walk on transition, or layout_editor_only on existing scenes), sections (bind or take away a cut on an existing scene). Writes '
+          'PresentationMode__SavedCameraScenes and CrossSection__SceneData with a revision kept, as the Scenes panel does; nothing else. Sandbox '
+          'by default; real needs confirm_real_data and refuses if the server\'s copy is newer. dry_run says what would change. Then vv3d_open, '
+          'vv3d_view and vv3d_screenshot to look, and vv3d_scene_thumbnails for the cards.',
           {'project': {'type': 'string'}, 'target': NA_TARGET_SCHEMA, 'confirm_real_data': {'type': 'boolean'}, 'dry_run': {'type': 'boolean'},
            'frame': {'type': 'string', 'enum': ['three', 'sketchup'], 'description': 'Frame of every point and normal given. three (default): integer mm, Y up. sketchup: SketchUp mm, Z up, as vv3d_glb_region.py measures.'},
            'groups': {'type': 'array', 'items': {'type': 'object', 'required': ['name'], 'properties': {
@@ -459,7 +523,17 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
                'position_mm': NA_POINT_SCHEMA, 'target_mm': NA_POINT_SCHEMA, 'fov_deg': {'type': 'number', 'description': 'Vertical, default 45.'},
                'copy_layers_from': {'type': 'string', 'description': 'A scene whose model layer switches this one copies. Default the first scene that has them.'},
                'description': {'type': 'string', 'description': 'Kept with the orbit target, for whoever reads the record.'},
+               'navigation_mode': {'type': 'string', 'enum': ['orbit', 'fly', 'walk'], 'description': 'Arrival navigation mode: orbit (default, omits key), fly, or walk.'},
+               'manual_doors_only': {'type': 'boolean', 'description': 'When true, doors require manual press in Fly/Walk on transition (default false, omits key).'},
+               'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'},
                'section': NA_SECTION_SCHEMA}}},
+           'scene_options': {'type': 'array', 'description': 'Set navigation_mode, manual_doors_only, or layout_editor_only on existing scenes (one via scene, or several via scenes).',
+                             'items': {'type': 'object', 'properties': {
+                                 'scene': {'type': 'string', 'description': 'One scene id or name.'},
+                                 'scenes': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Several scene ids or names to update together.'},
+                                 'navigation_mode': {'type': 'string', 'enum': ['orbit', 'fly', 'walk'], 'description': 'Arrival navigation mode: orbit (default, omits key), fly, or walk.'},
+                                 'manual_doors_only': {'type': 'boolean', 'description': 'When true, doors require manual press in Fly/Walk on transition (default false, omits key).'},
+                                 'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'}}}},
            'sections': {'type': 'array', 'items': dict(NA_SECTION_SCHEMA, required=['scene'],
                                                        properties=dict(NA_SECTION_SCHEMA['properties'], scene={'type': 'string'}))}},
           required=['project'], destructive=True)

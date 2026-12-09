@@ -34,6 +34,10 @@
 //   before the move and enters the scene's mode on arrival, through
 //   Na__NavigationModes__Switcher. The instant snap frames such a scene
 //   correctly but never changes the mode.
+// - A scene may carry PresentationMode__Scene__ManualDoorsOnly (true; absent
+//   means false). Both ApplySceneCameraState and AnimateToScene sync the door
+//   proximity manual-only flag and swing shut any auto-opened doors when true
+//   so tight spaces do not auto-fly doors open on arrival.
 // - A scene may carry PresentationMode__Scene__Lighting, its own sun and fill
 //   light (Na__Scene__PerSceneLighting__). The instant snap applies it at once;
 //   AnimateToScene eases the lights from where they stand to it over the
@@ -48,6 +52,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.6.0 (v2.99.31)
+// - Applies per-scene PresentationMode__Scene__ManualDoorsOnly in both
+//   ApplySceneCameraState and AnimateToScene (at transition start and on
+//   arrival around EnterModeAtPose), calling Na__DoorProximity__SetManualOnly
+//   and swinging shut auto-opened doors when enabled.
+//
 // 30-Nov-2026 - Version 1.5.2 (v2.99.18)
 // - AnimateToScene releases Walk or Fly silently before flight and announces
 //   the mode confirmation pill once on arrival when the scene's arrival mode
@@ -175,6 +185,17 @@
     // @delegate: ../10__NavigationAndCameras/Na__Navmode__OrbitPivot__InteractionSwap.js
     // ------------------------------------------------------------
     import { Na__OrbitPivot__GetPivot } from '../10__NavigationAndCameras/Na__Navmode__OrbitPivot__InteractionSwap.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Scene Data and Door Proximity (Per-Scene Manual Doors Only)
+    // @delegate: ./Na__PresentationMode__ProjectJson__SceneData.js
+    // @delegate: ../25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js
+    // ------------------------------------------------------------
+    import { Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene } from './Na__PresentationMode__ProjectJson__SceneData.js';
+    import {
+        Na__DoorProximity__SetManualOnly,
+        Na__DoorProximity__CloseAutoOpenedDoors
+    } from '../25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -488,6 +509,10 @@
 
         Na__SceneLighting__ApplyScene(scene, { requestRender : false });                 // <-- The scene's own lighting, or the default when it has none (the render request below paints it)
 
+        const manualDoorsOnly = Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene(scene);
+        Na__DoorProximity__SetManualOnly(manualDoorsOnly);                               // <-- Sync per-scene manual-doors-only override
+        if (manualDoorsOnly) Na__DoorProximity__CloseAutoOpenedDoors();                  // <-- Swing shut any proximity-opened doors
+
         Na__PresentationMode__Camera__DispatchSceneActivated(scene);                     // <-- Per-scene bindings (e.g. cross sections) follow the scene
 
         Na__RenderLoop__RequestRender();                                                 // <-- Single frame redraw
@@ -585,10 +610,11 @@
         const easeFn      = Na__PresentationMode__Camera__ResolveEasing(easingName);
         const onComplete  = typeof opts.onComplete === 'function' ? opts.onComplete : null;
 
-        // RESOLVE THE ARRIVAL MODE
+        // RESOLVE THE ARRIVAL MODE AND PER-SCENE DOOR BEHAVIOUR
         const sceneMode       = Na__PresentationMode__Camera__ResolveSceneNavigationMode(scene);
         const arrivalMode     = (opts.applyNavigationMode === false) ? 'orbit' : sceneMode;
         const isFreeLookScene = Na__NavigationModes__IsFreeLookMode(sceneMode);  // <-- Framing follows the shot even when arriving in orbit
+        const manualDoorsOnly = Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene(scene);
 
         // CANCEL ANY IN-FLIGHT TRANSITION FIRST
         Na__PresentationMode__Camera__CancelCurrentTransition();
@@ -597,6 +623,10 @@
         // RELEASE WALK OR FLY IN PLACE SILENTLY | Confirm final mode on arrival instead
         const preFlightMode = Na__NavigationModes__GetActiveMode();
         Na__NavigationModes__ReleaseToOrbit(camera, controls, { silent: true });
+
+        // APPLY PER-SCENE MANUAL-DOORS-ONLY AT FLIGHT START (after ReleaseToOrbit clears old mode)
+        Na__DoorProximity__SetManualOnly(manualDoorsOnly);
+        if (manualDoorsOnly) Na__DoorProximity__CloseAutoOpenedDoors();          // <-- Swing shut auto-opened doors during flight
 
         // SYNC TAG-DRIVEN MODEL TOGGLES IMMEDIATELY (not animated — an instant cut reads better than a mid-flight pop-out)
         Na__ModelToggle__ApplySceneLayerVisibility(scene.PresentationMode__Scene__ModelLayerVisibility);
@@ -714,6 +744,7 @@
                 }
 
                 const isDrawingApproach = scene.PresentationMode__Scene__IsDrawingApproach === true;
+                Na__DoorProximity__SetManualOnly(manualDoorsOnly);               // <-- Hold flag before Fly/Walk activation enables proximity
                 if (arrivalMode === 'orbit') {
                     if (preFlightMode !== 'orbit' && !isDrawingApproach) {
                         Na__NavToolbar__SetActiveMode('orbit', { forceToast: true });
@@ -723,6 +754,8 @@
                         silent : (arrivalMode === preFlightMode) || isDrawingApproach
                     });
                 }
+                Na__DoorProximity__SetManualOnly(manualDoorsOnly);               // <-- Guarantee manual-only state right after mode entry
+                if (manualDoorsOnly) Na__DoorProximity__CloseAutoOpenedDoors();  // <-- Keep proximity-opened doors shut on arrival
 
                 Na__RenderLoop__RequestRender();                              // <-- One final clean frame
 

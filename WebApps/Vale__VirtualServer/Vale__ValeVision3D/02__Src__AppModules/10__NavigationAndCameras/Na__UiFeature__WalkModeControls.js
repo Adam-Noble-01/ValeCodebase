@@ -29,6 +29,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.1.2 (v2.99.31)
+// - Clears per-scene manual-doors-only mode (Na__DoorProximity__SetManualOnly)
+//   when leaving Walk mode and on manual toolbar entry (non-preservePose),
+//   while preserving the flag on pose-preserving scene transitions.
+//
 // 30-Nov-2026 - Version 1.1.1 (v2.99.18)
 // - Removed hardcoded 1000 mm entry nudge (reads walkConfig.entryForwardNudgeMm,
 //   default 0) and forwarded transitionOptions to ModeTransition for Walk/Fly
@@ -81,7 +86,8 @@
     // ------------------------------------------------------------
     import {
         Na__DoorProximity__Initialize,
-        Na__DoorProximity__SetEnabled
+        Na__DoorProximity__SetEnabled,
+        Na__DoorProximity__SetManualOnly
     } from '../25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js';
     // ------------------------------------------------------------
 
@@ -159,6 +165,7 @@
                 Na__WalkModeDesktop__Deactivate();                             // <-- Remove keyboard/mouse listeners
             }
             Na__DoorProximity__SetEnabled(false);                              // <-- Disable door proximity triggers
+            Na__DoorProximity__SetManualOnly(false);                           // <-- Leaving Walk clears any per-scene manual-doors-only lock
 
             Na__ModeTransition__WalkToOrbit(                                   // <-- Dolly-zoom back to Orbit or handoff in place
                 Na__UiFeature__WalkMode__Camera,
@@ -189,6 +196,9 @@
                     Na__WalkModeTouch__Activate(Na__UiFeature__WalkMode__Renderer.domElement, walkConfig);
                 } else {
                     Na__WalkModeDesktop__Activate(Na__UiFeature__WalkMode__Renderer.domElement, walkConfig);
+                }
+                if (mergedOptions.preservePose !== true) {
+                    Na__DoorProximity__SetManualOnly(false);                   // <-- Manual toolbar entry uses normal proximity auto-opening
                 }
                 Na__DoorProximity__SetEnabled(true);                           // <-- Enable door proximity triggers
                 Na__RenderLoop__RequestActiveRender('walk-mode');

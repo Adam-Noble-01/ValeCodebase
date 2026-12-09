@@ -22,6 +22,10 @@
 //   keeps opening as you approach and shutting behind you.
 // - Fixtures (cupboard doors and drawers, doorRecord.isFixture) are never
 //   touched here: they open on a press only.
+// - Per-scene ManualDoorsOnly mode (Na__DoorProximity__SetManualOnly) pauses
+//   automatic proximity opening and closing in Walk and Fly for tight spaces
+//   such as conservatories, while leaving manual double-click / double-tap
+//   door control and Video Studio's HoldClosed state untouched.
 // - Designed for fluid architectural walkthroughs with naturally opening doors.
 //
 // INTEGRATION:
@@ -33,6 +37,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.5.0 (ValeVision3D v2.99.31)
+// - Added per-scene manual-doors-only state (Na__DoorProximity__SetManualOnly,
+//   Na__DoorProximity__IsManualOnly, Na__DoorProximity__CloseAutoOpenedDoors),
+//   separate from Video Studio's HoldClosed state. When active, Update returns
+//   immediately so doors never auto-open or auto-close by proximity in Fly or
+//   Walk mode, while manual double-click / double-tap presses continue to work.
+//
 // 01-Dec-2026 - Version 1.4.0 (ValeVision3D v2.99.23; from TrueVision3D 1.4.0, v2.190.11)
 // - A fixture (doorRecord.isFixture: a cupboard door or a drawer, from
 //   Element Assembly Studio Pro's Openable Fronts) is never opened or shut by
@@ -132,6 +143,17 @@
     // ------------------------------------------------------------
 
 
+    // MODULE VARIABLES | Manual-Doors-Only State (Per-Scene Override)
+    // ------------------------------------------------------------
+    // Separate from Video Studio's HoldClosed so playback and export never
+    // collide with interactive scene transitions. While true, proximity never
+    // auto-opens or auto-closes doors in Walk or Fly; manual double-click and
+    // double-tap presses still open and close doors normally.
+    // ------------------------------------------------------------
+    let Na__DoorProximity__ManualOnly                      = false;      // <-- Scene requires manual door presses in Walk / Fly
+    // ------------------------------------------------------------
+
+
     // MODULE VARIABLES | Reusable Vectors (Avoid Per-Frame Allocation)
     // ------------------------------------------------------------
     const Na__DoorProximity__TempDoorWorldPos              = new THREE.Vector3();  // <-- Reusable door world position
@@ -167,6 +189,56 @@
     // ------------------------------------------------------------
     function Na__DoorProximity__SetEnabled(enabled) {
         Na__DoorProximity__Enabled = enabled;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Set Per-Scene Manual-Doors-Only State
+    // ------------------------------------------------------------
+    // true: proximity skips every door so Walk and Fly require a manual press.
+    // false: automatic proximity opening and closing resumes as normal.
+    // ------------------------------------------------------------
+    function Na__DoorProximity__SetManualOnly(manualOnly) {
+        Na__DoorProximity__ManualOnly = (manualOnly === true);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Read Per-Scene Manual-Doors-Only State
+    // ------------------------------------------------------------
+    function Na__DoorProximity__IsManualOnly() {
+        return Na__DoorProximity__ManualOnly === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Swing Shut Any Proximity-Opened Doors (Leave Manual Doors Alone)
+    // ------------------------------------------------------------
+    // Used when arriving at or switching on a manual-doors-only scene: doors
+    // that were opened automatically by proximity on the previous scene swing
+    // shut cleanly, while fixtures and doors a person pressed by hand stay
+    // exactly as set. Never clears manual flags or touches Video Studio holds.
+    // ------------------------------------------------------------
+    function Na__DoorProximity__CloseAutoOpenedDoors() {
+        if (!Na__DoorAnim__DoorRegistry || Na__DoorAnim__DoorRegistry.size === 0) return;
+
+        Na__DoorAnim__DoorRegistry.forEach((doorRecord) => {
+            if (doorRecord.isFixture === true) return;                           // <-- Fixtures open on a press only
+            if (doorRecord.isManual === true) return;                            // <-- Manually pressed doors stay as set
+
+            if (doorRecord.isIndependentPanels === true) {
+                doorRecord.panels.forEach((panel) => {
+                    if (panel.type === Na__DoorProximity__MOD_TYPE_FIXED) return;
+                    Na__DoorProximity__ApplyPanelNearState(doorRecord, panel, false);
+                });
+                return;
+            }
+
+            if (doorRecord.state === Na__DoorProximity__STATE_OPEN
+                || doorRecord.state === Na__DoorProximity__STATE_OPENING) {
+                Na__DoorAnim__ToggleDoor(doorRecord, Na__DoorProximity__SOURCE);
+            }
+        });
     }
     // ------------------------------------------------------------
 
@@ -384,6 +456,7 @@
     function Na__DoorProximity__Update(capsulePositionUnits) {
         if (!Na__DoorProximity__Initialized) return;
         if (!Na__DoorProximity__Enabled) return;
+        if (Na__DoorProximity__ManualOnly) return;
         if (!capsulePositionUnits) return;
         if (!Na__DoorAnim__DoorRegistry || Na__DoorAnim__DoorRegistry.size === 0) return;
 
@@ -457,6 +530,9 @@
     export {
         Na__DoorProximity__Initialize,
         Na__DoorProximity__SetEnabled,
+        Na__DoorProximity__SetManualOnly,
+        Na__DoorProximity__IsManualOnly,
+        Na__DoorProximity__CloseAutoOpenedDoors,
         Na__DoorProximity__SetHoldClosed,
         Na__DoorProximity__HoldClosedAt,
         Na__DoorProximity__CloseAllDoors,

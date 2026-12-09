@@ -127,6 +127,38 @@ def na_main():
     Na__Check('a promote without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_scenes_edit', {'project': project, 'target': 'real', 'groups': [{'name': 'Selftest'}]}))   # <-- Scenes: MCP 1.3.0
     Na__Check('a real scenes edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
+    scene_project, first_scene = None, None
+    all_projects = json.loads(client.tool('vv3d_project_list', {'limit': 50})['result']['content'][0]['text'])['projects']
+    for candidate in all_projects:
+        probe = client.tool('vv3d_scenes_get', {'project': candidate['id'], 'target': 'real'})
+        if probe['result'].get('isError'):
+            continue
+        scenes_read = json.loads(probe['result']['content'][0]['text'])
+        found_scene = next((row for group in scenes_read.get('groups') or [] for row in group.get('scenes') or []), None)
+        if found_scene is not None:
+            scene_project, first_scene = candidate['id'], found_scene
+            break
+    Na__Check('vv3d_scenes_get reports navigation_mode and manual_doors_only',
+              first_scene is not None and first_scene.get('navigation_mode') in ('orbit', 'fly', 'walk') and isinstance(first_scene.get('manual_doors_only'), bool), first_scene)
+    if scene_project and first_scene is not None:
+        dry_opt = json.loads(client.tool('vv3d_scenes_edit', {
+            'project': scene_project, 'target': 'real', 'dry_run': True,
+            'scene_options': [{'scene': first_scene['id'], 'navigation_mode': 'fly', 'manual_doors_only': True}]}
+        )['result']['content'][0]['text'])
+        dry_row = next((row for group in dry_opt.get('groups') or [] for row in group.get('scenes') or [] if row['id'] == first_scene['id']), None)
+        Na__Check('vv3d_scenes_edit dry_run applies fly mode and manual_doors_only',
+                  dry_opt.get('dryRun') is True and dry_row is not None and dry_row.get('navigation_mode') == 'fly' and dry_row.get('manual_doors_only') is True, dry_row)
+        dry_reset = json.loads(client.tool('vv3d_scenes_edit', {
+            'project': scene_project, 'target': 'real', 'dry_run': True,
+            'scene_options': [{'scene': first_scene['id'], 'navigation_mode': 'orbit', 'manual_doors_only': False}]}
+        )['result']['content'][0]['text'])
+        reset_row = next((row for group in dry_reset.get('groups') or [] for row in group.get('scenes') or [] if row['id'] == first_scene['id']), None)
+        Na__Check('vv3d_scenes_edit dry_run resets orbit and manual_doors_only false',
+                  reset_row is not None and reset_row.get('navigation_mode') == 'orbit' and reset_row.get('manual_doors_only') is False, reset_row)
+        refused, text = Na__Refused(client.tool('vv3d_scenes_edit', {'project': scene_project, 'target': 'real', 'dry_run': True, 'scene_options': [{'scene': first_scene['id']}]}))
+        Na__Check('scene_options with no option is refused', refused and 'at least one' in text, text)
+        refused, text = Na__Refused(client.tool('vv3d_scenes_edit', {'project': scene_project, 'target': 'real', 'dry_run': True, 'scene_options': [{'navigation_mode': 'fly'}]}))
+        Na__Check('scene_options with no scene is refused', refused and 'scene or scenes' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_scene_thumbnails', {'project': project, 'scenes': ['x']}))
     Na__Check('scene cards with no page are refused', refused and 'vv3d_open' in text, text)
     for name, arguments in (('vv3d_screenshot', {}), ('vv3d_view', {}), ('vv3d_eval', {'expression': '1'}), ('vv3d_probe_surface', {'spots_xz_mm': [[0, 0]]})):

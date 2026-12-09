@@ -77,6 +77,11 @@
 //   open or shut in Walk or Fly can neither ignore the clip nor come out of it
 //   'kept shut' in a state nobody chose.
 //
+// 09-Dec-2026 - Version 1.1.2 (ValeVision3D v2.99.31)
+// - Begin clears any per-scene manual-doors-only state
+//   (Na__DoorProximity__SetManualOnly(false)) alongside HoldClosed so Video
+//   Studio playback and export remain governed strictly by keyframes.
+//
 // =============================================================================
 
 
@@ -89,6 +94,7 @@
     import {
         Na__DoorProximity__Initialize,
         Na__DoorProximity__SetEnabled,
+        Na__DoorProximity__SetManualOnly,
         Na__DoorProximity__SetHoldClosed,
         Na__DoorProximity__HoldClosedAt,
         Na__DoorProximity__CloseAllDoors
@@ -232,6 +238,7 @@
 
             Na__DoorProximity__Initialize(thresholdMm);
             Na__DoorProximity__SetEnabled(true);
+            Na__DoorProximity__SetManualOnly(false);                         // <-- Per-scene manual-only never blocks Video Studio playback/export
             Na__DoorProximity__SetHoldClosed(false);                         // <-- A landing hold ends here; frames decide from now on
             Na__DoorAnim__ClearAllManual();                                  // <-- Doors set by hand in Walk or Fly: the clip's keyframes decide them now
 

@@ -39,6 +39,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.1.3 (v2.99.31)
+// - Clears per-scene manual-doors-only mode (Na__DoorProximity__SetManualOnly)
+//   when leaving Fly mode and on manual toolbar entry (non-preservePose), while
+//   preserving the flag on pose-preserving scene transitions.
+//
 // 30-Nov-2026 - Version 1.1.2 (v2.99.18)
 // - Forwarded transitionOptions to ModeTransition for Walk/Fly handoffs,
 //   in-place releases, and pose-preserving scene arrivals. Ported in lockstep
@@ -93,7 +98,8 @@
     // ------------------------------------------------------------
     import {
         Na__DoorProximity__Initialize,
-        Na__DoorProximity__SetEnabled
+        Na__DoorProximity__SetEnabled,
+        Na__DoorProximity__SetManualOnly
     } from '../25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js';
     // ------------------------------------------------------------
 
@@ -177,6 +183,7 @@
                 Na__FlyModeDesktop__Deactivate();                                // <-- Remove keyboard/mouse listeners
             }
             Na__DoorProximity__SetEnabled(false);                                // <-- Disable door proximity triggers
+            Na__DoorProximity__SetManualOnly(false);                             // <-- Leaving Fly clears any per-scene manual-doors-only lock
 
             Na__ModeTransition__FlyToOrbit(                                      // <-- Dolly-zoom back to Orbit or handoff in place
                 Na__UiFeature__FlyMode__Camera,
@@ -201,6 +208,9 @@
                     Na__FlyModeDesktop__Activate(Na__UiFeature__FlyMode__Renderer.domElement, flyConfig);
                 }
 
+                if (mergedOptions.preservePose !== true) {
+                    Na__DoorProximity__SetManualOnly(false);                     // <-- Manual toolbar entry uses normal proximity auto-opening
+                }
                 if (Na__UiFeature__FlyMode__DoorProximityEnabled) {
                     Na__DoorProximity__SetEnabled(true);                         // <-- Enable door proximity triggers
                 }

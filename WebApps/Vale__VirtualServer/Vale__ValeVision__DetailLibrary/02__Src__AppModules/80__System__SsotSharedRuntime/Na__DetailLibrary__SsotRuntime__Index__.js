@@ -16,6 +16,11 @@
 // DEVELOPMENT LOG:
 // 08-Dec-2026 - Detail Library v0.7.16 (the SSOT shared runtime)
 // - Created.
+// 09-Dec-2026 - Detail Library v0.7.18 (the opening presets, D33)
+// - Re-exports the roof vent opening presets (VentPresets).
+// 09-Dec-2026 - (D42, one mechanism march for every output)
+// - Re-exports Na__DlSsot__PoseVentSuMm (VentMechanism). A Node host imports
+//   the VentMechanism module directly: it is three-free.
 //
 // =============================================================================
 
@@ -52,6 +57,17 @@ export {
     Na__DlSsot__ScaleAnimMs,
     Na__DlSsot__CreateKinematicsRig
 } from './Na__DetailLibrary__SsotRuntime__KinematicsRig__.js';
+
+export {
+    Na__DlSsot__ROOF_VENT_PRESET_TOLERANCE_DEG,
+    Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS,
+    Na__DlSsot__RoofVentOpeningPresets,
+    Na__DlSsot__RoofVentPresetIsOn
+} from './Na__DetailLibrary__SsotRuntime__VentPresets__.js';
+
+export {
+    Na__DlSsot__PoseVentSuMm
+} from './Na__DetailLibrary__SsotRuntime__VentMechanism__.js';
 
 export {
     Na__DlSsot__EnsureStyles,

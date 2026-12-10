@@ -209,6 +209,7 @@ const VghLantern__DocPreview__DocumentState = (function() {
         // needs the app config, which is not parsed yet when this file evaluates.
         var MenuDataHandler  =  window.VghLantern__DocPreview__MenuDataHandler;
         if (MenuDataHandler) MenuDataHandler.VghLantern__DocPreview__MenuDataHandler__EnsureLoaded();
+        VghLantern__DocPreview__DocumentState__EnsureTermsLoaded();
 
         var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
         var pageCfg  =  VghLantern__DocumentState__PageConfig();
@@ -221,6 +222,53 @@ const VghLantern__DocPreview__DocumentState = (function() {
         VghLantern__DocumentState__Orientation  =  ConfigLoader.VghLantern__ConfigLoader__RequireString(pageCfg, 'DefaultOrientation', PAGE_LABEL);
 
         VghLantern__DocumentState__IsInitialised  =  true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Load the Terms Library for the Pack, Repainting When It Lands
+    // ------------------------------------------------------------
+    // Only Client Document used to load it, so a pack issued from Preview and Send
+    // without a visit there had no terms clauses and its export was blocked as if the
+    // library were missing (roof vent documents round, 09-Dec-2026). Started when the
+    // view state is first built and again whenever a terms file is still pending;
+    // the loader shares one fetch per file, so the calls cost nothing once loaded.
+    // Resolves true when every file has settled.
+    var VghLantern__DocumentState__TermsLoad  =  null;
+    var VghLantern__DocumentState__TermsRepaintAt  =  0;
+    const TERMS_REPAINT_GAP_MS  =  2000;                        // <-- Floor between terms repaints, so no loop can spin
+    function VghLantern__DocPreview__DocumentState__EnsureTermsLoaded() {
+        var Loader  =  window.VghLantern__Terms__MarkdownLoader;
+        if (!Loader || !Loader.VghLantern__Terms__MarkdownLoader__EnsureLoaded) return Promise.resolve(false);
+        if (VghLantern__DocumentState__TermsLoad) return VghLantern__DocumentState__TermsLoad;
+
+        VghLantern__DocumentState__TermsLoad  =  Promise.resolve(Loader.VghLantern__Terms__MarkdownLoader__EnsureLoaded())
+            .catch(function(loadError) {
+                console.error('[VghLantern__DocPreview__DocumentState] The terms library load failed:', loadError);
+                return false;
+            })
+            .then(function(loaded) {
+                VghLantern__DocumentState__TermsLoad  =  null;                  // <-- A failed file is retried by the next call
+
+                // The repaint can never feed back into another load straight away: it
+                // follows only a load that finished, runs as its own task (never in the
+                // same microtask chain as the render that asked), and at most once every
+                // TERMS_REPAINT_GAP_MS. Without these, a file that somehow stayed pending
+                // would loop render -> issue check -> load -> render and freeze the page.
+                var now  =  Date.now();
+                if (loaded !== true || now - VghLantern__DocumentState__TermsRepaintAt < TERMS_REPAINT_GAP_MS) return loaded;
+                VghLantern__DocumentState__TermsRepaintAt  =  now;
+                setTimeout(function() {
+                    var StateManager  =  window.VghLantern__AppCore__StateManager;
+                    var PageRenderer  =  window.VghLantern__DocPreview__PageRenderer;
+                    var state         =  StateManager ? StateManager.VghLantern__StateManager__GetState() : null;
+                    if (PageRenderer && state && state.currentMode === 'DocumentPreview') {
+                        PageRenderer.VghLantern__DocPreview__PageRenderer__Render();
+                    }
+                }, 0);
+                return loaded;
+            });
+        return VghLantern__DocumentState__TermsLoad;
     }
     // ------------------------------------------------------------
 
@@ -614,7 +662,8 @@ const VghLantern__DocPreview__DocumentState = (function() {
         VghLantern__DocPreview__DocumentState__BuildPagePlan          : VghLantern__DocPreview__DocumentState__BuildPagePlan,
         VghLantern__DocPreview__DocumentState__PageKindLabel          : VghLantern__DocPreview__DocumentState__PageKindLabel,
         VghLantern__DocPreview__DocumentState__SetPaperSize           : VghLantern__DocPreview__DocumentState__SetPaperSize,
-        VghLantern__DocPreview__DocumentState__DescribePage           : VghLantern__DocPreview__DocumentState__DescribePage
+        VghLantern__DocPreview__DocumentState__DescribePage           : VghLantern__DocPreview__DocumentState__DescribePage,
+        VghLantern__DocPreview__DocumentState__EnsureTermsLoaded      : VghLantern__DocPreview__DocumentState__EnsureTermsLoaded
     };
 
 // endregion -------------------------------------------------------------------

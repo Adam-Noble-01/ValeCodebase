@@ -138,7 +138,14 @@
                 "FrontLabel"            : "FRONT",
                 "FrontLabelFontMm"      : 2.4,
                 "FrontLabelGapMm"       : 2.5,
-                "Caption"               : "Roof glazing panel unit plan, not to scale. Front at the bottom; one bubble per unit, coded by unit type."
+                "VentLabel"             : "Roof Vent {id}",
+                "VentShortLabel"        : "{id}",
+                "VentLabelFontMm"       : 2.2,
+                "VentLineMm"            : 0.3,
+                "VentDashMm"            : [1.6, 1.0],
+                "VentColour"            : "#172b3a",
+                "VentNote"              : "09-Dec-2026 (roof vent documents round): where a roof vent sits the plan has no glazing unit (the vent's sash glass is the vent's own part, D11), and an empty white hole read as missing glass. Each vent is outlined dashed over its footprint, from the top of the panes shortened under it (or the eaves, into eaves) up to the ridge, across its span on the ridge, and named with its id: VentLabel when it fits the outline, else VentShortLabel. Nothing is drawn for a lantern with no vent.",
+                "Caption"               :"Roof glazing panel unit plan, not to scale. Front at the bottom; one bubble per unit, coded by unit type."
             },
 
             "Drawing": {
@@ -195,14 +202,15 @@
             "TableColumns": [
                 { "Key": "Drawing",   "Label": "Panel",           "WidthMm": 56 },
                 { "Key": "Code",      "Label": "Code",            "Weight": 0.85 },
-                { "Key": "Quantity",  "Label": "Qty",             "Weight": 0.5,  "Align": "right" },
-                { "Key": "Length",    "Label": "Length mm",       "Weight": 1.1,  "Align": "right" },
-                { "Key": "Width",     "Label": "Width mm",        "Weight": 1.1,  "Align": "right" },
-                { "Key": "Area",      "Label": "Area m2",         "Weight": 1.1,  "Align": "right" },
+                { "Key": "Quantity",  "Label": "Qty",             "Weight": 0.6,  "Align": "right" },
+                { "Key": "Length",    "Label": "Length mm",       "Weight": 1.05, "Align": "right" },
+                { "Key": "Width",     "Label": "Width mm",        "Weight": 1.05, "Align": "right" },
+                { "Key": "Area",      "Label": "Area m2",         "Weight": 1.05, "Align": "right" },
                 { "Key": "GlassType", "Label": "Glass Type",      "Weight": 1.6 },
-                { "Key": "Thickness", "Label": "Glass Thickness", "Weight": 1.1 },
-                { "Key": "Cavity",    "Label": "Cavity Spec",     "Weight": 1.15 }
+                { "Key": "Thickness", "Label": "Glass Thickness", "Weight": 1.25 },
+                { "Key": "Cavity",    "Label": "Cavity Spec",     "Weight": 1.1 }
             ],
+            "TableColumnsWeightNote"    : "09-Dec-2026 (roof vent documents round): Qty 0.5 and Glass Thickness 1.1 broke their bold headings inside the word on A4 portrait ('Qt y', 'Glass Thi ckness'). A heading word needs its width plus CellPaddingMm twice: Qty 8.0 mm, Thickness 17.6 mm at the 8.5 pt body; these weights give 9.1 and 19.0 on A4 portrait, and every other heading word still fits its column.",
             "TableColumnsNote"          : "The drawing column is a fixed width so every cut drawing is the same size; the rest share what is left by Weight, so A3 document paper widens the text columns, not the drawings. Length and Width are the top pane's, with the sealed unit's beneath when it differs.",
             "UnitPrefix"                : "unit ",
             "ProvisionalMarker"         : "*",

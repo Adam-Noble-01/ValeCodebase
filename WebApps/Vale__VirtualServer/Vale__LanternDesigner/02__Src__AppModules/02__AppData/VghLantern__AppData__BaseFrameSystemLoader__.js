@@ -21,6 +21,9 @@
      glaze bar end treatments at the eaves. The skeleton solver and the takeoff
      both run synchronously, so those numbers are answered from the index with
      documented fallbacks that match the shipped index values.
+   - Preloads every part once at boot (PreloadParts) and hands them back
+     synchronously (PreloadedPartsSync): the roof vent placement tests a Manual
+     winder against these sections inside the solve (D44, DATUM v1.52).
 
    WHY THIS IS SEPARATE FROM THE PROFILE AND COMPONENT LOADERS:
    - Same reasoning as the glaze bar system: a fixed assembly of parts that are
@@ -105,6 +108,8 @@ const VghLantern__AppData__BaseFrameSystemLoader = (function() {
     let VghLantern__BaseFrameSystemLoader__AssetCache    =  {};              // <-- AssetId -> parsed asset JSON
     let VghLantern__BaseFrameSystemLoader__AssetPromise  =  {};              // <-- AssetId -> in-flight fetch
     let VghLantern__BaseFrameSystemLoader__FaceCache     =  {};              // <-- AssetId -> stitched face result
+    let VghLantern__BaseFrameSystemLoader__PreloadedParts  =  null;          // <-- D44: every part resolved once at boot, for the synchronous solve
+    let VghLantern__BaseFrameSystemLoader__PreloadPromise  =  null;          // <-- The in-flight preload shared by concurrent callers
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -391,6 +396,54 @@ const VghLantern__AppData__BaseFrameSystemLoader = (function() {
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Preload Every Part Once, for the Synchronous Solve
+    // ------------------------------------------------------------
+    // D44 (DATUM v1.52): the roof vent placement tests a Manual winder against
+    // the eaves sections inside the solve, which is synchronous. Init awaits
+    // this beside the index, and the Node harnesses after their indexes, so the
+    // parts are in hand before the first solve. The records are the ones
+    // ResolveParts returns, from the same memoised faces: nothing is fetched or
+    // stitched twice. Kept only when EVERY part resolved: a missing section must
+    // read as "not loaded", never as "nothing there".
+    function VghLantern__BaseFrameSystemLoader__PreloadParts() {
+        if (VghLantern__BaseFrameSystemLoader__PreloadPromise) return VghLantern__BaseFrameSystemLoader__PreloadPromise;
+
+        VghLantern__BaseFrameSystemLoader__PreloadPromise  =  (async function() {
+            try {
+                var parts     =  await VghLantern__BaseFrameSystemLoader__ResolveParts();
+                var expected  =  VghLantern__BaseFrameSystemLoader__ListParts().filter(function(part) { return Boolean(part); }).length;
+
+                if (expected === 0 || parts.length !== expected) {
+                    console.error('[VghLantern__BaseFrameSystemLoader] Preload resolved ' + parts.length + ' of '
+                        + expected + ' parts: the solve will report the eaves sections as not loaded.');
+                    VghLantern__BaseFrameSystemLoader__PreloadedParts  =  null;
+                } else {
+                    VghLantern__BaseFrameSystemLoader__PreloadedParts  =  parts;
+                }
+
+            } catch (error) {
+                console.error('[VghLantern__BaseFrameSystemLoader] Preload failed:', error.message);
+                VghLantern__BaseFrameSystemLoader__PreloadedParts  =  null;
+            }
+
+            return VghLantern__BaseFrameSystemLoader__PreloadedParts;
+        })();
+
+        return VghLantern__BaseFrameSystemLoader__PreloadPromise;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Preloaded Parts, Read Synchronously
+    // ------------------------------------------------------------
+    // Null until PreloadParts has finished with every part: a caller treats null
+    // as "not loaded" and says so.
+    function VghLantern__BaseFrameSystemLoader__PreloadedPartsSync() {
+        return VghLantern__BaseFrameSystemLoader__PreloadedParts;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -408,7 +461,9 @@ const VghLantern__AppData__BaseFrameSystemLoader = (function() {
         VghLantern__BaseFrameSystemLoader__EavesInterface    : VghLantern__BaseFrameSystemLoader__EavesInterface,
         VghLantern__BaseFrameSystemLoader__ReslopeReference  : VghLantern__BaseFrameSystemLoader__ReslopeReference,
         VghLantern__BaseFrameSystemLoader__DescribeParts     : VghLantern__BaseFrameSystemLoader__DescribeParts,
-        VghLantern__BaseFrameSystemLoader__ResolveParts      : VghLantern__BaseFrameSystemLoader__ResolveParts
+        VghLantern__BaseFrameSystemLoader__ResolveParts      : VghLantern__BaseFrameSystemLoader__ResolveParts,
+        VghLantern__BaseFrameSystemLoader__PreloadParts      : VghLantern__BaseFrameSystemLoader__PreloadParts,
+        VghLantern__BaseFrameSystemLoader__PreloadedPartsSync : VghLantern__BaseFrameSystemLoader__PreloadedPartsSync
     };
 
 // endregion -------------------------------------------------------------------

@@ -64,6 +64,19 @@
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   09-Dec-2026 - Version 0.10.22 - MODEL_BUILD_TOKEN bumped to v11: every vent edge
+                 sits on a bar (D37), the two hip apex cowls are made identical
+                 (D39, up to 1.5 mm at every pitch, 22.5 included), and an ETR
+                 vent's drawing is posed shut by the runtime's rig (D42), so 15 of
+                 its 16 push-chain links are no longer drawn. It also covers the
+                 ridge lead built as runs over each vent (D38, landed 02:34:29).
+   09-Dec-2026 - Version 0.10.21 - MODEL_BUILD_TOKEN bumped to v10: the ridge and
+                 hips hold their heights at every pitch (D28, D35, D36), so every
+                 lantern away from 22.5 draws its ridge and hips differently under
+                 the same stage key, and every stored drawing renders again. The
+                 same bump covers the stage sampler's fix in this version: a
+                 vent's sash panes no longer draw a second time at the vent's
+                 own origin, so every stored drawing with vents was wrong.
    08-Dec-2026 - Version 0.10.19 - MODEL_BUILD_TOKEN bumped to v9: the roof vents
                  are staged, so a lantern with an opener chosen draws differently
                  under the same stage key, and every stored drawing renders again.
@@ -136,7 +149,23 @@
     // with an opener chosen keeps its stage key but now gains vents, and its
     // shortened panes and cut bars, so its stored drawing is no longer the
     // lantern. Lanterns without vents draw as before and render once again.
-    const MODEL_BUILD_TOKEN  =  '2026-12-08-roof-vents-v9';
+    // 09-Dec-2026 (v0.10.21, D28, D35, D36): the ridge and hip blocking and lead
+    // hold their heights over the bar datum at every pitch, the hip sections are
+    // cut at the true backing angle, and the ridge beam's top is backed to the
+    // glass from about 36.8 degrees. Every pitch but 22.5 draws its ridge and hips
+    // differently under the same stage key; at 22.5 every mesh is unchanged and
+    // its drawings simply render once again. Also v0.10.21: the stage sampler
+    // refreshes the world matrix of glass too, so a vent's sash panes stop
+    // drawing a second time at the vent's own origin.
+    // 09-Dec-2026 (v0.10.22, D37, D39, D42): every vent edge sits on a bar, so a
+    // vented face's block bar moves to the vent's edge (Mode01) or a bar is added
+    // there (Mode02); the two hip apex cowls are made identical by a centred
+    // section table, moving each by up to 1.5 mm at every pitch, 22.5 included,
+    // so lanterns without vents render once again too. Also: an ETR vent's
+    // drawing is posed shut by the runtime's rig, so 15 of its 16 push-chain
+    // links (up to 94 mm behind the motor casing) are no longer drawn. And the
+    // ridge lead is built as runs, cut over each vent (D38, landed before this).
+    const MODEL_BUILD_TOKEN  =  '2026-12-09-vent-edge-bars-cowls-v11';
     // ------------------------------------------------------------
 
 

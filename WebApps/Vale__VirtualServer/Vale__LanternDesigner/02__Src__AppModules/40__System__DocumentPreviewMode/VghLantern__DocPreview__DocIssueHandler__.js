@@ -336,6 +336,17 @@ const VghLantern__DocPreview__DocIssueHandler = (function() {
                 ' Missing: ' + model.Issues.FailedSections.join(', ') + '.'));
         }
 
+        // Not read yet is not missing: the export waits (an ERROR holds it, so terms
+        // never print empty) and the load is started here in case nothing else has,
+        // with the preview repainted when it lands.
+        if (model.Issues.PendingSections && model.Issues.PendingSections.length) {
+            issues.push(VghLantern__DocIssue__Make(SEVERITY_ERROR,
+                ConfigLoader.VghLantern__ConfigLoader__RequireString(messages, 'TermsLibraryLoadingMessage', ISSUES_LABEL)));
+            if (DocumentState.VghLantern__DocPreview__DocumentState__EnsureTermsLoaded) {
+                DocumentState.VghLantern__DocPreview__DocumentState__EnsureTermsLoaded();
+            }
+        }
+
         if (model.Issues.IsUnreviewed) {
             issues.push(VghLantern__DocIssue__Make(SEVERITY_WARNING,
                 ConfigLoader.VghLantern__ConfigLoader__RequireString(messages, 'TermsUnreviewedMessage', ISSUES_LABEL)));

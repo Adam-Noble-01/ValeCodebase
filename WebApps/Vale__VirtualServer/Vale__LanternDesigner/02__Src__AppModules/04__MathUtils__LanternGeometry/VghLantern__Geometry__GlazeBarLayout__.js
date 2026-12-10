@@ -121,6 +121,22 @@
    An into-eaves vent's inner bars are removed. LayoutBase returns { SetOut, Bars }
    before any vent change, for the solve when its caller has no bar set.
 
+   Every vent edge sits on a bar, ridge to eaves (D37, DATUM v1.29). Where a
+   vent edge has none (an edge stopped at a ridge block in Mode01; any ridge-end
+   edge in Mode02) the solve asks for one, on that vent's face only:
+       MoveToVentEdge  Mode01: the face's block bar moves to the vent's edge and
+                       runs eaves to ridge there, like a common. It keeps its id
+                       and carries MovedByVentId and MovedFromLongAxisMm (the
+                       block station it left)
+       AddAtVentEdge   Mode02: a new bar 'bar_<slopeKey>_ventedge_<n|p>' at the
+                       vent's edge, eaves to ridge, carrying AddedByVentId
+   Both also carry VentId and, as the vent's flanking bars, its trim. The jack
+   bars stay, so the first jack pane is a pane wider with a short ridge edge
+   under the block. SetOut.LongAxisStationsMm stays the standard set-out (every
+   face without such a vent keeps it); Layout adds SetOut.VentEdgeBars, one
+   { SlopeKey, BarId, Kind, VentId, LongAxisMm, FromLongAxisMm } per moved or
+   added bar, only when there is one, so a drawing of that face can show it.
+
    Bar roles : 'glazingBar' | 'transom'
    EavesEnd  : 'start' | 'end' | null - which endpoint sits on the eaves datum
                ring. LengthMm is the DATUM length between the solved endpoints;
@@ -578,24 +594,31 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
     // ------------------------------------------------------------
     // shortSign selects which long slope: -1 for the -v side, +1 for the +v side.
     function VghLantern__GlazeBarLayout__BuildLongSlopeBars(bars, frame, shortSign, stations, slopeKey) {
-        var i, longOffset, endShortOffset, startPt, endPt;
+        var i, ends;
 
         for (i = 0; i < stations.length; i++) {
-            longOffset  =  stations[i];
+            ends  =  VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, shortSign, stations[i]);
+            VghLantern__GlazeBarLayout__PushBar(bars, 'bar_' + slopeKey + '_' + i, 'glazingBar', slopeKey, ends.Start, ends.End, 'start');
+        }
+    }
+    // ------------------------------------------------------------
 
-            // Inboard of the ridge ends the bar reaches the ridge (v = 0).
-            // Outboard it stops on the hip, walked in plan by the helper.
-            endShortOffset  =  VghLantern__GlazeBarLayout__HipShortOffset(frame, longOffset);
 
-            startPt  =  frame.MapTo(longOffset, shortSign * frame.HalfShortMm, frame.EavesLevelMm);
-            endPt    =  frame.MapTo(
+    // HELPER FUNCTION | The Two Ends of a Long Slope Bar at One Long Offset
+    // ------------------------------------------------------------
+    // Inboard of the ridge ends the bar reaches the ridge (v = 0). Outboard it
+    // stops on the hip, walked in plan by the helper. Also where a bar moved or
+    // added at a vent edge (D37) is put, so it is made exactly as a common is.
+    function VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, shortSign, longOffset) {
+        var endShortOffset  =  VghLantern__GlazeBarLayout__HipShortOffset(frame, longOffset);
+        return {
+            Start : frame.MapTo(longOffset, shortSign * frame.HalfShortMm, frame.EavesLevelMm),
+            End   : frame.MapTo(
                 longOffset,
                 shortSign * endShortOffset,
                 VghLantern__GlazeBarLayout__LevelAtShortOffset(frame, endShortOffset)
-            );
-
-            VghLantern__GlazeBarLayout__PushBar(bars, 'bar_' + slopeKey + '_' + i, 'glazingBar', slopeKey, startPt, endPt, 'start');
-        }
+            )
+        };
     }
     // ------------------------------------------------------------
 
@@ -694,6 +717,25 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
 // exactly as they were before vents existed.
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Where a Bar Added at a Vent Edge Goes in the List (D37)
+    // ------------------------------------------------------------
+    // After the last glazing bar on its face that starts before it along the long axis;
+    // before the face's first bar when none does. The list is otherwise as laid out.
+    function VghLantern__GlazeBarLayout__SlotAlongFace(bars, bar, longAxis) {
+        var key    =  longAxis === 'y' ? 'y' : 'x';
+        var at     =  -1;
+        var first  =  -1;
+        var i;
+        for (i = 0; i < bars.length; i++) {
+            if (bars[i].SlopeKey !== bar.SlopeKey || bars[i].Role !== bar.Role) continue;
+            if (first < 0) first = i;
+            if (bars[i].Start[key] < bar.Start[key]) at = i;
+        }
+        if (at >= 0) return at + 1;
+        return first >= 0 ? first : bars.length;
+    }
+    // ------------------------------------------------------------
+
     // SUB FUNCTION | Apply the Vent Placement's Bar Changes in Place
     // ------------------------------------------------------------
     // Returns the placement result (or null) so the caller can publish it.
@@ -707,12 +749,47 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
         var placed  =  Placement.VghLantern__RoofVentPlacement__Solve(lantern, skeleton, { SetOut : setOut, Bars : bars });
         if (!placed || !placed.Enabled || !placed.BarChanges.length) return placed;
 
-        var byId  =  {};
-        var i;
+        var byId      =  {};
+        var edgeBars  =  [];
+        var i, change, bar;
         for (i = 0; i < bars.length; i++) byId[bars[i].Id] = bars[i];
 
+        // D37 FIRST: a vent edge with no bar under it gets one (the face's block bar,
+        // moved, or a new bar), so the trims below find it by its id.
+        var Solver   =  window.VghLantern__Geometry__SkeletonSolver;
+        var frame    =  VghLantern__GlazeBarLayout__ReadFrame(skeleton);
+        var isMove, ends, count;
+        for (i = 0; i < placed.BarChanges.length; i++) {
+            change  =  placed.BarChanges[i];
+            isMove  =  change.Kind === Placement.VGHLANTERN__ROOFVENT__CHANGE_MOVE;
+            if (!isMove && change.Kind !== Placement.VGHLANTERN__ROOFVENT__CHANGE_ADD) continue;
+            ends  =  VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, change.SlopeKey === 'short+' ? 1 : -1, change.LongAxisMm);
+            if (isMove) {
+                bar  =  byId[change.BarId];
+                if (!bar) continue;
+                bar.Start                =  ends.Start;
+                bar.End                  =  ends.End;
+                bar.LengthMm             =  Solver.VghLantern__SkeletonSolver__Distance(ends.Start, ends.End);
+                bar.VentId               =  change.VentId;
+                bar.MovedByVentId        =  change.VentId;                   // <-- Off its block, onto the vent's edge (D37)
+                bar.MovedFromLongAxisMm  =  change.FromLongAxisMm;
+            } else {
+                count  =  bars.length;
+                VghLantern__GlazeBarLayout__PushBar(bars, change.BarId, 'glazingBar', change.SlopeKey, ends.Start, ends.End, 'start');
+                if (bars.length === count) continue;
+                bar  =  bars.pop();
+                bar.VentId         =  change.VentId;
+                bar.AddedByVentId  =  change.VentId;                         // <-- A bar of its own at the vent's edge (D37)
+                bars.splice(VghLantern__GlazeBarLayout__SlotAlongFace(bars, bar, setOut.LongAxis), 0, bar);  // <-- In its place along the face, so names and lists read in order
+                byId[bar.Id]       =  bar;
+            }
+            edgeBars.push({ SlopeKey : change.SlopeKey, BarId : change.BarId, Kind : change.Kind, VentId : change.VentId,
+                            LongAxisMm : change.LongAxisMm, FromLongAxisMm : isMove ? change.FromLongAxisMm : null });
+        }
+        if (edgeBars.length) setOut.VentEdgeBars  =  edgeBars;               // <-- Only with such a bar: without one the set-out is as before D37
+
         var removeIds  =  {};
-        var change, bar, start, end, len, f;
+        var start, end, len, f;
         for (i = 0; i < placed.BarChanges.length; i++) {
             change  =  placed.BarChanges[i];
             bar     =  byId[change.BarId];
@@ -956,7 +1033,8 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
         VGHLANTERN__GLAZEBAR__MODE_BAR_CENTRED   : MODE_BAR_CENTRED,
         VGHLANTERN__GLAZEBAR__MODE_PANE_CENTRED  : MODE_PANE_CENTRED,
         VGHLANTERN__GLAZEBAR__MODE_DEFAULT       : MODE_DEFAULT,
-        VGHLANTERN__GLAZEBAR__MIN_END_PANE_MM    : MIN_END_PANE_WIDTH_MM
+        VGHLANTERN__GLAZEBAR__MIN_END_PANE_MM    : MIN_END_PANE_WIDTH_MM,
+        VGHLANTERN__GLAZEBAR__MIN_PANE_WIDTH_MM  : MIN_PANE_WIDTH_MM               // <-- D37: the roof vent solve holds the panes beside a vent edge bar to it
     };
 
 // endregion -------------------------------------------------------------------

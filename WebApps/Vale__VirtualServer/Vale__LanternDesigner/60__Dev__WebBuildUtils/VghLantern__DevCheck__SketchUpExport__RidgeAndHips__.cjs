@@ -52,6 +52,7 @@ const load = rel => vm.runInContext(fs.readFileSync(path.join(MOD, rel), 'utf8')
     '02__AppData/VghLantern__AppData__RidgeHipDepthTable__.js',
     '02__AppData/VghLantern__AppData__RidgeSystemLoader__.js',
     '02__AppData/VghLantern__AppData__HipSystemLoader__.js',
+    '02__AppData/VghLantern__AppData__GlazeBarSystemLoader__.js',     // <-- the ridge beam reads the glass underside from it (D36, 0.10.21)
     '80__System__SketchUpExport/VghLantern__SketchUpExport__SweepGeometry__.js',
     '80__System__SketchUpExport/VghLantern__SketchUpExport__PartFactory__.js',
     '80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__JoineryAndComponents__.js',
@@ -91,7 +92,13 @@ function signedVolume(part) {
     return total;
 }
 
+// Every console.error the brain raises is counted: "drawn as authored" means a module the beam needs was missing,
+// and a check that passes over it would be passing on the wrong beam.
+const brainErrors = [];
+sandbox.console = Object.assign({}, console, { error: (...a) => { brainErrors.push(a.join(' ')); console.error(...a); } });
+
 (async () => {
+    await sandbox.VghLantern__AppData__GlazeBarSystemLoader.VghLantern__GlazeBarSystemLoader__LoadIndex();
     const warnings = [];
     const result   = await sandbox.VghLantern__SketchUpExport__Encoders__RidgeAndHips
         .VghLantern__SketchUpExport__Encoders__RidgeAndHips(skeleton, lantern, warnings);
@@ -259,6 +266,25 @@ function signedVolume(part) {
         `(${leadedResult.Parts.length} parts against ${parts.length})`);
     check('a leaded only ridge keeps everything else',
         ['ridgeCore', 'ridgeBeam', 'ridgeBlocking', 'ridgeFlashing'].every(r => leadedRoles.indexOf(r) !== -1));
+
+    // -- THE RIDGE BEAM AT EVERY PITCH (D36, 0.10.21) -----------------------
+    // From about 36.8 degrees the beam's top outer arris is backed to the glass underside: each arris point becomes
+    // two, so the exported beam carries two more section points than at the authored 22.5. Below that, and at 22.5,
+    // the beam is the authored section. This proves the export takes the brain's beam, not a copy of its own.
+    const beamAt = async (pitch) => {
+        const l = JSON.parse(JSON.stringify(lantern));
+        l.Lantern__RoofPitch__Config.Lantern__RoofPitch__Config__PitchDegrees = pitch;
+        const s = sandbox.VghLantern__Geometry__SkeletonSolver.VghLantern__SkeletonSolver__Solve(l);
+        const r = await sandbox.VghLantern__SketchUpExport__Encoders__RidgeAndHips.VghLantern__SketchUpExport__Encoders__RidgeAndHips(s, l, []);
+        const b = r.Parts.find(p => role(p) === 'ridgeBeam');
+        return b ? b.PointsA.length : -1;
+    };
+    const beam225 = await beamAt(22.5), beam30 = await beamAt(30), beam40 = await beamAt(40), beam45 = await beamAt(45);
+    check('the exported ridge beam is the brain\'s: the authored section to 30 deg, backed to the glass at 40 and 45',
+        beam225 > 0 && beam30 === beam225 && beam40 === beam225 + 2 && beam45 === beam225 + 2,
+        `(section points: 22.5 ${beam225}, 30 ${beam30}, 40 ${beam40}, 45 ${beam45})`);
+    check('the brain raised no error while the ridge and hips were exported',
+        brainErrors.length === 0, brainErrors.length ? `(${brainErrors[0]})` : '');
 
     if (warnings.length) {
         console.log('\nWarnings carried into the payload:');

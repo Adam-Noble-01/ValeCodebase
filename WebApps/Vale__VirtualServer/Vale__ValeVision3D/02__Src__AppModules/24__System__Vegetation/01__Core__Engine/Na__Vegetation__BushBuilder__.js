@@ -97,6 +97,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Version 1.2.1 (ValeVision3D v2.99.28)
+// - A GROUNDED FOOT (Adam, 09-Dec-2026, of the Upright Shrub: "edit this one but so it touches
+//   the ground See it awkwardly hovers?"). MassesUpright's lowest mass sits about a quarter of
+//   the way up, so the bush stood in the air. A recipe with Masses__FootSinkMm now has its
+//   balls stretched down after the fit (FootOf, FootY): the lowest ball's bottom goes that far
+//   below the ground, which the drawer clips, the top stays put, and no random number is drawn.
+//   Read only when present: every other asset, and a project's pinned copy made before it, is
+//   unchanged.
+//
 // 17-Nov-2026 - Version 1.2.0 (ValeVision3D v2.99.0, TrueVision3D v2.189.0)
 // - FloweringMound, SpikedClump, GrassFountain and MultiStem, version 1 each, and what a ball
 //   may carry for them (polar, noCusps, ink, lodR), a head's mark (parts.marked) and
@@ -538,6 +547,44 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Where a Grounded Plant's Foot Is: the Lowest Ball, and How Far It Comes Down
+    // ------------------------------------------------------------
+    // all: the balls before the fit; fitY: the fit's height factor. Null (nothing moves) for a
+    // recipe without Masses__FootSinkMm, or a plant whose lowest ball already reaches the ground.
+    // Draws no random number, so the plant is the same bush, its foot brought down.
+    // ------------------------------------------------------------
+    function Na__VegBuild__FootOf(recipe, all, fitY) {
+        const sinkMm = recipe.Asset__Masses ? recipe.Asset__Masses.Masses__FootSinkMm : undefined;
+        if (typeof sinkMm !== 'number' || all.length === 0) return null;
+
+        let lowBottom = Infinity, lowCentre = 0, topCentre = -Infinity;
+        all.forEach((m) => {
+            const y = m.y * fitY;
+            if (m.tier === Na__VegBuild__TIER_MASS && y - m.r < lowBottom) { lowBottom = y - m.r; lowCentre = y; }   // <-- The body, not a stray nub: one nub on the ground would leave the bush floating
+            if (y > topCentre) topCentre = y;
+        });
+        if (lowBottom === Infinity) return null;
+        const drop = lowBottom + sinkMm / 1000;                                // <-- The lowest mass's bottom goes this far down: to the ground, and the sink below it
+        if (drop <= 0 || topCentre - lowCentre <= 1e-6) return null;
+        return { drop, lowCentre, topCentre };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Ball's Height with the Foot Brought Down
+    // ------------------------------------------------------------
+    // A stretch, not a shift: the lowest ball comes down the whole drop, the top ball not at all,
+    // and every ball between by its share, so the plant keeps its height and its top. Clamped,
+    // so no ball comes down further than the lowest: none ends below the sink.
+    // ------------------------------------------------------------
+    function Na__VegBuild__FootY(y, foot) {
+        if (!foot) return y;
+        const share = (foot.topCentre - y) / (foot.topCentre - foot.lowCentre);
+        return y - foot.drop * Math.min(1, Math.max(0, share));
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Fit a Plant's Balls to Its Size, and Set Them in the World
     // ------------------------------------------------------------
     // parts: { masses, clumps, nubs, blades, a, b, h, widthM, depthM, highM, faces, core, bladesUnder }.
@@ -568,6 +615,9 @@
             maxY = Math.max(maxY, m.y + m.r);
         });
         const fitX = a / maxX, fitZ = b / maxZ, fitY = h / maxY;
+
+        // A GROUNDED FOOT | v1.2.1, see the header. Only a recipe with Masses__FootSinkMm, so no other plant moves
+        const foot = Na__VegBuild__FootOf(recipe, all, fitY);
 
         // INTO THE WORLD | Yaw about +Y, then the plop's place. Mm to metres once, here.
         const yaw  = ((plop.yawDeg || 0) * Math.PI) / 180;
@@ -642,7 +692,7 @@
             const m  = all[i];
             const lx = m.x * fitX * zoom, lz = m.z * fitZ * zoom;
             bush.cx[i]   = ox + lx * cosY + lz * sinY;
-            bush.cy[i]   = oy + m.y * fitY * zoom;
+            bush.cy[i]   = oy + Na__VegBuild__FootY(m.y * fitY, foot) * zoom;
             bush.cz[i]   = oz - lx * sinY + lz * cosY;
             bush.r[i]    = m.r * zoom;
             bush.tier[i] = m.tier;

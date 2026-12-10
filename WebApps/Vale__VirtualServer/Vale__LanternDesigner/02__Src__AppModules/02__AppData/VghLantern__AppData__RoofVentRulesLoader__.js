@@ -36,6 +36,24 @@
      D26). With Placement.RidgeEndStopsAtRidgeBlock on, the solve stops that part
      at the face of a ridge block and the key is required; off (the shipped
      value, POST 36) it may be null.
+   - Rules.Hinges { KerbLeafValeId, CornerInsetMm, CornerEndClearMm,
+     MiddleHingeBays, LeafLengthMm, BayEndClearMm, LeafClearMm }: where the
+     builder puts each vent's hinges (SetOut__Hinges, Detail Library 0.7.17,
+     agreed 09-Dec-2026). Optional: null, and named in MissingOptional, when the
+     record has no key or any part of it; the solve then gives no hinge stations
+     and nothing is typed in their place.
+   - Rules.Hinges.LeafEnvelope { TipDownSlopeMm, TopOverDatumMm,
+     BottomOverDatumMm, SectionMm, AlongRidgeFromStationMm }: the kerb leaf in
+     the record's canonical vent frame (down the slope from
+     SetOut__RidgeDatumPointSuMm, over the 03 - Datum square to the slope), as
+     the builder writes it from 30_2071 (DATUM v1.47 and v1.49, D29): its tip
+     and the top and bottom of its flat leg (SetOut__Hinges.LeafTipDownSlopeMm,
+     .LeafTopOverDatumMm, .LeafBottomOverDatumMm), its section as an ordered
+     outline of [down-slope, over-datum] pairs (.LeafSectionMm; the leaf is a
+     straight extrusion along the ridge) and its extent along the detail's +X
+     from the hinge station (.LeafAlongRidgeFromStationMm). Optional as one
+     group: null, and each missing key named in MissingOptional, when any part
+     is missing or malformed; the hinge stations stand without it.
 
    THE ONE MAPPING:
    - NormaliseRules is the only place that knows the record's key names
@@ -86,6 +104,81 @@ var VghLantern__AppData__RoofVentRulesLoader = (function() {
     function VghLantern__RoofVentRulesLoader__Num(value) {
         var n  =  (typeof value === 'string' && value.trim() !== '') ? Number(value) : value;
         return (typeof n === 'number' && isFinite(n)) ? n : null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Hinge Set-Out (SetOut__Hinges, optional)
+    // ------------------------------------------------------------
+    // All or nothing: a record missing any part gives null and names the part,
+    // so a hinge station is never set out from a number typed here.
+    function VghLantern__RoofVentRulesLoader__Hinges(raw, missingOptional) {
+        if (!raw || typeof raw !== 'object') { missingOptional.push('SetOut__Hinges'); return null; }
+        var num     =  VghLantern__RoofVentRulesLoader__Num;
+        var middle  =  Array.isArray(raw.MiddleHingeBays)
+            ? raw.MiddleHingeBays.map(function(b) { return num(b); })
+            : null;
+        var hinges  =  {
+            KerbLeafValeId   : (typeof raw.KerbLeafValeId === 'string' && raw.KerbLeafValeId) ? raw.KerbLeafValeId : null,
+            CornerInsetMm    : num(raw.CornerInsetMm),
+            CornerEndClearMm : num(raw.CornerEndClearMm),
+            MiddleHingeBays  : (middle && middle.indexOf(null) < 0) ? middle : null,
+            LeafLengthMm     : num(raw.LeafLengthMm),
+            BayEndClearMm    : num(raw.BayEndClearMm),
+            LeafClearMm      : num(raw.LeafClearMm)
+        };
+        var gaps  =  Object.keys(hinges).filter(function(k) { return hinges[k] === null; });
+        if (gaps.length > 0) {
+            gaps.forEach(function(k) { missingOptional.push('SetOut__Hinges.' + k); });
+            return null;
+        }
+        hinges.LeafEnvelope  =  VghLantern__RoofVentRulesLoader__LeafEnvelope(raw, missingOptional);
+        return hinges;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Kerb Leaf (SetOut__Hinges.Leaf*, optional, D29 v1.47 and v1.49)
+    // ------------------------------------------------------------
+    // What the builder writes from 30_2071, in the record's canonical vent
+    // frame. All or nothing as a group, apart from the stations: a record
+    // without it still sets out its hinges. The section needs three pairs at
+    // least; the extent runs from a lower end to a higher one.
+    function VghLantern__RoofVentRulesLoader__LeafEnvelope(raw, missingOptional) {
+        var num    =  VghLantern__RoofVentRulesLoader__Num;
+        var pairs  =  function(v, size, least) {
+            if (!Array.isArray(v) || v.length < least) return null;
+            var out  =  v.map(function(q) {
+                if (!Array.isArray(q) || q.length !== size) return null;
+                var n  =  q.map(num);
+                return n.indexOf(null) < 0 ? n : null;
+            });
+            return out.indexOf(null) < 0 ? out : null;
+        };
+        var extent  =  (function(v) {
+            var e  =  Array.isArray(v) && v.length === 2 ? v.map(num) : null;
+            return (e && e[0] !== null && e[1] !== null && e[0] < e[1]) ? e : null;
+        })(raw.LeafAlongRidgeFromStationMm);
+        var leaf   =  {
+            TipDownSlopeMm          : num(raw.LeafTipDownSlopeMm),
+            TopOverDatumMm          : num(raw.LeafTopOverDatumMm),
+            BottomOverDatumMm       : num(raw.LeafBottomOverDatumMm),
+            SectionMm               : pairs(raw.LeafSectionMm, 2, 3),
+            AlongRidgeFromStationMm : extent
+        };
+        var keyOf  =  {
+            TipDownSlopeMm          : 'LeafTipDownSlopeMm',
+            TopOverDatumMm          : 'LeafTopOverDatumMm',
+            BottomOverDatumMm       : 'LeafBottomOverDatumMm',
+            SectionMm               : 'LeafSectionMm',
+            AlongRidgeFromStationMm : 'LeafAlongRidgeFromStationMm'
+        };
+        var gaps   =  Object.keys(leaf).filter(function(k) { return leaf[k] === null; });
+        if (gaps.length > 0) {
+            gaps.forEach(function(k) { missingOptional.push('SetOut__Hinges.' + keyOf[k]); });
+            return null;
+        }
+        return leaf;
     }
     // ------------------------------------------------------------
 
@@ -257,6 +350,7 @@ var VghLantern__AppData__RoofVentRulesLoader = (function() {
         if (!setOut.SetOut__EtrBracketByBays) missingOptional.push('SetOut__EtrBracketByBays');
         if (!setOut.SetOut__MaxOpeningAngleDeg) missingOptional.push('SetOut__MaxOpeningAngleDeg');
         var sensorAndControl  =  VghLantern__RoofVentRulesLoader__SensorAndControl(setOut.SetOut__SensorAndControl, record.DetailAssembly__Record__Nodes, missingOptional);
+        var hinges            =  VghLantern__RoofVentRulesLoader__Hinges(setOut.SetOut__Hinges, missingOptional);
 
         // -- The configurator's own defaults (the builder's valid values) ----------
         var defaultOf  =  function(key) { var p = VghLantern__RoofVentRulesLoader__Param(params, key); return p ? p.Param__Default : null; };
@@ -325,6 +419,7 @@ var VghLantern__AppData__RoofVentRulesLoader = (function() {
                     VentUpSlopeMm      : boundsOf('VentUpSlopeMm')
                 },
                 Placement               : placement,
+                Hinges                  : hinges,                           // <-- SetOut__Hinges, or null when the record lags (the vents then carry no hinge stations)
                 MissingOptional         : missingOptional
             },
             Reason : ''

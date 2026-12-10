@@ -48,7 +48,7 @@
        Sections   [ { Key, Number, Label, IsCritical, IsFromLibrary, Terms } ]
        Terms      [ { Number, Text, IsCritical } ]
        TotalTerms
-       Issues     { UnresolvedTokens, FailedSections, EmptySections, IsUnreviewed }
+       Issues     { UnresolvedTokens, FailedSections, PendingSections, EmptySections, IsUnreviewed }
      }
 
    ============================================================================= */
@@ -379,6 +379,7 @@ const VghLantern__Terms__DocumentModel = (function() {
         var issues  =  {
             UnresolvedTokens : [],
             FailedSections   : [],
+            PendingSections  : [],
             EmptySections    : [],
             IsUnreviewed     : false
         };
@@ -395,6 +396,14 @@ const VghLantern__Terms__DocumentModel = (function() {
             if (section.Source === SOURCE_LIBRARY && Loader &&
                 Loader.VghLantern__Terms__MarkdownLoader__DidFileFail(section.SourceFile)) {
                 issues.FailedSections.push(section.Label || section.Key);
+                continue;
+            }
+
+            // A library file not read yet is neither missing nor empty: the document
+            // waits for it (DocIssueHandler holds the export until it lands).
+            if (section.Source === SOURCE_LIBRARY && Loader && Loader.VghLantern__Terms__MarkdownLoader__IsFilePending &&
+                Loader.VghLantern__Terms__MarkdownLoader__IsFilePending(section.SourceFile)) {
+                issues.PendingSections.push(section.Label || section.Key);
                 continue;
             }
 

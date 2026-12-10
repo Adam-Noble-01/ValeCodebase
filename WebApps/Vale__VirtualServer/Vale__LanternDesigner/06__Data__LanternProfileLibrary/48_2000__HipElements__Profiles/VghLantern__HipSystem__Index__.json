@@ -249,8 +249,9 @@
             "Y": 35.776
           }
         ],
+        "HeldHeightAboveBarDatumMm": 37.662,
         "MirrorInX": true,
-        "Note": "The underside faces seat on the roof planes as they appear in the hip's normal section. The inner end is pinned on the core's shoulder at x = 6; the outer corner slides vertically until the face takes the new angle, and the three vertices of the small rounded return above it travel the same distance so the nose stays rigid and the face above it stretches."
+        "Note": "The underside faces seat on the roof planes as they appear in the hip's normal section. Since 0.10.21 the outer corner holds its height over the glaze bar datum at every pitch (HeldHeightAboveBarDatumMm, square off the glass, which lies at the true backing angle in this section), the three vertices of the small rounded return above it travel the same distance so the nose stays rigid, and the inner end slides along the core's shoulder so the face keeps the hip section angle. At the authored pitch nothing re-solves."
       },
       "Note": "The timber fillet the hip leadwork is dressed over. Seats on the shoulders of the aluminium core."
     },
@@ -285,7 +286,35 @@
             "Tip": {
               "X": 54.779,
               "Y": 23.717
-            }
+            },
+            "HeldHeightAboveBarDatumMm": 37.662,
+            "LegXMm": 26.014,
+            "RollVertices": [
+              {
+                "X": 26.014,
+                "Y": 35.947
+              },
+              {
+                "X": 26.222,
+                "Y": 34.738
+              },
+              {
+                "X": 26.672,
+                "Y": 33.597
+              },
+              {
+                "X": 27.344,
+                "Y": 32.572
+              },
+              {
+                "X": 28.211,
+                "Y": 31.704
+              },
+              {
+                "X": 29.236,
+                "Y": 31.031
+              }
+            ]
           },
           {
             "Root": {
@@ -295,11 +324,39 @@
             "Tip": {
               "X": 54.237,
               "Y": 21.791
-            }
+            },
+            "HeldHeightAboveBarDatumMm": 35.662,
+            "LegXMm": 24.014,
+            "RollVertices": [
+              {
+                "X": 24.014,
+                "Y": 35.775
+              },
+              {
+                "X": 24.286,
+                "Y": 34.196
+              },
+              {
+                "X": 24.886,
+                "Y": 32.673
+              },
+              {
+                "X": 25.784,
+                "Y": 31.304
+              },
+              {
+                "X": 26.941,
+                "Y": 30.145
+              },
+              {
+                "X": 28.309,
+                "Y": 29.246
+              }
+            ]
           }
         ],
         "MirrorInX": true,
-        "Note": "Same folded sheet reasoning as the ridge flashing: each wing tip rotates about its own root by the angle delta, holding the 25.4mm wing run and the 2mm sheet thickness exactly rather than stretching the lead."
+        "Note": "Same folded sheet reasoning as the ridge flashing. Since 0.10.21 each face of the sheet holds its height over the glaze bar datum at every pitch (the underside on 35.662 and the top on 37.662, as authored at 22.5), measured square off the glass at the true backing angle: its fold corner rides along the plumb leg at LegXMm onto the held line, the wing turns to lie along that line (the lead takes the glass's own angle, the true backing angle; the timber seat under it keeps the hip section angle, L046) keeping its 25.4mm run, and the roll round the blocking's nose (RollVertices) is carried by the same fold. At the authored pitch nothing re-solves."
       },
       "Note": "The weathering projection to the hip. Always fitted."
     }

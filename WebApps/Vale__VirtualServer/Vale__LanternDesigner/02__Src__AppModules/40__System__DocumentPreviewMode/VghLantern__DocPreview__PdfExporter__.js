@@ -98,6 +98,55 @@ const VghLantern__DocPreview__PdfExporter = (function() {
     // ------------------------------------------------------------
 
 
+    // SUB FUNCTION | Wait for the Terms Library Before the Issue Check
+    // ------------------------------------------------------------
+    // Clicked straight after Preview and Send opens, the terms files may still be on
+    // their way, and the issue check would hold the export as "still loading" (roof
+    // vent documents round, 09-Dec-2026). So a pack with terms pages waits for them,
+    // the button disabled and saying so; a file that failed last time is fetched once
+    // more in the same wait. A pack without terms pages never waits, and a file still
+    // missing afterwards is left to the issue check, which blocks and names it.
+    async function VghLantern__PdfExporter__AwaitTerms(DocumentState) {
+        var TermsModel  =  window.VghLantern__Terms__DocumentModel;
+        if (!DocumentState.VghLantern__DocPreview__DocumentState__EnsureTermsLoaded || !TermsModel) return;
+
+        var withTerms  =  DocumentState.VghLantern__DocPreview__DocumentState__IncludesTermsPages() ||
+                          DocumentState.VghLantern__DocPreview__DocumentState__IncludesDrawingTermsPages();
+        if (!withTerms) return;
+
+        var model    =  TermsModel.VghLantern__Terms__DocumentModel__BuildFromState();
+        var unready  =  !!(model && model.Issues &&
+                          ((model.Issues.PendingSections || []).length || model.Issues.FailedSections.length));
+        if (!unready) return;
+
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        var docCfg        =  ConfigLoader.VghLantern__ConfigLoader__GetSection('DocPreview') || {};
+        var busyLabel     =  ConfigLoader.VghLantern__ConfigLoader__RequireString(
+                                 docCfg['VghLantern__DocPreview__Config__Toolbar'] || {}, 'ExportPdfBusyLabel',
+                                 'Na__DocPreview__Config.json -> VghLantern__DocPreview__Config__Toolbar');
+        var button        =  document.querySelector('[data-vghlantern-preview-action="exportPdf"]');
+        var label         =  button ? button.textContent : '';
+
+        if (button) {
+            button.disabled     =  true;
+            button.setAttribute('aria-busy', 'true');
+            button.textContent  =  busyLabel;
+        }
+        try {
+            await DocumentState.VghLantern__DocPreview__DocumentState__EnsureTermsLoaded();
+        } finally {
+            // The preview repaints when the files land, which draws a fresh button;
+            // this one is put back only if it is still the one on the page.
+            if (button && button.isConnected) {
+                button.disabled     =  false;
+                button.removeAttribute('aria-busy');
+                button.textContent  =  label;
+            }
+        }
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Get the Document Page Geometry
     // ------------------------------------------------------------
     function VghLantern__PdfExporter__Page() {
@@ -311,6 +360,8 @@ const VghLantern__DocPreview__PdfExporter = (function() {
         var Writer         =  window.VghLantern__PdfWriter__Document;
         var Metadata       =  window.VghLantern__PdfWriter__Metadata;
         if (!DocumentState || !Writer || !Metadata) return false;
+
+        await VghLantern__PdfExporter__AwaitTerms(DocumentState);
 
         if (IssueHandler &&
             IssueHandler.VghLantern__DocPreview__DocIssueHandler__IsExportBlocked(

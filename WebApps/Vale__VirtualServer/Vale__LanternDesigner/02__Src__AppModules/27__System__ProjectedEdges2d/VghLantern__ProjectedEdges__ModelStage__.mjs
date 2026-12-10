@@ -195,7 +195,7 @@ import { VghLantern__ProjectedEdges__Scheduler__CreateSlicer } from './VghLanter
         // against each other, which is what stopped these three being noticed as
         // missing.
         if (model.IncludeFrame === true) {
-            await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(stage, skeleton, lantern);
+            await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(stage, skeleton, lantern, barSet);   // <-- The bar set: the ridge lead over a vent follows the same vent solve the bars were cut for (D38)
             await VghLantern__Env3d__MeshBuilder__HipAssembly__Build(stage, skeleton, lantern);
             await VghLantern__Env3d__MeshBuilder__HipApexCowl__Build(stage, skeleton, barSet, lantern);
         }

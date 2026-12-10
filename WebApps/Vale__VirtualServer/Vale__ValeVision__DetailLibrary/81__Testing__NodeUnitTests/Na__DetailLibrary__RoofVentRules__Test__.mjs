@@ -196,7 +196,9 @@ const BELOW_VENT = /^(CFG-RV-UNDER-GB-|PRT-44_1004-|SWP-HOST-SEAL28-|SWP-HOST-UF
 for (const extra of [{}, { VentBays: 3, OverallVentWidthMm: 1350 }, { OpenerType: 'manual' }, { TopRailWidthMm: '82', VentUpSlopeMm: 800 }]) {
     test('into eaves ' + JSON.stringify(extra) + ': deep bottom rail, stiles to the kerb end, nothing below the vent', () => {
         const R   = Na__DlRoofVent__ReadSetOutRules(freshBundle().record);
-        const off = Na__DlRoofVent__ApplyToBundle(freshBundle(), Object.assign({}, extra));
+        // The shut sash's seat over the host glass (DATUM D30) is the one other difference: an into-eaves vent has no pane
+        // below it, so the seat is off there, and here the vent off the eaves is built with a glass top it already clears
+        const off = Na__DlRoofVent__ApplyToBundle(freshBundle(), Object.assign({ HostGlassTopMm: 0 }, extra));
         const on  = Na__DlRoofVent__ApplyToBundle(freshBundle(), Object.assign({ IntoEaves: 'on' }, extra));
         const A   = nodesByUid(off);
         const B   = nodesByUid(on);

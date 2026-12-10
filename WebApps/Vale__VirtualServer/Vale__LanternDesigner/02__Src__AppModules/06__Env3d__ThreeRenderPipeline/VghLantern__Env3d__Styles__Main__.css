@@ -168,3 +168,184 @@
     }
 
 /* endregion ------------------------------------------------------------------ */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Roof Vent Interaction Tip (ValeVision3D Door Visual Parity)
+ * ----------------------------------------------------------------------------- */
+
+    /* TIP | Floating frosted card beside the pointer, or above a finger */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Env3d__VentTip {
+        position                          : fixed;
+        left                              : 0;
+        top                               : 0;
+        display                           : flex;
+        align-items                       : center;
+        gap                               : 10px;
+        padding                           : 7px 14px 7px 8px;
+        max-width                         : min(340px, calc(100vw - 16px));
+        background-color                  : rgba(255, 255, 255, 0.96);
+        border                            : 1px solid rgba(23, 43, 58, 0.12);
+        border-radius                     : 11px;
+        box-shadow                        : 0 6px 22px rgba(23, 43, 58, 0.16);
+        backdrop-filter                   : blur(8px);
+        -webkit-backdrop-filter           : blur(8px);
+        pointer-events                    : none;
+        user-select                       : none;
+        opacity                           : 0;
+        visibility                        : hidden;
+        transition                        : opacity 0.14s ease, visibility 0.14s ease;
+        will-change                       : transform, opacity;
+        z-index                           : var(--Vale_ZIndex_Tooltip);
+    }
+
+    .VghLantern__Env3d__VentTip.VghLantern__Env3d__VentTip--visible {
+        opacity                           : 1;
+        visibility                        : visible;
+    }
+
+    .VghLantern__Env3d__VentTip__Badge {
+        display                           : flex;
+        align-items                       : center;
+        justify-content                   : center;
+        width                             : 30px;
+        height                            : 30px;
+        border-radius                     : 8px;
+        background-color                  : #dbe9f7;                              /* <-- ValeVision3D pale blue badge */
+        flex-shrink                       : 0;
+    }
+
+    .VghLantern__Env3d__VentTip__Icon {
+        display                           : block;
+        width                             : 18px;
+        height                            : 18px;
+        flex-shrink                       : 0;
+    }
+
+    .VghLantern__Env3d__VentTip__Body {
+        display                           : flex;
+        flex-direction                    : column;
+        gap                               : 1px;
+        min-width                         : 0;
+    }
+
+    .VghLantern__Env3d__VentTip__Title {
+        font-family                       : var(--Vale_FontFamily);
+        font-size                         : 0.86rem;
+        font-weight                       : 600;
+        line-height                       : 1.25;
+        color                             : #172b3a;
+        white-space                       : nowrap;
+    }
+
+    .VghLantern__Env3d__VentTip__Hint {
+        font-family                       : var(--Vale_FontFamily);
+        font-size                         : 0.76rem;
+        font-weight                       : 400;
+        line-height                       : 1.3;
+        color                             : rgba(23, 43, 58, 0.72);
+        white-space                       : nowrap;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* TIP FOR A FINGER | Slightly larger, read at arm's length */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Env3d__VentTip[data-pointer="touch"] {
+        padding                           : 9px 16px 9px 10px;
+        gap                               : 11px;
+    }
+
+    .VghLantern__Env3d__VentTip[data-pointer="touch"] .VghLantern__Env3d__VentTip__Badge {
+        width                             : 34px;
+        height                            : 34px;
+    }
+
+    .VghLantern__Env3d__VentTip[data-pointer="touch"] .VghLantern__Env3d__VentTip__Title {
+        font-size                         : 0.92rem;
+    }
+
+    .VghLantern__Env3d__VentTip[data-pointer="touch"] .VghLantern__Env3d__VentTip__Hint {
+        font-size                         : 0.82rem;
+    }
+    /* ------------------------------------------------------------ */
+
+/* endregion ------------------------------------------------------------------ */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Roof Vent Sash Light-Up Outline (ValeVision3D Door Visual Parity)
+ * ----------------------------------------------------------------------------- */
+
+    /* OUTLINE LAYER | Placed directly after the canvas and clipped to its bounds */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Env3d__VentOutline {
+        position                          : fixed;
+        left                              : 0;
+        top                               : 0;
+        width                             : 0;
+        height                            : 0;
+        overflow                          : hidden;
+        pointer-events                    : none;
+        opacity                           : 0;
+        transition                        : opacity 0.14s ease;
+    }
+
+    .VghLantern__Env3d__VentOutline.VghLantern__Env3d__VentOutline--visible {
+        opacity                           : 1;
+    }
+
+    .VghLantern__Env3d__VentOutline path {
+        fill                              : rgba(42, 123, 212, 0.10);
+        stroke                            : #2a7bd4;
+        stroke-width                      : 2px;
+        stroke-linejoin                   : round;
+        filter                            : drop-shadow(0 0 3px rgba(42, 123, 212, 0.55));
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* PULSE | Once when a click opens or shuts the roof vent */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Env3d__VentOutline.VghLantern__Env3d__VentOutline--pulse path {
+        animation                         : VghLantern__Env3d__VentOutlinePulse 0.5s ease-out 1;
+    }
+
+    @keyframes VghLantern__Env3d__VentOutlinePulse {
+        0%   { stroke-width : 6px; fill : rgba(42, 123, 212, 0.28); }
+        100% { stroke-width : 2px; fill : rgba(42, 123, 212, 0.10); }
+    }
+    /* ------------------------------------------------------------ */
+
+/* endregion ------------------------------------------------------------------ */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Pointer Over a Roof Vent and Reduced Motion
+ * ----------------------------------------------------------------------------- */
+
+    /* CURSOR | Hand cursor outranking .VghLantern__Env3d__Host--active grab */
+    /* ------------------------------------------------------------ */
+    .VghLantern__Env3d__Host--active.VghLantern__Env3d__Host--ventHover,
+    .VghLantern__Env3d__Canvas.VghLantern__Env3d__Canvas--ventHover {
+        cursor                            : pointer;
+    }
+    /* ------------------------------------------------------------ */
+
+
+    /* REDUCED MOTION | Instant appearance and no pulse animation */
+    /* ------------------------------------------------------------ */
+    @media (prefers-reduced-motion: reduce) {
+        .VghLantern__Env3d__VentTip,
+        .VghLantern__Env3d__VentOutline {
+            transition                    : none;
+        }
+
+        .VghLantern__Env3d__VentOutline.VghLantern__Env3d__VentOutline--pulse path {
+            animation                     : none;
+        }
+    }
+    /* ------------------------------------------------------------ */
+
+/* endregion ------------------------------------------------------------------ */

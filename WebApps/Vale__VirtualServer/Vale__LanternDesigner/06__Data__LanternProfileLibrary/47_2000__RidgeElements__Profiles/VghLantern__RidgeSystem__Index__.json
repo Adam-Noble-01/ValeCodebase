@@ -160,7 +160,19 @@
       "SectionMinYMm": -241.0,
       "SectionMaxYMm": -11.0,
       "StretchesWithTimberDepth": true,
-      "ReslopesWithRoofPitch": false,
+      "ReslopesWithRoofPitch": true,
+      "PitchAdaptation": {
+        "Mode": "glassBacking",
+        "AngleSource": "roofPitch",
+        "AuthoredAngleDegrees": 22.5,
+        "Vertex": {
+          "X": 28.0,
+          "Y": -11.0
+        },
+        "BelowGlassUndersideMm": 0.0,
+        "MirrorInX": true,
+        "Note": "D36 (0.10.21). The top outer arris rises toward the glass as the pitch steepens: its height over the glaze bar datum is 28 sin p - 11 cos p, 0.55 at 22.5, and it reaches the glass underside (the glaze bar system's BeddingOffsetMm, 8) at about 37.4 degrees. Where it would enter the glass, the arris is cut off along the glass underside, less BelowGlassUndersideMm, so the beam's top is backed to the pitch there and nowhere else: at 22.5 and at every pitch where it clears today the section is untouched."
+      },
       "DepthStretch": {
         "AuthoredDepthMm": 230.0,
         "SectionTopYMm": -11.0,
@@ -203,8 +215,9 @@
           "Y": 23.894
         },
         "CarriedVertices": [],
+        "HeldHeightAboveBarDatumMm": 37.0,
         "MirrorInX": true,
-        "Note": "The two underside faces seat on the roof planes, so they are cut to the roof pitch. The inner end of each face is pinned on the core's shoulder at x = 6; the outer corner at x = 39 slides vertically until the face takes the new pitch. The block's plumb outer faces and its 75mm top do not move, so the block simply gets deeper or shallower at its outer edge."
+        "Note": "The two underside faces seat on the roof planes, so they are cut to the roof pitch. Since 0.10.21 the seat holds its height over the glaze bar datum at every pitch: the outer corner at x = 39 goes onto the line HeldHeightAboveBarDatumMm square off the datum (37, 1mm over the 28mm unit's top face at 36), and the inner end at x = 6 slides up or down the core's shoulder until the face takes the new pitch. Before, the inner end was pinned, so the seat sat on the glass only at 22.5 (at 45 it cut 5mm into the unit). At the authored pitch nothing re-solves. The block's plumb outer faces and its 75mm top do not move."
       },
       "Note": "The substrate the primary ridge lead flashing is dressed over. Seats on the shoulders of the aluminium core."
     },
@@ -238,7 +251,35 @@
             "Tip": {
               "X": 90.578,
               "Y": 4.692
-            }
+            },
+            "HeldHeightAboveBarDatumMm": 39.0,
+            "LegXMm": 41.0,
+            "RollVertices": [
+              {
+                "X": 41.0,
+                "Y": 27.231
+              },
+              {
+                "X": 41.051,
+                "Y": 26.598
+              },
+              {
+                "X": 41.205,
+                "Y": 26.034
+              },
+              {
+                "X": 41.462,
+                "Y": 25.539
+              },
+              {
+                "X": 41.821,
+                "Y": 25.113
+              },
+              {
+                "X": 42.283,
+                "Y": 24.755
+              }
+            ]
           },
           {
             "Root": {
@@ -248,11 +289,41 @@
             "Tip": {
               "X": 89.813,
               "Y": 2.845
-            }
+            },
+            "HeldHeightAboveBarDatumMm": 37.0,
+            "LegXMm": 39.0,
+            "RollVertices": [
+              {
+                "X": 39.0,
+                "Y": 27.15
+              },
+              {
+                "X": 39.073,
+                "Y": 26.251
+              },
+              {
+                "X": 39.332,
+                "Y": 25.303
+              },
+              {
+                "X": 39.789,
+                "Y": 24.421
+              },
+              {
+                "X": 40.428,
+                "Y": 23.662
+              },
+              {
+                "X": 41.205,
+                "Y": 23.06
+              }
+            ]
           }
         ],
         "MirrorInX": true,
-        "Note": "Lead is a folded sheet, not a stretched one: when the pitch changes the fold angle changes and the metal keeps its length. So each wing tip rotates about its own root by the pitch delta, which holds both the 51.7mm wing run and the 2mm sheet thickness exactly. The 2mm roll at the fold is left as authored - re-rolling a fillet that size would move vertices by less than a tenth of a millimetre."
+        "FollowsRoofVents": true,
+        "FollowsRoofVentsNote": "Since 0.10.21 (the D28 addendum) the lead is swept in runs along the ridge. Over each roof vent the vent-side wing ends where the vent's own host lead ends: its tip alone runs on along the wing so it follows the vent down or up the slope with the pitch (s0 at the pitch less s0 at the vent record's canonical pitch, SetOut__RidgeDatumS0), keeping the gap before the head apron the vent record draws at its canonical pitch (4.2 today). The standard lead beside a vent stops at the vent's outermost own parts (SetOut__OutermostPartInsetMm inside its outer bar centres). Away from vents, and at the canonical pitch, the lead is its standard section in one run. Read by RidgeAssembly PartRuns.",
+        "Note": "Lead is a folded sheet, not a stretched one. Since 0.10.21 each face of the sheet holds its height over the glaze bar datum at every pitch: the underside on 37 and the top on 39, so it keeps its 2mm and lies 1mm off the glass, as at 22.5. Each face's fold corner (where its plumb leg at LegXMm meets its wing line) rides down or up the leg onto the held line, and the wing turns about it to lie along that line (the pitch), keeping its 51.7mm run. The roll between the leg and the root (RollVertices) is carried by the same fold, measured down the leg and along the wing, so it stays tangent to both. Before, the wings turned about roots fixed in the section frame: at 10 the lead lay 6mm inside the unit, at 45 it floated 10mm above. At the authored pitch nothing re-solves."
       },
       "Note": "The weathering projection to the ridge. Fitted on both ridge types."
     },

@@ -65,6 +65,7 @@ const NA_VENT_ENV3D_CONFIG_REL = '02__Src__AppModules/06__Env3d__ThreeRenderPipe
 const NA_DL_APP_DIR            = path.resolve(NA_APP_DIR, '..', 'Vale__ValeVision__DetailLibrary');
 const NA_DL_BUNDLE_FROM_DISK   = '81__Testing__NodeUnitTests/Na__DetailLibrary__BundleFromDisk__.mjs';
 const NA_DL_RESOLVE_MODULE     = 'Na__DetailLibrary__SsotRuntime__Resolve__.js';
+const NA_DL_MECH_MODULE        = 'Na__DetailLibrary__SsotRuntime__VentMechanism__.js';
 
 const NA_SYSTEM_CONFIG_OVERLAYS = [
     '02__Src__AppModules/02__AppData/VghLantern__AppData__UserMenuConfig__Defaults__.json',
@@ -324,7 +325,9 @@ async function Na__WarmSystemIndexes(sandbox) {
         ['VghLantern__AppData__BaseFrameSystemLoader',      'VghLantern__BaseFrameSystemLoader__LoadIndex'],
         ['VghLantern__AppData__InteriorJoinerySystemLoader','VghLantern__InteriorJoinerySystemLoader__LoadIndex'],
         ['VghLantern__AppData__RidgeSystemLoader',          'VghLantern__RidgeSystemLoader__LoadIndex'],
-        ['VghLantern__AppData__HipSystemLoader',            'VghLantern__HipSystemLoader__LoadIndex']
+        ['VghLantern__AppData__HipSystemLoader',            'VghLantern__HipSystemLoader__LoadIndex'],
+        ['VghLantern__AppData__BaseFrameSystemLoader',      'VghLantern__BaseFrameSystemLoader__PreloadParts'],         // <-- D44 (DATUM v1.52): the eaves sections the solve's winder check reads synchronously
+        ['VghLantern__AppData__InteriorJoinerySystemLoader','VghLantern__InteriorJoinerySystemLoader__PreloadParts']    // <-- D44: every cornice choice's sections, the same
     ];
     for (const [modName, fnName] of loaders) {
         const mod = sandbox[modName];
@@ -368,7 +371,11 @@ function Na__DetailLibraryHost() {
         const folder  = String(runtime.RuntimeFolder || '').split('/').filter(Boolean);
         const disk    = await import(pathToFileURL(path.join(NA_DL_APP_DIR, NA_DL_BUNDLE_FROM_DISK)).href);
         const resolve = await import(pathToFileURL(path.join(NA_DL_APP_DIR, ...folder, NA_DL_RESOLVE_MODULE)).href);
-        modules = { disk, resolve };
+        // D42: the runtime's pure mechanism march, when the runtime has it. Without it
+        // PoseVentSuMm answers null and the encoder exports the vents as stored, with its warning.
+        const mechPath = path.join(NA_DL_APP_DIR, ...folder, NA_DL_MECH_MODULE);
+        const mech     = fs.existsSync(mechPath) ? await import(pathToFileURL(mechPath).href) : null;
+        modules = { disk, resolve, mech };
         return modules;
     };
     return {
@@ -376,6 +383,11 @@ function Na__DetailLibraryHost() {
         ResolveDetailSuMm: (bundle, params) => {
             if (!modules) throw new Error('Detail Library runtime not loaded before the resolve');
             return modules.resolve.Na__DlSsot__ResolveDetailSuMm(bundle, params);
+        },
+        PoseVentSuMm: (resolved, angleDeg, opts) => {
+            if (!modules) throw new Error('Detail Library runtime not loaded before the pose');
+            const fn = modules.mech && modules.mech.Na__DlSsot__PoseVentSuMm;
+            return typeof fn === 'function' ? fn(resolved, angleDeg, opts) : null;
         }
     };
 }

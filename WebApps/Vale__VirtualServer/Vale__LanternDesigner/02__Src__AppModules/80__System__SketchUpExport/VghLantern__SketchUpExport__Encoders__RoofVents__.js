@@ -28,20 +28,26 @@
      of a lantern cost one set of definitions.
    - A lantern without vents never reaches the Detail Library: the encoder
      answers Emit false and the payload is exactly what it was before vents.
+   - Each vent is written at the pose the 3D rig shows (D42, 09-Dec-2026):
+     the runtime's own mechanism march, PoseVentSuMm, gives every part's
+     matrix at the config's ExportPoseAngleDeg (0, shut) and marks the parts
+     the rig hides there, which are left out. Before it, all 16 stored ETR
+     push-chain links went out at their authored places, 11 of them in view.
 
    ---------------------------------------------------------------------------
 
    WHERE THE DETAIL LIBRARY RUNTIME COMES FROM:
 
        window.VghLantern__SketchUpExport__DetailLibraryHost
-               { FetchBundle(valeId, opts), ResolveDetailSuMm(bundle, params) }
+               { FetchBundle(valeId, opts), ResolveDetailSuMm(bundle, params),
+                 PoseVentSuMm(resolved, angleDeg) (optional) }
                when a host provides one (the MCP's Node runner, which cannot
                import over HTTP, and part of the dev check)
        otherwise import() of the runtime's Loader and Resolve modules from
                the Detail Library on the same origin, at the base URL and
                folder the 3D vent config names, by the module names in this
-               export's own config (LoaderModuleFile, ResolveModuleFile),
-               never a copy. The app always takes this path; the dev check
+               export's own config (LoaderModuleFile, ResolveModuleFile,
+               VentMechanismModuleFile), never a copy. The app always takes this path; the dev check
                runs it too, with no host (VALIDATOR, 08-Dec-2026)
 
    ---------------------------------------------------------------------------
@@ -209,24 +215,34 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
         // View loads). Read through Require: a missing name must fail loudly, never import "undefined".
         var loaderFile  =  Require.VghLantern__ConfigLoader__RequireString(settings, 'LoaderModuleFile',  VENTS_CONFIG_LABEL);
         var resolveFile =  Require.VghLantern__ConfigLoader__RequireString(settings, 'ResolveModuleFile', VENTS_CONFIG_LABEL);
-        if (!loaderFile || !resolveFile) {
-            return Promise.reject(new Error(VENTS_CONFIG_LABEL + ' names no LoaderModuleFile or ResolveModuleFile.'));
+        var mechFile    =  Require.VghLantern__ConfigLoader__RequireString(settings, 'VentMechanismModuleFile', VENTS_CONFIG_LABEL);
+        if (!loaderFile || !resolveFile || !mechFile) {
+            return Promise.reject(new Error(VENTS_CONFIG_LABEL + ' names no LoaderModuleFile, ResolveModuleFile or VentMechanismModuleFile.'));
         }
 
         try {
+            // The mechanism module is asked for on its own: without it the vents still
+            // export, as stored, with the PoseUnavailable warning (EncodeAll), so a
+            // runtime that predates D42 never costs the lantern its vents.
             hostPromise  =  Promise.all([
                 import(base + loaderFile),
-                import(base + resolveFile)
+                import(base + resolveFile),
+                import(base + mechFile).catch(function(mechError) {
+                    console.warn(LOG_PREFIX + 'Roof vent mechanism module unavailable:', mechError);
+                    return null;
+                })
             ]).then(function(modules) {
                 var loader   =  modules[0];
                 var resolve  =  modules[1];
+                var mech     =  modules[2];
                 if (!loader || typeof loader.Na__DlSsot__FetchBundle !== 'function' ||
                     !resolve || typeof resolve.Na__DlSsot__ResolveDetailSuMm !== 'function') {
                     throw new Error('The Detail Library runtime is missing FetchBundle or ResolveDetailSuMm.');
                 }
                 return {
                     FetchBundle       : loader.Na__DlSsot__FetchBundle,
-                    ResolveDetailSuMm : resolve.Na__DlSsot__ResolveDetailSuMm
+                    ResolveDetailSuMm : resolve.Na__DlSsot__ResolveDetailSuMm,
+                    PoseVentSuMm      : (mech && typeof mech.Na__DlSsot__PoseVentSuMm === 'function') ? mech.Na__DlSsot__PoseVentSuMm : null
                 };
             }).catch(function(err) {
                 hostPromise  =  null;                                        // <-- Never keep a failure
@@ -1036,7 +1052,12 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
 
     // SUB FUNCTION | Encode One Placed Vent's Parts
     // ------------------------------------------------------------
-    function VghLantern__EncodersRoofVents__EncodeVent(vent, resolved, ctx, out) {
+    // pose is PoseVentSuMm's answer for this vent's resolve, or null (no
+    // mechanism module): each leaf then takes the pose's matrix, and a leaf the
+    // rig hides at that pose is left out. A leaf the pose does not name is a
+    // broken contract, so it stops the vent rather than fall back to its
+    // stored place.
+    function VghLantern__EncodersRoofVents__EncodeVent(vent, resolved, pose, ctx, out) {
         var Factory   =  VghLantern__EncodersRoofVents__Factory();
         var settings  =  ctx.Settings;
         var byUid     =  {};
@@ -1059,7 +1080,7 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
             { Side: sideName, Index: vent.IndexOnSide, Id: vent.Id });
         var stamp      =  resolved.VersionStamp || {};
         var first      =  true;
-        var leaf, linear, placeMatrix, def, tagKey, record, partName;
+        var leaf, leafMatrix, posed, linear, placeMatrix, def, tagKey, record, partName;
 
         for (i = 0; i < resolved.Leaves.length; i++) {
             leaf  =  resolved.Leaves[i];
@@ -1069,9 +1090,19 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
                 continue;
             }
 
-            linear       =  VghLantern__EncodersRoofVents__IsRigid(leaf.MatrixSuMm) ? null : leaf.MatrixSuMm;
+            leafMatrix  =  leaf.MatrixSuMm;
+            if (pose) {
+                posed  =  pose.Nodes ? pose.Nodes[leaf.Uid] : null;
+                if (!posed || !Array.isArray(posed.MatrixSuMm) || posed.MatrixSuMm.length !== 16) {
+                    throw new Error('The Detail Library pose names no matrix for ' + leaf.Uid + '.');
+                }
+                if (posed.Visible === false) { ctx.Stats.HiddenByMechanism++; continue; }
+                leafMatrix  =  posed.MatrixSuMm;
+            }
+
+            linear       =  VghLantern__EncodersRoofVents__IsRigid(leafMatrix) ? null : leafMatrix;
             placeMatrix  =  VghLantern__EncodersRoofVents__Mul(vent.MatrixDetailToModel,
-                linear ? VghLantern__EncodersRoofVents__TranslationOf(leaf.MatrixSuMm) : leaf.MatrixSuMm);
+                linear ? VghLantern__EncodersRoofVents__TranslationOf(leafMatrix) : leafMatrix);
             if (linear) ctx.Stats.BakedParts++;
 
             def  =  VghLantern__EncodersRoofVents__DefinitionFor(leaf, linear, ctx);
@@ -1242,8 +1273,17 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
             Definitions     : {},
             DefinitionOrder : [],
             SsotLanternKeys : VghLantern__EncodersRoofVents__SsotLanternKeys(),
-            Stats           : { NoInlineGeometry: 0, BakedParts: 0, EmptyParts: 0, FallbackClusters: 0, EdgesMissed: 0 }
+            Stats           : { NoInlineGeometry: 0, BakedParts: 0, EmptyParts: 0, FallbackClusters: 0, EdgesMissed: 0, HiddenByMechanism: 0 }
         };
+        // THE POSE | One opening for every vent, from the config (D42). The
+        // runtime's march poses each resolve once; without the module the vents
+        // go out as stored and the export says so.
+        var poseAngle  =  window.VghLantern__AppCore__ConfigLoader.VghLantern__ConfigLoader__RequireNumber(
+            settings, 'ExportPoseAngleDeg', VENTS_CONFIG_LABEL);
+        var canPose    =  typeof host.PoseVentSuMm === 'function';
+        var poses      =  {};
+        var unposed    =  0;
+        var pose;
         var resolves  =  {};
         var stamp     =  null;
         var built     =  0;
@@ -1269,11 +1309,36 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
                 continue;
             }
 
+            pose  =  null;
+            if (canPose) {
+                try {
+                    if (!(paramsKey in poses)) poses[paramsKey]  =  host.PoseVentSuMm(resolved, poseAngle) || null;
+                    pose  =  poses[paramsKey];
+                } catch (poseError) {
+                    console.warn(LOG_PREFIX + 'Roof vent ' + vent.Id + ' could not be posed:', poseError);
+                    warnings.push(VghLantern__EncodersRoofVents__Notice(settings, 'PoseFailedPrefix') + vent.Id);
+                    continue;
+                }
+            }
+            if (!pose) unposed++;
+
             ctx.Vent      =  vent;
             ctx.KeyCache  =  {};                                             // <-- Finishes are per vent in principle
             stamp         =  stamp || resolved.VersionStamp || null;
-            VghLantern__EncodersRoofVents__EncodeVent(vent, resolved, ctx, answer.Parts);
+            var partsBefore  =  answer.Parts.length;
+            try {
+                VghLantern__EncodersRoofVents__EncodeVent(vent, resolved, pose, ctx, answer.Parts);
+            } catch (encodeError) {
+                answer.Parts.length  =  partsBefore;                          // <-- None of a half-written vent
+                console.warn(LOG_PREFIX + 'Roof vent ' + vent.Id + ' could not be posed:', encodeError);
+                warnings.push(VghLantern__EncodersRoofVents__Notice(settings, 'PoseFailedPrefix') + vent.Id);
+                continue;
+            }
             built++;
+        }
+
+        if (unposed > 0) {
+            warnings.push(VghLantern__EncodersRoofVents__Notice(settings, 'PoseUnavailable'));
         }
 
         if (ctx.Stats.NoInlineGeometry > 0) {
@@ -1297,7 +1362,9 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
             ExcludedValeIds            : exclude.ValeIds.join(','),
             ExcludedNodeUids           : exclude.NodeUids.join(','),
             FallbackFaceClusters       : ctx.Stats.FallbackClusters,
-            BakedParts                 : ctx.Stats.BakedParts
+            BakedParts                 : ctx.Stats.BakedParts,
+            MechanismPoseAngleDeg      : unposed > 0 ? '' : poseAngle,
+            PartsHiddenByMechanism     : ctx.Stats.HiddenByMechanism
         };
         return answer;
     }

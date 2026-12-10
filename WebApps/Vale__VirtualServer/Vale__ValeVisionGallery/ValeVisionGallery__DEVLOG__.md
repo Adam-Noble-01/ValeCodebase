@@ -1,5 +1,36 @@
 # ValeVision Gallery: DEVLOG
 
+## Version 1.7.3, 09-Dec-2026: Designer Productivity Chart in the KPI Report
+
+**Asked by Adam:** "in the KPI Section do a similar char for designers so i can guage who is the most prolific
+designer" (Artist Productivity - Projects Count highlighted).
+
+**Changes:**
+- The 3D Production KPI Report gains **Designer Productivity - Projects Count**, under the artist chart: projects per
+  requesting designer, most first, on the artist chart's rules (reviewed projects only; no designer recorded left
+  out). Same bars, colours and hover card.
+- The artist chart's drawing became one shared `renderProjectsCountChart`; `buildDesignerStats` counts the designers.
+- Files: `Na__Feature__TimeAnalysis__Main.jsx` 1.5.1.
+- Checked: on the ValeVision 3D MCP sandbox (AppAdmin) with the PC library's 205 records fed in the page: designers
+  Dan 44, Steve 34, Gary 28, Martin 23, Tom 20, House 6, James 5, Jo 2; the artist chart unchanged (Rachael 48 first).
+
+## Version 1.7.2, 09-Dec-2026: New Production Inputs and Technical Department Artists
+
+**Asked by Adam:** "at the end of that downdown add "Prior VisDpt Whitecard Model" "Technical Department CAD"",
+and to the concept artist list "Technical Department - Nick" "Technical Department - Rick" "Technical Department -
+Stephen" at the end.
+
+**Changes:**
+- Production Input gains **Prior VisDpt Whitecard Model** and **Technical Department CAD**, after Designers SketchUp
+  Model (`Na__AppData__MasterConfig__Main.json`).
+- Concept Artist gains **Technical Department - Nick**, **- Rick** and **- Stephen**, after Tom
+  (`Na__AppData__ValeConceptArtistsList__Main.json`).
+- No code change: the API stores the chosen text as it is, and the app files load network first, so no service
+  worker bump.
+- Checked: the Project Editor opened on the ValeVision 3D MCP sandbox (port 8042, AppAdmin) lists both new inputs and
+  all three artists in order. The sandbox's Gallery API answered 500 on its own library path (sandbox only), so the
+  project list was fed in the page for the test.
+
 ## Version 1.7.1, 11-Nov-2026: Hand Drawn Thumbnails Fade Only Once a Job Is Old
 
 **Asked by Adam:** "In ValeVision gallery remove the white thumbail overlay used on projects that were drawn from hand

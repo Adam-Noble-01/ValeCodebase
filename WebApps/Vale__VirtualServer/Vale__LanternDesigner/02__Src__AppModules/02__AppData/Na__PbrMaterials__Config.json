@@ -267,6 +267,26 @@
                 "DepthWrite"                    : false,
                 "DepthWriteNote"                : "Off, so panes do not z-fight each other in a scene with no order independent transparency."
             },
+
+            "RoofVentGlazing": {
+                "Description"                   : "TEMPORARY STOP-GAP (09-Dec-2026): Clear double-glazed unit surface tuned specifically for Detail Library roof vent sash glass (44_1001).",
+                "StopGapNote"                   : "Temporary stop-gap material for roof vent sash double-glazed units (44_1001). Main lantern roof glazing is still modelled as a single solid slab (2 glass surfaces per ray, opacity 0.30), whereas Detail Library roof vents carry two separate 4 mm glass panes (4 glass surfaces per ray), which compounded alpha darkening and made vent glass look markedly darker. Remove or reconcile this stop-gap role once the main lantern glazing moves to full multi-pane DGUs.",
+
+                "HexColor"                      : "#E6F0FF",
+                "HexColorNote"                  : "Matches Glazing (#E6F0FF) so the reflected sky tint is identical to the surrounding lantern roof panes.",
+
+                "BrightnessMultiplier"          : 0.000244140625,
+                "BrightnessMultiplierNote"      : "Matches Glazing (1/4096): suppresses flat diffuse blue so the glass reads strictly by its environment reflection.",
+
+                "Opacity"                       : 0.165,
+                "OpacityNote"                   : "Tuned stop-gap opacity compensating for 4 glass surfaces per ray across the two 4 mm DGU panes instead of 2 surfaces on the single-slab main roof glass (0.30). Pass 1 at 0.15 (50 percent) measured deltaY +5.98 lighter than adjacent main panes; analytical 4-surface transmission parity is 1 - sqrt(0.70) = 0.1633, tuned to 0.165 for near-zero tone delta.",
+
+                "Roughness"                     : 0.02,
+                "Metalness"                     : 0.0,
+                "EnvMapIntensity"               : 1.8,
+                "DoubleSided"                   : true,
+                "DepthWrite"                    : false
+            },
             "BuildersUpstand": {
                 "UsesMaterial"                  : "Grp",
                 "Note"                          : "The builders kerb is a GRP covered upstand, so it takes the GRP material below rather than carrying a colour of its own. Point this at another role key to change what the kerb is finished in."

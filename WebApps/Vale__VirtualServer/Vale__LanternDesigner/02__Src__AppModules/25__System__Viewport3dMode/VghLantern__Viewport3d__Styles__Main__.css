@@ -361,6 +361,83 @@
     /* ------------------------------------------------------------ */
 
 
+    /* GROUP | The Vent Opening Control, Folded Until Asked For (D33, v0.10.24) */
+    /* ------------------------------------------------------------ */
+    /* The fold is a menu button laid out as a row: the word, the angle read
+       out at the right, then the caret, which turns as the section carets do.
+       Flex and grid both override the hidden attribute, so it is restated.     */
+    .VghLantern__Viewport3d__VentOpeningFold {
+        display                            : flex;
+        align-items                        : center;
+        gap                                : 6px;
+    }
+
+    .VghLantern__Viewport3d__VentOpeningFold[hidden],
+    .VghLantern__Viewport3d__VentOpening[hidden] {
+        display                            : none;
+    }
+
+    .VghLantern__Viewport3d__VentOpeningValue {
+        margin-left                        : auto;
+        font-weight                        : var(--Vale_FontWeight_Regular);
+        color                              : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Viewport3d__VentOpeningArrow {
+        width                              : 14px;
+        height                             : 14px;
+        opacity                            : 0.9;
+        transition                         : transform var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Viewport3d__VentOpeningFold.is-open .VghLantern__Viewport3d__VentOpeningArrow {
+        transform                          : rotate(180deg);
+    }
+
+    .VghLantern__Viewport3d__VentOpening {
+        display                            : flex;
+        flex-direction                     : column;
+        gap                                : 6px;
+        padding                            : 8px;
+        border                             : 1px solid var(--Vale_BorderLight);
+        border-radius                      : var(--Vale_BorderRadius);
+        background-color                   : rgba(23, 43, 58, 0.03);
+    }
+
+    .VghLantern__Viewport3d__VentTargetRow {
+        display                            : flex;
+        align-items                        : stretch;
+        gap                                : 6px;
+    }
+
+    .VghLantern__Viewport3d__VentTargetRow .VghLantern__Viewport3d__MenuSelect {
+        flex                               : 1 1 auto;
+        min-width                          : 0;
+    }
+
+    .VghLantern__Viewport3d__VentTargetRow .VghLantern__Viewport3d__MenuBtn {
+        flex                               : 0 0 auto;
+        width                              : auto;
+        min-width                          : 64px;
+        text-align                         : center;
+    }
+
+    .VghLantern__Viewport3d__VentPresets {
+        display                            : grid;
+        grid-template-columns              : 1fr 1fr;
+        gap                                : 6px;
+    }
+
+    .VghLantern__Viewport3d__VentPresets .VghLantern__Viewport3d__MenuBtn {
+        padding                            : 6px 6px;
+        text-align                         : center;
+        white-space                        : nowrap;
+        overflow                           : hidden;
+        text-overflow                      : ellipsis;
+    }
+    /* ------------------------------------------------------------ */
+
+
     /* INPUT | Slider With Its Typed Box, as the Lantern Editor's */
     /* ------------------------------------------------------------ */
     .VghLantern__Viewport3d__MenuSliderRow {

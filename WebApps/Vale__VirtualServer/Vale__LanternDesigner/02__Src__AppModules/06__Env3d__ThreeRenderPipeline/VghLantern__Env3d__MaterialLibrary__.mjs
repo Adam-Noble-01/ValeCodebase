@@ -94,6 +94,7 @@ import {
     // ------------------------------------------------------------
     const ROLE_FRAME          =  'frame';                                    // <-- All structural members
     const ROLE_GLAZING        =  'glazing';                                  // <-- Translucent glass faces
+    const ROLE_ROOF_VENT_GLAZING =  'roofVentGlazing';                       // <-- TEMPORARY STOP-GAP (09-Dec-2026): 2-pane DGU glass for 44_3001 roof vents
     const ROLE_BUILDERS_UPSTAND           =  'buildersUpstand';                                     // <-- Builders Upstand and base upstand
     const ROLE_COMPONENT      =  'component';                                // <-- GLB fallback material
     const ROLE_SKELETON_LINE  =  'skeletonLine';                             // <-- Line-mode member fallback
@@ -113,7 +114,7 @@ import {
     // The two glaze bar roles are NOT in this list. Cap finish follows Exterior
     // Finish (shared finish names; CapFinishes mirrors Finishes with FlatShading).
     // Trim finish is the joinery paint macro consumer.
-    const FIXED_COLOUR_ROLES  =  [ROLE_GLAZING, ROLE_SKELETON_LINE, ROLE_BUILDERS_UPSTAND, ROLE_GRP, ROLE_MILL_ALUMINIUM, ROLE_LEAD_FLASHING, ROLE_SAPELE_HARDWOOD, ROLE_PLYWOOD];
+    const FIXED_COLOUR_ROLES  =  [ROLE_GLAZING, ROLE_ROOF_VENT_GLAZING, ROLE_SKELETON_LINE, ROLE_BUILDERS_UPSTAND, ROLE_GRP, ROLE_MILL_ALUMINIUM, ROLE_LEAD_FLASHING, ROLE_SAPELE_HARDWOOD, ROLE_PLYWOOD];
 
     const PBR_CONFIG_KEY      =  'VghLantern__PbrMaterials__Config';         // <-- Palette and surface response SSOT
     const PBR_FINISHES_KEY    =  'VghLantern__PbrMaterials__Config__Finishes';
@@ -161,7 +162,8 @@ import {
 
     // MODULE VARIABLES | Material Cache Keyed by Role and Colour
     // ------------------------------------------------------------
-    let VghLantern__Env3d__MaterialLibrary__Cache  =  {};                    // <-- 'role|#rrggbb' to THREE.Material
+    let VghLantern__Env3d__MaterialLibrary__Cache          =  {};            // <-- 'role|#rrggbb' to THREE.Material
+    let VghLantern__Env3d__MaterialLibrary__SceneEnvScale  =  1.0;           // <-- Latest scene.environmentIntensity divisor for glass roles
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -187,6 +189,53 @@ import {
         const config  =  VghLantern__Env3d__MaterialLibrary__PbrConfig();
         const roles   =  config ? config[PBR_ROLES_KEY] : null;
         return (roles && roles[roleName]) ? roles[roleName] : {};
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Strictly Require Typed Fields From a Role Material Block
+    // ------------------------------------------------------------
+    // Uses AppCore ConfigLoader.Require* when available (zero silent defaults:
+    // JSON trumps JS). Logs loudly and returns the empty value of the requested
+    // type if a key is ever missing from Na__PbrMaterials__Config.json.
+    function VghLantern__Env3d__MaterialLibrary__RoleContextLabel(roleName) {
+        return 'Na__PbrMaterials__Config.json -> ' + PBR_ROLES_KEY + ' -> ' + roleName;
+    }
+
+    function VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(block, roleName, fieldName) {
+        const loader  =  (typeof window !== 'undefined') ? window.VghLantern__AppCore__ConfigLoader : null;
+        const label   =  VghLantern__Env3d__MaterialLibrary__RoleContextLabel(roleName);
+        if (loader && typeof loader.VghLantern__ConfigLoader__RequireNumber === 'function') {
+            return loader.VghLantern__ConfigLoader__RequireNumber(block, fieldName, label);
+        }
+        const value  =  block ? block[fieldName] : undefined;
+        if (typeof value === 'number' && !isNaN(value)) return value;
+        console.error('[VghLantern__Env3d__MaterialLibrary] Missing or non-numeric config key "' + fieldName + '" (' + label + ').');
+        return 0;
+    }
+
+    function VghLantern__Env3d__MaterialLibrary__RequireRoleString(block, roleName, fieldName) {
+        const loader  =  (typeof window !== 'undefined') ? window.VghLantern__AppCore__ConfigLoader : null;
+        const label   =  VghLantern__Env3d__MaterialLibrary__RoleContextLabel(roleName);
+        if (loader && typeof loader.VghLantern__ConfigLoader__RequireString === 'function') {
+            return loader.VghLantern__ConfigLoader__RequireString(block, fieldName, label);
+        }
+        const value  =  block ? block[fieldName] : undefined;
+        if (typeof value === 'string' && value.length > 0) return value;
+        console.error('[VghLantern__Env3d__MaterialLibrary] Missing or empty config key "' + fieldName + '" (' + label + ').');
+        return '';
+    }
+
+    function VghLantern__Env3d__MaterialLibrary__RequireRoleBoolean(block, roleName, fieldName) {
+        const loader  =  (typeof window !== 'undefined') ? window.VghLantern__AppCore__ConfigLoader : null;
+        const label   =  VghLantern__Env3d__MaterialLibrary__RoleContextLabel(roleName);
+        if (loader && typeof loader.VghLantern__ConfigLoader__RequireBoolean === 'function') {
+            return loader.VghLantern__ConfigLoader__RequireBoolean(block, fieldName, label);
+        }
+        const value  =  block ? block[fieldName] : undefined;
+        if (typeof value === 'boolean') return value;
+        console.error('[VghLantern__Env3d__MaterialLibrary] Missing or non-boolean config key "' + fieldName + '" (' + label + ').');
+        return false;
     }
     // ------------------------------------------------------------
 
@@ -440,6 +489,51 @@ import {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Build the Temporary Stop-Gap Roof Vent Glazing Surface
+    // ------------------------------------------------------------
+    // NOTE FOR FUTURE AGENTS (TEMPORARY STOP-GAP, 09-Dec-2026):
+    // Main lantern roof glazing (ROLE_GLAZING above) is currently built as a
+    // single solid slab per bay (2 glass surfaces crossed per camera ray, tuned
+    // at Opacity 0.30). Detail Library roof vents (44_3001 -> 44_1001 stepped
+    // sash DGU) carry two separate 4 mm glass panes plus spacer and seals (4
+    // glass surfaces crossed per ray). Wearing ROLE_GLAZING directly compounded
+    // the alpha blend across twice as many surfaces and made the vent glass read
+    // noticeably darker than the surrounding roof panes.
+    //
+    // Until the main lantern glazing is upgraded to full multi-pane DGUs (kept
+    // single-slab for now so the main configurator stays fast), roof vent glass
+    // uses this dedicated RoofVentGlazing role from Na__PbrMaterials__Config.json
+    // so its opacity and reflection can be tuned to match the main roof tone
+    // without touching main lantern glass or SketchUp export. Remove or merge
+    // this stop-gap role once main lantern glazing moves to multi-pane DGUs.
+    function VghLantern__Env3d__MaterialLibrary__BuildRoofVentGlazing() {
+        const block       =  VghLantern__Env3d__MaterialLibrary__RoleBlock('RoofVentGlazing');
+        const hexColor    =  VghLantern__Env3d__MaterialLibrary__RequireRoleString(block,  'RoofVentGlazing', 'HexColor');
+        const opacity     =  VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(block,  'RoofVentGlazing', 'Opacity');
+        const roughness   =  VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(block,  'RoofVentGlazing', 'Roughness');
+        const metalness   =  VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(block,  'RoofVentGlazing', 'Metalness');
+        const depthWrite  =  VghLantern__Env3d__MaterialLibrary__RequireRoleBoolean(block, 'RoofVentGlazing', 'DepthWrite');
+        const doubleSided =  VghLantern__Env3d__MaterialLibrary__RequireRoleBoolean(block, 'RoofVentGlazing', 'DoubleSided');
+        const brightness  =  VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(block,  'RoofVentGlazing', 'BrightnessMultiplier');
+        const envIntensity=  VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(block,  'RoofVentGlazing', 'EnvMapIntensity');
+
+        const material  =  new THREE.MeshStandardMaterial({
+            color       : new THREE.Color(hexColor || '#ffffff'),
+            transparent : true,
+            opacity     : opacity,
+            roughness   : roughness,
+            metalness   : metalness,
+            depthWrite  : depthWrite,
+            side        : doubleSided ? THREE.DoubleSide : THREE.FrontSide
+        });
+
+        material.color.multiplyScalar(brightness);
+        material.envMapIntensity  =  envIntensity / VghLantern__Env3d__MaterialLibrary__SceneEnvScale;
+        return material;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Compensate Glazing Reflection for the Scene Environment Dial
     // ------------------------------------------------------------
     // Glass inherits scene.environment rather than carrying its own map, because
@@ -452,18 +546,28 @@ import {
     // it. Dividing that factor back out here keeps the configured
     // EnvMapIntensity meaning what it says - the effective reflection strength
     // of the glass - and leaves frame and glass independently tunable.
+    // Applied to BOTH main Glazing and the temporary stop-gap RoofVentGlazing.
     export function VghLantern__Env3d__MaterialLibrary__ApplyEnvironmentToGlazing(sceneEnvironmentIntensity) {
-        const glazing  =  VghLantern__Env3d__MaterialLibrary__Get(ROLE_GLAZING, null);
-        if (!glazing) return;
-
-        const block      =  VghLantern__Env3d__MaterialLibrary__RoleBlock('Glazing');
-        const configured =  (typeof block.EnvMapIntensity === 'number') ? block.EnvMapIntensity : 1.0;
-        const sceneScale =  (typeof sceneEnvironmentIntensity === 'number' && sceneEnvironmentIntensity > 0.001)
+        const sceneScale  =  (typeof sceneEnvironmentIntensity === 'number' && sceneEnvironmentIntensity > 0.001)
             ? sceneEnvironmentIntensity
             : 1.0;
+        VghLantern__Env3d__MaterialLibrary__SceneEnvScale  =  sceneScale;
 
-        glazing.envMapIntensity  =  configured / sceneScale;
-        glazing.needsUpdate      =  true;
+        const glazing  =  VghLantern__Env3d__MaterialLibrary__Get(ROLE_GLAZING, null);
+        if (glazing) {
+            const block       =  VghLantern__Env3d__MaterialLibrary__RoleBlock('Glazing');
+            const configured  =  (typeof block.EnvMapIntensity === 'number') ? block.EnvMapIntensity : 1.0;
+            glazing.envMapIntensity  =  configured / sceneScale;
+            glazing.needsUpdate      =  true;
+        }
+
+        const ventGlazing  =  VghLantern__Env3d__MaterialLibrary__Get(ROLE_ROOF_VENT_GLAZING, null);
+        if (ventGlazing) {
+            const ventBlock       =  VghLantern__Env3d__MaterialLibrary__RoleBlock('RoofVentGlazing');
+            const ventConfigured  =  VghLantern__Env3d__MaterialLibrary__RequireRoleNumber(ventBlock, 'RoofVentGlazing', 'EnvMapIntensity');
+            ventGlazing.envMapIntensity  =  ventConfigured / sceneScale;
+            ventGlazing.needsUpdate      =  true;
+        }
     }
     // ------------------------------------------------------------
 
@@ -864,6 +968,9 @@ import {
         } else if (roleKey === ROLE_GLAZING) {
             material  =  VghLantern__Env3d__MaterialLibrary__BuildGlazing();
 
+        } else if (roleKey === ROLE_ROOF_VENT_GLAZING) {
+            material  =  VghLantern__Env3d__MaterialLibrary__BuildRoofVentGlazing();
+
         } else if (roleKey === ROLE_SKELETON_LINE) {
             const line  =  VghLantern__Env3d__MaterialLibrary__RoleBlock('SkeletonLine');
             material  =  new THREE.LineBasicMaterial({
@@ -960,6 +1067,12 @@ import {
 
     export function VghLantern__Env3d__MaterialLibrary__Glazing() {
         return VghLantern__Env3d__MaterialLibrary__Get(ROLE_GLAZING, null);
+    }
+
+    // TEMPORARY STOP-GAP (09-Dec-2026): Dedicated 2-pane DGU glass material for
+    // Detail Library roof vents (44_3001) until main lantern glazing uses DGUs.
+    export function VghLantern__Env3d__MaterialLibrary__RoofVentGlazing() {
+        return VghLantern__Env3d__MaterialLibrary__Get(ROLE_ROOF_VENT_GLAZING, null);
     }
 
     export function VghLantern__Env3d__MaterialLibrary__BuildersUpstand() {

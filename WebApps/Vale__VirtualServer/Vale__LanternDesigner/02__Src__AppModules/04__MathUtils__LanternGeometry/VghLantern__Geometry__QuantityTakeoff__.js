@@ -648,7 +648,11 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
             params   =  vent.DetailParams || {};
             opener   =  String(params.OpenerType || solve.OpenerType || '');
             bays     =  Number(vent.Bays) || 0;
-            widthMm  =  Math.round(Number(vent.WidthAcrossOuterBarCentresMm) || 0);
+            // The vent's BUILT width (D26 final, agreed with VentPlacement 09-Dec-2026):
+            // the bays the builder makes, the outer one stopped at the ridge block's face
+            // (870 on the default lantern), never the width between the lantern's own
+            // stations (StationWidthMm, 1000 there).
+            widthMm  =  Math.round(Number(params.OverallVentWidthMm) || 0);
             side     =  String(vent.Side || '');
             side     =  side ? side.charAt(0).toUpperCase() + side.slice(1) : '';
 

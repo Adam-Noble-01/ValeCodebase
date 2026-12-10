@@ -213,7 +213,13 @@ const VghLantern__Specification__GlazingSchedule = (function() {
                 BubbleLineFit    : Num(plan, 'BubbleLineFitFactor'),
                 FrontLabel       : Str(plan, 'FrontLabel'),
                 FrontFontMm      : Num(plan, 'FrontLabelFontMm'),
-                FrontGapMm       : Num(plan, 'FrontLabelGapMm')
+                FrontGapMm       : Num(plan, 'FrontLabelGapMm'),
+                VentLabel        : Str(plan, 'VentLabel'),
+                VentShortLabel   : Str(plan, 'VentShortLabel'),
+                VentFontMm       : Num(plan, 'VentLabelFontMm'),
+                VentLineMm       : Num(plan, 'VentLineMm'),
+                VentDash         : ConfigLoader.VghLantern__ConfigLoader__RequireArray(plan, 'VentDashMm', CONFIG_LABEL),
+                VentColour       : Str(plan, 'VentColour')
             },
             Drawing : {
                 CellWidthMm      : Num(draw, 'CellWidthMm'),
@@ -606,6 +612,66 @@ const VghLantern__Specification__GlazingSchedule = (function() {
     // ------------------------------------------------------------
 
 
+    // SUB FUNCTION | Outline and Name Each Roof Vent on the Plan
+    // ------------------------------------------------------------
+    // Where a vent sits there is no glazing unit (its sash glass is the vent's own
+    // part, D11), so without this the plan shows an empty hole that reads as missing
+    // glass. The footprint is read from the layout's own vent cuts and panes, never
+    // worked out again: across its span on the ridge (the long axis), from the ridge
+    // down to the top of the panes the layout shortened under it, or to the eaves
+    // when it runs into the eaves. Plan mm, x right and y back, as the panel rings.
+    function VghLantern__GlazingSchedule__PushPlanVents(primitives, panelSet, rings, toPaper, scale, style) {
+        var cuts  =  (panelSet.Meta && Array.isArray(panelSet.Meta.VentCuts)) ? panelSet.Meta.VentCuts : [];
+        var cfg   =  style.Plan;
+        var i, c, j, k, panel, along, across, sign, lower, sum, count, a, label, box, wPaper, hPaper, textW, textH;
+
+        for (i = 0; i < cuts.length; i++) {
+            c       =  cuts[i];
+            along   =  c.LongAxis === 'y' ? 'y' : 'x';
+            across  =  along === 'y' ? 'x' : 'y';
+            sum     =  0;
+            count   =  0;
+            lower   =  Infinity;
+            var eaves  =  0;
+
+            for (j = 0; j < panelSet.Panels.length; j++) {
+                panel  =  panelSet.Panels[j];
+                if (panel.SlopeKey !== c.SlopeKey) continue;
+                for (k = 0; k < rings[j].length; k++) {
+                    a       =  rings[j][k][across];
+                    sum    +=  a;
+                    count++;
+                    eaves   =  Math.max(eaves, Math.abs(a));
+                    if (panel.UnderVentId === c.VentId) lower  =  Math.min(lower, Math.abs(a));
+                }
+            }
+            if (!count) continue;
+            if (c.NoLowerPane || lower === Infinity) lower  =  eaves;
+            sign  =  sum < 0 ? -1 : 1;
+
+            var corners  =  [[c.LongAxisStartMm, 0], [c.LongAxisEndMm, 0], [c.LongAxisEndMm, sign * lower], [c.LongAxisStartMm, sign * lower]];
+            var points   =  corners.map(function(q) {
+                return toPaper(along === 'x' ? { x : q[0], y : q[1] } : { x : q[1], y : q[0] });
+            });
+            primitives.push({ Kind : KIND_POLYGON, Points : points, Fill : null, Stroke : cfg.VentColour,
+                              StrokeMm : cfg.VentLineMm, Dash : cfg.VentDash, Ref : c.VentId });
+
+            box     =  VghLantern__GlazingSchedule__Bounds(points.map(function(p) { return { x : p[0], y : p[1] }; }));
+            wPaper  =  box.MaxX - box.MinX;
+            hPaper  =  box.MaxY - box.MinY;
+            textH   =  cfg.VentFontMm * CAP_HEIGHT_RATIO;
+            label   =  cfg.VentLabel.replace('{id}', c.VentId);
+            textW   =  VghLantern__GlazingSchedule__TextWidthMm(label, cfg.VentFontMm);
+            if (textW + (LABEL_CLEAR_MM * 2) > wPaper) label  =  cfg.VentShortLabel.replace('{id}', c.VentId);
+            if (textH + (LABEL_CLEAR_MM * 2) > hPaper && textH > hPaper) continue;      // <-- No room even for the id: the outline alone
+
+            VghLantern__GlazingSchedule__PushCentredText(primitives, (box.MinX + box.MaxX) / 2, (box.MinY + box.MaxY) / 2,
+                label, cfg.VentFontMm, cfg.VentColour, 'bold');
+        }
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Build the Coded Top-Down Plan
     // ------------------------------------------------------------
     // Model plan to paper: x to the right, model +Y UP the page, so the front (-Y)
@@ -672,6 +738,8 @@ const VghLantern__Specification__GlazingSchedule = (function() {
                               Stroke : style.Ink, StrokeMm : cfg.PanelLineMm, Dash : null, Ref : panel.Id });
         });
 
+        VghLantern__GlazingSchedule__PushPlanVents(primitives, panelSet, rings, toPaper, scale, style);
+
         panelSet.Panels.forEach(function(panel, i) {
             var centre  =  toPaper(centres[i]);
             primitives.push({ Kind : KIND_CIRCLE, Cx : centre[0], Cy : centre[1], R : radius,
@@ -723,6 +791,27 @@ const VghLantern__Specification__GlazingSchedule = (function() {
                 else          { if (r < t0) hit  =  false; else if (r < t1) t1  =  r; }
             }
             if (hit) return true;
+        }
+        return false;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Does a Box Touch Any Text Already in the Drawing?
+    // ------------------------------------------------------------
+    // Each text primitive's box from its baseline, alignment and the average advance,
+    // with LABEL_CLEAR_MM around it, so a label placed by this test reads apart from
+    // its neighbours rather than merely not touching them.
+    function VghLantern__GlazingSchedule__BoxHitsTexts(x0, y0, x1, y1, list) {
+        var i, t, w, h, left;
+        for (i = 0; i < list.length; i++) {
+            t  =  list[i];
+            if (t.Kind !== KIND_TEXT) continue;
+            w     =  VghLantern__GlazingSchedule__TextWidthMm(t.Text, t.FontMm);
+            h     =  t.FontMm * CAP_HEIGHT_RATIO;
+            left  =  t.Align === 'right' ? t.X - w : (t.Align === 'center' ? t.X - (w / 2) : t.X);
+            if (x0 < left + w + LABEL_CLEAR_MM && x1 > left - LABEL_CLEAR_MM &&
+                y0 < t.BaselineY + LABEL_CLEAR_MM && y1 > t.BaselineY - h - LABEL_CLEAR_MM) return true;
         }
         return false;
     }
@@ -863,17 +952,35 @@ const VghLantern__Specification__GlazingSchedule = (function() {
 
             // A corner too tight to hold its label inside (a sliver, or a short cut)
             // prints it just outside the corner instead, on the far side of the point,
-            // where neither of the corner's own edges can reach it.
-            var cx  =  here[0] + (bx * reach);
-            var cy  =  here[1] + (by * reach);
-            if (VghLantern__GlazingSchedule__BoxCrossesRing(cx - halfW, cy - halfH, cx + halfW, cy + halfH, ring)) {
-                var out  =  (halfW * Math.abs(bx)) + (halfH * Math.abs(by)) + LABEL_CLEAR_MM;
-                var ox   =  here[0] - (bx * out);
-                var oy   =  here[1] - (by * out);
-                if (!VghLantern__GlazingSchedule__BoxCrossesRing(ox - halfW, oy - halfH, ox + halfW, oy + halfH, ring)) {
-                    cx  =  ox;
-                    cy  =  oy;
-                }
+            // where neither of the corner's own edges can reach it. Every spot is also
+            // kept off the labels already drawn: at low pitches the ridge end's short
+            // cut puts its own length right where the outside spot lands, and the two
+            // printed on top of each other (roof vent documents round, 09-Dec-2026). The
+            // spots are tried in order and the first clear one is used; with none clear
+            // the label keeps the first spot that clears the outline, as before.
+            var out    =  (halfW * Math.abs(bx)) + (halfH * Math.abs(by)) + LABEL_CLEAR_MM;
+            var spots  =  [ [ here[0] + (bx * reach), here[1] + (by * reach) ],
+                            [ here[0] - (bx * out),   here[1] - (by * out) ],
+                            [ here[0] + (bx * reach * 1.4), here[1] + (by * reach * 1.4) ],
+                            [ here[0] - (bx * out * 1.8),   here[1] - (by * out * 1.8) ],
+                            [ here[0] - (bx * out) + (-by * out * 1.6), here[1] - (by * out) + (bx * out * 1.6) ],
+                            [ here[0] - (bx * out) - (-by * out * 1.6), here[1] - (by * out) - (bx * out * 1.6) ] ];
+            var cx  =  spots[0][0];
+            var cy  =  spots[0][1];
+            var firstClearOfRing  =  null;
+            for (k = 0; k < spots.length; k++) {
+                var sx  =  spots[k][0];
+                var sy  =  spots[k][1];
+                if (VghLantern__GlazingSchedule__BoxCrossesRing(sx - halfW, sy - halfH, sx + halfW, sy + halfH, ring)) continue;
+                if (!firstClearOfRing) firstClearOfRing  =  spots[k];
+                if (k > 1 && (sx - halfW < 0 || sy - halfH < 0 || sx + halfW > draw.CellWidthMm || sy + halfH > draw.CellHeightMm)) continue;   // <-- A moved label stays in its own cell
+                if (VghLantern__GlazingSchedule__BoxHitsTexts(sx - halfW, sy - halfH, sx + halfW, sy + halfH, list)) continue;
+                firstClearOfRing  =  spots[k];
+                break;
+            }
+            if (firstClearOfRing) {
+                cx  =  firstClearOfRing[0];
+                cy  =  firstClearOfRing[1];
             }
 
             VghLantern__GlazingSchedule__PushCentredText(list, cx, cy, text, draw.AngleFontMm, style.Dimension, 'normal');

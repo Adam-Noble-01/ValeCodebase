@@ -31,6 +31,11 @@
 //   projectNameAlias (when set) over the raw projectName, matching the
 //   alias-aware display used across the rest of the app.
 //
+// 09-Dec-2026 - Version 1.5.1
+// - Designer Productivity - Projects Count: a second bar chart under the
+//   artist one, projects per requesting designer, on the same rules
+//   (reviewed projects only, no designer recorded left out).
+//
 // 18-Aug-2026 - Version 1.5.0
 // - Turnaround now measures WORKING days, not calendar days. Weekends were
 //   inflating delivery averages: a job received Friday and delivered Monday
@@ -818,14 +823,55 @@
             // FUNCTION | Render Horizontal Bar Chart of Projects Per Artist
             // ------------------------------------------------------------
             function renderBarChart() {
-                const container = document.getElementById('barChart');               // <-- Get chart container
+                renderProjectsCountChart('barChart', Object.values(artistStats));    // <-- Concept artists
+                renderProjectsCountChart('designerBarChart', Object.values(buildDesignerStats(allProjects))); // <-- Requesting designers
+            }
+            // ---------------------------------------------------------------
+
+            // HELPER FUNCTION | Aggregate Projects Per Requesting Designer
+            // ---------------------------------------------------------------
+            // The same rules as the artist chart: reviewed projects only, and a
+            // job with no recorded designer is left out. Same fields as an
+            // artist entry, so the shared tooltip reads it unchanged.
+            // ---------------------------------------------------------------
+            function buildDesignerStats(loadedProjects) {
+                const stats = {};                                                   // <-- Designer name -> stats
+                (loadedProjects || []).forEach(project => {
+                    const raw = project.productionData?.designer;                   // <-- Requesting designer
+                    if (!isRealValue(raw)) return;                                  // <-- Skip blanks and placeholders
+                    const isReviewed = typeof project.scheduleData?.timeAllocated === 'number'
+                        && typeof project.scheduleData?.timeTaken === 'number';     // <-- As the artist chart
+                    if (!isReviewed) return;
+                    const designer = String(raw).trim();
+                    if (!stats[designer]) {
+                        stats[designer] = { name: designer, projectCount: 0, totalTimeAllocated: 0, totalTimeTaken: 0,
+                            totalTimeAbsolute: 0, totalTimeOffset: 0, projects: [], earliestDate: null, latestDate: null };
+                    }
+                    const entry  = stats[designer];
+                    const timing = na_calculate_net_time(project.scheduleData);     // <-- Absolute / offset / net split
+                    entry.projectCount++;
+                    entry.totalTimeAllocated += project.scheduleData?.timeAllocated || 0;
+                    entry.totalTimeTaken     += timing.net;
+                    entry.totalTimeAbsolute  += timing.absolute;
+                    entry.totalTimeOffset    += timing.offsets;
+                    entry.projects.push(project);
+                    updateArtistDateRange(entry, project);                          // <-- Same date range rule
+                });
+                return stats;
+            }
+            // ---------------------------------------------------------------
+
+            // HELPER FUNCTION | Draw One Horizontal Projects Count Bar Chart
+            // ---------------------------------------------------------------
+            function renderProjectsCountChart(containerId, rows) {
+                const container = document.getElementById(containerId);             // <-- Get chart container
                 if (!container) return;                                             // <-- Exit if container not found
-                
+
                 container.innerHTML = '';                                           // <-- Clear existing content
-                
-                const data = Object.values(artistStats)                             // <-- Get artist stats array
+
+                const data = rows                                                   // <-- Stats array
                     .sort((a, b) => b.projectCount - a.projectCount);              // <-- Sort by project count descending
-                
+
                 if (data.length === 0) return;                                      // <-- Exit if no data
                 
                 const leftMargin = measureWidestLabel(data.map(d => d.name), 80);  // <-- Fit the longest artist name
@@ -834,7 +880,7 @@
                 const width = Math.max(280, containerWidth - margin.left - margin.right); // <-- Calculate chart width dynamically
                 const height = Math.max(400, data.length * 40) - margin.top - margin.bottom; // <-- Dynamic height
                 
-                const svg = d3.select('#barChart')                                  // <-- Create SVG element
+                const svg = d3.select(container)                                    // <-- Create SVG element
                     .append('svg')
                     .attr('width', width + margin.left + margin.right)
                     .attr('height', height + margin.top + margin.bottom)
@@ -1825,7 +1871,12 @@
                                 <h2 className="section-title">Artist Productivity - Projects Count</h2>
                                 <div id="barChart" className="chart-container"></div>
                             </div>
-                            
+
+                            <div className="visualization-section">
+                                <h2 className="section-title">Designer Productivity - Projects Count</h2>
+                                <div id="designerBarChart" className="chart-container"></div>
+                            </div>
+
                             <div className="visualization-section">
                                 <h2 className="section-title">Artist Statistics & Performance Metrics</h2>
                                 <div id="statisticsTable" className="table-container"></div>

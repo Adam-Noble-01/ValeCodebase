@@ -25,6 +25,10 @@
          Hip Blocking      48_2101   Sapele fillet, substrate for the lead
          Hip Flashing      48_2121   lead, the weathering projection
 
+   - Over a roof vent the ridge lead is swept in runs (D38, 09-Dec-2026):
+     RidgeAssembly PartRuns cuts it where each vent's wing follows the vent
+     (LeadZones), the same runs the 3D View sweeps. Each run is its own prism,
+     named __R1, __R2 and on; with no vent every part is the one run it was.
    - Plus the octagonal ridge block at each ridge end, placed as a component
      instance the way a finial is, because it is a turned mesh rather than a
      swept section.
@@ -211,7 +215,7 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     // flashing, then the two capping parts on the type that has them - so a
     // leaded only ridge simply produces four prisms instead of six without this
     // function knowing what a ridge type is.
-    async function VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, records) {
+    async function VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, records, barSet, warnings) {
         var Sweep     =  VghLantern__EncodersRidgeHips__Sweep();
         var Factory   =  VghLantern__EncodersRidgeHips__Factory();
         var Geometry  =  VghLantern__EncodersRidgeHips__RidgeGeometry();
@@ -236,31 +240,36 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
         });
 
         var typeKey  =  Loader.VghLantern__RidgeSystemLoader__TypeKey(lantern);
-        var p, f, part, look, planes, prism, record;
+
+        // THE LEAD RUNS | Where the lead follows a roof vent (D38). The zones come
+        // from the same placement the vents encoder writes; no vent, no zones,
+        // and every part is one run, swept exactly as before.
+        var zones  =  VghLantern__EncodersRidgeHips__LeadZones(Geometry, skeleton, lantern, barSet, pitchDeg, warnings);
+        var p, f, r, part, look, runs, run, prism, record, attributes, runVents;
 
         for (p = 0; p < parts.length; p++) {
             part  =  parts[p];
             look  =  RIDGE_PRESENTATION[part.PartKey];
             if (!look || !Array.isArray(part.Faces) || part.Faces.length === 0) continue;
 
-            // Only the beam is cut back; the spine and the covering above it run
-            // the full datum length and pass over the block.
-            planes  =  Geometry.VghLantern__RidgeAssembly__EndPlanesForPart(part.PartKey, skeleton);
+            // The geometry brain's runs: each with its own end points, its own
+            // section and its own end planes (only the beam is cut back at the
+            // ridge ends; a break between runs is square).
+            runs  =  Geometry.VghLantern__RidgeAssembly__PartRuns(resolved[p], part, skeleton, zones, {
+                PitchDegrees : pitchDeg,
+                BeamDeltaMm  : depths.Ridge.DeltaFromAuthoredMm
+            });
 
-            for (f = 0; f < part.Faces.length; f++) {
-                prism  =  Sweep.VghLantern__SketchUpExport__SweepGeometry__PrismAlongMember(
-                    part.Faces[f], member.Start, member.End, {
-                        StartPlane : planes ? planes.Start : null,
-                        EndPlane   : planes ? planes.End   : null
-                    });
+            for (r = 0; r < runs.length; r++) {
+                run  =  runs[r];
+                for (f = 0; f < run.Faces.length; f++) {
+                    prism  =  Sweep.VghLantern__SketchUpExport__SweepGeometry__PrismAlongMember(
+                        run.Faces[f], run.StartMm, run.EndMm, {
+                            StartPlane : run.Planes ? run.Planes.Start : null,
+                            EndPlane   : run.Planes ? run.Planes.End   : null
+                        });
 
-                record  =  Factory.VghLantern__SketchUpExport__PartFactory__Prism(prism, {
-                    Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(look.NameKey, {
-                                      Index : VghLantern__EncodersRidgeHips__Pad(1)
-                                  }) + (part.Faces.length > 1 ? ('__' + (f + 1)) : ''),
-                    TagKey      : look.TagKey,
-                    MaterialKey : look.MaterialKey,
-                    Attributes  : {
+                    attributes  =  {
                         PartRole        : 'ridge' + part.PartKey.charAt(0).toUpperCase() + part.PartKey.slice(1),
                         PartCode        : part.AssetId  || '',
                         PartName        : part.PartName || '',
@@ -273,12 +282,63 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
                         StandardDepthMm : (part.PartKey === 'beam') ? depths.Ridge.StandardDepthMm : null,
                         DepthStandardPitchDeg : depths.SnappedPitchDegrees,
                         Finish          : VghLantern__EncodersRidgeHips__FinishForPart(look.MaterialKey, finishes)
+                    };
+                    if (runs.length > 1) {                                       // <-- Only a lead split by vents: one run stays as it was
+                        runVents  =  [];
+                        (run.Zones || []).forEach(function(z) { if (z.VentId && runVents.indexOf(z.VentId) < 0) runVents.push(z.VentId); });
+                        attributes.LeadRunIndex    =  r + 1;
+                        attributes.LeadRunCount    =  runs.length;
+                        attributes.LeadRunVentIds  =  runVents.join(',');
                     }
-                });
 
-                if (record) records.push(record);
+                    record  =  Factory.VghLantern__SketchUpExport__PartFactory__Prism(prism, {
+                        Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(look.NameKey, {
+                                          Index : VghLantern__EncodersRidgeHips__Pad(1)
+                                      }) + (runs.length > 1 ? ('__R' + (r + 1)) : '')
+                                         + (run.Faces.length > 1 ? ('__' + (f + 1)) : ''),
+                        TagKey      : look.TagKey,
+                        MaterialKey : look.MaterialKey,
+                        Attributes  : attributes
+                    });
+
+                    if (record) records.push(record);
+                }
             }
         }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Ridge Lead's Vent Zones (D38)
+    // ------------------------------------------------------------
+    // The placement the bars were cut for (the bar set's VentPlacement), else
+    // the same solve the vents encoder runs, so the lead breaks under the very
+    // vents SketchUp gets. No vent asked for gives no zones and no warning.
+    function VghLantern__EncodersRidgeHips__LeadZones(Geometry, skeleton, lantern, barSet, pitchDeg, warnings) {
+        if (typeof Geometry.VghLantern__RidgeAssembly__LeadZones !== 'function') return [];
+        var Placement    =  window.VghLantern__Geometry__RoofVentPlacement;
+        var RulesLoader  =  window.VghLantern__AppData__RoofVentRulesLoader;
+        var placement    =  (barSet && barSet.VentPlacement) ? barSet.VentPlacement : null;
+
+        if (!placement) {
+            if (!Placement || typeof Placement.VghLantern__RoofVentPlacement__IsVentRequested !== 'function' ||
+                !Placement.VghLantern__RoofVentPlacement__IsVentRequested(lantern)) return [];
+            try {
+                placement  =  Placement.VghLantern__RoofVentPlacement__Solve(lantern, skeleton, barSet);
+            } catch (solveError) {
+                if (Array.isArray(warnings)) warnings.push('The roof vent placement could not be solved for the ridge lead: ' + (solveError && solveError.message));
+                return [];
+            }
+        }
+
+        var answer  =  Geometry.VghLantern__RidgeAssembly__LeadZones(skeleton, {
+            PitchDegrees  : pitchDeg,
+            VentPlacement : placement,
+            VentRules     : (RulesLoader && typeof RulesLoader.VghLantern__RoofVentRulesLoader__GetRules === 'function')
+                ? RulesLoader.VghLantern__RoofVentRulesLoader__GetRules() : null
+        });
+        if (Array.isArray(warnings) && answer.Warnings.length > 0) Array.prototype.push.apply(warnings, answer.Warnings);
+        return answer.Zones;
     }
     // ------------------------------------------------------------
 
@@ -902,7 +962,7 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
                 + 'mm; ' + depths.Hip.RequestedAdjustmentMm + 'mm was requested.');
         }
 
-        await VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, result.Parts);
+        await VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, result.Parts, barSet, warnings);
         await VghLantern__EncodersRidgeHips__Hips(skeleton, lantern, depths, pitchDeg, finishes, result, warnings);
         await VghLantern__EncodersRidgeHips__ApexCowl(skeleton, barSet, lantern, depths, pitchDeg, result);
         await VghLantern__EncodersRidgeHips__Block(skeleton, lantern, depths, result);

@@ -253,6 +253,14 @@ for (const theta of TEST_PITCHES) {
         let rigidChecked = 0;
         let plumbSeated  = 0;
         for (const n of out.record.DetailAssembly__Record__Nodes) {
+            if (/^SWP-HOST-RDG-ALICAP/.test(n.Node__Uid)) {
+                // The capping stays on the ridge; below about 11 degrees it is cut into hinge-bay pieces (DATUM D31, tested
+                // in Na__DetailLibrary__RoofVentRound2__Test__.mjs)
+                const c = baseNodes.get('SWP-HOST-RDG-ALICAP').Node__Sweep;
+                const a = n.Node__Sweep;
+                assert.deepEqual([a.Sweep__StartSuMm.slice(1), a.Sweep__EndSuMm.slice(1), a.Sweep__UpSuVector], [c.Sweep__StartSuMm.slice(1), c.Sweep__EndSuMm.slice(1), c.Sweep__UpSuVector], n.Node__Uid + ': the capping stays on the ridge');
+                continue;
+            }
             const b0   = baseNodes.get(n.Node__Uid);
             const ref0 = String(b0.Node__RefValeId || '');
             const id0  = ref0.split('__')[0];

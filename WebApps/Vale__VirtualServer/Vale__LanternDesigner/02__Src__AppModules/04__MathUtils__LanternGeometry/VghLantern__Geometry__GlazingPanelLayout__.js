@@ -147,8 +147,9 @@
            UnitWidthMm, UnitLengthMm, UnitAreaSqMm      the unit at full thickness
            CornerAnglesDegrees                          interior angles of OuterOutline2d
            UnderVentId    the vent a shortened pane sits under, when it does
-           BesideVentId   D26: the vent a full-height pane stands beside, cut on a vent
-                          edge with no bar (an end station at a ridge block's face)
+           BesideVentId   never set since D37 (every vent edge sits on a bar): only if a
+                          vent edge had no bar under it, a full-height pane beside the
+                          vent cut on that edge, with a warning naming it
        } ],
        Types : [ { Code, TypeIndex, Quantity, PanelIds, Outline2d, OuterOutline2d,
                    Edges, WidthMm, LengthMm, AreaSqMm, UnitWidthMm, UnitLengthMm,
@@ -875,8 +876,9 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
     // ------------------------------------------------------------
     // A strip is under a vent when the vent covers any of it. Found by position,
     // never by StripIndex (contract 6.4). Most vents run bar to bar, so they cover
-    // whole strips; a vent edge on an end station at a ridge block's face (D26)
-    // has no bar, so it covers part of a strip, and Low / High say which sides of
+    // whole strips, and since D37 every vent edge sits on a bar. A vent edge with no
+    // bar (which the placement no longer makes; a warning names it) covers part of
+    // a strip, and Low / High say which sides of
     // the strip run on past the vent. The end strips run out to the hips: they
     // are open-ended here.
     function VghLantern__GlazingPanelLayout__StripVent(faceVents, dividers, strip) {
@@ -962,6 +964,10 @@ const VghLantern__Geometry__GlazingPanelLayout = (function() {
                     pieces.push({ UnderVentId : vent.VentId, BesideVentId : '', Cuts : [ { Kind : EDGE_KIND_VENT, Nx : 0, Ny : -1, C : -vent.LowerPaneTopDsMm } ]
                         .concat(under.Low  ? [ { Kind : EDGE_KIND_VENT, Nx : 1,  Ny : 0, C : vent.MinX } ]  : [])
                         .concat(under.High ? [ { Kind : EDGE_KIND_VENT, Nx : -1, Ny : 0, C : -vent.MaxX } ] : []) });
+                }
+                if (under.Low || under.High) {
+                    warnings.push('Vent ' + vent.VentId + ' has an edge with no glaze bar under it on slope ' + face.Id
+                        + ': every vent edge should sit on a bar (D37), so the glass beside it is cut at the vent edge.');
                 }
                 if (under.Low)  pieces.push({ UnderVentId : '', BesideVentId : vent.VentId, Cuts : [ { Kind : EDGE_KIND_VENT, Nx : -1, Ny : 0, C : -vent.MinX } ] });
                 if (under.High) pieces.push({ UnderVentId : '', BesideVentId : vent.VentId, Cuts : [ { Kind : EDGE_KIND_VENT, Nx : 1,  Ny : 0, C : vent.MaxX } ] });

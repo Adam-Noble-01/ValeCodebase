@@ -81,6 +81,7 @@ import {
     VghLantern__Env3d__MaterialLibrary__GlazeBarCap,
     VghLantern__Env3d__MaterialLibrary__GlazeBarTrim,
     VghLantern__Env3d__MaterialLibrary__Glazing,
+    VghLantern__Env3d__MaterialLibrary__RoofVentGlazing,
     VghLantern__Env3d__MaterialLibrary__LeadFlashing,
     VghLantern__Env3d__MaterialLibrary__MillAluminium,
     VghLantern__Env3d__MaterialLibrary__SapeleHardwood
@@ -121,14 +122,15 @@ import {
     // LanternRole names the config may use, each to the library accessor that
     // makes it. Finish-driven roles take the finish name; fixed roles ignore it.
     const LANTERN_ROLE_BUILDERS  =  {
-        Frame          : VghLantern__Env3d__MaterialLibrary__Frame,
-        Component      : VghLantern__Env3d__MaterialLibrary__Component,
-        GlazeBarCap    : VghLantern__Env3d__MaterialLibrary__GlazeBarCap,
-        GlazeBarTrim   : VghLantern__Env3d__MaterialLibrary__GlazeBarTrim,
-        Glazing        : VghLantern__Env3d__MaterialLibrary__Glazing,
-        LeadFlashing   : VghLantern__Env3d__MaterialLibrary__LeadFlashing,
-        MillAluminium  : VghLantern__Env3d__MaterialLibrary__MillAluminium,
-        SapeleHardwood : VghLantern__Env3d__MaterialLibrary__SapeleHardwood
+        Frame           : VghLantern__Env3d__MaterialLibrary__Frame,
+        Component       : VghLantern__Env3d__MaterialLibrary__Component,
+        GlazeBarCap     : VghLantern__Env3d__MaterialLibrary__GlazeBarCap,
+        GlazeBarTrim    : VghLantern__Env3d__MaterialLibrary__GlazeBarTrim,
+        Glazing         : VghLantern__Env3d__MaterialLibrary__Glazing,
+        RoofVentGlazing : VghLantern__Env3d__MaterialLibrary__RoofVentGlazing,
+        LeadFlashing    : VghLantern__Env3d__MaterialLibrary__LeadFlashing,
+        MillAluminium   : VghLantern__Env3d__MaterialLibrary__MillAluminium,
+        SapeleHardwood  : VghLantern__Env3d__MaterialLibrary__SapeleHardwood
     };
 
     // The userData keys the element views, the inspector and the builder read.
@@ -558,7 +560,13 @@ import {
 
             } else if (materialMap[key]) {
                 const mapEntry  =  materialMap[key];
-                material  =  VghLantern__Env3d__RoofVentsHost__RoleMaterial(mapEntry.LanternRole, '', key);
+                // TEMPORARY STOP-GAP FOR FUTURE AGENTS (09-Dec-2026):
+                // Env3dRole routes 3D rendering of vent sash DGU glass (44_1001,
+                // two 4 mm panes = 4 glass surfaces per ray) to RoofVentGlazing
+                // while leaving LanternRole ("Glazing") untouched for SketchUp
+                // export. Remove Env3dRole once main lantern glass uses DGUs.
+                const role3d    =  mapEntry.Env3dRole || mapEntry.LanternRole;
+                material  =  VghLantern__Env3d__RoofVentsHost__RoleMaterial(role3d, '', key);
                 stamp     =  { ElementType : mapEntry.ElementType, SpecMaterial : mapEntry.SpecMaterial, Slot : '', MatKey : key };
 
             } else {
@@ -651,6 +659,7 @@ import {
                 node.userData[USERDATA_ELEMENT_TYPE]   =  stamp.ElementType;
                 node.userData[USERDATA_SPEC_MATERIAL]  =  stamp.SpecMaterial;
                 node.userData[USERDATA_VENT_SLOT]      =  stamp.Slot;
+                if (stamp.ElementType === ELEMENT_TYPE_GLAZING) node.renderOrder  =  1;   // <-- Match main lantern glazing draw order
             }
             node.userData[USERDATA_PART_KEY]  =  PART_KEY_ROOF_VENT;
             node.userData[USERDATA_VENT_ID]   =  ventId || '';

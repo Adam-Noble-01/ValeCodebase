@@ -76,6 +76,16 @@
        Meshes is the EDGE set. Vertices/Sides/Inverted are the OCCLUDER set.
        MeshCount above OccluderMeshCount means glass is being seen through.
 
+   ---------------------------------------------------------------------------
+
+   DEVELOPMENT LOG:
+   09-Dec-2026 - Version 0.10.21 - World matrices are refreshed for every collected
+                 mesh in Collect, not for occluders only in the fill pass. A roof
+                 vent's sash panes are glass inside a placed holder; their matrix
+                 was never refreshed, so each vent drew its panes a second time at
+                 its own origin (two ghost panes between the vents of a lantern
+                 whose vents sit off centre). Drawings without vents are unchanged.
+
    ============================================================================= */
 
 import * as THREE from 'three';
@@ -119,6 +129,15 @@ const ELEMENT_TYPE_GLAZING   =  'Glazing';
 
             const position  =  geometry.attributes.position;
             if (!position || position.count < 3) return;
+
+            // Every collected mesh, glass included. The edge extractor reads
+            // matrixWorld across the whole EDGE set, and nothing renders this
+            // stage, so nothing else refreshes it. Refreshed only for occluders,
+            // glass inside a placed holder (a roof vent's sash panes) kept the
+            // matrix it was built with and drew a second time at the holder's own
+            // origin. The lantern's own glazing is built in place at identity, so
+            // its matrix, and every drawing without vents, is unchanged by this.
+            object3d.updateWorldMatrix(true, false);
 
             meshes.push(object3d);
         });
@@ -249,8 +268,7 @@ const ELEMENT_TYPE_GLAZING   =  'Glazing';
             const position  =  geometry.attributes.position;
             const index     =  geometry.index;
 
-            mesh.updateWorldMatrix(true, false);                              // <-- Nothing renders this stage, so nothing else refreshes the matrix
-            const e  =  mesh.matrixWorld.elements;
+            const e  =  mesh.matrixWorld.elements;                            // <-- Refreshed in Collect, for every mesh rather than occluders only
 
             const sideCode      =  VghLantern__ProjectedEdges__StageSampler__SideCode(mesh);
             const isMirrored    =  mesh.matrixWorld.determinant() < 0 ? 1 : 0;

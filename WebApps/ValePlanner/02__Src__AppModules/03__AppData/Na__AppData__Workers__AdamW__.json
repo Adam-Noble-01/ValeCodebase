@@ -3790,6 +3790,14 @@
           "endTime": "14:00",
           "title": "Whitecard |  Spink Goodman",
           "color": "na-shift-color-purple"
+        },
+        {
+          "id": "new-1796746796076",
+          "date": "2026-12-10",
+          "startTime": "16:00",
+          "endTime": "18:00",
+          "title": "Whitecard |  Keville",
+          "color": "na-shift-color-amber"
         }
       ]
     }

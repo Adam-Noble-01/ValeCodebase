@@ -86,11 +86,14 @@
         ridgeCoreFlangeUndersideMm : 60.0,                                      // <-- 47_2001 core top flange underside above the ridge datum (u -20 to -6)
         ridgeTimberShoulderTopMm   : -11.0,                                     // <-- 47_2021 timber shoulder top above the ridge datum (u -28 to -18)
         tenonSeatClearMm        : 0.05,                                         // <-- 44_2024 seat cuts held this far clear of the flange and the shoulder
-        hingeLeafLeadClearMm    : 0.5,                                          // <-- Hinge-bay lead 44_2023 dressed this far clear over the 30_2071 kerb leaf
-        hingeLeafLeadRampMm     : 6.0,                                          // <-- ...rising over this run up the slope from the leaf tip
-        hingeLeafLeadFadeMm     : 12.0,                                         // <-- ...and fading out up the lead leg over this height
-        hingeCornerInsetMm      : 140.0,                                        // <-- Canonical 140.0 mm corner inset (+/-310.0 mm on 900 mm 2-bay)
-        bottomRailStretchSplitUMm : -50.0                                       // <-- 44_2003 has no vertex between u -40 and -61: the eaves-end block moves into the eaves
+        hingeLeafLeadRampMm     : 6.0,                                          // <-- Hinge-bay lead 44_2023 rises over this run up the slope from the leaf tip (clearance: SetOut__Hinges.LeafClearMm)
+        hingeLeafLeadFadeMm     : 12.0,                                         // <-- ...and fades out up the lead leg over this height
+        bottomRailStretchSplitUMm : -50.0,                                      // <-- 44_2003 has no vertex between u -40 and -61: the eaves-end block moves into the eaves
+        minPaneWidthMm          : 60.0,                                         // <-- The narrowest pane a bay may hold (sash and host); a per-bay list below it is refused
+        sashSeatMaxTurnDeg      : 1.0,                                          // <-- Guard: a host glass top needing a bigger seat turn is not under this sash (refused)
+        cappingCutStepMm        : 0.25,                                         // <-- Hinge-bay capping: the Front roll cut height is searched in these steps...
+        cappingCutRoundMm       : 0.1,                                          // <-- ...and rounded up to this, so its derived asset id is stable
+        hingeLeafRecordTolMm    : 0.01                                          // <-- SetOut__Hinges' kerb leaf (envelope, section, extent) must be this builder's own measure within this, or the build warns (DATUM D29)
     });
 
     const Na__DlRoofVent__FINISH_LABELS = Object.freeze({
@@ -243,6 +246,49 @@
             throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__RidgeDatumPointSuMm must be [x, y, z] mm');
         }
 
+        // Hinge stations and bays (DATUM D29, D31): SetOut__Hinges
+        const hg = raw.SetOut__Hinges;
+        if (!hg || typeof hg !== 'object') {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges is missing (44_3001 record 0.0.11 or later)');
+        }
+        if (hg.KerbLeafValeId !== Na__DlRoofVent__HINGE_KERB_LEAF) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges.KerbLeafValeId is ' + hg.KerbLeafValeId
+                + ', but this builder places the ' + Na__DlRoofVent__HINGE_KERB_LEAF + ' kerb leaf');
+        }
+        const midBays = Array.isArray(hg.MiddleHingeBays) ? hg.MiddleHingeBays.map(Number) : null;
+        if (!midBays || midBays.some((b) => !Number.isInteger(b) || b < 1)) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges.MiddleHingeBays must list whole bay counts');
+        }
+        const leafSection = Array.isArray(hg.LeafSectionMm) ? hg.LeafSectionMm.map((p) => (Array.isArray(p) ? p.map(Number) : [])) : null;
+        if (!leafSection || leafSection.length < 3 || leafSection.some((p) => p.length !== 2 || !p.every(Number.isFinite))) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges.LeafSectionMm must list 3 or more [a, h] pairs, mm');
+        }
+        const leafAlong = Array.isArray(hg.LeafAlongRidgeFromStationMm) ? hg.LeafAlongRidgeFromStationMm.map(Number) : [];
+        if (!(leafAlong.length === 2 && leafAlong.every(Number.isFinite) && leafAlong[0] < leafAlong[1])) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges.LeafAlongRidgeFromStationMm must be [start, end], mm, the start below the end');
+        }
+        const hinges = Object.freeze({
+            kerbLeafValeId        : hg.KerbLeafValeId,
+            cornerInsetMm         : num(hg, 'CornerInsetMm', 'SetOut__Hinges.'),
+            cornerEndClearMm      : num(hg, 'CornerEndClearMm', 'SetOut__Hinges.'),
+            middleHingeBays       : Object.freeze(midBays),
+            leafLengthMm          : num(hg, 'LeafLengthMm', 'SetOut__Hinges.'),
+            bayEndClearMm         : num(hg, 'BayEndClearMm', 'SetOut__Hinges.'),
+            leafClearMm           : num(hg, 'LeafClearMm', 'SetOut__Hinges.'),
+            leafTipDownSlopeMm    : num(hg, 'LeafTipDownSlopeMm', 'SetOut__Hinges.'),      // <-- For hosts (the Lantern's solve, DATUM D29 v1.47); this builder measures the leaf itself
+            leafTopOverDatumMm    : num(hg, 'LeafTopOverDatumMm', 'SetOut__Hinges.'),
+            leafBottomOverDatumMm : num(hg, 'LeafBottomOverDatumMm', 'SetOut__Hinges.'),
+            leafSectionMm         : Object.freeze(leafSection.map((p) => Object.freeze(p))),
+            leafAlongMm           : Object.freeze(leafAlong)
+        });
+        if (!(hinges.cornerInsetMm > 0.0 && hinges.cornerEndClearMm >= 0.0 && hinges.leafLengthMm > 0.0
+            && hinges.bayEndClearMm >= 0.0 && hinges.leafClearMm >= 0.0)) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges: the inset and leaf length must be above 0, the clearances 0 or more');
+        }
+        if (!(hinges.leafTopOverDatumMm > hinges.leafBottomOverDatumMm)) {
+            throw new Error('RoofVentBuilder: Configurator__SetOutRules.SetOut__Hinges.LeafTopOverDatumMm must be above LeafBottomOverDatumMm');
+        }
+
         const rules = {
             canonicalPitchDeg     : num(raw, 'SetOut__CanonicalPitchDeg', ''),
             pitchMinDeg           : num(raw, 'SetOut__PitchMinDeg', ''),
@@ -275,8 +321,15 @@
             ridgeDatumPointSuMm   : Object.freeze(point.map(Number)),
             hostPaneHeadDsMm      : num(host, 'HeadDs', 'SetOut__HostPaneUnderVentMm.'),
             hostPaneSlopeLengthMm : num(host, 'SlopeLength', 'SetOut__HostPaneUnderVentMm.'),
+            hostGlassTopMm        : num(raw, 'SetOut__HostGlassTopMm', ''),
+            sashGlassClearMm      : num(raw, 'SetOut__SashGlassClearMm', ''),
+            bayWidthsSumTolMm     : num(raw, 'SetOut__BayWidthsSumToleranceMm', ''),
+            hinges                : hinges,
             trimOverrideMap       : Object.freeze(Object.assign({}, raw.SetOut__TrimOverrideMap || {}))
         };
+        if (!(rules.sashGlassClearMm >= 0.0 && rules.bayWidthsSumTolMm > 0.0)) {
+            throw new Error('RoofVentBuilder: SetOut__SashGlassClearMm must be 0 or more and SetOut__BayWidthsSumToleranceMm above 0');
+        }
         // The kerb parts must add up, both ways round, or the record is wrong
         if (Math.abs(rules.kerbTopRailMm + rules.kerbClearMm + rules.kerbBottomRailMm - rules.kerbTotalMm) > 1e-6) {
             throw new Error('RoofVentBuilder: SetOut__KerbUpSlopeMm TopRail + Clear + BottomRail does not equal Total');
@@ -497,6 +550,112 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Check a Host's Per-Bay Widths (DATUM D26 Final): Never Clamped, Refused With Their Numbers
+    // ------------------------------------------------------------
+    // BayWidthsMm: one width per bay from the vent frame's -X end, each above 0, adding up to OverallVentWidthMm (when
+    // given) within SetOut__BayWidthsSumToleranceMm. The limits for the bay count and opener are checked across the
+    // vent's stations, StationWidthMm (a ridge end counts; default the built width), so a vent stopped at a ridge block
+    // is never pushed back out to the bay-count minimum. The built width (the sum) must still reach the single-bay
+    // minimum for the opener and stay within the maximum, and every bay must hold a pane of C.minPaneWidthMm.
+    // Writes the clean list, StationWidthMm, OverallVentWidthMm (the sum, to 4 places) and BarCentresMm into merged.
+    function Na__DlRoofVent__CheckBayWidths(R, merged, raw, bayList, bounds, hasStation) {
+        const C    = Na__DlRoofVent__CAD;
+        const bays = merged.VentBays;
+        const fail = (why) => { throw new Error('RoofVentBuilder: BayWidthsMm ' + JSON.stringify(bayList) + ' refused: ' + why); };
+        if (!Array.isArray(bayList) || bayList.length === 0) fail('it must be a list of bay widths, mm');
+        if (bayList.length !== bays) fail('it has ' + bayList.length + ' widths for ' + bays + ' bays (VentBays)');
+        const list = bayList.map(Number);
+        if (list.some((w) => !Number.isFinite(w) || w <= 0.0)) fail('every width must be a number above 0');
+        const sum   = list.reduce((acc, w) => acc + w, 0.0);
+        const built = Na__DlRoofVent__Round4(sum);
+        const tol   = R.bayWidthsSumTolMm;
+        if (raw.OverallVentWidthMm !== undefined && raw.OverallVentWidthMm !== null && String(raw.OverallVentWidthMm).trim() !== '') {
+            const overall = Number(raw.OverallVentWidthMm);
+            if (!Number.isFinite(overall) || Math.abs(overall - sum) > tol) {
+                fail('they add up to ' + built + ', not OverallVentWidthMm ' + raw.OverallVentWidthMm + ' (within ' + tol + ' mm)');
+            }
+        }
+        const opener   = merged.OpenerType;
+        const oneBay   = R.minOverallWidthMm[1] || R.minOverallWidthMm[R.baysAllowed[0]];
+        const singleMn = opener === 'manual' ? oneBay.manual : oneBay.etr;
+        if (built < singleMn - 1e-9) fail('the built width ' + built + ' is below the single-bay ' + opener + ' minimum ' + singleMn);
+        if (built > R.maxOverallWidthMm + 1e-9) fail('the built width ' + built + ' is above SetOut__MaxOverallWidthMm ' + R.maxOverallWidthMm);
+        const station = hasStation ? Number(raw.StationWidthMm) : built;
+        if (!Number.isFinite(station)) fail('StationWidthMm ' + raw.StationWidthMm + ' is not a number');
+        if (station < built - tol) fail('StationWidthMm ' + station + ' is narrower than the built width ' + built);
+        if (station < bounds.minOverallMm - 1e-9 || station > R.maxOverallWidthMm + 1e-9) {
+            fail('StationWidthMm ' + station + ' is outside ' + bounds.minOverallMm + ' to ' + R.maxOverallWidthMm
+                + ' (SetOut__MinOverallWidthMmByBays ' + bays + ' ' + opener + ' to SetOut__MaxOverallWidthMm)');
+        }
+        // Every bay holds a sash pane and a host pane of at least C.minPaneWidthMm (the builder's narrowest pane)
+        for (let b = 0; b < bays; b++) {
+            const sashW = list[b] - (b === 0 ? C.outerDguOffsetFromBarMm : C.mullionDguHalfGapMm)
+                - (b === bays - 1 ? C.outerDguOffsetFromBarMm : C.mullionDguHalfGapMm);
+            const hostW = list[b] - 2.0 * C.hostDguHalfGapMm;
+            if (Math.min(sashW, hostW) < C.minPaneWidthMm - 1e-9) {
+                fail('bay ' + (b + 1) + ' (' + list[b] + ' mm) holds a ' + Na__DlRoofVent__Round4(Math.min(sashW, hostW)) + ' mm pane, below ' + C.minPaneWidthMm);
+            }
+        }
+        merged.BayWidthsMm        = list;
+        merged.StationWidthMm     = Na__DlRoofVent__Round4(station);
+        merged.OverallVentWidthMm = built;
+        merged.BarCentresMm       = Math.round(built / bays);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Vent's Stations Along the Ridge: Bars, Mullions, the Middle Station and the Hinges (D26, D29)
+    // ------------------------------------------------------------
+    // From normalised parameters. With no BayWidthsMm the bays are equal, exactly as before; with a list the stations
+    // follow it from -W/2. midX is the opener's station: the middle mullion for an even bay count, the middle bay's
+    // centre for an odd one (0 with equal bays). Hinges per SetOut__Hinges (SetOut__HingesNote); hingeBays are the
+    // ridge lead's hinge bays along X. Exported so a host sets out from the one formula, never a copy.
+    function Na__DlRoofVent__VentStations(assemblyDoc, params) {
+        const R      = Na__DlRoofVent__ReadSetOutRules(assemblyDoc);
+        const R4     = Na__DlRoofVent__Round4;
+        const bays   = params.VentBays;
+        const width  = params.OverallVentWidthMm;
+        const halfW  = width * 0.5;
+        const list   = Array.isArray(params.BayWidthsMm) ? params.BayWidthsMm : null;
+        const mullionXs = [];
+        if (list) {
+            let cum = 0.0;
+            for (let k = 1; k < bays; k++) {
+                cum += Number(list[k - 1]);
+                mullionXs.push(R4(-halfW + cum));
+            }
+        } else {
+            for (let k = 1; k < bays; k++) {
+                mullionXs.push(R4(-halfW + k * (width / bays)));
+            }
+        }
+        const barStations = [-halfW].concat(mullionXs).concat([halfW]);
+        let midX = 0.0;
+        if (list) {
+            midX = (bays % 2 === 0) ? mullionXs[bays / 2 - 1] : R4(0.5 * (barStations[(bays - 1) / 2] + barStations[(bays + 1) / 2]));
+            if (Math.abs(midX) < 5e-5) midX = 0.0;
+        }
+        const H     = R.hinges;
+        const inset = Math.min(H.cornerInsetMm, halfW - H.cornerEndClearMm);
+        const hingeXs = H.middleHingeBays.includes(bays)
+            ? [R4(-halfW + inset), midX, R4(halfW - inset)]
+            : [R4(-halfW + inset), R4(halfW - inset)];
+        const halfBay = H.leafLengthMm * 0.5 + H.bayEndClearMm;
+        return {
+            bays        : bays,
+            widthMm     : width,
+            halfW       : halfW,
+            mullionXs   : mullionXs,
+            barStations : barStations,
+            midX        : midX,
+            hingeXs     : hingeXs,
+            hingeBayHalfMm : halfBay,
+            hingeBays   : hingeXs.map((x) => [R4(x - halfBay), R4(x + halfBay)])
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Clamp and Normalise Roof Vent Parameters (Synchronising Width & Centres)
     // ------------------------------------------------------------
     function Na__DlRoofVent__NormaliseParams(assemblyDoc, rawParams, patchHints) {
@@ -505,10 +664,16 @@
         const raw      = (rawParams && typeof rawParams === 'object') ? rawParams : {};
         const hints    = (patchHints && typeof patchHints === 'object') ? patchHints : raw;
         const merged   = Object.assign({}, defaults, raw);
+        const has      = (k) => Object.prototype.hasOwnProperty.call(raw, k) && raw[k] !== null && raw[k] !== undefined && String(raw[k]).trim() !== '';
+        const bayList  = (raw.BayWidthsMm !== undefined && raw.BayWidthsMm !== null) ? raw.BayWidthsMm : null;   // <-- an empty list is refused, not ignored
 
-        // 1. Bay count (SetOut__BaysAllowed)
+        // 1. Bay count (SetOut__BaysAllowed); a per-bay list with no VentBays gives it, and a list is never clamped
+        if (bayList && !has('VentBays') && Array.isArray(bayList)) merged.VentBays = bayList.length;
         let bays = Math.round(Number(merged.VentBays));
-        if (!R.baysAllowed.includes(bays)) bays = defaults.VentBays;
+        if (!R.baysAllowed.includes(bays)) {
+            if (bayList) throw new Error('RoofVentBuilder: VentBays ' + merged.VentBays + ' is not one of SetOut__BaysAllowed ' + R.baysAllowed.join(', ') + ' (with BayWidthsMm)');
+            bays = defaults.VentBays;
+        }
         merged.VentBays = bays;
 
         // 2. Opener mechanism ('etr' vs 'manual') & ancillary sensor toggle
@@ -530,21 +695,33 @@
         const hintHasCentres = Object.prototype.hasOwnProperty.call(hints, 'BarCentresMm');
         const hintHasBays    = Object.prototype.hasOwnProperty.call(hints, 'VentBays');
 
-        let overallW = Number(merged.OverallVentWidthMm);
-        if (hintHasCentres && !hintHasOverall) {
-            overallW = Math.round((Number(hints.BarCentresMm) || defaults.BarCentresMm) * bays);
-        } else if (hintHasOverall && !hintHasCentres) {
-            overallW = Math.round(Number(hints.OverallVentWidthMm) || defaults.OverallVentWidthMm);
-        } else if (hintHasBays && !hintHasOverall && !hintHasCentres) {
-            const prevCentres = Number(merged.BarCentresMm) || defaults.BarCentresMm;
-            overallW = Math.round(prevCentres * bays);
-        } else if (!Number.isFinite(overallW) || overallW <= 0) {
-            overallW = Math.round((Number(merged.BarCentresMm) || defaults.BarCentresMm) * bays);
+        if (bayList) {
+            // 4A. Per-bay widths (DATUM D26 final, SetOut__BayWidthsNote): checked across the stations, never clamped
+            Na__DlRoofVent__CheckBayWidths(R, merged, raw, bayList, bounds, has('StationWidthMm'));
+        } else {
+            let overallW = Number(merged.OverallVentWidthMm);
+            if (hintHasCentres && !hintHasOverall) {
+                overallW = Math.round((Number(hints.BarCentresMm) || defaults.BarCentresMm) * bays);
+            } else if (hintHasOverall && !hintHasCentres) {
+                overallW = Math.round(Number(hints.OverallVentWidthMm) || defaults.OverallVentWidthMm);
+            } else if (hintHasBays && !hintHasOverall && !hintHasCentres) {
+                const prevCentres = Number(merged.BarCentresMm) || defaults.BarCentresMm;
+                overallW = Math.round(prevCentres * bays);
+            } else if (!Number.isFinite(overallW) || overallW <= 0) {
+                overallW = Math.round((Number(merged.BarCentresMm) || defaults.BarCentresMm) * bays);
+            }
+
+            overallW = Math.max(bounds.minOverallMm, Math.min(bounds.maxOverallMm, Math.round(overallW)));
+            merged.OverallVentWidthMm = overallW;
+            merged.BarCentresMm       = Math.round(overallW / bays);
         }
 
-        overallW = Math.max(bounds.minOverallMm, Math.min(bounds.maxOverallMm, Math.round(overallW)));
-        merged.OverallVentWidthMm = overallW;
-        merged.BarCentresMm       = Math.round(overallW / bays);
+        // 4B. The host's glass top over its bar datum (DATUM D30): a number when given, else the record's own (not stored)
+        if (has('HostGlassTopMm')) {
+            const top = Number(raw.HostGlassTopMm);
+            if (!Number.isFinite(top)) throw new Error('RoofVentBuilder: HostGlassTopMm ' + raw.HostGlassTopMm + ' is not a number (mm above the 03 - Datum)');
+            merged.HostGlassTopMm = top;
+        }
 
         // 5. Up-slope kerb length (SetOut__KerbUpSlopeMm Min and Max)
         let upSlope = Math.round(Number(merged.VentUpSlopeMm));
@@ -1042,11 +1219,12 @@
 
         const inL = Na__DlRoofVent__Round4(-(halfW - 24.55));
         const inR = Na__DlRoofVent__Round4(halfW - 24.55);
+        const halfBay = R.hinges.leafLengthMm * 0.5 + R.hinges.bayEndClearMm;     // <-- SetOut__Hinges: 30 + 0.2 (DATUM D29)
         if (inR - inL >= 1.0) {
             const rawHinges = [];
             for (let h = 0; h < hingeXs.length; h++) {
-                const hL = Math.max(inL, hingeXs[h] - 30.20);
-                const hR = Math.min(inR, hingeXs[h] + 30.20);
+                const hL = Math.max(inL, hingeXs[h] - halfBay);
+                const hR = Math.min(inR, hingeXs[h] + halfBay);
                 if (hR - hL >= 1.0) rawHinges.push([hL, hR]);
             }
             rawHinges.sort((a, b) => a[0] - b[0]);
@@ -2315,6 +2493,21 @@
     // The leaf turns and slides rigidly with the vent, so at any pitch theta its tip sits at a = aTip + ds and its
     // faces keep their h. Returns null when the bundle has no hinge kerb leaf.
     function Na__DlRoofVent__HingeLeafInVentFrame(R, derivedDoc, derivedAsst) {
+        const posed = Na__DlRoofVent__HingeLeafPosed(R, derivedDoc, derivedAsst);
+        if (!posed) return null;
+        const pts  = posed.pts.map((p) => [p[1], p[2]]);
+        const aTip = Math.min.apply(null, pts.map((p) => p[0]));
+        const flat = pts.filter((p) => p[0] < aTip + 2.0);                      // <-- the leaf's flat leg at its tip
+        return { aTipMm : aTip, hTopMm : Math.max.apply(null, flat.map((p) => p[1])), hBottomMm : Math.min.apply(null, flat.map((p) => p[1])) };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Pose the Hinge Kerb Leaf's Points in the Canonical Vent Frame: [x Along the Ridge From Its Station, a, h]
+    // ------------------------------------------------------------
+    // The first leaf node's pose (T * Rz * Ry * Rx * S); x is measured from the node's own X, its hinge station.
+    // Returns null when the bundle has no hinge kerb leaf.
+    function Na__DlRoofVent__HingeLeafPosed(R, derivedDoc, derivedAsst) {
         const asset = derivedAsst[Na__DlRoofVent__HINGE_KERB_LEAF];
         const geom  = asset && asset.DetailAsset__Record__Geometry3d;
         const nodes = (derivedDoc.DetailAssembly__Record__Nodes || []).filter((n) => String(n.Node__RefValeId || '').split('__')[0] === Na__DlRoofVent__HINGE_KERB_LEAF);
@@ -2331,30 +2524,180 @@
         const M   = mul([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], mul([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], [[1, 0, 0], [0, cx, -sx], [0, sx, cx]]));  // <-- T * Rz * Ry * Rx * S
         const pts = geom.Geometry__VerticesMm.map((v) => {
             const l = [Number(v[0]) * S[0], Number(v[1]) * S[1], Number(v[2]) * S[2]];
+            const x = M[0][0] * l[0] + M[0][1] * l[1] + M[0][2] * l[2];
             const y = M[1][0] * l[0] + M[1][1] * l[1] + M[1][2] * l[2] + Number(T[1]) - O[1];
             const z = M[2][0] * l[0] + M[2][1] * l[1] + M[2][2] * l[2] + Number(T[2]) - O[2];
-            return [-y * Math.cos(phi) - z * Math.sin(phi), -y * Math.sin(phi) + z * Math.cos(phi)];
+            return [x, -y * Math.cos(phi) - z * Math.sin(phi), -y * Math.sin(phi) + z * Math.cos(phi)];
         });
-        const aTip = Math.min.apply(null, pts.map((p) => p[0]));
-        const flat = pts.filter((p) => p[0] < aTip + 2.0);                      // <-- the leaf's flat leg at its tip
-        return { aTipMm : aTip, hTopMm : Math.max.apply(null, flat.map((p) => p[1])), hBottomMm : Math.min.apply(null, flat.map((p) => p[1])) };
+        return { nodes : nodes, geom : geom, pts : pts };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Hinge Kerb Leaf Seen Along the Ridge: Its Section and Its Ends, in the Canonical Vent Frame (DATUM D29 v1.49)
+    // ------------------------------------------------------------
+    // The capping's hinge-bay cut (D31) measures the leaf as it looks along the ridge, so a host makes the same cut from
+    // this outline swept over the leaf's two ends. Returns null when the bundle has no hinge kerb leaf, else
+    // { sectionMm, alongMm, problems }: sectionMm the outline of the leaf's end faces, [a, h] pairs, anticlockwise with
+    // a to the right and h up, from the tip's underside (least a, then least h), the first point not repeated; alongMm
+    // [start, end] along +X from the hinge station; problems, one line for each way the leaf is not that outline swept
+    // over those ends (an end face that is not one outline, ends that differ, a point outside, leaves posed unlike).
+    function Na__DlRoofVent__HingeLeafSectionInVentFrame(R, derivedDoc, derivedAsst) {
+        const posed = Na__DlRoofVent__HingeLeafPosed(R, derivedDoc, derivedAsst);
+        if (!posed) return null;
+        const pts      = posed.pts;
+        const tol      = Na__DlRoofVent__CAD.hingeLeafRecordTolMm;
+        const problems = [];
+        const x0       = Math.min.apply(null, pts.map((p) => p[0]));
+        const x1       = Math.max.apply(null, pts.map((p) => p[0]));
+        const keyOf    = (p) => p[1].toFixed(4) + ',' + p[2].toFixed(4);
+        const tris     = [];
+        (posed.geom.Geometry__Faces || []).forEach((f) => {
+            const I = Array.isArray(f && f.Face__Indices) ? f.Face__Indices : [];
+            for (let k = 0; k + 2 < I.length; k += 3) tris.push([I[k], I[k + 1], I[k + 2]]);
+        });
+
+        // 1. Each end face's outline: the edges used once by the triangles lying in that end's plane, chained (null: not one ring)
+        const outlineAt = (xe) => {
+            const uses  = new Map();
+            const point = new Map();
+            tris.filter((t) => t.every((i) => Math.abs(pts[i][0] - xe) <= 1e-4)).forEach((t) => {
+                [[0, 1], [1, 2], [2, 0]].forEach((e) => {
+                    const p = keyOf(pts[t[e[0]]]);
+                    const q = keyOf(pts[t[e[1]]]);
+                    if (!point.has(p)) point.set(p, pts[t[e[0]]]);
+                    if (!point.has(q)) point.set(q, pts[t[e[1]]]);
+                    if (p !== q) uses.set(p < q ? p + '|' + q : q + '|' + p, (uses.get(p < q ? p + '|' + q : q + '|' + p) || 0) + 1);
+                });
+            });
+            const links = new Map();
+            uses.forEach((n, k) => {
+                if (n !== 1) return;                                            // <-- an inner edge, shared by two triangles
+                const pq = k.split('|');
+                if (!links.has(pq[0])) links.set(pq[0], []);
+                if (!links.has(pq[1])) links.set(pq[1], []);
+                links.get(pq[0]).push(pq[1]);
+                links.get(pq[1]).push(pq[0]);
+            });
+            if (!links.size || Array.from(links.values()).some((l) => l.length !== 2)) return null;
+            const start = links.keys().next().value;
+            const ring  = [start];
+            let prev    = null;
+            let cur     = start;
+            for (;;) {
+                const nx = links.get(cur).find((k) => k !== prev);
+                if (nx === start || ring.length > links.size) break;
+                ring.push(nx);
+                prev = cur;
+                cur  = nx;
+            }
+            if (ring.length !== links.size) return null;                        // <-- a hole or a second piece: more than one ring
+            return ring.map((k) => [point.get(k)[1], point.get(k)[2]]);
+        };
+        const ring0 = outlineAt(x0);
+        const ring1 = outlineAt(x1);
+        if (!ring0 || !ring1) {
+            return { sectionMm : ring0 || ring1 || [], alongMm : [x0, x1], problems : ['an end face of the leaf is not one outline'] };
+        }
+        const setOf = (ring) => ring.map((p) => p[0].toFixed(4) + ',' + p[1].toFixed(4)).sort().join(';');
+        if (setOf(ring0) !== setOf(ring1)) problems.push('the leaf\'s two end faces are not the same outline');
+
+        // 2. Anticlockwise with a to the right and h up, starting at the tip's underside
+        let area = 0.0;
+        ring0.forEach((p, i) => { const q = ring0[(i + 1) % ring0.length]; area += p[0] * q[1] - q[0] * p[1]; });
+        const ring = area < 0.0 ? ring0.slice().reverse() : ring0.slice();
+        let s = 0;
+        ring.forEach((p, i) => { if (p[0] < ring[s][0] - 1e-6 || (Math.abs(p[0] - ring[s][0]) <= 1e-6 && p[1] < ring[s][1])) s = i; });
+        const section = ring.slice(s).concat(ring.slice(0, s));
+
+        // 3. Seen along the ridge the whole leaf is that outline: no point of it lies outside, beyond the tolerance
+        const inOrOn = (p) => {
+            let inside = false;
+            let near   = Infinity;
+            for (let i = 0, j = section.length - 1; i < section.length; j = i++) {
+                const a  = section[i];
+                const c  = section[j];
+                if ((a[1] > p[1]) !== (c[1] > p[1]) && p[0] < (c[0] - a[0]) * (p[1] - a[1]) / (c[1] - a[1]) + a[0]) inside = !inside;
+                const ex = c[0] - a[0];
+                const ey = c[1] - a[1];
+                const L2 = ex * ex + ey * ey;
+                const t  = L2 > 0.0 ? Math.max(0.0, Math.min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / L2)) : 0.0;
+                near = Math.min(near, Math.hypot(p[0] - a[0] - t * ex, p[1] - a[1] - t * ey));
+            }
+            return inside || near <= tol;
+        };
+        const outside = pts.filter((p) => !inOrOn([p[1], p[2]]));
+        if (outside.length) {
+            problems.push(outside.length + ' of the leaf\'s points lie outside its end faces\' outline seen along the ridge, one at x '
+                + outside[0][0].toFixed(3) + ', a ' + outside[0][1].toFixed(3) + ', h ' + outside[0][2].toFixed(3));
+        }
+
+        // 4. One section serves every station only if every leaf is posed alike apart from its X
+        const poseOf = (n) => {
+            const T = n.Node__PositionSuMm || [0, 0, 0];
+            return [T[1], T[2]].concat(n.Node__RotationSuDeg || [0, 0, 0]).concat(n.Node__Scale || [1, 1, 1]).map((c) => Number(c).toFixed(6)).join(',');
+        };
+        if (posed.nodes.some((n) => poseOf(n) !== poseOf(posed.nodes[0]))) {
+            problems.push('the hinge leaves are not all posed alike apart from their X, so one section cannot serve every station');
+        }
+        return { sectionMm : section, alongMm : [x0, x1], problems : problems };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Compare the Record's Kerb Leaf With This Builder's Own Measure (DATUM D29 v1.47 and v1.49)
+    // ------------------------------------------------------------
+    // Hosts that never see the leaf's mesh (the Lantern's solve) read the leaf from SetOut__Hinges, so it must stay
+    // this builder's measure at the canonical pitch: the envelope (HingeLeafInVentFrame) and, when given, the section
+    // and extent (HingeLeafSectionInVentFrame). Returns one line per key that differs by more than
+    // C.hingeLeafRecordTolMm, and one per way the leaf has stopped being one section along the ridge: empty when they
+    // agree, or when the bundle has no hinge kerb leaf.
+    function Na__DlRoofVent__HingeLeafRecordDiffs(R, leaf, section) {
+        if (!leaf) return [];
+        const H     = R.hinges;
+        const tol   = Na__DlRoofVent__CAD.hingeLeafRecordTolMm;
+        const off   = (p, q) => !(Math.abs(p - q) <= tol);                     // <-- a NaN counts as a difference
+        const lines = [
+            ['LeafTipDownSlopeMm',    H.leafTipDownSlopeMm,    leaf.aTipMm],
+            ['LeafTopOverDatumMm',    H.leafTopOverDatumMm,    leaf.hTopMm],
+            ['LeafBottomOverDatumMm', H.leafBottomOverDatumMm, leaf.hBottomMm]
+        ].filter((t) => off(t[1], t[2]))
+            .map((t) => 'SetOut__Hinges.' + t[0] + ' is ' + t[1] + ' in the record, ' + t[2].toFixed(4) + ' measured');
+        if (!section) return lines;
+        section.problems.forEach((p) => lines.push('the kerb leaf is no longer one section along the ridge: ' + p));
+        const rec = H.leafSectionMm;
+        const got = section.sectionMm;
+        if (rec.length !== got.length) {
+            lines.push('SetOut__Hinges.LeafSectionMm has ' + rec.length + ' points in the record, ' + got.length + ' measured');
+        } else {
+            const bad = rec.findIndex((p, i) => off(p[0], got[i][0]) || off(p[1], got[i][1]));
+            if (bad >= 0) {
+                lines.push('SetOut__Hinges.LeafSectionMm point ' + (bad + 1) + ' is [' + rec[bad].join(', ') + '] in the record, ['
+                    + got[bad].map((c) => c.toFixed(4)).join(', ') + '] measured');
+            }
+        }
+        if (off(H.leafAlongMm[0], section.alongMm[0]) || off(H.leafAlongMm[1], section.alongMm[1])) {
+            lines.push('SetOut__Hinges.LeafAlongRidgeFromStationMm is [' + H.leafAlongMm.join(', ') + '] in the record, ['
+                + section.alongMm.map((c) => c.toFixed(4)).join(', ') + '] measured');
+        }
+        return lines;
     }
     // ------------------------------------------------------------
 
 
     // FUNCTION | Dress the Hinge-Bay Lead Over the Kerb Leaf: Wrap a Bend Map With a Lift Off the Slope (null: Not Needed)
     // ------------------------------------------------------------
-    function Na__DlRoofVent__HingeLeadDressOver(F, leaf, bend, ring) {
+    function Na__DlRoofVent__HingeLeadDressOver(F, leaf, bend, ring, clearMm) {
         if (!leaf || !Array.isArray(ring)) return null;
         const C     = Na__DlRoofVent__CAD;
         const toA   = (p) => -p[0] * F.cosT - p[1] * F.sinT;                     // <-- down the new slope from the ridge datum
         const toH   = (p) => -p[0] * F.sinT + p[1] * F.cosT;                     // <-- off the new slope
-        const aEnd  = leaf.aTipMm + F.ds - C.hingeLeafLeadClearMm;              // <-- the lead may come this far down the slope
+        const aEnd  = leaf.aTipMm + F.ds - clearMm;                             // <-- the lead may come this far down the slope (SetOut__Hinges.LeafClearMm)
         const bent  = ring.map((pt) => bend(Number(pt[0]), Number(pt[1])));
-        const over  = bent.filter((p) => toH(p) < leaf.hTopMm + C.hingeLeafLeadClearMm && toA(p) > aEnd);
+        const over  = bent.filter((p) => toH(p) < leaf.hTopMm + clearMm && toA(p) > aEnd);
         if (!over.length) return null;                                          // <-- the lead stops short of the leaf: as drawn
         const hLead = Math.min.apply(null, over.map(toH));
-        const lift  = leaf.hTopMm + C.hingeLeafLeadClearMm - hLead;
+        const lift  = leaf.hTopMm + clearMm - hLead;
         const hFull = leaf.hTopMm + 2.0;
         const ease  = (x) => { const c = Math.max(0.0, Math.min(1.0, x)); return c * c * (3.0 - 2.0 * c); };
         const map   = (a, b) => {
@@ -2751,7 +3094,7 @@
             const prof    = doc.DetailAsset__Record__Profile2d;
             const ring    = prof && prof.Profile__Regions && prof.Profile__Regions[0] && prof.Profile__Regions[0].Region__OuterRingMm;
             const bend    = (a, b) => Na__DlRoofVent__RidgeBendPoint(F, C.ridgeLeadBendBandMm, a, b);
-            const dressed = id === Na__DlRoofVent__HINGE_BAY_LEAD ? Na__DlRoofVent__HingeLeadDressOver(F, leaf, bend, ring) : null;
+            const dressed = id === Na__DlRoofVent__HINGE_BAY_LEAD ? Na__DlRoofVent__HingeLeadDressOver(F, leaf, bend, ring, R.hinges.leafClearMm) : null;
             if (!dressed) return bendWith(C.ridgeLeadBendBandMm)(doc);
             const legSx   = C.ridgeLeadLegOuterSxMm - 0.5;                       // <-- split the skirt's long edges only, 1 mm pieces
             const split   = Na__DlRoofVent__SplitLongProfileEdges(doc, (p, q) => Number(p[0]) < legSx && Number(q[0]) < legSx, 1.0);
@@ -2862,6 +3205,530 @@
             }
         });
         return F;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Sash Seat Over the Host Glass (DATUM D30) and the Capping's Hinge Bays (DATUM D31)
+// -----------------------------------------------------------------------------
+// - D30: the shut sash is turned about its own hinge axis (the joint's -X axis through its pivot: the opening sense)
+//   just enough that its lowest point over the host glass clears the glass top by SetOut__SashGlassClearMm. The glass
+//   is the record's own (SetOut__HostGlassTopMm) or the host's (HostGlassTopMm in the DetailParams). The kerb and the
+//   hinge axis stay; every node of the sash group turns, and the opener is aimed at the seated clevis. No turn into
+//   the eaves (no glass below the vent), and none when the sash already clears.
+// - D31: where the hinge kerb leaf would come within SetOut__Hinges.LeafClearMm of the ridge capping 47_2201 (low
+//   pitches), the capping gets a hinge bay at each hinge: a piece station +/- (LeafLengthMm / 2 + LeafClearMm) long
+//   whose roll on the leaf's side is cut away level, at the lowest height that clears the leaf by LeafClearMm.
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | The Uids of a Node and Every Node Under It
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__SubtreeUids(nodes, rootUid) {
+        const out = new Set([rootUid]);
+        let grew  = true;
+        while (grew) {
+            grew = false;
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                if (n && n.Node__ParentUid && out.has(n.Node__ParentUid) && !out.has(n.Node__Uid)) {
+                    out.add(n.Node__Uid);
+                    grew = true;
+                }
+            }
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Profile Sweep's Frame, as Na__DetailLibrary__ProfileSweep__ Builds It
+    // ------------------------------------------------------------
+    // Profile (u, v) sits at Start + (u + DatumOffset[0]) Across + (v + DatumOffset[1]) Outward, with
+    // Across = norm(Up x Along) (negated when FlipAcrossX) and Outward = norm(Along x Across0). null for a sweep that
+    // runs along its own up vector (the sweep then picks another up; no part here does).
+    function Na__DlRoofVent__SweepFrame(sw) {
+        const s0 = sw.Sweep__StartSuMm.map(Number);
+        const s1 = sw.Sweep__EndSuMm.map(Number);
+        const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        const norm  = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-9 ? [v[0] / l, v[1] / l, v[2] / l] : null; };
+        const along = norm([s1[0] - s0[0], s1[1] - s0[1], s1[2] - s0[2]]);
+        const up    = norm(Array.isArray(sw.Sweep__UpSuVector) ? sw.Sweep__UpSuVector.map(Number) : [0, 0, 1]) || [0, 0, 1];
+        if (!along || Math.abs(along[0] * up[0] + along[1] * up[1] + along[2] * up[2]) > 0.98) return null;
+        const a0  = norm(cross(up, along));
+        const out = norm(cross(along, a0));
+        const off = Array.isArray(sw.Sweep__DatumOffsetMm)
+            ? [Number(sw.Sweep__DatumOffsetMm[0]) || 0.0, Number(sw.Sweep__DatumOffsetMm[1]) || 0.0]
+            : [0.0, Number(sw.Sweep__DatumOffsetMm) || 0.0];
+        return { s0 : s0, s1 : s1, along : along, across : sw.Sweep__FlipAcrossX ? a0.map((c) => -c) : a0, out : out, off : off };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Seat Turn the Shut Sash Needs to Clear the Host Glass (DATUM D30; null: None Needed)
+    // ------------------------------------------------------------
+    // Every ring point of every sweep in the sash group traces a line; where that line runs over a host pane (inside a
+    // bay's glass edges along X, between the pane's head and foot down the slope) it must end SetOut__SashGlassClearMm
+    // above glassTopMm. With a = ds - ds(hinge) and b = v - v(hinge), a turn t lifts a point to b cos t + a sin t; a line
+    // along the slope is lowest over the glass where it crosses the pane head after the turn: b / cos t + A tan t,
+    // A = head - ds(hinge). The turn is the largest any point needs, found by bisection.
+    function Na__DlRoofVent__SashSeatTurn(R, nodes, assets, sashUid, datumOriginSu, pivotSu, barStations, deltaSlopeMm, glassTopMm) {
+        const C    = Na__DlRoofVent__CAD;
+        const U    = Na__DlRoofVent__UP_SLOPE_SU;
+        const N    = Na__DlRoofVent__ROOF_NORMAL_SU;
+        const dsOf = (p) => -((p[1] - datumOriginSu[1]) * U[1] + (p[2] - datumOriginSu[2]) * U[2]);
+        const vOf  = (p) => (p[1] - datumOriginSu[1]) * N[1] + (p[2] - datumOriginSu[2]) * N[2];
+        const piv  = pivotSu.map(Number);
+        const hDs  = dsOf(piv);
+        const hV   = vOf(piv);
+        const head = R.hostPaneHeadDsMm + deltaSlopeMm;
+        const foot = head + R.hostPaneSlopeLengthMm;
+        const goal = glassTopMm + R.sashGlassClearMm - hV;                      // <-- the lift above the hinge every point must reach
+        const tMax = C.sashSeatMaxTurnDeg * Math.PI / 180.0;
+        const spans = [];
+        for (let b = 0; b + 1 < barStations.length; b++) {
+            spans.push([barStations[b] + C.hostDguHalfGapMm, barStations[b + 1] - C.hostDguHalfGapMm]);
+        }
+        // t in [0, 1] where lo <= a0 + t (a1 - a0) <= hi (open at the glass edges along X)
+        const window = (a0, a1, lo, hi, open) => {
+            const e = open ? 1e-6 : 0.0;
+            if (Math.abs(a1 - a0) < 1e-12) return (a0 > lo + e - 1e-12 && a0 < hi - e + 1e-12) ? [0.0, 1.0] : null;
+            let t0 = (lo + e - a0) / (a1 - a0);
+            let t1 = (hi - e - a0) / (a1 - a0);
+            if (t0 > t1) { const s = t0; t0 = t1; t1 = s; }
+            t0 = Math.max(0.0, t0);
+            t1 = Math.min(1.0, t1);
+            return t1 >= t0 ? [t0, t1] : null;
+        };
+        const solve = (lift) => {
+            if (lift(0.0) >= goal) return 0.0;
+            if (lift(tMax) < goal) return Infinity;
+            let lo = 0.0;
+            let hi = tMax;
+            for (let k = 0; k < 80; k++) {
+                const mid = 0.5 * (lo + hi);
+                if (lift(mid) >= goal) hi = mid; else lo = mid;
+            }
+            return hi;
+        };
+        const inSash = Na__DlRoofVent__SubtreeUids(nodes, sashUid);
+        let need = 0.0;
+        let what = null;
+        for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (!n || !n.Node__Sweep || !inSash.has(n.Node__Uid)) continue;
+            const asset = assets[n.Node__RefValeId];
+            const prof  = asset && asset.DetailAsset__Record__Profile2d;
+            const fr    = prof && Array.isArray(prof.Profile__Regions) ? Na__DlRoofVent__SweepFrame(n.Node__Sweep) : null;
+            if (!fr) continue;
+            prof.Profile__Regions.forEach((reg) => (Array.isArray(reg.Region__OuterRingMm) ? reg.Region__OuterRingMm : []).forEach((pt) => {
+                const du = Number(pt[0]) + fr.off[0];
+                const dv = Number(pt[1]) + fr.off[1];
+                const pA = [0, 1, 2].map((k) => fr.s0[k] + du * fr.across[k] + dv * fr.out[k]);
+                const pB = [0, 1, 2].map((k) => fr.s1[k] + du * fr.across[k] + dv * fr.out[k]);
+                const wDs = window(dsOf(pA), dsOf(pB), head, foot, false);
+                if (!wDs) return;
+                for (let s = 0; s < spans.length; s++) {
+                    const wX = window(pA[0], pB[0], spans[s][0], spans[s][1], true);
+                    if (!wX) continue;
+                    const t0 = Math.max(wDs[0], wX[0]);
+                    const t1 = Math.min(wDs[1], wX[1]);
+                    if (t1 < t0) continue;
+                    [t0, t1].forEach((t) => {
+                        const p = [0, 1, 2].map((k) => pA[k] + t * (pB[k] - pA[k]));
+                        const a = dsOf(p) - hDs;
+                        const b = vOf(p) - hV;
+                        let tt = solve((x) => b * Math.cos(x) + a * Math.sin(x));
+                        if (Math.abs(dsOf(p) - head) < 1e-6 && Math.abs(pB[0] - pA[0]) < 1e-6) {
+                            const A = head - hDs;                                   // <-- a line along the slope over the pane head
+                            tt = Math.max(tt, solve((x) => b / Math.cos(x) + A * Math.tan(x)));
+                        }
+                        if (tt > need) {
+                            need = tt;
+                            what = n.Node__Uid + ' (' + n.Node__RefValeId + ')';
+                        }
+                    });
+                }
+            }));
+        }
+        if (!Number.isFinite(need)) {
+            throw new Error('RoofVentBuilder: a host glass top of ' + glassTopMm + ' mm needs the sash (' + what + ') turned more than '
+                + C.sashSeatMaxTurnDeg + ' degree off its seat: that glass is not under this sash (HostGlassTopMm)');
+        }
+        if (need <= 0.0) return null;
+        return {
+            pivot     : piv,
+            turnDeg   : need * 180.0 / Math.PI,
+            cos       : Math.cos(need),
+            sin       : Math.sin(need),
+            governing : what,
+            glassTopMm: glassTopMm
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Turn a Point, a Vector or a Rotation by the Sash Seat (About the Joint's -X Axis Through Its Pivot)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__SeatPoint(S, p) {
+        const y = Number(p[1]) - S.pivot[1];
+        const z = Number(p[2]) - S.pivot[2];
+        return [
+            Na__DlRoofVent__Round4(Number(p[0])),
+            Na__DlRoofVent__Round4(S.pivot[1] + y * S.cos + z * S.sin),
+            Na__DlRoofVent__Round4(S.pivot[2] - y * S.sin + z * S.cos)
+        ];
+    }
+
+    function Na__DlRoofVent__SeatVector(S, v) {
+        const y = Number(v[1]);
+        const z = Number(v[2]);
+        return [Number(v[0]), Na__DlRoofVent__Round6(y * S.cos + z * S.sin), Na__DlRoofVent__Round6(-y * S.sin + z * S.cos)];
+    }
+
+    // R' = Rx(-turn) * R (R = Rz * Ry * Rx). No upright exception: an upright sash part turns with its sash.
+    function Na__DlRoofVent__SeatRotation(S, rotDeg) {
+        const r = rotDeg.map(Number);
+        if (Math.abs(r[1]) < 1e-12 && Math.abs(r[2]) < 1e-12) return [Na__DlRoofVent__Round6(r[0] - S.turnDeg), 0.0, 0.0];
+        const d2r = Math.PI / 180.0;
+        const cx  = Math.cos(r[0] * d2r), sx = Math.sin(r[0] * d2r);
+        const cy  = Math.cos(r[1] * d2r), sy = Math.sin(r[1] * d2r);
+        const cz  = Math.cos(r[2] * d2r), sz = Math.sin(r[2] * d2r);
+        const mul = (A, B) => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
+        const Rs  = [[1, 0, 0], [0, S.cos, S.sin], [0, -S.sin, S.cos]];
+        const M   = mul(Rs, mul([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], mul([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], [[1, 0, 0], [0, cx, -sx], [0, sx, cx]])));
+        const ry  = Math.asin(Math.max(-1.0, Math.min(1.0, -M[2][0])));
+        return [Na__DlRoofVent__Round6(Math.atan2(M[2][1], M[2][2]) / d2r), Na__DlRoofVent__Round6(ry / d2r), Na__DlRoofVent__Round6(Math.atan2(M[1][0], M[0][0]) / d2r)];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Seat Every Node of the Sash Group (Positions, Rotations, Sweep Points, Vectors and Planes)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__SeatSashNodes(S, nodes, sashUid) {
+        const inSash = Na__DlRoofVent__SubtreeUids(nodes, sashUid);
+        const isV3   = (v) => Array.isArray(v) && v.length === 3 && v.every((c) => Number.isFinite(Number(c)));
+        const plane  = (pl) => {
+            if (!pl || !isV3(pl.PointSuMm) || !isV3(pl.NormalSuVector)) return;
+            pl.PointSuMm      = Na__DlRoofVent__SeatPoint(S, pl.PointSuMm);
+            pl.NormalSuVector = Na__DlRoofVent__SeatVector(S, pl.NormalSuVector);
+        };
+        for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (!n || !inSash.has(n.Node__Uid) || !n.Node__RefValeId) continue;        // <-- groups do not move
+            const sw = n.Node__Sweep;
+            if (sw) {
+                Object.keys(sw).forEach((key) => {
+                    const v = sw[key];
+                    if (isV3(v) && /SuMm$/.test(key))          sw[key] = Na__DlRoofVent__SeatPoint(S, v);
+                    else if (isV3(v) && /SuVector$/.test(key)) sw[key] = Na__DlRoofVent__SeatVector(S, v);
+                    else if (v && typeof v === 'object' && !Array.isArray(v)) plane(v);
+                });
+                continue;
+            }
+            if (isV3(n.Node__PositionSuMm)) n.Node__PositionSuMm = Na__DlRoofVent__SeatPoint(S, n.Node__PositionSuMm);
+            if (isV3(n.Node__RotationSuDeg)) n.Node__RotationSuDeg = Na__DlRoofVent__SeatRotation(S, n.Node__RotationSuDeg);
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | 2D Clearance Between a Ring and a Set of Triangles (Negative: They Overlap)
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__Clear2dMm(ring, tris) {
+        const segD = (p, a, b) => {
+            const dx = b[0] - a[0];
+            const dy = b[1] - a[1];
+            const L  = dx * dx + dy * dy;
+            const t  = L > 0.0 ? Math.max(0.0, Math.min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0.0;
+            return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+        };
+        const orient = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const cross  = (p1, p2, p3, p4) => {
+            const d1 = orient(p3, p4, p1);
+            const d2 = orient(p3, p4, p2);
+            const d3 = orient(p1, p2, p3);
+            const d4 = orient(p1, p2, p4);
+            return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+        };
+        const inRing = (p, R) => {
+            let c = false;
+            for (let i = 0, j = R.length - 1; i < R.length; j = i++) {
+                const a = R[i];
+                const b = R[j];
+                if (((a[1] > p[1]) !== (b[1] > p[1])) && (p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0])) c = !c;
+            }
+            return c;
+        };
+        let best = Infinity;
+        for (let t = 0; t < tris.length; t++) {
+            const T = tris[t];
+            if (inRing(T[0], ring) || inRing(ring[0], T)) return -1.0;
+            for (let i = 0; i < ring.length; i++) {
+                const a = ring[i];
+                const b = ring[(i + 1) % ring.length];
+                for (let k = 0; k < 3; k++) {
+                    const p = T[k];
+                    const q = T[(k + 1) % 3];
+                    if (cross(a, b, p, q)) return -1.0;
+                    best = Math.min(best, segD(p, a, b), segD(a, p, q));
+                }
+            }
+        }
+        return best;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Cut a Ring's Roll on One Side Away Below a Level (null: Not One Clean Cut There)
+    // ------------------------------------------------------------
+    // side is -1 (Front, u < 0) or +1. The ring points on that side below h must be one run, entered and left across
+    // the level h; they are replaced by the two crossing points, joined by the level cut.
+    function Na__DlRoofVent__CutRollBelow(ring, side, h) {
+        const n     = ring.length;
+        const below = ring.map((p) => p[0] * side > 0.0 && p[1] < h);
+        const count = below.filter(Boolean).length;
+        if (count === 0 || count === n) return null;
+        let s = -1;
+        for (let i = 0; i < n; i++) {
+            if (below[i] && !below[(i - 1 + n) % n]) {
+                if (s >= 0) return null;                                        // <-- two runs: not one clean cut
+                s = i;
+            }
+        }
+        const e    = (s + count - 1) % n;
+        const prev = (s - 1 + n) % n;
+        const next = (e + 1) % n;
+        const ok   = (i) => ring[i][0] * side > 0.0 && ring[i][1] >= h;
+        if (!ok(prev) || !ok(next)) return null;                                // <-- the run must leave across the level
+        const at = (p, q) => {
+            const t = (h - p[1]) / (q[1] - p[1]);
+            return [Na__DlRoofVent__Round4(p[0] + t * (q[0] - p[0])), Na__DlRoofVent__Round4(h)];
+        };
+        const A   = at(ring[prev], ring[s]);
+        const B   = at(ring[e], ring[next]);
+        const out = [];
+        const src = [];                                                         // <-- old index of each kept point; -1 / -2 for A / B
+        for (let k = 0; k < n - count; k++) {
+            const i = (next + k) % n;
+            out.push([Number(ring[i][0]), Number(ring[i][1])]);
+            src.push(i);
+        }
+        out.push(A);
+        src.push(-1);
+        out.push(B);
+        src.push(-2);
+        return { ring : out, src : src, prev : prev, s : s, e : e, next : next };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Give the Ridge Capping a Hinge Bay at Each Hinge Where the Kerb Leaf Comes Too Close (DATUM D31)
+    // ------------------------------------------------------------
+    // Runs on the built (and re-pitched) bundle. Nothing changes when the leaf clears the whole capping by
+    // SetOut__Hinges.LeafClearMm (every pitch from about 11 degrees up), or when the bundle has no capping or no leaf
+    // (the Lantern leaves every 47_ part out). Otherwise the capping is split along the ridge: full pieces, and a
+    // hinge-bay piece station +/- (LeafLengthMm / 2 + LeafClearMm) whose roll on the leaf's side is cut away level at
+    // the lowest height (rounded up to C.cappingCutRoundMm) that clears the leaf by LeafClearMm. Returns what it did.
+    function Na__DlRoofVent__CappingHingeBays(derivedDoc, derivedAsst, R, hingeXs) {
+        const C      = Na__DlRoofVent__CAD;
+        const H      = R.hinges;
+        const CAP_ID = '47_2201';
+        const nodes  = Array.isArray(derivedDoc.DetailAssembly__Record__Nodes) ? derivedDoc.DetailAssembly__Record__Nodes : [];
+        const baseOf = (n) => String((n && n.Node__RefValeId) || '').split('__')[0];
+        const capIdx = nodes.findIndex((n) => baseOf(n) === CAP_ID && n.Node__Sweep && n.Node__RefValeId === CAP_ID);
+        const leaves = nodes.filter((n) => baseOf(n) === H.kerbLeafValeId && !n.Node__Sweep);
+        const capDoc = derivedAsst[CAP_ID];
+        const geom   = derivedAsst[H.kerbLeafValeId] && derivedAsst[H.kerbLeafValeId].DetailAsset__Record__Geometry3d;
+        const regs   = capDoc && capDoc.DetailAsset__Record__Profile2d && capDoc.DetailAsset__Record__Profile2d.Profile__Regions;
+        if (capIdx < 0 || !leaves.length || !geom || !Array.isArray(geom.Geometry__VerticesMm) || !Array.isArray(regs) || regs.length !== 1
+            || !Array.isArray(regs[0].Region__OuterRingMm)) {
+            return { applied : false, reason : 'no capping or no hinge leaf in this bundle' };
+        }
+        const capNode = nodes[capIdx];
+        const fr      = Na__DlRoofVent__SweepFrame(capNode.Node__Sweep);
+        if (!fr || Math.abs(Math.abs(fr.along[0]) - 1.0) > 1e-9) {
+            throw new Error('RoofVentBuilder: ' + capNode.Node__Uid + ' (47_2201) is not swept along X, so it cannot take hinge bays');
+        }
+        const ring = regs[0].Region__OuterRingMm.map((p) => [Number(p[0]), Number(p[1])]);
+
+        // 1. The leaf's section in the capping's (u, v): every leaf with its own placement across the slope
+        const d2r  = Math.PI / 180.0;
+        const tris = [];
+        const seen = new Set();
+        leaves.forEach((n) => {
+            const r   = (n.Node__RotationSuDeg || [0, 0, 0]).map((c) => Number(c) * d2r);
+            const S   = n.Node__Scale || [1, 1, 1];
+            const T   = (n.Node__PositionSuMm || [0, 0, 0]).map(Number);
+            const key = [T[1], T[2]].concat(r).concat(S).map((c) => Number(c).toFixed(6)).join(',');
+            if (seen.has(key)) return;
+            seen.add(key);
+            const cx  = Math.cos(r[0]), sx = Math.sin(r[0]), cy = Math.cos(r[1]), sy = Math.sin(r[1]), cz = Math.cos(r[2]), sz = Math.sin(r[2]);
+            const mul = (A, B) => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
+            const M   = mul([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], mul([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], [[1, 0, 0], [0, cx, -sx], [0, sx, cx]]));
+            const uv  = geom.Geometry__VerticesMm.map((v) => {
+                const l = [Number(v[0]) * S[0], Number(v[1]) * S[1], Number(v[2]) * S[2]];
+                const w = [0, 1, 2].map((k) => M[k][0] * l[0] + M[k][1] * l[1] + M[k][2] * l[2] + T[k] - fr.s0[k]);
+                return [
+                    w[0] * fr.across[0] + w[1] * fr.across[1] + w[2] * fr.across[2] - fr.off[0],
+                    w[0] * fr.out[0] + w[1] * fr.out[1] + w[2] * fr.out[2] - fr.off[1]
+                ];
+            });
+            (geom.Geometry__Faces || []).forEach((f) => {
+                const I = Array.isArray(f && f.Face__Indices) ? f.Face__Indices : [];
+                for (let k = 0; k + 2 < I.length; k += 3) tris.push([uv[I[k]], uv[I[k + 1]], uv[I[k + 2]]]);
+            });
+        });
+        // Only the triangles near the capping count (a bounding box test, the clearance plus a margin)
+        const lo = [Infinity, Infinity];
+        const hi = [-Infinity, -Infinity];
+        ring.forEach((p) => { lo[0] = Math.min(lo[0], p[0]); lo[1] = Math.min(lo[1], p[1]); hi[0] = Math.max(hi[0], p[0]); hi[1] = Math.max(hi[1], p[1]); });
+        const m    = H.leafClearMm + 2.0;
+        const near = tris.filter((t) => t.some((p) => p[0] > lo[0] - m && p[0] < hi[0] + m && p[1] > lo[1] - m && p[1] < hi[1] + m));
+        const full = near.length ? Na__DlRoofVent__Clear2dMm(ring, near) : Infinity;
+        if (full >= H.leafClearMm) return { applied : false, clearMm : full };
+
+        // 2. The lowest level cut of the roll on the leaf's side that clears the leaf by LeafClearMm
+        const side = near.reduce((acc, t) => acc + t[0][0] + t[1][0] + t[2][0], 0.0) < 0.0 ? -1.0 : 1.0;
+        const vs   = ring.filter((p) => p[0] * side > 0.0).map((p) => p[1]);
+        const vLo  = Math.min.apply(null, vs);
+        const vHi  = Math.max.apply(null, vs);
+        const passes = (h) => {
+            const cut = Na__DlRoofVent__CutRollBelow(ring, side, h);
+            return cut && Na__DlRoofVent__Clear2dMm(cut.ring, near) >= H.leafClearMm ? cut : null;
+        };
+        let hFail = vLo;
+        let hPass = null;
+        for (let h = vLo + C.cappingCutStepMm; h < vHi; h += C.cappingCutStepMm) {
+            if (passes(h)) { hPass = h; break; }
+            hFail = h;
+        }
+        if (hPass === null) {
+            throw new Error('RoofVentBuilder: no level cut of the 47_2201 capping roll clears the ' + H.kerbLeafValeId + ' kerb leaf by ' + H.leafClearMm + ' mm');
+        }
+        for (let k = 0; k < 30; k++) {
+            const mid = 0.5 * (hFail + hPass);
+            if (passes(mid)) hPass = mid; else hFail = mid;
+        }
+        let hCut = Math.ceil(hPass / C.cappingCutRoundMm - 1e-9) * C.cappingCutRoundMm;
+        let cut  = passes(hCut);
+        while (!cut && hCut < vHi) {
+            hCut += C.cappingCutRoundMm;
+            cut   = passes(hCut);
+        }
+        if (!cut) throw new Error('RoofVentBuilder: the 47_2201 capping hinge-bay cut did not settle');
+        hCut = Na__DlRoofVent__Round4(hCut);
+
+        // 3. The hinge-bay capping asset: the cut ring alone (the sweep triangulates it), its edges kept or split
+        const newId = CAP_ID + '__CFG_HB' + Math.round(hCut * 10);
+        if (!derivedAsst[newId]) {
+            const doc   = JSON.parse(JSON.stringify(capDoc));
+            const prof  = doc.DetailAsset__Record__Profile2d;
+            const reg   = prof.Profile__Regions[0];
+            const perim = Array.isArray(prof.Profile__PerimeterEdges) ? prof.Profile__PerimeterEdges : [];
+            const key   = (p) => Math.round(Number(p[0]) * 50) + ':' + Math.round(Number(p[1]) * 50);
+            const byStart = new Map();
+            perim.forEach((ed) => { if (ed && Array.isArray(ed.Edge__StartMm)) byStart.set(key(ed.Edge__StartMm), ed); });
+            const hard = (ed) => Object.assign(ed, { Edge__IsSoft : false, Edge__IsSmooth : false, Edge__IsHidden : false,
+                Edge__StartVertexIsSoft : false, Edge__StartVertexIsSmooth : false, Edge__StartVertexIsHidden : false, Edge__IsDisplayed : true });
+            const edgeOf = (i) => byStart.get(key(ring[i])) || perim[0] || { Edge__ColourHex : '#666666' };
+            const edges = [];
+            for (let k = 0; k < cut.ring.length; k++) {
+                const p   = cut.ring[k];
+                const q   = cut.ring[(k + 1) % cut.ring.length];
+                const sp  = cut.src[k];
+                let ed;
+                if (sp === -1)                ed = hard(JSON.parse(JSON.stringify(edgeOf(cut.prev))));   // <-- the level cut, A to B
+                else if (sp === -2)           ed = hard(JSON.parse(JSON.stringify(edgeOf(cut.e))));      // <-- B on to the kept roll
+                else                          ed = JSON.parse(JSON.stringify(edgeOf(sp)));                // <-- a kept edge (or prev to A)
+                ed.Edge__StartMm = [p[0], p[1]];
+                ed.Edge__EndMm   = [q[0], q[1]];
+                edges.push(ed);
+            }
+            reg.Region__OuterRingMm = cut.ring;
+            delete reg.Region__VerticesMm;
+            delete reg.Region__Triangles;
+            let a2 = 0.0;
+            const blo = [Infinity, Infinity];
+            const bhi = [-Infinity, -Infinity];
+            cut.ring.forEach((p, i) => {
+                const q = cut.ring[(i + 1) % cut.ring.length];
+                a2 += p[0] * q[1] - q[0] * p[1];
+                blo[0] = Math.min(blo[0], p[0]); blo[1] = Math.min(blo[1], p[1]);
+                bhi[0] = Math.max(bhi[0], p[0]); bhi[1] = Math.max(bhi[1], p[1]);
+            });
+            if (Number.isFinite(reg.Region__AreaSqMm)) reg.Region__AreaSqMm = Na__DlRoofVent__Round3(Math.abs(a2) * 0.5);
+            prof.Profile__PerimeterEdges = edges;
+            if (prof.Profile__BoundsMm) {
+                prof.Profile__BoundsMm.MinMm = blo.map(Na__DlRoofVent__Round3);
+                prof.Profile__BoundsMm.MaxMm = bhi.map(Na__DlRoofVent__Round3);
+                if (Number.isFinite(prof.Profile__BoundsMm.WidthAcrossMm))  prof.Profile__BoundsMm.WidthAcrossMm  = Na__DlRoofVent__Round3(bhi[0] - blo[0]);
+                if (Number.isFinite(prof.Profile__BoundsMm.DepthOutwardMm)) prof.Profile__BoundsMm.DepthOutwardMm = Na__DlRoofVent__Round3(bhi[1] - blo[1]);
+            }
+            delete prof.LanternCompat__Plan2dPaths;                              // <-- the Lantern leaves every 47_ part out; no stale outline
+            delete doc.Na__Asset__Plan2D__Top;
+            delete doc.DetailAsset__Record__Views2d;
+            doc.DetailAsset__Record__Geometry3d = {
+                Geometry__Mode : 'InlineMesh3d', Geometry__VerticesMm : [], Geometry__Normals : [], Geometry__Uvs : [], Geometry__Faces : [], Geometry__Edges : []
+            };
+            const spec = doc.DetailAsset__Record__Specification;
+            if (spec) {
+                spec.Spec__GeometryNote = String(spec.Spec__GeometryNote || '') + ' Hinge-bay piece made by the roof vent builder (DATUM D31): the '
+                    + (side < 0 ? 'Front' : 'Back') + ' roll cut away level ' + hCut + ' mm above the ridge datum, clear of the ' + H.kerbLeafValeId + ' kerb leaf.';
+            }
+            derivedAsst[newId] = doc;
+        }
+
+        // 4. Split the capping along the ridge: full pieces, and a hinge-bay piece over each hinge (0.05 mm apart)
+        const sw   = capNode.Node__Sweep;
+        const x0   = Math.min(fr.s0[0], fr.s1[0]);
+        const x1   = Math.max(fr.s0[0], fr.s1[0]);
+        const half = H.leafLengthMm * 0.5 + H.leafClearMm;
+        const gap  = 0.05;
+        const bays = hingeXs.slice().sort((a, b) => a - b)
+            .map((x) => [Math.max(x0, x - half), Math.min(x1, x + half)])
+            .filter((b) => b[1] - b[0] >= 1.0);
+        const merged = [];
+        bays.forEach((b) => {
+            if (merged.length && b[0] <= merged[merged.length - 1][1] + 2.0 * gap) merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b[1]);
+            else merged.push(b.slice());
+        });
+        const pieces = [];
+        let cursor = x0;
+        merged.forEach((b) => {
+            if (b[0] - gap - cursor >= 1.0) pieces.push({ xs : cursor, xe : b[0] - gap, hinge : false });
+            pieces.push({ xs : b[0], xe : b[1], hinge : true });
+            cursor = b[1] + gap;
+        });
+        if (x1 - cursor >= 1.0) pieces.push({ xs : cursor, xe : x1, hinge : false });
+        let nFull = 0;
+        let nHinge = 0;
+        const made = pieces.map((pc) => {
+            const node = JSON.parse(JSON.stringify(capNode));
+            const s    = node.Node__Sweep;
+            const xs   = Na__DlRoofVent__Round4(pc.xs);
+            const xe   = Na__DlRoofVent__Round4(pc.xe);
+            const startIsLow = Number(sw.Sweep__StartSuMm[0]) <= Number(sw.Sweep__EndSuMm[0]);
+            s.Sweep__StartSuMm[0] = startIsLow ? xs : xe;
+            s.Sweep__EndSuMm[0]   = startIsLow ? xe : xs;
+            if (s.Sweep__StartCutPlane && Array.isArray(s.Sweep__StartCutPlane.PointSuMm)) s.Sweep__StartCutPlane.PointSuMm[0] = s.Sweep__StartSuMm[0];
+            if (s.Sweep__EndCutPlane && Array.isArray(s.Sweep__EndCutPlane.PointSuMm))     s.Sweep__EndCutPlane.PointSuMm[0]   = s.Sweep__EndSuMm[0];
+            if (pc.hinge) {
+                nHinge++;
+                node.Node__Uid       = capNode.Node__Uid + '-HNG-' + String(nHinge).padStart(2, '0');
+                node.Node__RefValeId = newId;
+                node.Node__Label     = String(capNode.Node__Label || 'Ridge Top Capping (47_2201)') + ', Hinge Bay #' + nHinge;
+            } else {
+                nFull++;
+                node.Node__Uid   = nFull === 1 ? capNode.Node__Uid : (capNode.Node__Uid + '-' + String(nFull).padStart(2, '0'));
+                node.Node__Label = String(capNode.Node__Label || 'Ridge Top Capping (47_2201)') + ', Piece #' + nFull;
+            }
+            return node;
+        });
+        nodes.splice.apply(nodes, [capIdx, 1].concat(made));
+        return { applied : true, clearMm : full, cutHeightMm : hCut, side : side, assetId : newId, hingeBays : merged };
     }
     // ------------------------------------------------------------
 
@@ -3270,11 +4137,12 @@
             });
         }
 
-        // 5. Generate (N - 1) Intermediate Sash Mullions (44_2013 + 44_2014) & Stopped Under RL GBs
-        const mullionXs = [];
-        for (let k = 1; k < bays; k++) {
-            mullionXs.push(Na__DlRoofVent__Round4(-halfW + k * (widthMm / bays)));
-        }
+        // 5. Generate (N - 1) Intermediate Sash Mullions (44_2013 + 44_2014) & Stopped Under RL GBs, on the vent's
+        //    stations (equal bays, or a host's BayWidthsMm: DATUM D26 final)
+        const stations  = Na__DlRoofVent__VentStations(rawBundle.record, params);
+        const mullionXs = stations.mullionXs;
+        const openerX   = stations.midX;                                         // <-- the opener and the middle hinge sit on the middle station
+        const atOpenerX = (p) => (openerX === 0.0 ? p : [Na__DlRoofVent__Round4(Number(p[0]) + openerX), p[1], p[2]]);
 
         const setSweepAtX = (tmplSweep, xTarget, applyBotDelta, applyBothDelta) => {
             const swp = JSON.parse(JSON.stringify(tmplSweep));
@@ -3445,7 +4313,7 @@
 
         // 6. Generate N Stepped Vent Sash DGUs (44_1001), Fixed Host Lower DGUs (44_1004, Item 3),
         //    DGU Concave Secondary Edge Seals (44_2017 & 44_2018, Item 2), and Glazing Foam Strips (44_2019 & 44_2020, Item 4)
-        const barStations   = [-halfW].concat(mullionXs).concat([halfW]);
+        const barStations   = stations.barStations;
         const baySashSpans  = [];
         const dguSealNodes  = [];
         const hasSeal28Prof = Boolean(derivedAsst['44_2017'] || Object.keys(derivedAsst).length === 0);
@@ -3616,13 +4484,11 @@
             for (let fn = 0; fn < foamNodes.length; fn++) nextNodes.push(foamNodes[fn]);
         }
 
-        // 7. Mount Top-Hung Concealed Hinges (30_2071 Kerb Leaf + 30_2072 Sash Leaf; 2 pairs for 1/2-bay, 3 pairs for 3-bay)
+        // 7. Mount Top-Hung Concealed Hinges (30_2071 Kerb Leaf + 30_2072 Sash Leaf) on the SetOut__Hinges stations
+        //    (DATUM D29: 2 pairs, plus the middle station for a count in MiddleHingeBays)
         //    plus Rev 04 Item 4 Unbroken Sash Cill Drip (44_2007) & Items 5/6/7/9/10 Watertight Ridge Flashing, Saddles & Tenons
         const slopeFrameRot = [Na__DlRoofVent__PITCH_DEG, 0.0, 0.0];
-        const hingeInset    = Math.min(C.hingeCornerInsetMm, Math.max(70.0, halfW - 65.0));
-        const hingeXs       = bays === 3
-            ? [Na__DlRoofVent__Round4(-halfW + hingeInset), 0.0, Na__DlRoofVent__Round4(halfW - hingeInset)]
-            : [Na__DlRoofVent__Round4(-halfW + hingeInset), Na__DlRoofVent__Round4(halfW - hingeInset)];
+        const hingeXs       = stations.hingeXs;
 
         if (derivedAsst['44_2007'] || Object.keys(derivedAsst).length === 0) {
             nextNodes.push(Na__DlRoofVent__BuildRev04UnbrokenSashCillDripNode(datumOriginSu, halfW, deltaSlopeMm, sashUid, R));
@@ -3675,6 +4541,12 @@
         let activeOpenerCalloutUid    = null;
         let activeOpenerCalloutAnchor = null;
 
+        // 8-1. The sash seat over the host glass (DATUM D30): the turn comes from the sash as built so far; the opener
+        //      is set out on the middle station and aimed at the seated clevis; every sash node turns after this section
+        const seatGlassTopMm = Number.isFinite(params.HostGlassTopMm) ? params.HostGlassTopMm : R.hostGlassTopMm;
+        const seat   = intoEaves ? null : Na__DlRoofVent__SashSeatTurn(R, nextNodes, derivedAsst, sashUid, datumOriginSu, pivSu, barStations, deltaSlopeMm, seatGlassTopMm);
+        const seated = (p) => (seat ? Na__DlRoofVent__SeatPoint(seat, p) : p);
+
         if (!isManual) {
             const pTrunnionEtr = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.etrTrunnionUvMm[0] - deltaSlopeMm, C.etrTrunnionUvMm[1]);
             const pClevisEtr   = Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.etrClevisClosedUvMm[0] - deltaSlopeMm, C.etrClevisClosedUvMm[1]);
@@ -3686,9 +4558,9 @@
             }
             const r8Tmpl = templates.etrNodesByRef.get(r8Ref) || templates.etrNodesByRef.get('44_1002') || templates.etrNodesByRef.get('44_1003') || null;
             if (derivedAsst[r8Ref] || r8Tmpl) {
-                const r8Pos = r8Tmpl && Array.isArray(r8Tmpl.Node__PositionSuMm)
+                const r8Pos = atOpenerX(r8Tmpl && Array.isArray(r8Tmpl.Node__PositionSuMm)
                     ? Na__DlRoofVent__AddSlopeDelta([0.0, r8Tmpl.Node__PositionSuMm[1], r8Tmpl.Node__PositionSuMm[2]], deltaSlopeMm)
-                    : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.r8BracketMountUvMm[0] - deltaSlopeMm, C.r8BracketMountUvMm[1]);
+                    : Na__DlRoofVent__PointAtXuv(datumOriginSu, 0.0, C.r8BracketMountUvMm[0] - deltaSlopeMm, C.r8BracketMountUvMm[1]));
                 nextNodes.push({
                     Node__Uid             : 'CFG-RV-SASH-R8-BRKT',
                     Node__ParentUid       : sashUid,
@@ -3712,9 +4584,9 @@
             ].forEach(([refId, uid, lbl, defaultX]) => {
                 const tmpl = templates.etrNodesByRef.get(refId);
                 if (!derivedAsst[refId] && !tmpl) return;
-                const basePos = tmpl && Array.isArray(tmpl.Node__PositionSuMm)
+                const basePos = atOpenerX(tmpl && Array.isArray(tmpl.Node__PositionSuMm)
                     ? Na__DlRoofVent__AddSlopeDelta(tmpl.Node__PositionSuMm.slice(), deltaSlopeMm)
-                    : [defaultX, pTrunnionEtr[1], pTrunnionEtr[2]];
+                    : [defaultX, pTrunnionEtr[1], pTrunnionEtr[2]]);
                 nextNodes.push({
                     Node__Uid             : uid,
                     Node__ParentUid       : kerbUid,
@@ -3732,15 +4604,16 @@
             // 8C. Pivoting ETR Motor Body (30_2053) & Sash Clevis Bracket (30_2056) Positions
             const motorUid   = 'CFG-RV-ETR-MOTOR';
             const motorTmpl  = templates.etrNodesByRef.get('30_2053');
-            const motorPos   = motorTmpl && Array.isArray(motorTmpl.Node__PositionSuMm)
+            const motorPos   = atOpenerX(motorTmpl && Array.isArray(motorTmpl.Node__PositionSuMm)
                 ? Na__DlRoofVent__AddSlopeDelta(motorTmpl.Node__PositionSuMm.slice(), deltaSlopeMm)
-                : pTrunnionEtr.slice();
+                : pTrunnionEtr.slice());
 
             const clevisUid  = 'CFG-RV-ETR-CLEVIS';
             const clevisTmpl = templates.etrNodesByRef.get('30_2056');
-            const clevisPos  = clevisTmpl && Array.isArray(clevisTmpl.Node__PositionSuMm)
+            const clevisRaw  = atOpenerX(clevisTmpl && Array.isArray(clevisTmpl.Node__PositionSuMm)
                 ? Na__DlRoofVent__AddSlopeDelta(clevisTmpl.Node__PositionSuMm.slice(), deltaSlopeMm)
-                : pClevisEtr.slice();
+                : pClevisEtr.slice());                                          // <-- as drawn on the sash (the seat turns the node)
+            const clevisPos  = seated(clevisRaw);                               // <-- where the seated sash holds it
 
             // Exact closed-pose ETR motor/chain X-rotation matching Modeller 5's -Y_local_SU chain & +Z_throat = +11.500 mm:
             //   R_x(psi_0 + 22.5 - 180.0 deg)  (= -83.8584 deg at standard set-out)
@@ -3784,7 +4657,7 @@
                     Node__RefValeId       : '30_2056',
                     Node__Label           : 'ETR Sash Slotted Clevis Bracket',
                     Node__Quantity        : 1,
-                    Node__PositionSuMm    : clevisPos,
+                    Node__PositionSuMm    : clevisRaw.slice(),
                     Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, 35.0]
@@ -3923,12 +4796,13 @@
             const tSwivelHead = templates.manNodesByRef.get('30_2066');
             const tSashBr     = templates.manNodesByRef.get('30_2064');
 
-            const trunPos = tBarrel && Array.isArray(tBarrel.Node__PositionSuMm)
+            const trunPos = atOpenerX(tBarrel && Array.isArray(tBarrel.Node__PositionSuMm)
                 ? Na__DlRoofVent__AddSlopeDelta(tBarrel.Node__PositionSuMm.slice(), deltaSlopeMm)
-                : pTrunnionMan.slice();
-            const clevPos = tSashBr && Array.isArray(tSashBr.Node__PositionSuMm)
+                : pTrunnionMan.slice());
+            const clevRaw = atOpenerX(tSashBr && Array.isArray(tSashBr.Node__PositionSuMm)
                 ? Na__DlRoofVent__AddSlopeDelta(tSashBr.Node__PositionSuMm.slice(), deltaSlopeMm)
-                : pClevisMan.slice();
+                : pClevisMan.slice());                                          // <-- as drawn on the sash (the seat turns the node)
+            const clevPos = seated(clevRaw);                                    // <-- where the seated sash holds it
 
             const dManY0        = clevPos[1] - trunPos[1];
             const dManZ0        = clevPos[2] - trunPos[2];
@@ -3947,7 +4821,7 @@
                     Node__Label           : 'Manual Brass Winder Kerb Gimbal Baseplate (30_2061)',
                     Node__Quantity        : 1,
                     Node__PositionSuMm    : tBase && Array.isArray(tBase.Node__PositionSuMm)
-                        ? Na__DlRoofVent__AddSlopeDelta(tBase.Node__PositionSuMm.slice(), deltaSlopeMm)
+                        ? atOpenerX(Na__DlRoofVent__AddSlopeDelta(tBase.Node__PositionSuMm.slice(), deltaSlopeMm))
                         : trunPos.slice(),
                     Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
@@ -4025,7 +4899,7 @@
                     Node__RefValeId       : '30_2064',
                     Node__Label           : 'Manual Brass Winder Sash Pivot Bracket (30_2064)',
                     Node__Quantity        : 1,
-                    Node__PositionSuMm    : clevPos.slice(),
+                    Node__PositionSuMm    : clevRaw.slice(),
                     Node__RotationSuDeg   : slopeFrameRot.slice(),
                     Node__Scale           : [1.0, 1.0, 1.0],
                     Node__ExplodeOffsetMm : [0.0, 0.0, 45.0]
@@ -4055,6 +4929,9 @@
             activeOpenerCalloutUid    = rodUid;
             activeOpenerCalloutAnchor = trunPos.slice();
         }
+
+        // 8-2. Seat every node of the sash group (DATUM D30; nothing when the sash already clears the host glass)
+        if (seat) Na__DlRoofVent__SeatSashNodes(seat, nextNodes, sashUid);
 
         // 9. Apply DataLib v1.15.0 Finishes Across Derived Assets & Sweep Slot Maps
         Na__DlRoofVent__ApplyFinishes(derivedAsst, nextNodes, params);
@@ -4100,12 +4977,31 @@
             }
             keptCallouts.push(cal);
         }
+        if (seat) {
+            const inSash = Na__DlRoofVent__SubtreeUids(nextNodes, sashUid);
+            keptCallouts.forEach((cal) => {
+                if (cal.Callout__TargetNodeUid && inSash.has(cal.Callout__TargetNodeUid) && Array.isArray(cal.Callout__AnchorSuMm) && cal.Callout__AnchorSuMm.length === 3) {
+                    cal.Callout__AnchorSuMm = Na__DlRoofVent__SeatPoint(seat, cal.Callout__AnchorSuMm);
+                }
+            });
+        }
         derivedDoc.DetailAssembly__Record__Callouts = keptCallouts;
+
+        // 11-2. The record's kerb leaf must still be this builder's own measure: hosts read it there (DATUM D29 v1.47, v1.49)
+        const leafDiffs = Na__DlRoofVent__HingeLeafRecordDiffs(R, Na__DlRoofVent__HingeLeafInVentFrame(R, derivedDoc, derivedAsst),
+            Na__DlRoofVent__HingeLeafSectionInVentFrame(R, derivedDoc, derivedAsst));
+        if (leafDiffs.length) {
+            console.warn('RoofVentBuilder: the 44_3001 record\'s kerb leaf (SetOut__Hinges) no longer matches the leaf within ' + C.hingeLeafRecordTolMm
+                + ' mm (DATUM D29), so a host reading it cuts its hinge bays in the wrong place: ' + leafDiffs.join('; '));
+        }
 
         // 12. Roof pitch (PitchDeg): turn the vent about the ridge and bend the ridge lead (nothing at the canonical pitch)
         if (Math.abs(Number(params.PitchDeg) - R.canonicalPitchDeg) > 1e-9) {
             Na__DlRoofVent__RepitchBundle(derivedDoc, derivedAsst, R, Number(params.PitchDeg), rawBundle.record);
         }
+
+        // 13. The ridge capping's hinge bays where the kerb leaf comes too close (DATUM D31: low pitches only)
+        Na__DlRoofVent__CappingHingeBays(derivedDoc, derivedAsst, R, hingeXs);
 
         return Object.assign({}, rawBundle, {
             record           : derivedDoc,
@@ -4139,6 +5035,10 @@
         Na__DlRoofVent__Presets,
         Na__DlRoofVent__DefaultParams,
         Na__DlRoofVent__NormaliseParams,
+        Na__DlRoofVent__VentStations,
+        Na__DlRoofVent__HingeLeafInVentFrame,
+        Na__DlRoofVent__HingeLeafSectionInVentFrame,
+        Na__DlRoofVent__HingeLeafRecordDiffs,
         Na__DlRoofVent__SummarizeParams,
         Na__DlRoofVent__ApplyToBundle
     };

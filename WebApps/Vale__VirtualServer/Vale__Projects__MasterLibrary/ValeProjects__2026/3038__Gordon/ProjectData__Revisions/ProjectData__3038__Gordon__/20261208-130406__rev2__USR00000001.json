@@ -1,0 +1,662 @@
+{
+    "projectName": "Gordon | Interior Presentation",
+    "projectCode": "3038",
+    "productionData": {
+        "input": "CAD File",
+        "conceptArtist": "House",
+        "designer": "House",
+        "additionalNotes": "Interior model requested by Rick."
+    },
+    "scheduleData": {
+        "dateReceived": "04-Dec-2026",
+        "dateFulfilled": "08-Dec-2026",
+        "timeTaken": 3,
+        "timeAllocated": 4
+    },
+    "images": [
+        "IMG01__3dView__MainShot____WhitecardImage__08-Dec-2026.png",
+        "IMG02__3dView__CloseUp-01____WhitecardImage__08-Dec-2026.png",
+        "IMG03__3dView__MainDoors____WhitecardImage__08-Dec-2026.png",
+        "IMG04__3dView__Interior-01____WhitecardImage__08-Dec-2026.png",
+        "IMG05__3dView__DiningArea____WhitecardImage__08-Dec-2026.png",
+        "IMG06__3dView__Kitchen____WhitecardImage__08-Dec-2026.png",
+        "IMG07__3dView__VerandaView____WhitecardImage__08-Dec-2026.png",
+        "IMG08__3dView__RoofLantern____WhitecardImage__08-Dec-2026.png",
+        "IMG09__3dView__RoofView____WhitecardImage__08-Dec-2026.png",
+        "IMG10__3dView__BirdsEye____WhitecardImage__08-Dec-2026.png"
+    ],
+    "ProjectType": "MaxModel",
+    "valeVision_ModelUrls": [
+        "Gordon__01__OrbitHelperCube__MeshModel__.glb",
+        "Gordon__TrueVision__LandscapeEnvironment__LineworkModel__.glb",
+        "Gordon__TrueVision__LandscapeEnvironment__MeshModel__.glb",
+        "Gordon__TrueVision__Linetype__DoorSwings__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ExistingDoors__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ExistingDoors__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ExistingWindows__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ExistingWindows__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__Existing__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__Existing__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedDoors__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedDoors__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedFixtures__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedFixtures__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedFloors__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedFloors__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedFurniture__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedFurniture__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedInteriorDecor__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedInteriorDecor__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedRoofs__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedRoofs__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedWalls__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedWalls__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedWindows__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__ProposedWindows__MeshModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__Proposed__LineworkModel__.glb",
+        "Gordon__TrueVision__MainBuildingModel__Proposed__MeshModel__.glb",
+        "Gordon__TrueVision__SiteBoundaries__LineworkModel__.glb",
+        "Gordon__TrueVision__SiteBoundaries__MeshModel__.glb",
+        "Gordon__TrueVision__SiteVegetation2D__LineworkModel__.glb",
+        "Gordon__TrueVision__SiteVegetation2D__MeshModel__.glb"
+    ],
+    "valeVision_Camera__DefaultPosition": {
+        "Camera__DefaultPosition__Description": "All camera position/target values are integer millimeters; convert to 3D units in code.",
+        "Camera__DefaultPos": {
+            "Camera__DefaultPos__PosX": -5000,
+            "Camera__DefaultPos__PosY": 2800,
+            "Camera__DefaultPos__PosZ": 3250
+        },
+        "Camera__DefaultTarget": {
+            "Camera__DefaultTarget__TargetX": -1250,
+            "Camera__DefaultTarget__TargetY": 2570,
+            "Camera__DefaultTarget__TargetZ": -350
+        },
+        "Camera__DefaultRotation": {
+            "Camera__DefaultRotation__RotX": -0.073,
+            "Camera__DefaultRotation__RotY": -0.8346,
+            "Camera__DefaultRotation__RotZ": -0.0541
+        },
+        "Camera__DefaultMisc": {
+            "Camera__DefaultMisc__Fov": 29.8628
+        }
+    },
+    "_rev": 2,
+    "RenderEngine__Config": {
+        "RenderEngine__Active": "MaxEngine"
+    },
+    "allImages": [
+        "IMG01__3dView__MainShot____WhitecardImage__08-Dec-2026.png",
+        "IMG02__3dView__CloseUp-01____WhitecardImage__08-Dec-2026.png",
+        "IMG03__3dView__MainDoors____WhitecardImage__08-Dec-2026.png",
+        "IMG04__3dView__Interior-01____WhitecardImage__08-Dec-2026.png",
+        "IMG05__3dView__DiningArea____WhitecardImage__08-Dec-2026.png",
+        "IMG06__3dView__Kitchen____WhitecardImage__08-Dec-2026.png",
+        "IMG07__3dView__VerandaView____WhitecardImage__08-Dec-2026.png",
+        "IMG08__3dView__RoofLantern____WhitecardImage__08-Dec-2026.png",
+        "IMG09__3dView__RoofView____WhitecardImage__08-Dec-2026.png",
+        "IMG10__3dView__BirdsEye____WhitecardImage__08-Dec-2026.png"
+    ],
+    "displayImages": [
+        "IMG01__3dView__MainShot____WhitecardImage__08-Dec-2026.png",
+        "IMG02__3dView__CloseUp-01____WhitecardImage__08-Dec-2026.png",
+        "IMG03__3dView__MainDoors____WhitecardImage__08-Dec-2026.png",
+        "IMG04__3dView__Interior-01____WhitecardImage__08-Dec-2026.png",
+        "IMG05__3dView__DiningArea____WhitecardImage__08-Dec-2026.png",
+        "IMG06__3dView__Kitchen____WhitecardImage__08-Dec-2026.png",
+        "IMG07__3dView__VerandaView____WhitecardImage__08-Dec-2026.png",
+        "IMG08__3dView__RoofLantern____WhitecardImage__08-Dec-2026.png",
+        "IMG09__3dView__RoofView____WhitecardImage__08-Dec-2026.png",
+        "IMG10__3dView__BirdsEye____WhitecardImage__08-Dec-2026.png"
+    ],
+    "thumbnailImage": "IMG01__3dView__MainShot____WhitecardImage__08-Dec-2026__Thumbnail__524p__.webp",
+    "ValeVison3D__SketchUpCameraData": {
+        "captured_at": "08-Dec-2026 at 12:43",
+        "model_name": "Gordon__MaxModel__0.3.0__",
+        "coordinate_system": "SketchUp_Z_up",
+        "units": "mm",
+        "note": "Axis swap (Z-up -> Y-up) is handled by the ValeVision3D web app.",
+        "scenes": [
+            {
+                "scene_name": "IMG01__3dView__MainShot__",
+                "scene_description": "Full Context",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 46800.0,
+                        "y": -10200.0,
+                        "z": 3750.0
+                    },
+                    "target": {
+                        "x": 15400.0,
+                        "y": 23200.0,
+                        "z": 3750.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": -0.684956,
+                        "y": 0.728584,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 27.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG02__3dView__CloseUp-01__",
+                "scene_description": "Close-up 01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 23400.0,
+                        "y": 15200.0,
+                        "z": 1950.0
+                    },
+                    "target": {
+                        "x": 13400.0,
+                        "y": 27400.0,
+                        "z": 1950.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": -0.633928,
+                        "y": 0.773392,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 36.24,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG03__3dView__MainDoors__",
+                "scene_description": "Main Doors",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 12555.0,
+                        "y": 13200.0,
+                        "z": 1950.0
+                    },
+                    "target": {
+                        "x": 12555.0,
+                        "y": 27525.0,
+                        "z": 1950.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": 0.0,
+                        "y": 1.0,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 36.24,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG04__3dView__Interior-01__",
+                "scene_description": "Interior 01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 6343.1,
+                        "y": 29695.0,
+                        "z": 1250.0
+                    },
+                    "target": {
+                        "x": 14188.0,
+                        "y": 25980.6,
+                        "z": 1250.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": 0.903809,
+                        "y": -0.427935,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 54.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG05__3dView__DiningArea__",
+                "scene_description": "Dining Area",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 9050.0,
+                        "y": 26100.0,
+                        "z": 1520.0
+                    },
+                    "target": {
+                        "x": 14200.0,
+                        "y": 28600.0,
+                        "z": 1520.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": 0.899606,
+                        "y": 0.436702,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 58.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG06__3dView__Kitchen__",
+                "scene_description": "Kitchen",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 12400.0,
+                        "y": 25800.0,
+                        "z": 1420.0
+                    },
+                    "target": {
+                        "x": 7200.0,
+                        "y": 28600.0,
+                        "z": 1420.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": -0.880471,
+                        "y": 0.4741,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 56.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG07__3dView__VerandaView__",
+                "scene_description": "Veranda View",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 9550.0,
+                        "y": 29750.0,
+                        "z": 1420.0
+                    },
+                    "target": {
+                        "x": 15500.0,
+                        "y": 26300.0,
+                        "z": 1420.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 1.0
+                    },
+                    "direction": {
+                        "x": 0.865094,
+                        "y": -0.501609,
+                        "z": 0.0
+                    },
+                    "fov_degrees": 58.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG08__3dView__RoofLantern__",
+                "scene_description": "Roof Lantern",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 11250.0,
+                        "y": 26100.0,
+                        "z": 1380.0
+                    },
+                    "target": {
+                        "x": 12782.3111,
+                        "y": 27773.2133,
+                        "z": 3458.307
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.456192,
+                        "y": -0.498141,
+                        "z": 0.73739
+                    },
+                    "direction": {
+                        "x": 0.498014,
+                        "y": 0.543808,
+                        "z": 0.675467
+                    },
+                    "fov_degrees": 58.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG09__3dView__RoofView__",
+                "scene_description": "Roof View",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 34500.0,
+                        "y": 9500.0,
+                        "z": 12800.0
+                    },
+                    "target": {
+                        "x": 14600.0,
+                        "y": 27800.0,
+                        "z": 2200.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.268689,
+                        "y": 0.247085,
+                        "z": 0.930997
+                    },
+                    "direction": {
+                        "x": -0.685287,
+                        "y": 0.630188,
+                        "z": -0.365027
+                    },
+                    "fov_degrees": 32.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG10__3dView__BirdsEye__",
+                "scene_description": "Bird's-eye View",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 41500.0,
+                        "y": 1500.0,
+                        "z": 20200.0
+                    },
+                    "target": {
+                        "x": 14800.0,
+                        "y": 27600.0,
+                        "z": 1600.0
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.318856,
+                        "y": 0.311691,
+                        "z": 0.895086
+                    },
+                    "direction": {
+                        "x": -0.640072,
+                        "y": 0.625689,
+                        "z": -0.445893
+                    },
+                    "fov_degrees": 30.0,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0.0,
+                    "image_width": 0.0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__MainBuildingModel__ProposedStairs": true,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ExistingWindows": true,
+                    "ValeVision__MainBuildingModel__ExistingDoors": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__SiteVegetation2D": true
+                },
+                "section_planes": null
+            }
+        ]
+    }
+}

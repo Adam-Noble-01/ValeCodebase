@@ -30,6 +30,8 @@
        AttachMeasure(surface, cb)       vertex and face measuring (the 3D View)
        Snapshot(surface, options)       PNG data URL for the drawing sheet
        OpenAllVents / ShutAllVents      the roof vents' Open All button (v0.10.17)
+       GetVentOpening, ChooseVent, SetVentAngle, ApplyVentPreset, ToggleVentOpening,
+       SettleVentAngle                  the 3D View's opening control (D33, v0.10.24)
        Dispose(surface)                 release the WebGL context
 
    ---------------------------------------------------------------------------
@@ -117,7 +119,8 @@ import {
     VghLantern__Env3d__HoverInspector__Detach,
     VghLantern__Env3d__HoverInspector__Clear,
     VghLantern__Env3d__HoverInspector__IsAttached,
-    VghLantern__Env3d__HoverInspector__RevalidateTarget
+    VghLantern__Env3d__HoverInspector__RevalidateTarget,
+    VghLantern__Env3d__HoverInspector__Refresh
 } from './VghLantern__Env3d__HoverInspector__.mjs';
 
 import {
@@ -170,9 +173,20 @@ import {
     VghLantern__Env3d__RoofVents__RestoreAfterCapture,
     VghLantern__Env3d__RoofVents__CreateHoverPrompt,
     VghLantern__Env3d__RoofVents__UpdateHoverPrompt,
-    VghLantern__Env3d__RoofVents__ChangedEventName
+    VghLantern__Env3d__RoofVents__ChangedEventName,
+    VghLantern__Env3d__RoofVents__OpeningState,
+    VghLantern__Env3d__RoofVents__ChooseVent,
+    VghLantern__Env3d__RoofVents__SetOpeningAngle,
+    VghLantern__Env3d__RoofVents__ApplyOpeningPreset,
+    VghLantern__Env3d__RoofVents__ToggleOpening,
+    VghLantern__Env3d__RoofVents__SettleOpening
 } from './VghLantern__Env3d__MeshBuilder__RoofVents__.mjs';
 import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3d__RoofVents__HostAdapter__.mjs';
+import {
+    VghLantern__Env3d__RoofVentInteract__Attach,
+    VghLantern__Env3d__RoofVentInteract__Clear,
+    VghLantern__Env3d__RoofVentInteract__Detach
+} from './VghLantern__Env3d__RoofVentInteract__.mjs';
 
 // =============================================================================
 // REGION | 3D Render Pipeline Module
@@ -261,6 +275,7 @@ import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3
         if (!surface) return;
 
         VghLantern__Env3d__HoverInspector__Detach(surface);                   // <-- Listeners outlive the canvas otherwise
+        VghLantern__Env3d__RoofVentInteract__Detach(surface);                 // <-- And the editor vent interaction overlay
         VghLantern__Measure3d__Detach(surface);                               // <-- And the measure tool's, and its overlay
         VghLantern__Env3d__RenderPipeline__SetEmptyState(surface, null);
         VghLantern__Env3d__RoofVents__DisposeSurface(surface);                // <-- Stops their ticker and rigs before the groups go
@@ -324,6 +339,7 @@ import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3
         // Any highlight in flight refers to meshes that are about to be disposed,
         // and any pinned target to a member index the rebuild may renumber.
         VghLantern__Env3d__HoverInspector__Clear(surface);
+        VghLantern__Env3d__RoofVentInteract__Clear(surface);
         VghLantern__Measure3d__OnModelRebuilt(surface, lantern);              // <-- A point being placed refers to those meshes too; the dimensions go only if the lantern changed
         VghLantern__Env3d__SceneManager__ClearModelGroups(surface);
 
@@ -383,7 +399,7 @@ import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3
         // modules because they are separate operations - a gable form will want
         // one without the other - and both land in the frame group alongside the
         // rest of the carcass.
-        surface.LastRidgeSummary        =  await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(solidFrameGroup, skeleton, lantern);
+        surface.LastRidgeSummary        =  await VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(solidFrameGroup, skeleton, lantern, barSet);
         surface.LastHipSummary          =  await VghLantern__Env3d__MeshBuilder__HipAssembly__Build(solidFrameGroup, skeleton, lantern);
         surface.LastHipApexCowlSummary  =  await VghLantern__Env3d__MeshBuilder__HipApexCowl__Build(solidFrameGroup, skeleton, barSet, lantern);
 
@@ -1069,8 +1085,93 @@ import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3
 
     // FUNCTION | Show or Hide the Vent Hover Chip for an Inspector Payload
     // ------------------------------------------------------------
-    export function VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(chip, payload) {
-        VghLantern__Env3d__RoofVents__UpdateHoverPrompt(chip, payload);
+    // bounds: the 3D View's free area in client px (v0.10.24), the chip kept inside it.
+    export function VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(chip, payload, bounds) {
+        VghLantern__Env3d__RoofVents__UpdateHoverPrompt(chip, payload, bounds);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Tell the Inspector Panel About Its Target Again (v0.10.24)
+    // ------------------------------------------------------------
+    // After a vent opens or shuts with the pointer still, so the card's facts
+    // never lag the model.
+    export function VghLantern__Env3d__RenderPipeline__RefreshInspector(surface) {
+        VghLantern__Env3d__HoverInspector__Refresh(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Opening Control's Picture of a Surface (D33, v0.10.24)
+    // ------------------------------------------------------------
+    // { Vents, ChosenVentId, AngleDeg, MaxDeg, AnyOpen, Presets, StepDeg,
+    // Decimals }: see MeshBuilder__RoofVents__OpeningState.
+    export function VghLantern__Env3d__RenderPipeline__GetVentOpening(surface) {
+        return VghLantern__Env3d__RoofVents__OpeningState(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Choose the Vent the Opening Control Acts On ('' for every vent)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__ChooseVent(surface, ventId) {
+        VghLantern__Env3d__RoofVents__ChooseVent(surface, ventId);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Set the Opening Angle (live: a slider step; else animated)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__SetVentAngle(surface, angleDeg, live) {
+        VghLantern__Env3d__RoofVents__SetOpeningAngle(surface, angleDeg, live);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Move the Target Vents to One of the Runtime's Presets
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__ApplyVentPreset(surface, presetKey) {
+        VghLantern__Env3d__RoofVents__ApplyOpeningPreset(surface, presetKey);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Open or Shut the Target Vents
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__ToggleVentOpening(surface) {
+        VghLantern__Env3d__RoofVents__ToggleOpening(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Finish a Slider Drag (the cut and the snaps refresh once)
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__SettleVentAngle(surface) {
+        VghLantern__Env3d__RoofVents__SettleOpening(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Attach ValeVision3D-Style Roof Vent Interaction to an Editor Surface
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__AttachVentInteract(surface) {
+        return VghLantern__Env3d__RoofVentInteract__Attach(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Clear Active Roof Vent Hover Visuals Without Detaching
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__ClearVentInteract(surface) {
+        VghLantern__Env3d__RoofVentInteract__Clear(surface);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Detach Roof Vent Interaction From a Surface
+    // ------------------------------------------------------------
+    export function VghLantern__Env3d__RenderPipeline__DetachVentInteract(surface) {
+        VghLantern__Env3d__RoofVentInteract__Detach(surface);
     }
     // ------------------------------------------------------------
 
@@ -1091,6 +1192,7 @@ import { VghLantern__Env3d__RoofVentsHost__DisposeAll } from './VghLantern__Env3
     // rather than mounting one of its own.
     function VghLantern__Env3d__RenderPipeline__BeginCapture(surface) {
         VghLantern__Env3d__HoverInspector__Clear(surface);
+        VghLantern__Env3d__RoofVentInteract__Clear(surface);
 
         const restore  =  {
             DisplayMode : VghLantern__Env3d__DisplayMode__Current(surface),

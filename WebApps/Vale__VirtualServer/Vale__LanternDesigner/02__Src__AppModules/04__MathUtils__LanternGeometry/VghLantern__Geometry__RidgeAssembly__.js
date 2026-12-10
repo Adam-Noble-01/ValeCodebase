@@ -32,7 +32,15 @@
    - PITCH: the beam depth comes from the shared timber depth table and is
      reached by STRETCHING the authored section below its moulding, never by
      scaling it. The blocking's seating faces and the flashing's wings follow the
-     roof pitch and are re-solved about declared hinges.
+     roof pitch and keep their declared heights over the glaze bar datum (seat
+     37, lead 37 to 39) at every pitch (0.10.21).
+   - LEAD RUNS (0.10.21, the D28 addendum): the ridge lead is swept in runs
+     along the ridge. Over each roof vent the vent-side wing ends where the
+     vent's own host lead ends, the vent record's gap before its head apron,
+     following the vent down or up the slope with the pitch; the standard lead
+     beside it stops at the vent's outermost own parts. PartRuns answers the
+     runs for every part, so the 3D builder and the SketchUp encoder sweep the
+     same breaks.
    - THE BLOCK: an octagonal turned block sits at each ridge end point with its
      origin on that point. The ridge beam and all four hip beams are plumb cut
      against its facets, 67.5mm from its centre. Its straight prism stretches in
@@ -93,6 +101,11 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
     const ANCHOR_ROLE_APEX       =  'apex';                                  // <-- Cap with none, four hips and no ridge
 
     const QUARTER_TURN_DEG  =  90;                                           // <-- Local +Y sits a quarter turn off local +X
+
+    const ZONE_KIND_VENT       =  'vent';                                    // <-- A lead zone over a roof vent (D29 adds its hinge bays as zones of their own)
+    const STATION_MATCH_MM     =  1e-6;                                      // <-- Two run cuts closer than this are one cut
+    const LONG_SLOPE_DOT_MIN   =  0.5;                                       // <-- A vent's outward direction must face across the ridge, not along it
+    const STILL_PITCH_EPSILON  =  1e-9;                                      // <-- At the vent record's canonical pitch the vent has not moved: no follow at all
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -244,33 +257,11 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
         var beamDelta  =  Number(options && options.BeamDeltaMm)  || 0;
 
         var out  =  [];
-        var i, part, faces, moves, adaptation, applied;
+        var i, part, faces;
 
         for (i = 0; i < parts.length; i++) {
             part   =  parts[i];
-            faces  =  part.Faces;
-
-            // DEPTH STRETCH | The beam only. Everything past the split line
-            // travels and the flanks above it lengthen to meet it.
-            if (part.DepthStretch && beamDelta !== 0) {
-                faces  =  Stretch.VghLantern__StretchTools__StretchFaces2d(faces, {
-                    Axis       : part.DepthStretch.StretchAxis || 'y',
-                    SplitValue : Number(part.DepthStretch.SplitYMm),
-                    Side       : part.DepthStretch.StretchSide || 'below',
-                    DeltaMm    : beamDelta
-                });
-            }
-
-            // PITCH ADAPTATION | The blocking's seating faces and the flashing's
-            // wings. A ridge section follows the roof pitch directly, so the
-            // applied angle IS the pitch expressed as a delta from the angle the
-            // section was authored at.
-            adaptation  =  part.PitchAdaptation;
-            if (adaptation) {
-                applied  =  VghLantern__RidgeAssembly__AppliedAngleDegrees(adaptation, pitch);
-                moves    =  Stretch.VghLantern__StretchTools__BuildPitchMoveMap(adaptation, applied);
-                if (moves.length > 0) faces  =  Stretch.VghLantern__StretchTools__ApplyMoveMap2d(faces, moves);
-            }
+            faces  =  VghLantern__RidgeAssembly__AdaptFaces(Stretch, part, pitch, beamDelta, null);
 
             out.push({
                 PartKey          : part.PartKey,
@@ -287,6 +278,88 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
         }
 
         return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | One Part's Section at This Pitch
+    // ------------------------------------------------------------
+    // The one path every ridge section takes to its pitch, the whole ridge's
+    // and a lead run's alike. follow is null for the section the ridge is
+    // drawn in, or { PositiveTipFollow, NegativeTipFollow } for a lead run over
+    // a roof vent (PartRuns), whose vent-side wing tip follows the vent.
+    function VghLantern__RidgeAssembly__AdaptFaces(Stretch, part, pitch, beamDelta, follow) {
+        var faces       =  part.Faces;
+        var adaptation  =  part.PitchAdaptation;
+        var applied, moves;
+
+        // DEPTH STRETCH | The beam only. Everything past the split line
+        // travels and the flanks above it lengthen to meet it.
+        if (part.DepthStretch && beamDelta !== 0) {
+            faces  =  Stretch.VghLantern__StretchTools__StretchFaces2d(faces, {
+                Axis       : part.DepthStretch.StretchAxis || 'y',
+                SplitValue : Number(part.DepthStretch.SplitYMm),
+                Side       : part.DepthStretch.StretchSide || 'below',
+                DeltaMm    : beamDelta
+            });
+        }
+
+        // PITCH ADAPTATION | The blocking's seating faces and the flashing's
+        // wings. A ridge section follows the roof pitch directly, so the
+        // applied angle IS the pitch expressed as a delta from the angle the
+        // section was authored at. The glass lies at the pitch itself in this
+        // upright section, so that is where the held heights are measured
+        // from (0.10.21: the seat and lead keep their heights over the bar
+        // datum at every pitch, not only at 22.5).
+        if (adaptation && adaptation.Mode === 'glassBacking') {
+            faces  =  VghLantern__RidgeAssembly__BackToGlass(Stretch, faces, adaptation, pitch);
+        } else if (adaptation) {
+            applied  =  VghLantern__RidgeAssembly__AppliedAngleDegrees(adaptation, pitch);
+            moves    =  follow
+                ? Stretch.VghLantern__StretchTools__BuildPitchMoveMapSided(adaptation, applied, pitch, follow)
+                : Stretch.VghLantern__StretchTools__BuildPitchMoveMap(adaptation, applied, pitch);
+            if (moves.length > 0) faces  =  Stretch.VghLantern__StretchTools__ApplyMoveMap2d(faces, moves);
+        }
+
+        return faces;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Back a Corner to the Glass Underside (D36, 0.10.21)
+    // ------------------------------------------------------------
+    // The beam's top outer arris rises toward the glass as the pitch steepens and
+    // enters it from about 37.4 degrees. Where it would, its top is backed to the
+    // pitch along the glass underside (the glaze bar system's own bedding offset
+    // over the bar datum, less the declared clearance); wherever it clears today,
+    // nothing changes. The glass underside is read, never assumed: without the
+    // glaze bar system's interface the beam is drawn as authored and says so.
+    function VghLantern__RidgeAssembly__BackToGlass(Stretch, faces, adaptation, pitch) {
+        // At the pitch the beam was drawn at it is the CAD standard and clears the glass by construction: the faces
+        // pass through by reference, bit for bit, without asking for the glazing interface (a check harness that
+        // never loads the glaze bar system then builds the 22.5 ridge without a warning).
+        if (Math.abs(Number(pitch) - Number(adaptation.AuthoredAngleDegrees)) <= 1e-9) return faces;
+
+        var GlazeBarLoader  =  window.VghLantern__AppData__GlazeBarSystemLoader || null;
+        var iface           =  (GlazeBarLoader && typeof GlazeBarLoader.VghLantern__GlazeBarSystemLoader__GlazingInterface === 'function')
+            ? GlazeBarLoader.VghLantern__GlazeBarSystemLoader__GlazingInterface()
+            : null;
+        var underside       =  iface ? Number(iface.BeddingOffsetMm) : NaN;
+        var clearance       =  Number(adaptation.BelowGlassUndersideMm);
+        var Loops           =  window.VghLantern__Geometry__SectionLoopBuilder || null;
+
+        if (!isFinite(underside) || !isFinite(clearance) || !Loops || typeof Stretch.VghLantern__StretchTools__BackCornerToHeldLine !== 'function') {
+            console.error('[VghLantern__RidgeAssembly] The glass underside or the section tools are not loaded - the beam is drawn as authored.');
+            return faces;
+        }
+
+        return Stretch.VghLantern__StretchTools__BackCornerToHeldLine(faces, {
+            Vertex            : adaptation.Vertex,
+            HeightMm          : underside - clearance,
+            GlassAngleDegrees : pitch,
+            MirrorInX         : adaptation.MirrorInX === true,
+            Triangulate       : Loops.VghLantern__SectionLoopBuilder__Triangulate
+        });
     }
     // ------------------------------------------------------------
 
@@ -562,6 +635,277 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Lead Runs Over Roof Vents (0.10.21, the D28 Addendum)
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Where the Ridge Lead Follows a Roof Vent
+    // ------------------------------------------------------------
+    // options:
+    //     PitchDegrees    the ridge pitch (PitchDegrees)
+    //     VentPlacement   the placement solve the bars were cut for (the bar
+    //                     set's VentPlacement)
+    //     VentRules       the roof vent rules it was solved with
+    //                     (RoofVentRulesLoader GetRules)
+    //
+    // Returns { Zones, Warnings }. A zone is a stretch of the ridge where one
+    // side's lead wing follows one vent:
+    //     FromMm, ToMm   along the ridge member from its Start: the vent's
+    //                    outermost own parts (SetOut__OutermostPartInsetMm inside
+    //                    its outer bar centres), so the standard lead beside a
+    //                    vent never reaches over its kerb sides
+    //     SectionSide    +1 or -1, the side of the ridge section the vent is on
+    //     Kind           'vent' (D29 adds the hinge bays as zones of their own)
+    //     VentId         the vent's id
+    //     Follow         { CanonicalGlassAngleDegrees, ShiftMm } for the wing tip
+    //                    (StretchTools HeldTipFollowMm), or null at the record's
+    //                    canonical pitch, where the vent has not moved
+    //
+    // Nothing is typed. The vent turns about the ridge datum with the pitch and
+    // slides down the slope by s0 at this pitch less s0 at the canonical pitch,
+    // both by the placement's own S0 from the record's SetOut__RidgeDatumS0;
+    // the wing tip goes with it, so the gap before the head apron stays the one
+    // the record draws (4.2 today). The side and span come from the solve.
+    function VghLantern__RidgeAssembly__LeadZones(skeleton, options) {
+        var out        =  { Zones : [], Warnings : [] };
+        var member     =  VghLantern__RidgeAssembly__RidgeMember(skeleton);
+        var placement  =  options ? options.VentPlacement : null;
+        var rules      =  options ? options.VentRules : null;
+        var Placement  =  window.VghLantern__Geometry__RoofVentPlacement || null;
+
+        if (!member || !placement || placement.Enabled !== true || !Array.isArray(placement.Vents) || placement.Vents.length === 0) return out;
+
+        if (!rules || !rules.RidgeDatumS0 || !isFinite(Number(rules.CanonicalPitchDeg))
+            || !Placement || typeof Placement.VghLantern__RoofVentPlacement__S0 !== 'function') {
+            out.Warnings.push('The roof vent rules are not loaded - the ridge lead is drawn without its vent runs.');
+            return out;
+        }
+
+        var pitch      =  Number(options.PitchDegrees);
+        var canonical  =  Number(rules.CanonicalPitchDeg);
+        var shift      =  Placement.VghLantern__RoofVentPlacement__S0(rules, pitch * DEG_TO_RAD)
+                       -  Placement.VghLantern__RoofVentPlacement__S0(rules, canonical * DEG_TO_RAD);
+        var still      =  Math.abs(pitch - canonical) <= STILL_PITCH_EPSILON;
+        var follow     =  still ? null : { CanonicalGlassAngleDegrees : canonical, ShiftMm : shift };
+
+        var direction  =  VghLantern__RidgeAssembly__PlanDirection(member);
+        var length     =  Math.hypot(member.End.x - member.Start.x, member.End.y - member.Start.y);
+        var acrossX    =  -direction.y;                                      // <-- Section +x in plan: world up crossed with the run (SectionSolid MemberBasis)
+        var acrossY    =  direction.x;
+        var longIsY    =  placement.LongAxis === 'y';
+        var inset      =  (rules.OutermostPartInsetMm === null || rules.OutermostPartInsetMm === undefined) ? NaN : Number(rules.OutermostPartInsetMm);
+
+        var i, vent, m, outward, span, q, a, b, from, to;
+
+        for (i = 0; i < placement.Vents.length; i++) {
+            vent  =  placement.Vents[i];
+            m     =  vent ? vent.MatrixDetailToModel : null;
+            q     =  vent ? vent.RidgePointModelMm : null;
+            if (!Array.isArray(m) || m.length < 16 || !Array.isArray(q) || q.length < 2) {
+                out.Warnings.push('Roof vent ' + (vent && vent.Id) + ' has no placement frame - the ridge lead is drawn standard over it.');
+                continue;
+            }
+
+            outward  =  (acrossX * -m[4]) + (acrossY * -m[5]);               // <-- Detail +Y is the slope's inward horizontal (RoofVentPlacement Matrix: columns r, -o, Z)
+            if (Math.abs(outward) < LONG_SLOPE_DOT_MIN) {
+                out.Warnings.push('Roof vent ' + vent.Id + ' is not on a long slope of the ridge - the ridge lead is drawn standard over it.');
+                continue;
+            }
+
+            span  =  (Array.isArray(vent.OutermostPartLongAxisMm) && vent.OutermostPartLongAxisMm.length === 2)
+                ? vent.OutermostPartLongAxisMm
+                : (isFinite(inset) ? [ Number(vent.LongAxisStartMm) + inset, Number(vent.LongAxisEndMm) - inset ] : null);
+            if (!span) {
+                out.Warnings.push('The roof vent record gives no SetOut__OutermostPartInsetMm - the ridge lead is drawn standard over ' + vent.Id + '.');
+                continue;
+            }
+
+            a     =  VghLantern__RidgeAssembly__AlongRidge(member, direction, longIsY, q, Number(span[0]));
+            b     =  VghLantern__RidgeAssembly__AlongRidge(member, direction, longIsY, q, Number(span[1]));
+            from  =  Math.max(0, Math.min(a, b));
+            to    =  Math.min(length, Math.max(a, b));
+            if (!(to - from > STATION_MATCH_MM)) continue;
+
+            out.Zones.push({
+                FromMm      : from,
+                ToMm        : to,
+                SectionSide : outward > 0 ? 1 : -1,
+                Kind        : ZONE_KIND_VENT,
+                VentId      : vent.Id,
+                Follow      : follow
+            });
+        }
+
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | How Far Along the Ridge a Point on the Long Axis Lies
+    // ------------------------------------------------------------
+    // The vent's ridge point carries its centre on the long axis; a station on
+    // that axis is the same point moved along it, measured from the member's
+    // Start in the member's plan direction.
+    function VghLantern__RidgeAssembly__AlongRidge(member, direction, longIsY, ridgePoint, longMm) {
+        var x  =  longIsY ? Number(ridgePoint[0]) : longMm;
+        var y  =  longIsY ? longMm : Number(ridgePoint[1]);
+        return ((x - member.Start.x) * direction.x) + ((y - member.Start.y) * direction.y);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Runs One Ridge Part Is Swept In
+    // ------------------------------------------------------------
+    // part      the loader's part (authored faces and PitchAdaptation)
+    // adapted   the same part out of SectionsForPitch (its section at this pitch)
+    // zones     LeadZones(...).Zones, or null
+    // options   { PitchDegrees, BeamDeltaMm }, as given to SectionsForPitch
+    //
+    // Returns [{ StartMm, EndMm, Planes, Faces, Zones }] in order from the
+    // member's Start. A part that does not declare FollowsRoofVents (only the
+    // lead does), or a ridge with no zone, is ONE run: the member's own end
+    // points, EndPlanesForPart and the adapted faces by reference, the run the
+    // ridge was always swept in, bit for bit.
+    //
+    // A lead with zones is cut at every zone end. Each run takes the section
+    // its zones call for, a wing tip following each vent on its own side, and
+    // runs that come out the same join back up: away from the vents the lead is
+    // its standard section, and at the canonical pitch it is one run again.
+    // Zones is the list of { Kind, VentId, SectionSide } over that run.
+    //
+    // The mesh builder and the SketchUp encoder each sweep these runs and
+    // nothing else, so the two never disagree about where the lead breaks.
+    function VghLantern__RidgeAssembly__PartRuns(part, adapted, skeleton, zones, options) {
+        var member  =  VghLantern__RidgeAssembly__RidgeMember(skeleton);
+        if (!member || !part || !adapted) return [];
+
+        var planes  =  VghLantern__RidgeAssembly__EndPlanesForPart(part.PartKey, skeleton);
+        var single  =  [{ StartMm : member.Start, EndMm : member.End, Planes : planes, Faces : adapted.Faces, Zones : [] }];
+
+        var adaptation  =  part.PitchAdaptation;
+        if (!adaptation || adaptation.FollowsRoofVents !== true || !Array.isArray(zones) || zones.length === 0) return single;
+
+        var Stretch  =  VghLantern__RidgeAssembly__Stretch();
+        if (!Stretch || typeof Stretch.VghLantern__StretchTools__BuildPitchMoveMapSided !== 'function') {
+            console.error('[VghLantern__RidgeAssembly] StretchTools cannot set the lead runs - the lead is drawn as one run.');
+            return single;
+        }
+
+        var length     =  Math.hypot(member.End.x - member.Start.x, member.End.y - member.Start.y);
+        var pitch      =  Number(options && options.PitchDegrees) || FALLBACK_AUTHORED_PITCH_DEG;
+        var beamDelta  =  Number(options && options.BeamDeltaMm)  || 0;
+
+        // THE CUTS | Every zone end inside the ridge, in order, one of each.
+        var cuts  =  [0, length];
+        var i, k, z, t;
+        for (i = 0; i < zones.length; i++) {
+            for (k = 0; k < 2; k++) {
+                t  =  k === 0 ? Number(zones[i].FromMm) : Number(zones[i].ToMm);
+                if (isFinite(t) && t > 0 && t < length) cuts.push(t);
+            }
+        }
+        cuts.sort(function(p, q) { return p - q; });
+        var stations  =  [];
+        for (i = 0; i < cuts.length; i++) {
+            if (stations.length === 0 || cuts[i] - stations[stations.length - 1] > STATION_MATCH_MM) stations.push(cuts[i]);
+        }
+
+        // THE RUNS | One per gap between cuts, each with its section; a run
+        // whose section is the one before it extends that run instead.
+        var cache  =  {};
+        var spans  =  [];
+        var t0, t1, mid, plus, minus, here, key, faces, last;
+
+        for (i = 0; i + 1 < stations.length; i++) {
+            t0     =  stations[i];
+            t1     =  stations[i + 1];
+            mid    =  (t0 + t1) / 2;
+            plus   =  null;
+            minus  =  null;
+            here   =  [];
+
+            for (k = 0; k < zones.length; k++) {
+                z  =  zones[k];
+                if (!(mid > Number(z.FromMm) && mid < Number(z.ToMm))) continue;
+                here.push({ Kind : z.Kind, VentId : z.VentId, SectionSide : z.SectionSide });
+                if (z.SectionSide > 0 && !plus)  plus   =  z.Follow;
+                if (z.SectionSide < 0 && !minus) minus  =  z.Follow;
+            }
+
+            if (!plus && !minus) {
+                faces  =  adapted.Faces;                                     // <-- The standard lead, by reference
+            } else {
+                key    =  VghLantern__RidgeAssembly__FollowKey(plus) + '|' + VghLantern__RidgeAssembly__FollowKey(minus);
+                if (!cache[key]) {
+                    cache[key]  =  VghLantern__RidgeAssembly__AdaptFaces(Stretch, part, pitch, beamDelta,
+                        { PositiveTipFollow : plus, NegativeTipFollow : minus });
+                }
+                faces  =  cache[key];
+            }
+
+            last  =  spans.length > 0 ? spans[spans.length - 1] : null;
+            if (last && last.Faces === faces) {
+                last.T1     =  t1;
+                last.Zones  =  last.Zones.concat(here);
+            } else {
+                spans.push({ T0 : t0, T1 : t1, Faces : faces, Zones : here });
+            }
+        }
+
+        if (spans.length <= 1) return single;
+
+        var runs  =  [];
+        for (i = 0; i < spans.length; i++) {
+            runs.push({
+                StartMm : i === 0                ? member.Start : VghLantern__RidgeAssembly__PointAlong(member, length, spans[i].T0),
+                EndMm   : i === spans.length - 1 ? member.End   : VghLantern__RidgeAssembly__PointAlong(member, length, spans[i].T1),
+                Planes  : VghLantern__RidgeAssembly__RunPlanes(planes, i === 0, i === spans.length - 1),
+                Faces   : spans[i].Faces,
+                Zones   : spans[i].Zones
+            });
+        }
+        return runs;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Cache Key for a Wing Tip Follow
+    // ------------------------------------------------------------
+    function VghLantern__RidgeAssembly__FollowKey(follow) {
+        if (!follow) return '-';
+        return Number(follow.ShiftMm).toFixed(9) + '@' + Number(follow.CanonicalGlassAngleDegrees).toFixed(9);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Point a Distance Along the Ridge Member
+    // ------------------------------------------------------------
+    function VghLantern__RidgeAssembly__PointAlong(member, length, t) {
+        var f  =  length > 0 ? t / length : 0;
+        return {
+            x : member.Start.x + ((member.End.x - member.Start.x) * f),
+            y : member.Start.y + ((member.End.y - member.Start.y) * f),
+            z : member.Start.z + ((member.End.z - member.Start.z) * f)
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Run's End Planes
+    // ------------------------------------------------------------
+    // The part's own planes at the ridge ends; a break between two runs is a
+    // square cut at the station itself, which is what a sweep with no plane
+    // gives. Null when neither end has a plane, as the part's own answer is.
+    function VghLantern__RidgeAssembly__RunPlanes(planes, isFirst, isLast) {
+        var start  =  (isFirst && planes && planes.Start) ? planes.Start : null;
+        var end    =  (isLast  && planes && planes.End)   ? planes.End   : null;
+        return (start || end) ? { Start : start, End : end } : null;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Block Mesh Adaptation
 // -----------------------------------------------------------------------------
 
@@ -621,6 +965,8 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
         VghLantern__RidgeAssembly__DepthResolution   : VghLantern__RidgeAssembly__DepthResolution,
         VghLantern__RidgeAssembly__PitchDegrees      : VghLantern__RidgeAssembly__PitchDegrees,
         VghLantern__RidgeAssembly__SectionsForPitch  : VghLantern__RidgeAssembly__SectionsForPitch,
+        VghLantern__RidgeAssembly__LeadZones         : VghLantern__RidgeAssembly__LeadZones,
+        VghLantern__RidgeAssembly__PartRuns          : VghLantern__RidgeAssembly__PartRuns,
         VghLantern__RidgeAssembly__RidgeMember       : VghLantern__RidgeAssembly__RidgeMember,
         VghLantern__RidgeAssembly__PlanDirection     : VghLantern__RidgeAssembly__PlanDirection,
         VghLantern__RidgeAssembly__BlockPlacements   : VghLantern__RidgeAssembly__BlockPlacements,

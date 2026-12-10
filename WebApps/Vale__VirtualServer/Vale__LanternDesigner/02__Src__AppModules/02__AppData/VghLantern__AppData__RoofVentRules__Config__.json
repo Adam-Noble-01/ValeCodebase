@@ -21,8 +21,8 @@
             "Placement__PyramidRidgeLengthMm"                        : 1.0,
             "Placement__RidgeEndsAreStationsInMode02"                : true,
             "Placement__RidgeEndsNote"                               : "PROVISIONAL (contract v1.1, 6.2 counts both ridge ends as stations). In Mode01 a bar lands on each ridge end; in Mode02 none does, so a vent edge on a ridge end there has no bar under it. Set false to allow ridge ends in Mode02 only for the forced OnePaneRidge and CentralBarOnly cases.",
-            "Placement__RidgeEndStopsAtRidgeBlock"                   : false,
-            "Placement__RidgeEndStopsAtRidgeBlockNote"               : "OFF until Adam rules (D26, POST 36). true: a ridge end is a station only at the ridge block's face, where the vent's outermost own part stops (the inset is the 44_3001 record's SetOut__OutermostPartInsetMm, then required); the default new design (3000 x 2000, 390 spacing, Mode01) then has no vent (VentWidthBelowMin). false: the vent runs ridge end to ridge end as before D26, and its kerb runs into the ridge blocks.",
+            "Placement__RidgeEndStopsAtRidgeBlock"                   : true,
+            "Placement__RidgeEndStopsAtRidgeBlockNote"               : "ON (D26 final, DATUM v1.22, 09-Dec-2026). The windows are chosen, and the record's width limits judged, on the ridge ends as before D26; an edge on a ridge end then stops where the vent's outermost own part meets the ridge block's face (the inset is the 44_3001 record's SetOut__OutermostPartInsetMm, then required), so only that outer bay is narrower and the vent gives the builder its BayWidthsMm. The built width must reach the opener's single-bay minimum, else VentTooNarrowAtRidgeBlocks. false: the vent runs ridge end to ridge end as before D26, and its kerb runs into the ridge blocks.",
             "Placement__TwoPerSideTieBreak"                          : "outer",
             "Placement__TwoPerSideTieBreakNote"                      : "PROVISIONAL: two windows equally near the centre of a half: 'outer' takes the one nearer the ridge end, 'inner' the one nearer the ridge centre."
         }

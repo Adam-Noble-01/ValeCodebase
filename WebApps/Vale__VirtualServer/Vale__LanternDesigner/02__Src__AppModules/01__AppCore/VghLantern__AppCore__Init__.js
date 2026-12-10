@@ -93,6 +93,11 @@
     // reads each core's web width synchronously to stop the glass 3mm short of
     // it, and the drawings, the SketchUp export and the specification can all cut
     // panels before any 3D view has been opened to load those two on demand.
+    //
+    // The base frame and interior joinery SECTIONS joined them for D44 (DATUM
+    // v1.52, 09-Dec-2026): the roof vent placement tests a Manual winder against
+    // them inside the solve, which is synchronous, so they are preloaded here
+    // (every cornice choice) rather than waiting for the 3D view to fetch them.
     async function VghLantern__AppCore__LoadDataLibraries() {
         var ComponentIndexLoader   =  window.VghLantern__AppData__ComponentIndexLoader;
         var ProfileIndexLoader     =  window.VghLantern__AppData__ProfileIndexLoader;
@@ -111,6 +116,8 @@
         if (RidgeSystemLoader)            pending.push(RidgeSystemLoader.VghLantern__RidgeSystemLoader__LoadIndex());
         if (HipSystemLoader)              pending.push(HipSystemLoader.VghLantern__HipSystemLoader__LoadIndex());
         if (window.VghLantern__AppData__RoofVentRulesLoader) pending.push(window.VghLantern__AppData__RoofVentRulesLoader.VghLantern__RoofVentRulesLoader__LoadRules());   // <-- Roof vent rules from the Detail Library (44_3001); never rejects, so a failed load only turns vents off
+        if (BaseFrameSystemLoader && BaseFrameSystemLoader.VghLantern__BaseFrameSystemLoader__PreloadParts) pending.push(BaseFrameSystemLoader.VghLantern__BaseFrameSystemLoader__PreloadParts());                                 // <-- D44: the base frame sections, for the solve's winder check; never rejects
+        if (InteriorJoinerySystemLoader && InteriorJoinerySystemLoader.VghLantern__InteriorJoinerySystemLoader__PreloadParts) pending.push(InteriorJoinerySystemLoader.VghLantern__InteriorJoinerySystemLoader__PreloadParts());   // <-- D44: every cornice choice's sections, the same; never rejects
         await Promise.all(pending);
     }
     // ------------------------------------------------------------

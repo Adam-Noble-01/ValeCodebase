@@ -231,6 +231,8 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
     const t0   = Date.now();
     const disk = await import(pathToFileURL(path.join(DL, '81__Testing__NodeUnitTests/Na__DetailLibrary__BundleFromDisk__.mjs')).href);
     const res  = await import(pathToFileURL(path.join(DL, '02__Src__AppModules/80__System__SsotSharedRuntime/Na__DetailLibrary__SsotRuntime__Resolve__.js')).href);
+    // D42: the runtime's own mechanism march, which both hosts below hand the encoder, as the MCP runner's does.
+    const mech = await import(pathToFileURL(path.join(DL, '02__Src__AppModules/80__System__SsotSharedRuntime/Na__DetailLibrary__SsotRuntime__VentMechanism__.js')).href);
 
     // The bundle the API sends for the export's request (?opener= and ?exclude=; the export never asks
     // for a lean one): apply_opener_filter, then apply_exclude, as DetailLibrary__Api__SsotPayload__.py
@@ -263,14 +265,16 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
         ResolveDetailSuMm: (bundle, params) => {
             resolveCalls.push(JSON.parse(JSON.stringify(params)));
             return res.Na__DlSsot__ResolveDetailSuMm(bundle, params);
-        }
+        },
+        PoseVentSuMm: (resolved, angleDeg, opts) => mech.Na__DlSsot__PoseVentSuMm(resolved, angleDeg, opts)
     };
     const env = await boot(host);
     // The full bundle on disk, as the MCP runner reads it: the same export must come out of both.
     const fullCache = {};
     const envFull   = await boot({
         FetchBundle       : async (valeId) => fullCache[valeId] || (fullCache[valeId] = disk.Na__DlTest__BundleFromDisk(valeId)),
-        ResolveDetailSuMm : (bundle, params) => res.Na__DlSsot__ResolveDetailSuMm(bundle, params)
+        ResolveDetailSuMm : (bundle, params) => res.Na__DlSsot__ResolveDetailSuMm(bundle, params),
+        PoseVentSuMm      : (resolved, angleDeg, opts) => mech.Na__DlSsot__PoseVentSuMm(resolved, angleDeg, opts)
     });
     check('the vent rules load from the 44_3001 record', !!env.rules);
 
@@ -368,13 +372,16 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
         ex.ValeIds.map(id => id + ':' + perId[id]).concat(ex.NodeUids.map(uid => uid + ':' + perUid[uid])).join(' ') +
         ` nodes; ${exUids.size} left out in all, ${leaked.length} exported`);
 
+    // D42: each part sits at the runtime's own pose for the config's export angle (shut), so it is
+    // checked against the posed matrix; the pose itself is the runtime's to prove.
+    const poseAngle = appConfig.VghLantern__SketchUpExport__Config__RoofVents.ExportPoseAngleDeg;
+    const pose      = mech.Na__DlSsot__PoseVentSuMm(resolved, poseAngle);
     const byUid    = {};
     resolved.Leaves.forEach(l => { byUid[l.Uid] = l; });
     let worstOrigin = 0, worstAxis = 0, notOrtho = 0, badDet = 0;
     wide.solve.Vents.forEach(v => {
         groups[v.Id].forEach(p => {
-            const leaf = byUid[p.Attributes.DetailNodeUid];
-            const m    = mul(v.MatrixDetailToModel, leaf.MatrixSuMm);
+            const m    = mul(v.MatrixDetailToModel, pose.Nodes[p.Attributes.DetailNodeUid].MatrixSuMm);
             const t    = p.Transform;
             worstOrigin = Math.max(worstOrigin, ...t.Origin.map((x, i) => Math.abs(x - m[12 + i])));
             worstAxis   = Math.max(worstAxis, ...[0, 1, 2].map(c => Math.max(...[0, 1, 2].map(i => Math.abs([t.XAxis, t.YAxis, t.ZAxis][c][i] - m[c * 4 + i])))));
@@ -384,8 +391,30 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
             if (Math.abs(dot(cross(X, Y), Z) - 1) > 1e-6) badDet++;
         });
     });
-    check('every part is MatrixDetailToModel times its own matrix', worstOrigin <= 0.0005 + 1e-9 && worstAxis <= 1e-6,
-        `worst origin ${worstOrigin.toExponential(2)} mm, worst axis ${worstAxis.toExponential(2)}`);
+    check('every part is MatrixDetailToModel times its posed matrix (the runtime\'s PoseVentSuMm at the export angle)', worstOrigin <= 0.0005 + 1e-9 && worstAxis <= 1e-6,
+        `angle ${poseAngle}; worst origin ${worstOrigin.toExponential(2)} mm, worst axis ${worstAxis.toExponential(2)}`);
+    // No part the rig hides at that pose reaches SketchUp, and every part it shows does.
+    const shownLeaves = resolved.Leaves.filter(l => l.Geometry3d && pose.Nodes[l.Uid] && pose.Nodes[l.Uid].Visible !== false).map(l => l.Uid).sort();
+    const hiddenUids  = new Set(resolved.Leaves.filter(l => pose.Nodes[l.Uid] && pose.Nodes[l.Uid].Visible === false).map(l => l.Uid));
+    const hiddenOut   = wa.Parts.filter(p => hiddenUids.has(p.Attributes.DetailNodeUid)).length;
+    const notShown    = [], notOut = [];
+    wide.solve.Vents.forEach(v => {                                   // <-- Each vent its own resolve: only one carries the rain sensor
+        const rv    = res.Na__DlSsot__ResolveDetailSuMm(bundle, Object.assign({}, v.DetailParams, { Exclude: ex }));
+        const pv    = mech.Na__DlSsot__PoseVentSuMm(rv, poseAngle);
+        const shown = new Set(rv.Leaves.filter(l => l.Geometry3d && pv.Nodes[l.Uid] && pv.Nodes[l.Uid].Visible !== false).map(l => l.Uid));
+        const out   = new Set(groups[v.Id].map(p => p.Attributes.DetailNodeUid));
+        out.forEach(u => { if (!shown.has(u)) notShown.push(u); });
+        shown.forEach(u => { if (!out.has(u)) notOut.push(u); });
+    });
+    const sameShown   = notShown.length === 0 && notOut.length === 0;
+    check('the parts the pose hides are left out, and each vent carries exactly the parts it shows',
+        hiddenOut === 0 && sameShown && hiddenUids.size > 0,
+        `${hiddenUids.size} hidden at ${poseAngle} deg (${[...hiddenUids].slice(0, 3).join(' ')} ...), ${hiddenOut} exported; ${shownLeaves.length} shown on the first vent; exported but not shown [${notShown.slice(0, 4)}], shown but not exported [${notOut.slice(0, 4)}]`);
+    // The pose moves only the mechanism's own parts: every other node keeps the resolve's matrix exactly.
+    const mechUids = new Set(pose.Parts.map(q => q.Uid));
+    const moved    = resolved.Leaves.filter(l => !mechUids.has(l.Uid) && JSON.stringify(pose.Nodes[l.Uid].MatrixSuMm) !== JSON.stringify(l.MatrixSuMm));
+    check('at shut the pose moves no part outside the mechanism (bit for bit)', moved.length === 0,
+        `${pose.Parts.length} mechanism parts; ${moved.length} other parts moved ${moved.slice(0, 3).map(l => l.Uid).join(' ')}`);
     check('every part axis set is orthonormal with det +1', notOrtho === 0 && badDet === 0, `${notOrtho} not orthonormal, ${badDet} bad det`);
     const A = wide.solve.Vents[0].MatrixDetailToModel, B = wide.solve.Vents[1].MatrixDetailToModel;
     const rz = [-1, 0, 0, 0,  0, -1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1];
@@ -543,10 +572,11 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
             rz.Excluded.forEach(u => leftUids.add(u));
             const leaf = {};
             rz.Leaves.forEach(l => { leaf[l.Uid] = l; });
+            const pz   = mech.Na__DlSsot__PoseVentSuMm(rz, appConfig.VghLantern__SketchUpExport__Config__RoofVents.ExportPoseAngleDeg);
             pa.Parts.filter(p => p.GroupKey === v.Id).forEach(p => {
                 const l = leaf[p.Attributes.DetailNodeUid];
-                if (!l) { missing++; return; }
-                const m = mul(v.MatrixDetailToModel, l.MatrixSuMm), t = p.Transform;
+                if (!l || !pz.Nodes[l.Uid] || pz.Nodes[l.Uid].Visible === false) { missing++; return; }
+                const m = mul(v.MatrixDetailToModel, pz.Nodes[l.Uid].MatrixSuMm), t = p.Transform;
                 worstO = Math.max(worstO, ...t.Origin.map((x, i) => Math.abs(x - m[12 + i])));
                 worstA = Math.max(worstA, ...[0, 1, 2].map(c => Math.max(...[0, 1, 2].map(i => Math.abs([t.XAxis, t.YAxis, t.ZAxis][c][i] - m[c * 4 + i])))));
             });
@@ -554,7 +584,7 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
             res.Na__DlSsot__ResolveDetailSuMm(bundle, Object.assign({}, v.DetailParams)).Leaves
                 .filter(l => /__CFG_P/.test(String(l.AssetId)) && leftOut(l)).forEach(l => { copies++; copyNames.add(l.AssetId); });
         });
-        check(`at ${pitch} degrees: every part is MatrixDetailToModel times its pitched leaf`, missing === 0 && worstO <= 0.0005 + 1e-9 && worstA <= 1e-6,
+        check(`at ${pitch} degrees: every part is MatrixDetailToModel times its pitched leaf, posed`, missing === 0 && worstO <= 0.0005 + 1e-9 && worstA <= 1e-6,
             `${missing} without a leaf, worst origin ${worstO.toExponential(2)} mm, worst axis ${worstA.toExponential(2)}`);
         const leaked2 = pa.Parts.filter(p => leftUids.has(p.Attributes.DetailNodeUid) || leftOut(p.Attributes));
         check(`at ${pitch} degrees: nothing left out comes across, its pitch copies included (${ex.RefPrefixes.concat(ex.ValeIds).join(' ')}, ${ex.NodeUids.join(' ')})`,
@@ -682,9 +712,9 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
                 }
             }
             const ventSettings = appConfig.VghLantern__SketchUpExport__Config__RoofVents;
-            const wantMods     = [ventSettings.LoaderModuleFile, ventSettings.ResolveModuleFile].map(f => env3dRuntime.DetailLibraryBaseUrl + env3dRuntime.RuntimeFolder + f);
+            const wantMods     = [ventSettings.LoaderModuleFile, ventSettings.ResolveModuleFile, ventSettings.VentMechanismModuleFile].map(f => env3dRuntime.DetailLibraryBaseUrl + env3dRuntime.RuntimeFolder + f);
             const bundleAsks   = requested.filter(r => /\/api\/library\/bundle\//.test(r));
-            check('browser path: the encoder imports the runtime\'s Loader and Resolve by its config\'s names, and nothing else by a wrong name',
+            check('browser path: the encoder imports the runtime\'s Loader, Resolve and VentMechanism by its config\'s names, and nothing else by a wrong name',
                 wantMods.every(w => imported.indexOf(w) >= 0) && imported.every(s => !/undefined|null/.test(s)),
                 [...new Set(imported)].map(s => s.split('/').pop()).join(' '));
             check('browser path: the real Loader asks the API for 44_3001 with the opener and the exclusions, never lean',

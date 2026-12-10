@@ -7,7 +7,9 @@
         "Hand Drawn Concept",
         "Early Stage Sketch",
         "VizDpt SketchUp Model",
-        "Designers SketchUp Model"
+        "Designers SketchUp Model",
+        "Prior VisDpt Whitecard Model",
+        "Technical Department CAD"
     ],
     "vale__MyProjects__Note": "My Projects: Designer and Concept Artist accounts open the gallery on the projects naming them as designer or concept artist, matched on the account's first name. List an account here (USR code: the name on its projects) when its projects carry another name.",
     "vale__MyProjects__GalleryNameByUserCode": {

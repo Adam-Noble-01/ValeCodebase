@@ -91,6 +91,13 @@
                 "Centring"         : "the nearest bay count that centres on the ridge"
             },
             "ForcedBaysNote"       : "Shown under Vent Bays when the placement solve uses a different bay count from the one chosen (R4, D5). {bays} becomes '1 Bay', '2 Bays' or '3 Bays'.",
+            "RefusalWords"         : {
+                "VentTooNarrowAtRidgeBlocks" : "The vent would be too narrow once it stops at the ridge blocks ({BuiltWidthMm} mm; the {Opener} vent needs at least {SingleBayMinMm} mm). Make the lantern longer or choose No Vent.",
+                "VentEdgePaneTooNarrow"      : "This vent needs a glaze bar at its edge by the ridge block, which would leave a pane of glass only {PaneWidthMm} mm wide; a pane needs at least {MinPaneWidthMm} mm. Choose a wider glaze bar spacing or No Vent.",
+                "VentOpenerNotOffered"       : "This design's vent opener is not one the Detail Library offers. Choose ETR Vent, Manual Winder or No Vent."
+            },
+            "RefusalOpenerWords"   : { "etr" : "ETR", "manual" : "Manual" },
+            "RefusalWordsNote"     : "A placement error whose code is listed here is shown in these words, in the R6 modal and the warning strip alike; any other shows the solve's own message. A placeholder is a key of the error's own Detail in braces, such as {BuiltWidthMm}: a number is rounded to the mm, as in the solve's own words, and {Opener} is shown through RefusalOpenerWords. A word whose Detail value is missing shows the solve's own message instead. VentTooNarrowAtRidgeBlocks: D26 final; VentEdgePaneTooNarrow: D37, a pane beside a bar at a vent edge under the glaze bar layout's minimum; VentOpenerNotOffered: D41, a stored opener the Detail Library does not offer (an old or hand-edited design), worded without the raw id; all 09-Dec-2026.",
             "WordingNote"          : "Vents Per Side and Vent Sides wording is provisional (contract v1): Adam to confirm."
         },
 

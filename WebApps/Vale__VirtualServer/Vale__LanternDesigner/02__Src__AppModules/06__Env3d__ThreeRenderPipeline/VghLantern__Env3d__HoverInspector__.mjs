@@ -177,7 +177,8 @@ import {
     function VghLantern__Env3d__HoverInspector__SetTarget(surface, pick, isPinned) {
         const state  =  surface.InspectorState;
 
-        state.ActiveKey  =  pick ? VghLantern__Env3d__PickIndex__InstanceKey(pick) : '';
+        state.ActiveKey   =  pick ? VghLantern__Env3d__PickIndex__InstanceKey(pick) : '';
+        state.ActivePick  =  pick || null;                                    // <-- v0.10.24: what Refresh re-describes
         VghLantern__Env3d__HighlightLayer__Apply(surface, pick);
         VghLantern__Env3d__HoverInspector__Notify(surface, pick, isPinned);
     }
@@ -412,6 +413,7 @@ import {
             DownClientX      : 0,
             DownClientY      : 0,
             ActiveKey        : '',
+            ActivePick       : null,
             PinnedKey        : '',
             PinnedPick       : null,
             IsSuspended      : false                                         // <-- True while the measure tool is on: see SetSuspended
@@ -438,10 +440,30 @@ import {
             state.PinnedPick   =  null;
             state.PinnedKey    =  '';
             state.ActiveKey    =  '';
+            state.ActivePick   =  null;
         }
 
         VghLantern__Env3d__HighlightLayer__Clear(surface);
         if (state && typeof state.OnTargetChanged === 'function') state.OnTargetChanged(null);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Describe the Current Target Again (v0.10.24)
+    // ------------------------------------------------------------
+    // For a change to the target itself with no pointer movement: a roof vent
+    // opened or shut by the menu, the slider or a click. The pinned or hovered
+    // target is told to the panel again, so its facts are read afresh; nothing is
+    // picked again and the highlight is untouched.
+    export function VghLantern__Env3d__HoverInspector__Refresh(surface) {
+        const state  =  surface && surface.InspectorState;
+        if (!state || state.IsSuspended) return;
+
+        if (state.PinnedPick) {
+            VghLantern__Env3d__HoverInspector__Notify(surface, state.PinnedPick, true);
+            return;
+        }
+        if (state.ActiveKey && state.ActivePick) VghLantern__Env3d__HoverInspector__Notify(surface, state.ActivePick, false);
     }
     // ------------------------------------------------------------
 

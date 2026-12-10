@@ -8,7 +8,8 @@
    AUTHOR     : Adam Noble - Noble Architecture
    PURPOSE    : Place the Detail Library's roof vent at every vent the placement
                 solve gives, each with its own kinematics rig, so a click opens
-                or shuts it and Open All Vents opens them all
+                or shuts it, Open All Vents opens them all, and the 3D View's
+                opening control sets the angle of one vent or of every vent
    CREATED    : 08-Dec-2026
 
    DESCRIPTION:
@@ -45,9 +46,9 @@
 
    A vent's build is keyed by its DetailParams, the excluded parts, the two
    lantern finishes its slots read and the Detail Library content hash (D19). A rebuild of the lantern keeps every vent
-   whose key is unchanged, with its rig and its open or shut state, and only
-   re-places it. A changed key rebuilds that vent, shut. A vent the solve no
-   longer gives is disposed. Every vent has its own rig (D4). Vents that share
+   whose key is unchanged, with its rig and its opening angle, and only
+   re-places it. A changed key rebuilds that vent and puts its sash back at the
+   angle it had (D19, D33). A vent the solve no longer gives is disposed. Every vent has its own rig (D4). Vents that share
    a key (the Front and Back of a pair) share one build through the runtime's
    Na__DlSsot__CloneDetailObject3d, which gives the copy its own node entries
    for its own rig; geometry and materials are shared, so a vent's resources
@@ -78,6 +79,23 @@
    drawing. The seals and foam strips are left out (R14) through
    the config's DrawingExcludeValeIds, plus any in options.ExtraExcludeValeIds.
    A failure is reported in the summary, never a silently empty stage.
+   Shut means the mechanisms too (v0.10.24): the runtime's own rig poses the
+   build at each sash joint's stop, hides what its mechanisms hide (15 of the
+   ETR's 16 push-chain links, which as authored run up to 94 mm behind the
+   motor casing) and is disposed at once (PoseDrawingShut).
+
+   THE OPENING ANGLE (D33, v0.10.24)
+
+   The 3D View's opening control acts on the chosen vent, or on every vent
+   when none is chosen. A click on a vent opens or shuts it as before and makes
+   it the chosen vent. The angle runs from shut to the sash joint's own
+   maximum, which the Detail Library's builder sets from the record's
+   SetOut__MaxOpeningAngleDeg, so no angle is typed here. A slider drag sets
+   the angle at once on every step, and the rig re-solves the opener's
+   linkage with it, so the mechanism follows the hand; a typed angle, a preset
+   and Open / Shut animate through the rig's own choreography. The presets,
+   their words and their angles are the runtime's (D33: never retyped). A
+   capture shuts the vents and puts each back at its own angle afterwards.
 
    THE HOST CONTEXT GROUP (D25)
 
@@ -147,6 +165,9 @@ import {
     const RUNTIME_CREATE_RIG     =  'Na__DlSsot__CreateKinematicsRig';
     const RUNTIME_HOVER_PROMPT   =  'Na__DlSsot__CreateHoverPrompt';
     const RUNTIME_ENSURE_STYLES  =  'Na__DlSsot__EnsureStyles';
+    const RUNTIME_OPENING_PRESETS  =  'Na__DlSsot__RoofVentOpeningPresets';   // <-- D33, SsotSharedRuntime 0.7.18: the presets
+    const RUNTIME_PRESET_IS_ON     =  'Na__DlSsot__RoofVentPresetIsOn';       // <-- D33: whether a preset reads as on
+    const RUNTIME_PRESET_ANIM_MS   =  'Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS';  // <-- D33: the preset move's pace
 
     const HTTP_UNAUTHORISED      =  401;
     const HTTP_FORBIDDEN         =  403;
@@ -188,7 +209,10 @@ import {
                     Clone             : module[RUNTIME_CLONE] || null,
                     CreateRig         : module[RUNTIME_CREATE_RIG],
                     CreateHoverPrompt : module[RUNTIME_HOVER_PROMPT] || null,
-                    EnsureStyles      : module[RUNTIME_ENSURE_STYLES] || null
+                    EnsureStyles      : module[RUNTIME_ENSURE_STYLES] || null,
+                    OpeningPresets    : module[RUNTIME_OPENING_PRESETS] || null,
+                    PresetIsOn        : module[RUNTIME_PRESET_IS_ON] || null,
+                    PresetAnimMs      : Number(module[RUNTIME_PRESET_ANIM_MS])
                 };
                 if (typeof runtime.FetchBundle !== 'function' || typeof runtime.Build !== 'function' ||
                     typeof runtime.CreateRig !== 'function') {
@@ -527,7 +551,9 @@ import {
             Solve        : null,
             Ticker       : { RafId : 0, Moving : false, ClockMs : 0, LastNowMs : null },
             OnSettled    : null,
-            CaptureOpen  : null
+            CapturePoses : null,                                            // <-- vent id -> sash pose, while a capture holds the vents shut
+            ChosenVentId : '',                                              // <-- D33: the vent the opening control acts on ('' for every vent)
+            Runtime      : null                                             // <-- The runtime the vents were built with (its presets)
         };
         surface[SURFACE_STATE_KEY]  =  state;
         return state;
@@ -547,7 +573,8 @@ import {
                 VentCount    : state.Vents.size,
                 AnyOpen      : VghLantern__Env3d__RoofVents__AnyOpen(surface),
                 Notice       : state.Notice,
-                VersionStamp : state.VersionStamp
+                VersionStamp : state.VersionStamp,
+                ChosenVentId : state.ChosenVentId
             }
         }));
     }
@@ -670,6 +697,45 @@ import {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Pose a Drawing Build Shut Through the Runtime's Own Rig (v0.10.24)
+    // ------------------------------------------------------------
+    // A Drawing build is never rigged, so every mechanism part stood where it
+    // was authored: all 16 ETR push-chain links were drawn, links 8 to 16 up to
+    // 94 mm behind the motor casing, where the rig hides them at shut (MANAGER,
+    // after Run24). Here the runtime's own rig poses the build shut (each sash
+    // joint at its stop) and hides what its mechanisms hide; it is disposed at
+    // once, so nothing animates and no march is copied into the Lantern. The
+    // drawings' collectors read only a mesh's own visible flag, so the meshes
+    // under a node the mechanism hides are hidden as well. Nothing else moves:
+    // every other part's authored place is its shut place (Run26).
+    // Returns the number of nodes hidden.
+    export function VghLantern__Env3d__RoofVents__PoseDrawingShut(runtime, built) {
+        if (!runtime || typeof runtime.CreateRig !== 'function' || !built || !built.NodesByUid) return 0;
+
+        const rig  =  runtime.CreateRig(built, {});
+        try {
+            const joints  =  rig.Joints();
+            const ids     =  rig.PrimaryJointIds();
+            for (let i = 0; i < ids.length; i++) {
+                const joint  =  joints.get(ids[i]);
+                if (joint) rig.SetJointValue(ids[i], joint.minValue);
+            }
+        } finally {
+            rig.StopAnimations();
+            rig.Dispose();
+        }
+
+        let hidden  =  0;
+        built.NodesByUid.forEach(function (node) {
+            if (!node.hiddenByMechanism || !node.object3d) return;
+            node.object3d.traverse(function (object3d) { if (object3d.isMesh) object3d.visible  =  false; });
+            hidden++;
+        });
+        return hidden;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Build One Vent
     // ------------------------------------------------------------
     // Resolves to { Id, Key, Holder, Built, Rig, Record, Host } or throws. A view
@@ -702,6 +768,7 @@ import {
             built  =  await Promise.resolve(runtime.Build(bundle, params, host));
         }
         if (!built || !built.Root) throw new Error(vent.Id + ': the runtime returned no Root');
+        if (!isView) VghLantern__Env3d__RoofVents__PoseDrawingShut(runtime, built);   // <-- v0.10.24: the mechanisms as they stand shut, never as authored
         const missingNodes  =  shared ? [] : VghLantern__Env3d__RoofVents__MissingExcludeNodes(built);
 
         const stampHost  =  shared ? shared.Host : host;
@@ -924,6 +991,8 @@ import {
             }
             if (IsSuperseded()) { summary.Superseded  =  true; return summary; }
 
+            if (state) state.Runtime  =  runtime;
+
             const firstBundle  =  bundles.values().next().value;
             summary.VersionStamp  =  (typeof runtime.ReadVersionStamp === 'function') ? runtime.ReadVersionStamp(firstBundle) : null;
 
@@ -950,6 +1019,9 @@ import {
                         continue;
                     }
                 }
+                // D19, D33: a vent rebuilt for a changed key comes back at the
+                // angle its sash had, not snapped shut.
+                const carriedPose  =  existing ? VghLantern__Env3d__RoofVents__ReadPose(existing) : null;
                 if (existing) VghLantern__Env3d__RoofVents__DisposeOne(state, existing);
 
                 let entry  =  null;
@@ -981,6 +1053,7 @@ import {
                 if (state) {
                     state.Vents.set(entry.Id, entry);
                     kept.add(entry.Id);
+                    if (carriedPose) VghLantern__Env3d__RoofVents__ApplyPose(entry, carriedPose);
                 }
                 if (!sharedByKey.has(key)) sharedByKey.set(key, entry);
                 summary.BuiltCount++;
@@ -990,6 +1063,7 @@ import {
                 const gone  =  [];
                 state.Vents.forEach(function (entry) { if (!kept.has(entry.Id)) gone.push(entry); });
                 for (let g = 0; g < gone.length; g++) VghLantern__Env3d__RoofVents__DisposeOne(state, gone[g]);
+                if (state.ChosenVentId && !state.Vents.has(state.ChosenVentId)) state.ChosenVentId  =  '';
 
                 state.Solve         =  solve;
                 state.VersionStamp  =  summary.VersionStamp;
@@ -1067,8 +1141,101 @@ import {
         if (!entry || !entry.Rig) return false;
 
         const consumed  =  entry.Rig.HandleClick(hitObject);
-        if (consumed) VghLantern__Env3d__RoofVents__Kick(surface);
+        if (consumed) {
+            state.ChosenVentId  =  entry.Id;                                // <-- D33: the clicked vent is the one the opening control acts on
+            VghLantern__Env3d__RoofVents__Kick(surface);
+            VghLantern__Env3d__RoofVents__Publish(surface, state);
+        }
         return consumed;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Find the Moving Sash Subtree of a Placed Vent
+    // ------------------------------------------------------------
+    // Prefers the runtime's NodesByUid map (O(1) on both original and cloned
+    // builds), then walks the holder for userData.Na__DlSsot.NodeUid or name
+    // matching SashGroupUid, falling back to the holder itself.
+    function VghLantern__Env3d__RoofVents__FindSashRoot(entry) {
+        if (!entry) return null;
+        const sashUid  =  VghLantern__Env3d__RoofVentsHost__Require('EditorInteract', 'SashGroupUid', 'string');
+        if (sashUid && entry.Built && entry.Built.NodesByUid && typeof entry.Built.NodesByUid.get === 'function') {
+            const nodeEntry  =  entry.Built.NodesByUid.get(sashUid);
+            if (nodeEntry && nodeEntry.object3d) return nodeEntry.object3d;
+        }
+
+        let found  =  null;
+        if (sashUid && entry.Holder && typeof entry.Holder.traverse === 'function') {
+            entry.Holder.traverse(function (child) {
+                if (found) return;
+                const ssot  =  child.userData ? child.userData.Na__DlSsot : null;
+                if ((ssot && ssot.NodeUid === sashUid) || child.name === sashUid) found  =  child;
+            });
+        }
+        return found || entry.Holder || null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Resolve a Hit Object to a Placed Roof Vent Interaction Target
+    // ------------------------------------------------------------
+    // Used by the Lantern Editor 3D viewport's ValeVision3D-style hover visuals:
+    // hovering ANY part of a placed vent (sash, glass, kerb, flashing or opener)
+    // names the vent, reports whether it is open or heading open, and returns its
+    // SashRoot so the blue SVG convex-hull outline frames the moving leaf.
+    export function VghLantern__Env3d__RoofVents__GetInteractTarget(surface, hitObject) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        if (!state || !hitObject) return null;
+
+        const entry  =  VghLantern__Env3d__RoofVents__VentOf(state, hitObject);
+        if (!entry || !entry.Rig) return null;
+
+        const openers       =  VghLantern__Env3d__RoofVentsHost__Require('Describe', 'OpenerLabels', 'object');
+        const defaultTitle  =  VghLantern__Env3d__RoofVentsHost__Require('EditorInteract', 'DefaultTitle', 'string');
+        const record        =  entry.Record || {};
+        const openerKey     =  String((record.DetailParams && record.DetailParams.OpenerType) || record.OpenerType || '');
+        const title         =  (openerKey && openers[openerKey]) ? String(openers[openerKey]) : defaultTitle;
+
+        return {
+            VentId   : entry.Id,
+            Entry    : entry,
+            Holder   : entry.Holder,
+            SashRoot : VghLantern__Env3d__RoofVents__FindSashRoot(entry),
+            Title    : title,
+            IsOpen   : VghLantern__Env3d__RoofVents__VentIsOpen(entry)
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Toggle a Placed Roof Vent Open or Shut From Any Hit Mesh
+    // ------------------------------------------------------------
+    // Tries the rig's own part click first (so clicking the sash, chain or winder
+    // runs its exact interactive action); if the user clicked the vent's
+    // stationary kerb or flashing, toggles the whole vent via Shut() or Open().
+    export function VghLantern__Env3d__RoofVents__ToggleVentAt(surface, hitObject) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        if (!state || !hitObject) return null;
+
+        const entry  =  VghLantern__Env3d__RoofVents__VentOf(state, hitObject);
+        if (!entry || !entry.Rig) return null;
+
+        let consumed  =  entry.Rig.HandleClick(hitObject);
+        if (!consumed) {
+            if (VghLantern__Env3d__RoofVents__VentIsOpen(entry)) entry.Rig.Shut();
+            else                                                 entry.Rig.Open();
+            consumed  =  true;
+        }
+
+        state.ChosenVentId  =  entry.Id;
+        VghLantern__Env3d__RoofVents__Kick(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
+
+        return {
+            Consumed : consumed,
+            VentId   : entry.Id,
+            IsOpen   : VghLantern__Env3d__RoofVents__VentIsOpen(entry)
+        };
     }
     // ------------------------------------------------------------
 
@@ -1134,7 +1301,15 @@ import {
         }
         Push(labels.IntoEaves, record.IntoEaves ? yesNo.Yes : yesNo.No);
         Push(labels.Item, record.ValeId);
-        if (entry && entry.Rig) Push(labels.State, entry.Rig.IsOpen() ? states.Open : states.Shut);
+        if (entry && entry.Rig) {
+            // v0.10.24: the same open test and the same angle as the opening
+            // control, so the card, the control and the sash always agree.
+            const sash  =  VghLantern__Env3d__RoofVents__SashJoints(entry)[0];
+            const open  =  VghLantern__Env3d__RoofVents__VentIsOpen(entry);
+            Push(labels.State, !open ? states.Shut : (!sash ? states.Open : VghLantern__Env3d__RoofVents__Format(
+                VghLantern__Env3d__RoofVentsHost__Require('Describe', 'StateOpenFormat', 'string'),
+                { state : states.Open, value : VghLantern__Env3d__RoofVents__ShownAngle(sash) })));
+        }
 
         // The instance label names the vent, so the panel (which repaints only
         // when its type or instance label changes) repaints between two vents.
@@ -1155,7 +1330,9 @@ import {
     // chip is the runtime's own (CreateHoverPrompt). Shown at the pointer over a
     // vent's moving part, with the Detail Library's words; hidden otherwise and
     // while anything is pinned. The chip's stylesheet offsets it from the pointer.
-    export function VghLantern__Env3d__RoofVents__UpdateHoverPrompt(chip, payload) {
+    // bounds (v0.10.24): the 3D View's free area { Left, Top, Right, Bottom } in
+    // client px, clear of its panels. The chip is kept inside it.
+    export function VghLantern__Env3d__RoofVents__UpdateHoverPrompt(chip, payload, bounds) {
         if (!chip) return;
         const vent  =  payload ? payload.RoofVent : null;
         if (!vent || !vent.PromptText || payload.IsPinned) {
@@ -1163,6 +1340,34 @@ import {
             return;
         }
         chip.Show(payload.PointerX, payload.PointerY, vent.PromptText);
+        VghLantern__Env3d__RoofVents__KeepChipInside(chip.Element, payload.PointerX, bounds);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Keep the Hover Chip Inside the 3D View's Free Area (v0.10.24)
+    // ------------------------------------------------------------
+    // The runtime's chip sits beside the pointer, offset by its own stylesheet.
+    // Where it would run under the tools panel it goes to the pointer's other
+    // side, the same offset away, and it is held inside the bounds both ways.
+    // The offset is measured, never retyped: the chip is moved by the distance
+    // it must travel, so the runtime's own transform still applies.
+    function VghLantern__Env3d__RoofVents__KeepChipInside(el, pointerX, bounds) {
+        if (!el || !bounds || el.hidden) return;
+
+        const placedLeft  =  parseFloat(el.style.left);
+        const placedTop   =  parseFloat(el.style.top);
+        const rect        =  el.getBoundingClientRect();
+        if (!isFinite(placedLeft) || !isFinite(placedTop) || rect.width <= 0) return;
+
+        const offset  =  rect.left - pointerX;                              // <-- The runtime's own gap from the pointer
+        let left  =  rect.left;
+        if (rect.right > bounds.Right) left  =  pointerX - offset - rect.width;
+        left  =  Math.max(bounds.Left, Math.min(left, bounds.Right - rect.width));
+        const top  =  Math.max(bounds.Top, Math.min(rect.top, bounds.Bottom - rect.height));
+
+        el.style.left  =  Math.round(placedLeft + (left - rect.left)) + 'px';
+        el.style.top   =  Math.round(placedTop + (top - rect.top)) + 'px';
     }
     // ------------------------------------------------------------
 
@@ -1181,7 +1386,7 @@ import {
         const state  =  VghLantern__Env3d__RoofVents__State(surface);
         if (!state) return false;
         let open  =  false;
-        state.Vents.forEach(function (entry) { if (entry.Rig && entry.Rig.IsOpen()) open  =  true; });
+        state.Vents.forEach(function (entry) { if (VghLantern__Env3d__RoofVents__VentIsOpen(entry)) open  =  true; });
         return open;
     }
     // ------------------------------------------------------------
@@ -1194,6 +1399,7 @@ import {
         if (!state) return;
         state.Vents.forEach(function (entry) { if (entry.Rig) entry.Rig.Open(); });
         VghLantern__Env3d__RoofVents__Kick(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
     }
     // ------------------------------------------------------------
 
@@ -1205,6 +1411,7 @@ import {
         if (!state) return;
         state.Vents.forEach(function (entry) { if (entry.Rig) entry.Rig.Shut(); });
         VghLantern__Env3d__RoofVents__Kick(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
     }
     // ------------------------------------------------------------
 
@@ -1265,22 +1472,384 @@ import {
 
 
 // -----------------------------------------------------------------------------
+// REGION | The Opening Angle (D33, v0.10.24)
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | The Sash Joints of a Placed Vent's Rig
+    // ------------------------------------------------------------
+    // The rig's primary joints: for a roof vent, the sash hinge, whose limits
+    // the Detail Library's builder sets from the record (0 to
+    // SetOut__MaxOpeningAngleDeg for the vent's opener).
+    function VghLantern__Env3d__RoofVents__SashJoints(entry) {
+        const rig  =  entry ? entry.Rig : null;
+        if (!rig || typeof rig.PrimaryJointIds !== 'function' || typeof rig.Joints !== 'function') return [];
+
+        const joints  =  rig.Joints();
+        const ids     =  rig.PrimaryJointIds();
+        const out     =  [];
+        for (let i = 0; i < ids.length; i++) {
+            const joint  =  joints.get(ids[i]);
+            if (joint) out.push(joint);
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Angle a Joint Is At, or Heading For While It Moves
+    // ------------------------------------------------------------
+    function VghLantern__Env3d__RoofVents__JointHeading(joint) {
+        return joint.animating ? joint.targetValue : joint.currentValue;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Sash's Angle as the Opening Control Shows It (v0.10.24)
+    // ------------------------------------------------------------
+    // Where it is heading, to the control's own places (Opening -> AngleDecimals).
+    function VghLantern__Env3d__RoofVents__ShownAngle(joint) {
+        const scale  =  Math.pow(10, VghLantern__Env3d__RoofVentsHost__Require('Opening', 'AngleDecimals', 'number'));
+        return Math.round(VghLantern__Env3d__RoofVents__JointHeading(joint) * scale) / scale;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Whether a Vent Reads as Open (v0.10.24)
+    // ------------------------------------------------------------
+    // ONE test for the hover card, the opening control, Open / Shut and Open All
+    // Vents: the sash's shown angle is past its stop. (The rig's IsOpen allows
+    // half a degree, so a sash at 0.5 read shut on the card and 0.5 on the
+    // control.) A vent with no sash joint falls back to the rig's own test.
+    function VghLantern__Env3d__RoofVents__VentIsOpen(entry) {
+        if (!entry || !entry.Rig) return false;
+        const joints  =  VghLantern__Env3d__RoofVents__SashJoints(entry);
+        if (joints.length === 0) return entry.Rig.IsOpen();
+        return VghLantern__Env3d__RoofVents__ShownAngle(joints[0]) > (Number(joints[0].minValue) || 0);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Vent's Sash Pose (Angle by Joint Id), or Null
+    // ------------------------------------------------------------
+    function VghLantern__Env3d__RoofVents__ReadPose(entry) {
+        const joints  =  VghLantern__Env3d__RoofVents__SashJoints(entry);
+        if (joints.length === 0) return null;
+
+        const pose  =  {};
+        for (let i = 0; i < joints.length; i++) pose[joints[i].id]  =  VghLantern__Env3d__RoofVents__JointHeading(joints[i]);
+        return pose;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Put a Sash Pose on a Vent at Once
+    // ------------------------------------------------------------
+    // The rig clamps each angle to its joint's limits and re-solves the
+    // opener's linkage, so the mechanism stands where the sash does. A joint
+    // the pose does not name (a vent rebuilt with another opener) stays shut.
+    function VghLantern__Env3d__RoofVents__ApplyPose(entry, pose) {
+        if (!pose || !entry || !entry.Rig || typeof entry.Rig.SetJointValue !== 'function') return;
+
+        const joints  =  VghLantern__Env3d__RoofVents__SashJoints(entry);
+        entry.Rig.StopAnimations();
+        for (let i = 0; i < joints.length; i++) {
+            const angle  =  pose[joints[i].id];
+            if (typeof angle === 'number' && isFinite(angle)) entry.Rig.SetJointValue(joints[i].id, angle);
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Placed Vents in the Solve's Order
+    // ------------------------------------------------------------
+    function VghLantern__Env3d__RoofVents__OrderedEntries(state) {
+        const out   =  [];
+        const seen  =  new Set();
+        const solveVents  =  (state.Solve && Array.isArray(state.Solve.Vents)) ? state.Solve.Vents : [];
+        for (let i = 0; i < solveVents.length; i++) {
+            const entry  =  state.Vents.get(solveVents[i].Id);
+            if (entry && !seen.has(entry.Id)) {
+                out.push(entry);
+                seen.add(entry.Id);
+            }
+        }
+        state.Vents.forEach(function (entry) { if (!seen.has(entry.Id)) out.push(entry); });
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Vents the Opening Control Acts On
+    // ------------------------------------------------------------
+    // The chosen vent, or every rigged vent when none is chosen.
+    function VghLantern__Env3d__RoofVents__TargetEntries(state) {
+        if (!state) return [];
+        if (state.ChosenVentId) {
+            const chosen  =  state.Vents.get(state.ChosenVentId);
+            return (chosen && chosen.Rig) ? [chosen] : [];
+        }
+        return VghLantern__Env3d__RoofVents__OrderedEntries(state).filter(function (entry) { return !!entry.Rig; });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Vent's Name in the Opening Control
+    // ------------------------------------------------------------
+    // "Front Vent", or "Front Vent 2" where a side has more than one.
+    function VghLantern__Env3d__RoofVents__VentLabel(entry, countOnSide) {
+        const record  =  entry.Record || {};
+        const sides   =  VghLantern__Env3d__RoofVentsHost__Require('Describe', 'SideLabels', 'object');
+        const side    =  sides[record.Side] || String(record.Side || '');
+        const field   =  (countOnSide[record.Side] || 0) > 1 ? 'VentLabelNumbered' : 'VentLabel';
+        return VghLantern__Env3d__RoofVents__Format(
+            VghLantern__Env3d__RoofVentsHost__Require('Opening', field, 'string'),
+            { side : side, n : record.IndexOnSide });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Runtime's Presets for One Sash Maximum
+    // ------------------------------------------------------------
+    // D33: the words and angles are the runtime's, never retyped here. Its
+    // { Key, Label, Deg, Help, TipTitle } is read into { Key, Label, AngleDeg,
+    // Help, TipTitle }; with no runtime presets the control shows none rather
+    // than inventing them.
+    function VghLantern__Env3d__RoofVents__PresetsFor(state, maxDeg) {
+        const runtime  =  state ? state.Runtime : null;
+        if (!runtime || typeof runtime.OpeningPresets !== 'function') return [];
+
+        let raw  =  null;
+        try {
+            raw  =  runtime.OpeningPresets(maxDeg);
+        } catch (error) {
+            console.error(LOG_PREFIX + 'Opening presets not read: ' + ((error && error.message) || error));
+            return [];
+        }
+        if (!Array.isArray(raw)) return [];
+
+        const out  =  [];
+        for (let i = 0; i < raw.length; i++) {
+            const preset  =  raw[i] || {};
+            const angle   =  Number(preset.Deg);
+            if (!preset.Key || !preset.Label || !isFinite(angle)) continue;
+            out.push({ Key : String(preset.Key), Label : String(preset.Label), AngleDeg : angle,
+                       Help : String(preset.Help || ''), TipTitle : String(preset.TipTitle || preset.Label) });
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Opening Control's Picture of a Surface
+    // ------------------------------------------------------------
+    // {
+    //   Vents        [{ VentId, Label, AngleDeg, MaxDeg, IsOpen }] in solve order,
+    //   ChosenVentId the vent the control acts on ('' for every vent),
+    //   AngleDeg     the target's angle (the chosen vent's; for every vent, the
+    //                largest, so a part-open set never reads as shut),
+    //   MaxDeg       the target's maximum (for every vent, the smallest),
+    //   AnyOpen      whether any vent of the target is open or opening,
+    //   Presets      the runtime's presets for MaxDeg, each with On: true when
+    //                every target vent is at it (the runtime's own test, read
+    //                against each vent's own maximum)
+    //   StepDeg, Decimals  the slider's step and the places it shows (config)
+    // }
+    // An angle is where the sash is heading while it moves.
+    export function VghLantern__Env3d__RoofVents__OpeningState(surface) {
+        const state   =  VghLantern__Env3d__RoofVents__State(surface);
+        const result  =  { Vents : [], ChosenVentId : '', AngleDeg : 0, MaxDeg : 0, AnyOpen : false, Presets : [],
+                           StepDeg  : VghLantern__Env3d__RoofVentsHost__Require('Opening', 'AngleStepDeg', 'number'),
+                           Decimals : VghLantern__Env3d__RoofVentsHost__Require('Opening', 'AngleDecimals', 'number') };
+        if (!state) return result;
+
+        const entries      =  VghLantern__Env3d__RoofVents__OrderedEntries(state);
+        const countOnSide  =  {};
+        entries.forEach(function (entry) {
+            const side  =  (entry.Record || {}).Side;
+            countOnSide[side]  =  (countOnSide[side] || 0) + 1;
+        });
+
+        for (let i = 0; i < entries.length; i++) {
+            const joints  =  VghLantern__Env3d__RoofVents__SashJoints(entries[i]);
+            if (joints.length === 0) continue;
+            result.Vents.push({
+                VentId   : entries[i].Id,
+                Label    : VghLantern__Env3d__RoofVents__VentLabel(entries[i], countOnSide),
+                AngleDeg : VghLantern__Env3d__RoofVents__JointHeading(joints[0]),
+                MaxDeg   : joints[0].maxValue,
+                IsOpen   : VghLantern__Env3d__RoofVents__VentIsOpen(entries[i])
+            });
+        }
+
+        result.ChosenVentId  =  (state.ChosenVentId && state.Vents.has(state.ChosenVentId)) ? state.ChosenVentId : '';
+
+        const targets  =  result.Vents.filter(function (vent) { return !result.ChosenVentId || vent.VentId === result.ChosenVentId; });
+        if (targets.length === 0) return result;
+
+        result.AngleDeg  =  Math.max.apply(null, targets.map(function (vent) { return vent.AngleDeg; }));
+        result.MaxDeg    =  Math.min.apply(null, targets.map(function (vent) { return vent.MaxDeg; }));
+        result.AnyOpen   =  targets.some(function (vent) { return vent.IsOpen; });
+        result.Presets   =  VghLantern__Env3d__RoofVents__PresetsFor(state, result.MaxDeg);
+
+        const isOn  =  (state.Runtime && typeof state.Runtime.PresetIsOn === 'function') ? state.Runtime.PresetIsOn : null;
+        result.Presets.forEach(function (preset) {
+            preset.On  =  !!isOn && targets.every(function (vent) {
+                const own  =  VghLantern__Env3d__RoofVents__PresetsFor(state, vent.MaxDeg).filter(function (p) { return p.Key === preset.Key; })[0];
+                return !!own && isOn(vent.AngleDeg, own.AngleDeg);
+            });
+        });
+        return result;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Choose the Vent the Opening Control Acts On
+    // ------------------------------------------------------------
+    // ventId '' (or one no longer placed) means every vent.
+    export function VghLantern__Env3d__RoofVents__ChooseVent(surface, ventId) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        if (!state) return;
+
+        const next  =  (ventId && state.Vents.has(ventId)) ? String(ventId) : '';
+        if (next === state.ChosenVentId) return;
+        state.ChosenVentId  =  next;
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Set the Opening Angle of the Chosen Vent, or of Every Vent
+    // ------------------------------------------------------------
+    // live true (a slider drag): the angle at once, every step; the rig
+    // re-solves the linkage each time, so the mechanism follows the hand. Call
+    // SettleOpening when the drag ends. live false (a typed angle): the rig's
+    // own choreography to the angle, at the runtime's preset pace.
+    export function VghLantern__Env3d__RoofVents__SetOpeningAngle(surface, angleDeg, live) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        const angle  =  Number(angleDeg);
+        if (!state || !isFinite(angle)) return;
+
+        const entries  =  VghLantern__Env3d__RoofVents__TargetEntries(state);
+        if (live) {
+            for (let i = 0; i < entries.length; i++) {
+                const joints  =  VghLantern__Env3d__RoofVents__SashJoints(entries[i]);
+                entries[i].Rig.StopAnimations();
+                for (let k = 0; k < joints.length; k++) entries[i].Rig.SetJointValue(joints[k].id, angle);
+            }
+            VghLantern__Env3d__SceneManager__Invalidate(surface);
+            return;
+        }
+
+        VghLantern__Env3d__RoofVents__AnimateEntriesTo(state, entries, function () { return angle; });
+        VghLantern__Env3d__RoofVents__Kick(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Animate Each Vent's Sash to the Angle a Function Gives It
+    // ------------------------------------------------------------
+    // angleOf(entry, joint) returns that sash's angle. The pace is the
+    // runtime's preset move (ROOF_VENT_PRESET_ANIM_MS), so every animated move
+    // reads as the Detail Library viewer's does. A runtime without it, or a rig
+    // without the choreography, moves the sash at once instead.
+    function VghLantern__Env3d__RoofVents__AnimateEntriesTo(state, entries, angleOf) {
+        const durationMs  =  (state.Runtime && isFinite(state.Runtime.PresetAnimMs)) ? state.Runtime.PresetAnimMs : NaN;
+        for (let i = 0; i < entries.length; i++) {
+            const rig      =  entries[i].Rig;
+            const joints   =  VghLantern__Env3d__RoofVents__SashJoints(entries[i]);
+            const animate  =  isFinite(durationMs) && typeof rig.ChoreographCasementTo === 'function';
+            if (!animate) rig.StopAnimations();
+            for (let k = 0; k < joints.length; k++) {
+                const angle  =  angleOf(entries[i], joints[k]);
+                if (typeof angle !== 'number' || !isFinite(angle)) continue;
+                if (animate) rig.ChoreographCasementTo(joints[k].id, angle, durationMs);
+                else         rig.SetJointValue(joints[k].id, angle);
+            }
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Move the Chosen Vent, or Every Vent, to One of the Presets
+    // ------------------------------------------------------------
+    // By the preset's key, read again for each vent's own maximum, so Full
+    // Open is each vent's own full travel.
+    export function VghLantern__Env3d__RoofVents__ApplyOpeningPreset(surface, presetKey) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        if (!state || !presetKey) return;
+
+        const entries  =  VghLantern__Env3d__RoofVents__TargetEntries(state);
+        VghLantern__Env3d__RoofVents__AnimateEntriesTo(state, entries, function (entry, joint) {
+            const presets  =  VghLantern__Env3d__RoofVents__PresetsFor(state, joint.maxValue);
+            for (let i = 0; i < presets.length; i++) if (presets[i].Key === presetKey) return presets[i].AngleDeg;
+            return null;
+        });
+        VghLantern__Env3d__RoofVents__Kick(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Open or Shut the Chosen Vent, or Every Vent
+    // ------------------------------------------------------------
+    // Shuts them all while any of them is open or opening, otherwise opens
+    // them all (the rig's own Open: the full travel of a roof vent).
+    export function VghLantern__Env3d__RoofVents__ToggleOpening(surface) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        if (!state) return;
+
+        const entries  =  VghLantern__Env3d__RoofVents__TargetEntries(state);
+        const anyOpen  =  entries.some(function (entry) { return VghLantern__Env3d__RoofVents__VentIsOpen(entry); });
+        for (let i = 0; i < entries.length; i++) {
+            if (anyOpen) entries[i].Rig.Shut();
+            else         entries[i].Rig.Open();
+        }
+        VghLantern__Env3d__RoofVents__Kick(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Finish a Slider Drag
+    // ------------------------------------------------------------
+    // What the ticker does when a movement settles: tell the page, then refresh
+    // the cross section cap and the measure snaps once.
+    export function VghLantern__Env3d__RoofVents__SettleOpening(surface) {
+        const state  =  VghLantern__Env3d__RoofVents__State(surface);
+        if (!state) return;
+
+        VghLantern__Env3d__SceneManager__Invalidate(surface);
+        VghLantern__Env3d__RoofVents__Publish(surface, state);
+        if (typeof state.OnSettled === 'function' &&
+            VghLantern__Env3d__RoofVentsHost__Require('Interaction', 'RefreshCrossSectionWhenSettled', 'boolean')) {
+            state.OnSettled(surface);
+        }
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Captures (R14: Documents Always Show the Vents Shut)
 // -----------------------------------------------------------------------------
 
     // FUNCTION | Shut Every Vent at Once for a Capture
     // ------------------------------------------------------------
-    // Remembers which were open, stops their motion and poses them shut without
-    // animating, so the captured frame is shut. RestoreAfterCapture puts them back.
+    // Remembers each vent's sash angle (where it was heading, if it moved),
+    // stops its motion and poses it shut without animating, so the captured
+    // frame is shut. RestoreAfterCapture puts each back at its own angle (D33).
     export function VghLantern__Env3d__RoofVents__ShutForCapture(surface) {
         const state  =  VghLantern__Env3d__RoofVents__State(surface);
-        if (!state || state.CaptureOpen) return;
+        if (!state || state.CapturePoses) return;
         if (!VghLantern__Env3d__RoofVentsHost__Require('Interaction', 'ShutVentsForCapture', 'boolean')) return;
 
-        state.CaptureOpen  =  [];
+        state.CapturePoses  =  new Map();
         state.Vents.forEach(function (entry) {
             if (!entry.Rig) return;
-            if (entry.Rig.IsOpen()) state.CaptureOpen.push(entry.Id);
+            const pose  =  VghLantern__Env3d__RoofVents__ReadPose(entry);
+            if (pose) state.CapturePoses.set(entry.Id, pose);
             entry.Rig.StopAnimations();
             entry.Rig.SetOpenFraction(0);
         });
@@ -1290,18 +1859,18 @@ import {
 
     // FUNCTION | Put the Vents Back After a Capture
     // ------------------------------------------------------------
-    // A vent that was open comes back fully open (the rig's own full travel); one
-    // caught half way through a movement also comes back fully open.
+    // Each vent comes back at the angle it had; one caught part way through a
+    // movement comes back at the angle it was heading for.
     export function VghLantern__Env3d__RoofVents__RestoreAfterCapture(surface) {
         const state  =  VghLantern__Env3d__RoofVents__State(surface);
-        if (!state || !state.CaptureOpen) return;
+        if (!state || !state.CapturePoses) return;
 
-        const reopen  =  state.CaptureOpen;
-        state.CaptureOpen  =  null;
-        for (let i = 0; i < reopen.length; i++) {
-            const entry  =  state.Vents.get(reopen[i]);
-            if (entry && entry.Rig) entry.Rig.SetOpenFraction(1);
-        }
+        const poses  =  state.CapturePoses;
+        state.CapturePoses  =  null;
+        poses.forEach(function (pose, ventId) {
+            const entry  =  state.Vents.get(ventId);
+            if (entry) VghLantern__Env3d__RoofVents__ApplyPose(entry, pose);
+        });
         VghLantern__Env3d__SceneManager__Invalidate(surface);
     }
     // ------------------------------------------------------------

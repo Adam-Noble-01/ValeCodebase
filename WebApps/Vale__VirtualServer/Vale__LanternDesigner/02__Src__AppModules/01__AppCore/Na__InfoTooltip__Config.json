@@ -92,6 +92,14 @@
                 ]
             },
 
+            "roofVents.opening" : {
+                "Title"      : "Roof Vents",
+                "Paragraphs" : [
+                    "Click a vent in the model to open or shut it. That vent is then the one the Opening control moves.",
+                    "Opening sets the angle by the slider, a typed number of degrees or a preset, for that vent or for All Vents."
+                ]
+            },
+
             "measure3d.snapping" : {
                 "Title"      : "How Measuring Snaps",
                 "Paragraphs" : [

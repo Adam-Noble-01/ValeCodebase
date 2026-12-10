@@ -495,7 +495,9 @@ const VghLantern__LanternEditor__WarningSystem = (function() {
                 entries.push({
                     Key      : 'roofVent:' + String(note.Code || 'Note') + ':' + i,
                     Severity : groups[g].Severity,
-                    Message  : String(note.Message || note.Code || ''),
+                    Message  : (typeof Ventilation.VghLantern__Section__Ventilation__NoteText === 'function')
+                                 ? Ventilation.VghLantern__Section__Ventilation__NoteText(note)
+                                 : String(note.Message || note.Code || ''),
                     Origin   : 'roofVent'
                 });
             }

@@ -47,8 +47,8 @@
             "SlotAliases"                               : {"External" : "External", "ExternalFinishMat" : "External", "external" : "External", "Internal" : "Internal", "InternalFinishMat" : "Internal", "internal" : "Internal", "Hardware" : "Hardware", "HardwareFinishMat" : "Hardware", "hardware" : "Hardware"},
             "InferSlotFromFinishMatKeys"                : true,
             "InferSlotNote"                             : "Used only when the runtime gives no slot with a material: a face whose MAT key equals the vent's ExternalFinishMat, InternalFinishMat or HardwareFinishMat is taken as that slot. Known limit: the opener bodies share MAT310 with the default inside finish, so with the inference they follow the inside colour too. The runtime's own slot (asked of SsotSharedRuntime) removes it.",
-            "MaterialMap"                               : {"MAT101__Glass__ClearDefault" : {"LanternRole" : "Glazing", "ElementType" : "Glazing", "SpecMaterial" : "Glass"}, "MAT621__Metal__Sheet__WeatheredLead" : {"LanternRole" : "LeadFlashing", "ElementType" : "Flashing", "SpecMaterial" : "Code 4 Lead"}, "MAT622__Metal__Extrusion__MillAluminium" : {"LanternRole" : "MillAluminium", "ElementType" : "Structural", "SpecMaterial" : "Mill Finish Aluminium"}, "MAT542__Timber__Accoya" : {"LanternRole" : "DataLib", "ElementType" : "Structural", "SpecMaterial" : "Accoya Timber"}, "MAT180__Seal__EpdmGasket__Black" : {"LanternRole" : "DataLib", "ElementType" : "Trim", "SpecMaterial" : "EPDM Seal"}},
-            "MaterialMapNote"                           : "DataLib materials outside the finish slots that the Lantern already draws its own way: the vent's sash glass is the Lantern glass, its lead is the Lantern lead, its mill brackets the Lantern mill aluminium. DataLib means the DataLib material itself. ElementType and SpecMaterial drive the element views (Glazing hides in No Glazing; only Structural aluminium stays in Aluminium Structure).",
+            "MaterialMap"                               : {"MAT101__Glass__ClearDefault" : {"LanternRole" : "Glazing", "Env3dRole" : "RoofVentGlazing", "ElementType" : "Glazing", "SpecMaterial" : "Glass"}, "MAT621__Metal__Sheet__WeatheredLead" : {"LanternRole" : "LeadFlashing", "ElementType" : "Flashing", "SpecMaterial" : "Code 4 Lead"}, "MAT622__Metal__Extrusion__MillAluminium" : {"LanternRole" : "MillAluminium", "ElementType" : "Structural", "SpecMaterial" : "Mill Finish Aluminium"}, "MAT542__Timber__Accoya" : {"LanternRole" : "DataLib", "ElementType" : "Structural", "SpecMaterial" : "Accoya Timber"}, "MAT180__Seal__EpdmGasket__Black" : {"LanternRole" : "DataLib", "ElementType" : "Trim", "SpecMaterial" : "EPDM Seal"}},
+            "MaterialMapNote"                           : "DataLib materials outside the finish slots that the Lantern already draws its own way: the vent's sash glass is the Lantern glass, its lead is the Lantern lead, its mill brackets the Lantern mill aluminium. DataLib means the DataLib material itself. ElementType and SpecMaterial drive the element views (Glazing hides in No Glazing; only Structural aluminium stays in Aluminium Structure). TEMPORARY STOP-GAP (09-Dec-2026): MAT101__Glass__ClearDefault carries Env3dRole 'RoofVentGlazing' so the 3D render pipeline uses the reduced-opacity two-pane DGU glass material while LanternRole 'Glazing' keeps SketchUp export and element filters unchanged until main lantern glazing moves to multi-pane DGUs.",
             "DataLibDefault"                            : {"ElementType" : "Trim", "SpecMaterial" : ""},
             "DataLibDefaultNote"                        : "Any other DataLib material (brass, stainless, bronze, blackened glass): its own DataLib surface, judged as Trim."
         },
@@ -75,6 +75,32 @@
             "FrameStepNote"                             : "The rigs are stepped on their own clock, which only runs while a vent moves: the first frame of a movement advances by FirstFrameStepMs, and no frame by more than MaxFrameStepMs, so a vent opened after a long idle, or on a stalled tab, still animates rather than jumping to the end."
         },
 
+        "VghLantern__Env3d__RoofVents__Config__EditorInteract": {
+            "Enabled"                                   : true,
+            "ClickMoveTolerancePx"                      : 6,
+            "TipEdgePaddingPx"                          : 8,
+            "TipOffsetX"                                : 16,
+            "TipOffsetY"                                : 22,
+            "TipFlipTopGapPx"                           : 12,
+            "TipTouchLiftPx"                            : 58,
+            "TouchHoldMs"                               : 2800,
+            "NearPlaneMarginFactor"                     : 1.001,
+            "HintClickToOpen"                           : "Click to open",
+            "HintClickToClose"                          : "Click to close",
+            "DefaultTitle"                              : "Roof Vent",
+            "SashGroupUid"                              : "GRP-03-VENTSASHLEAF",
+            "EditorInteractNote"                        : "09-Dec-2026: Direct roof vent interaction in the Lantern Editor 3D viewport, matching ValeVision3D door hover visuals (white floating tip card with pale blue badge and blue SVG convex-hull outline around the moving sash leaf GRP-03-VENTSASHLEAF, pulsing on click and following the sash as it swings)."
+        },
+
+        "VghLantern__Env3d__RoofVents__Config__Opening": {
+            "VentLabel"                                 : "{side} Vent",
+            "VentLabelNumbered"                         : "{side} Vent {n}",
+            "VentLabelNote"                             : "A vent's name in the 3D View's opening control: its side (Describe -> SideLabels), and its place on that side where the side has more than one.",
+            "AngleStepDeg"                              : 0.5,
+            "AngleDecimals"                             : 1,
+            "OpeningNote"                               : "D33 (v0.10.24). The opening control's slider and typed box move in AngleStepDeg, as the Detail Library viewer's roof vent slider does, and show AngleDecimals places. The range is the sash joint's own, which the Detail Library's builder sets from the record's SetOut__MaxOpeningAngleDeg, so no angle is held here. A typed angle and a preset animate through the rig's own choreography at the runtime's preset pace (Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS); Open / Shut use the rig's own Open and Shut. The presets, their words, their angles and when one reads as on are the runtime's (Na__DlSsot__RoofVentOpeningPresets, Na__DlSsot__RoofVentPresetIsOn), never retyped."
+        },
+
         "VghLantern__Env3d__RoofVents__Config__Notices": {
             "RuntimeUnavailable"                        : "Roof vents could not be loaded from the Detail Library.",
             "NoAccess"                                  : "Roof vents are not shown: your account cannot see these Detail Library parts yet.",
@@ -89,12 +115,13 @@
             "InstanceLabel"                             : "Vent {id}",
             "FactLabels"                                : {"Side" : "Side", "Position" : "Position on side", "Bays" : "Bays", "Width" : "Width across outer bars", "Pitch" : "Pitch", "IntoEaves" : "Into the eaves", "Item" : "Detail Library item", "State" : "State"},
             "StateLabels"                               : {"Open" : "Open", "Shut" : "Shut"},
+            "StateOpenFormat"                           : "{state} {value}°",
             "YesNoLabels"                               : {"Yes" : "Yes", "No" : "No"},
             "PositionLabel"                             : "{n} of {count}",
             "MmFormat"                                  : "{value} mm",
             "DegreesFormat"                             : "{value} degrees",
             "PitchDecimals"                             : 1,
-            "DescribeNote"                              : "What the 3D View's inspector panel shows for a vent (the hover and pin panel). InspectStats knows only the Lantern's own parts, so the vent builder composes this itself in the same shape. The open or shut state is the rig's own, read when the panel is drawn."
+            "DescribeNote"                              : "What the 3D View's inspector panel shows for a vent (the hover and pin panel). InspectStats knows only the Lantern's own parts, so the vent builder composes this itself in the same shape. The open or shut state is the rig's own, read when the panel is drawn: an open vent shows its angle by StateOpenFormat, the same angle and the same open test as the opening control (v0.10.24), and the panel is told again whenever the vents change."
         }
     }
 }

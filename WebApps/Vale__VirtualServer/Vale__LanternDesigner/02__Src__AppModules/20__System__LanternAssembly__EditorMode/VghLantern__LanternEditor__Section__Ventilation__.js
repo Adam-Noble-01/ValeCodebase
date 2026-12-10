@@ -364,6 +364,41 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
 // REGION | Gate, Notes and Standard Set
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | The Words for One Placement Note
+    // ------------------------------------------------------------
+    // JSON trumps JS, words too: a code listed in the config's RefusalWords
+    // is shown in those words, filled from the note's own Detail; any other
+    // keeps the solve's message. The R6 modal and the warning strip both read
+    // it, so they can never word one refusal two ways. A placeholder is a
+    // Detail key in braces ({BuiltWidthMm}): a number is rounded to the mm as
+    // the solve's own words are, Opener goes through RefusalOpenerWords, so a
+    // new refusal needs only its words in the config. A Detail value the
+    // template needs but the note lacks falls back to the solve's message,
+    // never to a number guessed here.
+    function VghLantern__Section__Ventilation__NoteText(note) {
+        var n          =  note || {};
+        var own        =  String(n.Message || n.Code || '');
+        var cfg        =  VghLantern__Section__Ventilation__Config();
+        var words      =  cfg.RefusalWords || {};
+        var template   =  (typeof words[n.Code] === 'string') ? words[n.Code] : '';
+        if (template === '') return own;
+
+        var detail     =  n.Detail || {};
+        var openers    =  cfg.RefusalOpenerWords || {};
+        var missing    =  false;
+        var text       =  template.replace(/\{([A-Za-z]+)\}/g, function(all, key) {
+            var value  =  detail[key];
+            if (key === 'Opener') value = openers[value];
+            if (typeof value === 'number' && isFinite(value)) return String(Math.round(value));
+            if (typeof value === 'string' && value !== '') return value;
+            missing  =  true;
+            return all;
+        });
+        return missing ? own : text;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Check a Candidate Lantern Before a Change Is Stored
     // ------------------------------------------------------------
     // Returns null to let the change through, or the words of the blocking
@@ -376,7 +411,7 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
         var cfg       =  VghLantern__Section__Ventilation__Config();
         var messages  =  [];
         for (var i = 0; i < errors.length; i++) {
-            messages.push(String(errors[i].Message || errors[i].Code || ''));
+            messages.push(VghLantern__Section__Ventilation__NoteText(errors[i]));
         }
 
         return {
@@ -633,6 +668,7 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
         VghLantern__Section__Ventilation__Build                       : VghLantern__Section__Ventilation__Build,
         VghLantern__Section__Ventilation__SolvePlacement              : VghLantern__Section__Ventilation__SolvePlacement,
         VghLantern__Section__Ventilation__CheckCandidate              : VghLantern__Section__Ventilation__CheckCandidate,
+        VghLantern__Section__Ventilation__NoteText                    : VghLantern__Section__Ventilation__NoteText,
         VghLantern__Section__Ventilation__SideUsed                    : VghLantern__Section__Ventilation__SideUsed,
         VghLantern__Section__Ventilation__RecordDetailLibraryVersion  : VghLantern__Section__Ventilation__RecordDetailLibraryVersion
     };

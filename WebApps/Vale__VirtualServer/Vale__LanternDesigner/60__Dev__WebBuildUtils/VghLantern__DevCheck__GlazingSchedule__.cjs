@@ -216,6 +216,7 @@ function fakeDoc(pageHeightMm) {
         rect(x, y, w, h) { log.rects++; note('rect', [x, y, w, h]); reach(y + h); },
         line(x1, y1, x2, y2) { note('line', [x1, y1, x2, y2]); reach(Math.max(y1, y2)); },
         text(t, x, y) { note('text', [x, y]); log.texts.push({ t: String(t), x, y, page: log.page }); reach(y); },
+        getTextWidth(t) { return String(t).length * fontPt * 0.352778 * 0.5; },   // <-- The same average advance splitTextToSize uses here
         splitTextToSize(t, w) {
             const per = Math.max(1, Math.floor(w / (fontPt * 0.352778 * 0.5)));
             const out = []; let line = '';

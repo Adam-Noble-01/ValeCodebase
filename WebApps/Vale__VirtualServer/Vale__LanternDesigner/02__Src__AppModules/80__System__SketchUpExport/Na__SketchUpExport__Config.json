@@ -172,6 +172,10 @@
         "LoaderModuleFile"         : "Na__DetailLibrary__SsotRuntime__Loader__.js",
         "ResolveModuleFile"        : "Na__DetailLibrary__SsotRuntime__Resolve__.js",
         "ResolveModuleNote"        : "The runtime's loader (FetchBundle) and resolve layer (runtime contract section 9), in the runtime folder the 3D vent config names. The 3D config names only the Index module the 3D View loads, which brings the scene build and three with it, so the export's two module names live here (VALIDATOR, 08-Dec-2026: the loader's name was once read from the 3D config, where it never was, so the app's export loaded no vents). A host object at window.VghLantern__SketchUpExport__DetailLibraryHost (the MCP's Node runner) is used instead when present.",
+        "VentMechanismModuleFile"  : "Na__DetailLibrary__SsotRuntime__VentMechanism__.js",
+        "VentMechanismNote"        : "The runtime's pure mechanism march (D42, 09-Dec-2026): Na__DlSsot__PoseVentSuMm(resolved, angleDeg) gives every resolved part's matrix at that opening and says which parts the rig hides there (the stored ETR push-chain links). The 3D rig calls the same function, so SketchUp and the 3D View show the same links. Never copied here. While the runtime has no such module the vents are exported as stored, every link included, with the PoseUnavailable warning.",
+        "ExportPoseAngleDeg"       : 0,
+        "ExportPoseAngleNote"      : "The sash opening, in degrees, the vents are exported at. 0 is shut: the drawing office's SketchUp model shows the vents closed.",
         "LeanBundle"               : false,
         "LeanBundleNote"           : "SketchUp needs every part's own vertices and faces. A lean bundle sends GLB copies in their place, which the export cannot read, so it asks for the full bundle.",
         "AxisDecimals"             : 9,
@@ -224,6 +228,8 @@
             "RuntimeUnavailable"   : "Roof vents could not be loaded from the Detail Library. The lantern was exported without them.",
             "BadMatrixPrefix"      : "A roof vent was not exported (its placement is not a pure turn): ",
             "ResolveFailedPrefix"  : "A roof vent could not be built from the Detail Library: ",
+            "PoseUnavailable"      : "The Detail Library could not pose the roof vent mechanisms, so every stored chain link was exported, shown or not.",
+            "PoseFailedPrefix"     : "A roof vent was not exported (the Detail Library could not pose its mechanism): ",
             "EncoderNotLoaded"     : "Roof vents were not exported: the roof vent encoder is not loaded on this page."
         }
     },

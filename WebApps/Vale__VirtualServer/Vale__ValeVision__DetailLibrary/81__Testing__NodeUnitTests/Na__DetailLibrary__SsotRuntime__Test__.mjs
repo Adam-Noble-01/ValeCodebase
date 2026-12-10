@@ -17,6 +17,13 @@
 //    placed (any rotation and translation, determinant +1).
 // 5. A clone has its own rig; an excluded parent never breaks the build or rig;
 //    a side-hung casement with stays opens and shuts by a click.
+// 6. The roof vent opening presets (D33): the Detail Library's own words, help
+//    and clamping, and the rig's one-joint angle calls a host drives them with.
+
+// 7. One mechanism march for every output (D42): Na__DlSsot__PoseVentSuMm, in
+//    SketchUp mm and three-free, agrees with the rig node for node (visibility
+//    exactly, placement within 1e-6 mm) every 0.5 degree, ETR and Manual, 1, 2
+//    and 3 bays; at shut the ETR shows link 01 alone.
 //
 // =============================================================================
 
@@ -405,4 +412,208 @@ test('21_1001 side-hung casement with stays: a click opens it onto a stay and a 
     rig.HandleClick(sashMesh);
     runRig(rig, 4000);
     assert.equal(casJoint.currentValue, 0);
+});
+
+
+// -----------------------------------------------------------------------------
+// 6. The roof vent opening presets (D33)
+// -----------------------------------------------------------------------------
+
+test('roof vent presets: the Detail Library words, help and degrees for ETR (17.5) and Manual (12.5)', () => {
+    const etr = RT.Na__DlSsot__RoofVentOpeningPresets(17.5);
+    assert.deepEqual(etr.map((p) => p.Key), ['Closed', 'Trickle', 'Mid', 'FullOpen']);
+    assert.deepEqual(etr.map((p) => p.Label), ['Closed 0°', 'Trickle 5°', 'Mid 10°', 'Full Open']);
+    assert.deepEqual(etr.map((p) => p.Deg), [0, 5, 10, 17.5]);
+    assert.deepEqual(etr.map((p) => p.TipTitle), ['Closed 0°', 'Trickle 5°', 'Mid 10°', 'Full Open (17.5°)']);
+    assert.deepEqual(etr.map((p) => p.Help), [
+        'Close roof vent sash onto perimeter EPDM flipper seals (0°).',
+        'Crack roof vent open to 5° background trickle ventilation.',
+        'Open roof vent to 10° mid-stroke ventilation.',
+        'Open roof vent to full safe limit (17.5°).'
+    ]);
+    const manual = RT.Na__DlSsot__RoofVentOpeningPresets(12.5);
+    assert.deepEqual(manual.map((p) => p.Deg), [0, 5, 10, 12.5]);
+    assert.equal(manual[3].TipTitle, 'Full Open (12.5°)');
+    assert.equal(RT.Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS, 560);
+});
+
+test('roof vent presets: clamped to the maximum, rounded to 0.1 degree, and the record must say the maximum', () => {
+    assert.deepEqual(RT.Na__DlSsot__RoofVentOpeningPresets(8).map((p) => p.Deg), [0, 5, 8, 8]);
+    assert.deepEqual(RT.Na__DlSsot__RoofVentOpeningPresets(3).map((p) => p.Deg), [0, 3, 3, 3]);
+    assert.deepEqual(RT.Na__DlSsot__RoofVentOpeningPresets(17.4999).map((p) => p.Deg), [0, 5, 10, 17.5]);
+    assert.deepEqual(RT.Na__DlSsot__RoofVentOpeningPresets('17.5').map((p) => p.Deg), [0, 5, 10, 17.5]);
+    for (const bad of [undefined, null, '', 'abc', NaN]) {
+        assert.throws(() => RT.Na__DlSsot__RoofVentOpeningPresets(bad), /maximum opening angle/);
+    }
+    const a = RT.Na__DlSsot__RoofVentOpeningPresets(17.5);
+    a[0].Label = 'changed';
+    assert.equal(RT.Na__DlSsot__RoofVentOpeningPresets(17.5)[0].Label, 'Closed 0°', 'each call returns new objects');
+    assert.equal(RT.Na__DlSsot__RoofVentPresetIsOn(5.25, 5), true);
+    assert.equal(RT.Na__DlSsot__RoofVentPresetIsOn(5.26, 5), false);
+    assert.equal(RT.Na__DlSsot__RoofVentPresetIsOn(undefined, 5), false);
+});
+
+for (const opener of ['etr', 'manual']) {
+    test('44_3001 ' + opener + ': a host sets, reads and animates the angle of one joint, and the rig gives its presets', async () => {
+        const { built } = await buildVent(opener);
+        const rig = RT.Na__DlSsot__CreateKinematicsRig(built, {});
+        const jid = rig.PrimaryJointIds()[0];
+        const j   = rig.GetJoint(jid);
+        assert.equal(j.Id, jid);
+        assert.equal(j.IsRoofVent, true);
+        assert.equal(j.Min, 0);
+        assert.ok(j.Max > 10 && j.Max <= 20, 'max from the record: ' + j.Max);
+        assert.equal(rig.GetJoint('NO-SUCH-JOINT'), null);
+        assert.equal(rig.GetJointAngle('NO-SUCH-JOINT'), null);
+        assert.deepEqual(rig.OpeningPresets(jid), RT.Na__DlSsot__RoofVentOpeningPresets(j.Max));
+
+        let maxDrift = 0;
+        const track = () => { maxDrift = Math.max(maxDrift, maxDriftOf(rig)); };
+
+        rig.SetJointAngle(jid, 7.5);
+        assert.equal(rig.GetJointAngle(jid), 7.5);
+        assert.equal(rig.IsOpen(), true);
+        rig.SetJointAngle(jid, 99);
+        assert.equal(rig.GetJointAngle(jid), j.Max, 'clamped to Max');
+        rig.SetJointAngle(jid, -4);
+        assert.equal(rig.GetJointAngle(jid), 0, 'clamped to Min');
+
+        for (const preset of rig.OpeningPresets(jid).slice(1).concat([rig.OpeningPresets(jid)[0]])) {
+            rig.AnimateJointToAngle(jid, preset.Deg, RT.Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS);
+            assert.equal(rig.IsMoving(), true, 'moving to ' + preset.Key);
+            assert.equal(rig.GetJoint(jid).Target, preset.Deg, 'target while moving to ' + preset.Key);
+            runRig(rig, 2500, track);
+            assert.equal(rig.IsMoving(), false);
+            assert.equal(rig.GetJointAngle(jid), preset.Deg, preset.Key);
+            assert.equal(RT.Na__DlSsot__RoofVentPresetIsOn(rig.GetJointAngle(jid), preset.Deg), true);
+        }
+        rig.AnimateJointToAngle(jid, 50);
+        runRig(rig, 2500, track);
+        assert.equal(rig.GetJointAngle(jid), j.Max, 'an animated move is clamped too, default duration');
+        assert.ok(maxDrift < DRIFT_TOL_MM, 'clevis drift ' + maxDrift + ' mm');
+        rig.Dispose();
+    });
+}
+
+test('a casement joint has no roof vent presets', async () => {
+    const bundle = Na__DlTest__BundleFromDisk('21_1001');
+    const built  = await RT.Na__DlSsot__BuildDetailObject3d(bundle, null, {});
+    const rig    = RT.Na__DlSsot__CreateKinematicsRig(built, {});
+    const jid    = rig.PrimaryJointIds()[0];
+    assert.equal(rig.GetJoint(jid).IsRoofVent, false);
+    assert.equal(rig.OpeningPresets(jid), null);
+});
+
+
+// -----------------------------------------------------------------------------
+// 7. One mechanism march for every output (D42)
+// -----------------------------------------------------------------------------
+
+function effectivelyVisible(obj, root) {
+    for (let o = obj; o && o !== root; o = o.parent) {
+        if (!o.visible) return false;
+    }
+    return true;
+}
+
+for (const opener of ['etr', 'manual']) {
+    test('44_3001 ' + opener + ': PoseVentSuMm agrees with the rig, node for node, every 0.5 degree, 1, 2 and 3 bays', async () => {
+        let worstMm = 0;
+        let worstRot = 0;
+        let poses = 0;
+        for (const bays of [1, 2, 3]) {
+            const { bundle, built } = await buildVent(opener, { VentBays : bays });
+            const resolved = RT.Na__DlSsot__ResolveDetailSuMm(bundle, { OpenerType : opener, VentBays : bays, Exclude : VENT_EXCLUDE });
+            const rig = RT.Na__DlSsot__CreateKinematicsRig(built, {});
+            const jid = rig.PrimaryJointIds()[0];
+            const max = rig.GetJoint(jid).Max;
+            for (let deg = 0; deg <= max + 1e-9; deg += 0.5) {
+                rig.SetJointAngle(jid, deg);
+                const pose = RT.Na__DlSsot__PoseVentSuMm(resolved, deg);
+                assert.equal(pose.JointId, jid);
+                assert.equal(pose.AngleDeg, deg);
+                poses++;
+                for (const [uid, entry] of built.NodesByUid) {
+                    const got = pose.Nodes[uid];
+                    assert.ok(got, 'pose has node ' + uid);
+                    assert.equal(got.Visible, effectivelyVisible(entry.object3d, built.Root), uid + ' visible at ' + deg);
+                    if (!got.Visible) continue;
+                    const want = entry.object3d.matrixWorld.elements;
+                    const mine = RT.Na__DlSsot__SuMatrixToThree(got.MatrixSuMm).elements;
+                    for (let i = 0; i < 16; i++) {
+                        const d = Math.abs(want[i] - mine[i]);
+                        if (i >= 12 && i <= 14) worstMm = Math.max(worstMm, d * 1000);
+                        else worstRot = Math.max(worstRot, d);
+                    }
+                }
+                const snap = rig.GetSnapshot().mechanisms[0];
+                const ms   = pose.Mechanisms[0];
+                assert.equal(ms.Type, snap.type);
+                if (opener === 'etr') assert.equal(ms.Stats.visibleLinkCount, snap.visibleLinkCount, 'links shown at ' + deg);
+                assert.ok(ms.Stats.clevisDriftMm < DRIFT_TOL_MM, 'SketchUp-mm drift ' + ms.Stats.clevisDriftMm);
+            }
+            rig.Dispose();
+        }
+        assert.ok(worstMm < 1e-6, 'worst position difference ' + worstMm + ' mm over ' + poses + ' poses');
+        assert.ok(worstRot < 1e-9, 'worst rotation difference ' + worstRot);
+    });
+}
+
+test('44_3001 etr shut: only link 01 shows; every other link, and its place, is hidden in every output', async () => {
+    const bundle   = Na__DlTest__BundleFromDisk('44_3001');
+    const resolved = RT.Na__DlSsot__ResolveDetailSuMm(bundle, { OpenerType : 'etr', Exclude : VENT_EXCLUDE });
+    const pose     = RT.Na__DlSsot__PoseVentSuMm(resolved, 0);
+    const links    = pose.Parts.filter((p) => p.Role === 'ChainLink');
+    assert.equal(links.length, 16);
+    assert.deepEqual(links.filter((p) => p.Visible).map((p) => p.Index), [0]);
+    assert.deepEqual(pose.Parts.filter((p) => p.Role !== 'ChainLink').map((p) => p.Role), ['Casing', 'LeadNose']);
+    links.forEach((p) => assert.equal(pose.Nodes[p.Uid].Visible, p.Visible));
+    assert.equal(RT.Na__DlSsot__PoseVentSuMm(resolved, 99).AngleDeg, 17.5, 'clamped to the joint Max');
+    assert.equal(RT.Na__DlSsot__PoseVentSuMm(resolved, -3).AngleDeg, 0, 'clamped to the joint Min');
+    const open = RT.Na__DlSsot__PoseVentSuMm(resolved, 17.5);
+    assert.ok(open.Parts.filter((p) => p.Role === 'ChainLink' && p.Visible).length > 1, 'more links out when open');
+    assert.throws(() => RT.Na__DlSsot__PoseVentSuMm(null, 0), /ResolveDetailSuMm/);
+});
+
+test('44_3001 manual: the winder parts come back by role, and the march is three-free', async () => {
+    const bundle   = Na__DlTest__BundleFromDisk('44_3001');
+    const resolved = RT.Na__DlSsot__ResolveDetailSuMm(bundle, { OpenerType : 'manual', Exclude : VENT_EXCLUDE });
+    const pose     = RT.Na__DlSsot__PoseVentSuMm(resolved, 10);
+    assert.deepEqual(pose.Parts.map((p) => p.Role).sort(), ['Barrel', 'InnerSpindle', 'OuterSpindle', 'SashClevis', 'SwivelHead']);
+    pose.Parts.forEach((p) => { assert.equal(p.Visible, true); assert.equal(p.MatrixSuMm.length, 16); });
+    const fs  = await import('node:fs');
+    const src = fs.readFileSync(new URL('../02__Src__AppModules/80__System__SsotSharedRuntime/Na__DetailLibrary__SsotRuntime__VentMechanism__.js', import.meta.url), 'utf8');
+    assert.ok(!/from\s+'three/.test(src) && !/import\(\s*'three/.test(src), 'the march module imports no three.js');
+});
+
+test('44_3001 PoseVentSuMm, the export contract: every leaf keyed by Uid, unmoved nodes copied exactly, resolved untouched, plain ES module', async () => {
+    for (const opener of ['etr', 'manual']) {
+        const bundle   = Na__DlTest__BundleFromDisk('44_3001');
+        const resolved = RT.Na__DlSsot__ResolveDetailSuMm(bundle, { OpenerType : opener, Exclude : VENT_EXCLUDE });
+        const before   = JSON.stringify(resolved.Nodes.map((n) => [n.Uid, n.MatrixSuMm, n.LocalMatrixSuMm]));
+        for (const deg of [0, 17.5]) {
+            const pose  = RT.Na__DlSsot__PoseVentSuMm(resolved, deg);
+            const mech  = new Set(pose.Parts.map((p) => p.Uid));
+            const sash  = new Set();
+            const kin   = (resolved.AssemblyDoc.DetailAssembly__Record__Kinematics || {}).Kinematics__Joints || [];
+            const tgts  = new Set(kin.map((j) => j.Joint__TargetNodeUid));
+            resolved.Nodes.forEach((n) => { for (let u = n.Uid; u; u = (resolved.Nodes.find((m) => m.Uid === u) || {}).ParentUid) { if (tgts.has(u)) { sash.add(n.Uid); break; } } });
+            resolved.Leaves.forEach((leaf) => {
+                const got = pose.Nodes[leaf.Uid];
+                assert.ok(got, 'leaf ' + leaf.Uid + ' has a pose entry');
+                assert.equal(got.MatrixSuMm.length, 16);
+                assert.notEqual(got.MatrixSuMm, leaf.MatrixSuMm, 'a copy, never the resolve array');
+                const moved = mech.has(leaf.Uid) || (deg !== 0 && sash.has(leaf.Uid));
+                if (!moved) {
+                    for (let i = 0; i < 16; i++) assert.ok(Object.is(got.MatrixSuMm[i], leaf.MatrixSuMm[i]), leaf.Uid + ' element ' + i + ' copied exactly at ' + deg);
+                    assert.equal(got.Visible, true);
+                }
+            });
+        }
+        assert.equal(JSON.stringify(resolved.Nodes.map((n) => [n.Uid, n.MatrixSuMm, n.LocalMatrixSuMm])), before, 'resolved is never changed');
+    }
+    const { spawnSync } = await import('node:child_process');
+    const url = new URL('../02__Src__AppModules/80__System__SsotSharedRuntime/Na__DetailLibrary__SsotRuntime__VentMechanism__.js', import.meta.url).href;
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', "const m = await import('" + url + "'); if (typeof m.Na__DlSsot__PoseVentSuMm !== 'function') process.exit(3);"], { encoding : 'utf8' });
+    assert.equal(run.status, 0, 'plain Node import, no three resolver: ' + run.stderr);
 });

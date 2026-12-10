@@ -87,6 +87,14 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
     const GLAZING_TOTAL_RULE_MM    =  0.35;                                    // <-- The rule over a totals row, as the preview's print table draws it
     // ------------------------------------------------------------
 
+    // A heading is wrapped this much short of the body width: jsPDF measures glyph
+    // advances, and at title size the printed run of a line it measured at 185.7 of
+    // 186 mm reached about 1 mm past the margin (09-Dec-2026).
+    const HEADING_WRAP_ALLOWANCE_MM  =  1.5;
+    const PARAGRAPH_WRAP_ALLOWANCE_MM  =  1.5;                    // <-- jsPDF measures a line up to 1 mm narrower than it draws; paragraphs wrap this far inside the body (DATUM v1.39)
+    const HEADING_SEPARATOR          =  '  -  ';                               // <-- The masthead's own separator: a wrapped title breaks here first
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -211,19 +219,60 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
 // REGION | Text Blocks
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Wrap a Heading to the Body Width
+    // ------------------------------------------------------------
+    // At the doc's current font size. A heading that fits is one line, unchanged. One
+    // that does not is broken at the masthead's own separators first, so no line ends
+    // on a dash ('Roof Lantern Specification' / 'Large 6400 x 3000  -  Cutting List'),
+    // and a part still too long for a line is wrapped between its words.
+    function VghLantern__SpecPainter__WrapHeading(doc, value, widthMm) {
+        if (doc.getTextWidth(value) <= widthMm - HEADING_WRAP_ALLOWANCE_MM) return [value];
+
+        var room   =  widthMm - HEADING_WRAP_ALLOWANCE_MM;
+        var parts  =  value.split(HEADING_SEPARATOR);
+        var lines  =  [];
+        var line   =  '';
+        var i, next;
+
+        for (i = 0; i < parts.length; i++) {
+            next  =  line ? line + HEADING_SEPARATOR + parts[i] : parts[i];
+            if (doc.getTextWidth(next) <= room) { line  =  next; continue; }
+            if (line) lines.push(line);
+            if (doc.getTextWidth(parts[i]) <= room) { line  =  parts[i]; continue; }
+            next  =  doc.splitTextToSize(parts[i], room);
+            lines  =  lines.concat(next.slice(0, -1));
+            line   =  next[next.length - 1];
+        }
+        if (line) lines.push(line);
+        return lines;
+    }
+    // ------------------------------------------------------------
+
+
     // SUB FUNCTION | Write a Heading
     // ------------------------------------------------------------
     // colourOverride is used only for the staff-authored Document Warnings heading,
     // so it prints red instead of the default brand navy.
+    // A heading wider than the body wraps onto further lines, each one line height down:
+    // a long lantern title ran the page title off the right edge of A4 (roof vent
+    // documents round, 09-Dec-2026). One that fits is written exactly as before, and
+    // the advance after the last line is the same 1.4 lines.
     function VghLantern__SpecPainter__WriteHeading(cursor, text, fontSizePt, colourOverride) {
         var style       =  cursor.Style;
         var lineHeight  =  VghLantern__SpecPainter__LineHeightMm(fontSizePt, style);
+        var lines, i;
 
-        VghLantern__SpecPainter__EnsureSpace(cursor, lineHeight * 2);
+        cursor.Doc.setFontSize(fontSizePt);
+        lines  =  VghLantern__SpecPainter__WrapHeading(cursor.Doc, String(text), cursor.WidthMm);
+
+        VghLantern__SpecPainter__EnsureSpace(cursor, lineHeight * (lines.length + 1));
 
         cursor.Doc.setFontSize(fontSizePt);
         cursor.Doc.setTextColor(colourOverride || style.HeadingColour);
-        cursor.Doc.text(String(text), cursor.X, cursor.Y + lineHeight * 0.8);
+        for (i = 0; i < lines.length; i++) {
+            cursor.Doc.text(lines[i], cursor.X, cursor.Y + lineHeight * 0.8);
+            if (i < lines.length - 1) cursor.Y  +=  lineHeight;
+        }
 
         cursor.Y  +=  lineHeight * 1.4;
     }
@@ -237,10 +286,13 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
 
         var style       =  cursor.Style;
         var lineHeight  =  VghLantern__SpecPainter__LineHeightMm(fontSizePt, style);
-        var lines       =  cursor.Doc.splitTextToSize(String(text), cursor.WidthMm);
         var i;
 
+        // The size is set BEFORE the wrap: splitTextToSize measures at the current font,
+        // which straight after a heading was the title size, so paragraphs broke early
+        // (roof vent documents round, 09-Dec-2026, DATUM v1.39).
         cursor.Doc.setFontSize(fontSizePt);
+        var lines       =  cursor.Doc.splitTextToSize(String(text), cursor.WidthMm - PARAGRAPH_WRAP_ALLOWANCE_MM);
         cursor.Doc.setTextColor(colourOverride || style.BodyColour);
 
         for (i = 0; i < lines.length; i++) {
@@ -476,7 +528,18 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
         VghLantern__SpecPainter__WriteHeading(cursor,
             model.Meta.DocumentTitle + (titleSuffix ? ('  -  ' + titleSuffix) : ''), style.TitlePt);
 
-        VghLantern__SpecPainter__WriteParagraph(cursor, VghLantern__SpecPainter__MetaLine(model), style.BodyPt);
+        // The project line is wrapped here first so a continuation line does not start
+        // with the space jsPDF leaves after the break (roof vent documents round,
+        // 09-Dec-2026: " Matrix check" printed one character in). The joined lines
+        // already fit, so WriteParagraph's own wrap leaves them as they are.
+        var metaText  =  VghLantern__SpecPainter__MetaLine(model);
+        if (cursor.Doc && cursor.Doc.splitTextToSize && metaText) {
+            cursor.Doc.setFontSize(style.BodyPt);
+            metaText  =  cursor.Doc.splitTextToSize(String(metaText), cursor.WidthMm - PARAGRAPH_WRAP_ALLOWANCE_MM)
+                .map(function(line, index) { return index === 0 ? line : String(line).replace(/^\s+/, ''); })
+                .join('\n');
+        }
+        VghLantern__SpecPainter__WriteParagraph(cursor, metaText, style.BodyPt);
     }
     // ------------------------------------------------------------
 
@@ -512,6 +575,46 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | How Many Lines WriteHeading Wraps a Heading To
+    // ------------------------------------------------------------
+    // Measured, not estimated: the frame is shared with the preview, which has no
+    // document of its own, so a small measuring document is made once and kept. A
+    // heading that fits is one line, as WriteHeading writes it, so a short title keeps
+    // exactly the room it always had. Only without jsPDF does it fall back on the
+    // generous average-advance estimate.
+    var VghLantern__SpecPainter__MeasureDoc  =  null;
+    function VghLantern__SpecPainter__HeadingLines(text, fontSizePt, widthMm) {
+        var JsPdf  =  (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : null;
+        if (!JsPdf) return Math.max(1, VghLantern__SpecPainter__EstimateLines(text, fontSizePt, widthMm));
+
+        if (!VghLantern__SpecPainter__MeasureDoc) VghLantern__SpecPainter__MeasureDoc  =  new JsPdf({ unit : 'mm', format : 'a4' });
+        var doc  =  VghLantern__SpecPainter__MeasureDoc;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(fontSizePt);
+        return VghLantern__SpecPainter__WrapHeading(doc, String(text), widthMm).length;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Lines a Paragraph Wraps To, Measured as the Painter Writes It
+    // ------------------------------------------------------------
+    // The project line was estimated from an average advance, which read one line as
+    // two and left a blank line under the masthead (roof vent documents round,
+    // 09-Dec-2026). Measured with the same kept document as the title.
+    function VghLantern__SpecPainter__ParagraphLines(text, fontSizePt, widthMm) {
+        if (!text) return 1;
+        var JsPdf  =  (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : null;
+        if (!JsPdf) return Math.max(1, VghLantern__SpecPainter__EstimateLines(text, fontSizePt, widthMm));
+
+        if (!VghLantern__SpecPainter__MeasureDoc) VghLantern__SpecPainter__MeasureDoc  =  new JsPdf({ unit : 'mm', format : 'a4' });
+        var doc  =  VghLantern__SpecPainter__MeasureDoc;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(fontSizePt);
+        return Math.max(1, doc.splitTextToSize(String(text), widthMm - PARAGRAPH_WRAP_ALLOWANCE_MM).length);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | The Frame One Lantern's Glazing Schedule Is Laid Out In
     // ------------------------------------------------------------
     // Shared with the preview (PrintDocumentRenderer), which lays its pages out in this
@@ -526,16 +629,19 @@ const VghLantern__DocPreview__SpecificationPdfPainter = (function() {
         var titleMm   =  VghLantern__SpecPainter__LineHeightMm(style.TitlePt, style);
         var bodyMm    =  VghLantern__SpecPainter__LineHeightMm(style.BodyPt, style);
         var noteText  =  text.Message || text.Note;
-        var metaLines =  Math.max(1, VghLantern__SpecPainter__EstimateLines(VghLantern__SpecPainter__MetaLine(model), style.BodyPt, page.BodyWidthMm));
+        var metaLines =  VghLantern__SpecPainter__ParagraphLines(VghLantern__SpecPainter__MetaLine(model), style.BodyPt, page.BodyWidthMm);
         var noteLines =  VghLantern__SpecPainter__EstimateLines(noteText, style.BodyPt, page.BodyWidthMm);
+        var suffix    =  entry.Title + '  -  ' + text.TitleSuffix;
+        var titleLines=  VghLantern__SpecPainter__HeadingLines(model.Meta.DocumentTitle + '  -  ' + suffix, style.TitlePt, page.BodyWidthMm);
 
         // The advances WriteHeading and WriteParagraph make: a heading moves on 1.4
-        // lines, a paragraph its lines plus 0.4 of one.
+        // lines plus one for each line it wraps onto, a paragraph its lines plus 0.4
+        // of one.
         return {
             UsableHeightMm : page.HeightMm - (page.MarginMm * 2) - style.FooterReserveMm,
-            MastheadMm     : (titleMm * 1.4) + (bodyMm * (metaLines + 0.4)),
+            MastheadMm     : (titleMm * (titleLines + 0.4)) + (bodyMm * (metaLines + 0.4)),
             NoteMm         : noteLines ? bodyMm * (noteLines + 0.4) : 0,
-            MastheadSuffix : entry.Title + '  -  ' + text.TitleSuffix
+            MastheadSuffix : suffix
         };
     }
     // ------------------------------------------------------------

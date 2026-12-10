@@ -118,7 +118,8 @@
                 "Masses__ScallopChordMaxMm" : { "type": "number", "exclusiveMinimum": 0 },
                 "Masses__ScallopDepth"      : { "type": "number", "minimum": 0 },
                 "Masses__ScallopSkew"       : { "type": "number", "exclusiveMinimum": 0 },
-                "Masses__TipShare"          : { "type": "number", "minimum": 0, "maximum": 1 }
+                "Masses__TipShare"          : { "type": "number", "minimum": 0, "maximum": 1 },
+                "Masses__FootSinkMm"        : { "type": "number", "minimum": 0, "description": "Optional (BushBuilder v1.2.1). The plant's lowest mass is brought down to the ground and this far below it, top kept: for an Upright habit that would otherwise float. Absent, nothing moves" }
             }
         },
 

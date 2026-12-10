@@ -64,7 +64,7 @@
             "Asset__CollectionLabel": "Vegetation",
             "Asset__TypeLabel": "Shrubs",
             "Asset__Status": "Active",
-            "Asset__Version": "1.0.0",
+            "Asset__Version": "1.0.1",
             "Asset__WidthMm": 1050,
             "Asset__HeightMm": 1500,
             "Asset__Keywords": [

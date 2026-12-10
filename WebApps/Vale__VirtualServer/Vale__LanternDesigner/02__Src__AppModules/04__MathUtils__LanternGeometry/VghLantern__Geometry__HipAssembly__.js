@@ -240,6 +240,11 @@ const VghLantern__Geometry__HipAssembly = (function() {
     //
     // Used ONLY as a difference against its own value at the authored pitch. On
     // its own it would overwrite a drawing office standard with a textbook.
+    //
+    // RETIRED for the pitch change in 0.10.21 (D35): measured on the built roof
+    // it drifts off the app's own glass (+0.60 degrees at 10, -5.25 at 45), so the
+    // hip sections now change with pitch by the glass angle below. Kept, and
+    // still published, so a caller that asks for it is not broken.
     function VghLantern__HipAssembly__SectionAngleDegrees(pitchDegrees) {
         var t  =  Math.tan(Number(pitchDegrees) * DEG_TO_RAD);
         if (!isFinite(t) || t <= 0) return 0;
@@ -250,13 +255,34 @@ const VghLantern__Geometry__HipAssembly = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | The Angle the Glass Lies at in the Hip's Normal Section
+    // ------------------------------------------------------------
+    // The roof plane meets a section cut square across a 45 degree plan hip at
+    // atan(t / sqrt(2 + t^2)), the classical backing angle: the glazing the
+    // solver builds matches it to 1e-6mm, and measured on the built roof the
+    // glass reads 8 to 36 off the hip datum in that frame at every pitch from 10
+    // to 45. Used to find where the seat and the lead are held, and (D35) as the
+    // angle the hip sections change by with pitch (0.10.21).
+    function VghLantern__HipAssembly__GlassAngleDegrees(pitchDegrees) {
+        var t  =  Math.tan(Number(pitchDegrees) * DEG_TO_RAD);
+        if (!isFinite(t) || t <= 0) return 0;
+
+        return Math.atan(t / Math.sqrt(2 + (t * t))) / DEG_TO_RAD;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | The Angle a Hip Section Should Now Be Cut At
     // ------------------------------------------------------------
+    // Worked as a delta from the authored standard, as before, so at 22.5 the
+    // drawing office's 15.709 comes back bit for bit. The delta is now the glass
+    // angle's (D35, 0.10.21): the sections turn exactly as the glass does, so the
+    // seat and the lead stay parallel to it at every pitch.
     function VghLantern__HipAssembly__AppliedSectionAngleDegrees(pitchDegrees) {
         var reference  =  VghLantern__HipAssembly__AngleReference();
 
-        var atPitch     =  VghLantern__HipAssembly__SectionAngleDegrees(pitchDegrees);
-        var atAuthored  =  VghLantern__HipAssembly__SectionAngleDegrees(reference.AuthoredRoofPitchDegrees);
+        var atPitch     =  VghLantern__HipAssembly__GlassAngleDegrees(pitchDegrees);
+        var atAuthored  =  VghLantern__HipAssembly__GlassAngleDegrees(reference.AuthoredRoofPitchDegrees);
 
         return reference.AuthoredSectionAngleDegrees + (atPitch - atAuthored);
     }
@@ -291,6 +317,7 @@ const VghLantern__Geometry__HipAssembly = (function() {
         var pitch      =  Number(options && options.PitchDegrees) || FALLBACK_AUTHORED_PITCH_DEG;
         var beamDelta  =  Number(options && options.BeamDeltaMm)  || 0;
         var applied    =  VghLantern__HipAssembly__AppliedSectionAngleDegrees(pitch);
+        var glass      =  VghLantern__HipAssembly__GlassAngleDegrees(pitch);
 
         var out  =  [];
         var i, part, faces, moves;
@@ -309,7 +336,7 @@ const VghLantern__Geometry__HipAssembly = (function() {
             }
 
             if (part.PitchAdaptation) {
-                moves  =  Stretch.VghLantern__StretchTools__BuildPitchMoveMap(part.PitchAdaptation, applied);
+                moves  =  Stretch.VghLantern__StretchTools__BuildPitchMoveMap(part.PitchAdaptation, applied, glass);
                 if (moves.length > 0) faces  =  Stretch.VghLantern__StretchTools__ApplyMoveMap2d(faces, moves);
             }
 

@@ -41,6 +41,9 @@
    - Pure classic JavaScript in millimetre space: zero DOM access, zero Three.js
      imports, and zero network fetches. Consumed identically by Env3d,
      ProjectedEdges, QuantityTakeoff, and SketchUpExport.
+   - Every section table (ridge lead, hip lead, glaze bar cap) is centred on its
+     member's centreline, so the two ridge-end cowls are one calculation and
+     identical (D39, 09-Dec-2026; before it they differed by up to 1.5mm).
 
    ============================================================================= */
 
@@ -281,8 +284,15 @@ const VghLantern__Geometry__HipApexCowl = (function() {
 
         var stepMm     =  0.25;
         var marginMm   =  pad + Math.ceil(((maxY - floorY) / sTan) + (filR * 2.5) + 8.0);
-        var tableMinX  =  minX - marginMm;
-        var tableMaxX  =  maxX + marginMm;
+        // The table is centred on the member's centreline (x = 0) and spans a whole number of steps each way, so
+        // its samples sit mirror-symmetric about it (D39, 09-Dec-2026). Started at minX - marginMm instead, a
+        // section whose width is not a whole number of steps (181.156mm for the ridge lead at 22.5) sat on a
+        // lopsided grid; the two ridge-end cowls read the ridge table at -v and +v (RayPrismZ, along the ridge's
+        // one Across axis), interpolated its steep cheeks differently, and came out up to 1.5mm apart. Centred,
+        // they are the one calculation, identical to 0.000mm at every pitch.
+        var halfW      =  Math.ceil((Math.max(Math.abs(minX), Math.abs(maxX)) + marginMm) / stepMm) * stepMm;
+        var tableMinX  = -halfW;
+        var tableMaxX  =  halfW;
         var count      =  Math.max(8, Math.ceil((tableMaxX - tableMinX) / stepMm) + 1);
 
         function sampleWindowRaw(qx, winHalf) {

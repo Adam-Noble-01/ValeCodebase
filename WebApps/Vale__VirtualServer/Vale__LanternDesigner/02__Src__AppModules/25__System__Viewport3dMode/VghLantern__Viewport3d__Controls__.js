@@ -25,6 +25,11 @@
      one Open All Vents / Shut All Vents button and a notice line, shown only
      while the lantern has vents or there is something to say about them. Kept
      in step by SetRoofVents, in place, never by repainting the card.
+   - Under it (09-Dec-2026, v0.10.24, D33) the Opening control, folded until
+     asked for: the vent it moves (All Vents, or the one last clicked in the
+     model), the angle by a slider paired with a typed box, the Detail
+     Library runtime's presets and one Open / Shut button. Its words for the
+     vents and presets come from the pipeline; it is kept in step in place.
    - Owns no surface and no renderer. It reports user intent back to the Layout
      module through a callback map, so the menu can be rebuilt at will without
      touching the live GL context.
@@ -56,6 +61,7 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   09-Dec-2026 - v0.10.24 - The vent Opening control under the Roof Vents group (D33).
    08-Dec-2026 - v0.10.17 - The Roof Vents group (Open All Vents and the notice).
    08-Dec-2026 - v0.10.12 - The Cut Position slider and typed box under the cuts.
 
@@ -117,6 +123,12 @@ const VghLantern__Viewport3d__Controls = (function() {
     const CSS_SLIDER        =  'VghLantern__Viewport3d__MenuSlider';
     const CSS_NUMERIC       =  'VghLantern__Viewport3d__MenuNumeric';
     const CSS_UNIT          =  'VghLantern__Viewport3d__MenuUnit';
+    const CSS_FOLD          =  'VghLantern__Viewport3d__VentOpeningFold';    // <-- The Opening fold's button
+    const CSS_FOLD_VALUE    =  'VghLantern__Viewport3d__VentOpeningValue';   // <-- The angle read out on the fold, folded or not
+    const CSS_FOLD_ARROW    =  'VghLantern__Viewport3d__VentOpeningArrow';
+    const CSS_OPENING       =  'VghLantern__Viewport3d__VentOpening';        // <-- The panel the fold opens
+    const CSS_TARGET_ROW    =  'VghLantern__Viewport3d__VentTargetRow';      // <-- The vent chooser and Open / Shut, side by side
+    const CSS_PRESETS       =  'VghLantern__Viewport3d__VentPresets';        // <-- The presets, two by two
     // ------------------------------------------------------------
 
 
@@ -136,9 +148,15 @@ const VghLantern__Viewport3d__Controls = (function() {
     const ATTR_MEASURE_DO    =  'data-vgh-measure-action';                    // <-- One of the three actions below
     const ATTR_MEASURE_ID    =  'data-vgh-measure-id';
     const ATTR_CUT_POSITION  =  'data-vgh-section-position';                  // <-- 'slider' or 'numeric': the two Cut Position inputs
+    const ATTR_VENT_CHOOSE   =  'data-vgh-vent-choose';                       // <-- The vent chooser (value '' is All Vents)
+    const ATTR_VENT_ANGLE    =  'data-vgh-vent-angle';                        // <-- 'slider' or 'numeric': the two angle inputs
+    const ATTR_VENT_PRESET   =  'data-vgh-vent-preset';                       // <-- A preset button, by the runtime's key
+    const ATTR_VENT_PANEL    =  'data-vgh-vent-opening';                      // <-- The Opening panel
 
     const ACTION_ZOOM_FIT    =  'zoomExtents';
     const ACTION_ROOF_VENTS  =  'roofVents';                                  // <-- Open All Vents, or Shut All while any is open
+    const ACTION_VENT_FOLD   =  'ventOpening';                                // <-- Folds or unfolds the Opening panel
+    const ACTION_VENT_TOGGLE =  'ventToggle';                                 // <-- Open / Shut for the vent chosen
     const ACTION_CLEAR       =  'clear';                                      // <-- The Measure section's Clear All
     const ACTION_SELECT      =  'select';                                     // <-- A row of the dimensions list
     const ACTION_DELETE      =  'delete';                                     // <-- A row's cross
@@ -177,6 +195,15 @@ const VghLantern__Viewport3d__Controls = (function() {
     const LABEL_ROOF_VENTS   =  'Roof Vents';
     const LABEL_OPEN_ALL     =  'Open All Vents';
     const LABEL_SHUT_ALL     =  'Shut All Vents';
+    const LABEL_OPENING      =  'Opening';
+    const LABEL_VENT         =  'Vent';
+    const LABEL_ALL_VENTS    =  'All Vents';
+    const LABEL_OPEN         =  'Open';
+    const LABEL_SHUT         =  'Shut';
+    const LABEL_ANGLE        =  'Opening angle';
+    const LABEL_DEG_UNIT     =  '\u00B0';
+    const LABEL_VENTS_TIP    =  'Roof vents';
+    const TIP_ROOF_VENTS     =  'roofVents.opening';                          // <-- Its words are in Na__InfoTooltip__Config.json
     const TIP_CUT_POSITION   =  'crossSection.position';                      // <-- Its words are in Na__InfoTooltip__Config.json
     // ------------------------------------------------------------
 
@@ -252,7 +279,9 @@ const VghLantern__Viewport3d__Controls = (function() {
     let VghLantern__Viewport3dControls__ActiveDisplay =  '';                  // <-- Display mode key currently highlighted
     let VghLantern__Viewport3dControls__ActiveSection =  '';                  // <-- Cross section cut key currently highlighted
     let VghLantern__Viewport3dControls__CutPosition   =  null;                // <-- { PositionMm, MinMm, MaxMm, StepMm } of the cut on screen, null while uncut
-    let VghLantern__Viewport3dControls__RoofVents     =  { VentCount : 0, AnyOpen : false, Notice : '' };   // <-- As the surface last reported them
+    let VghLantern__Viewport3dControls__RoofVents     =  { VentCount : 0, AnyOpen : false, Notice : '', Opening : null };   // <-- As the surface last reported them
+    let VghLantern__Viewport3dControls__OpeningOpen   =  false;               // <-- The Opening fold: folded on every page load, kept through repaints
+    let VghLantern__Viewport3dControls__OpeningSig    =  '';                  // <-- The vents and presets the Opening panel was last built for
     let VghLantern__Viewport3dControls__ActiveElement =  '';                  // <-- Element view key currently highlighted
     let VghLantern__Viewport3dControls__IsBound       =  false;               // <-- Guards duplicate delegated listeners
     let VghLantern__Viewport3dControls__PrefsRequested=  false;               // <-- Guards a second load of the user file
@@ -637,15 +666,120 @@ const VghLantern__Viewport3d__Controls = (function() {
         var info    =  VghLantern__Viewport3dControls__RoofVents;
         var hasAny  =  info.VentCount > 0;
 
+        var InfoTooltip  =  window.VghLantern__AppCore__InfoTooltip;
+        var tipHtml      =  (InfoTooltip && InfoTooltip.VghLantern__InfoTooltip__IconMarkup)
+            ? InfoTooltip.VghLantern__InfoTooltip__IconMarkup(TIP_ROOF_VENTS, LABEL_VENTS_TIP, '') : '';
+        var canOpen      =  VghLantern__Viewport3dControls__OpeningShown(info);
+        var isOpen       =  canOpen && VghLantern__Viewport3dControls__OpeningOpen;
+
+        VghLantern__Viewport3dControls__OpeningSig  =  VghLantern__Viewport3dControls__OpeningSignature(info.Opening);
+
         return '<div class="' + CSS_GROUP + ' ' + CSS_ROOF_VENTS + '"' +
                (VghLantern__Viewport3dControls__RoofVentsShown(info) ? '' : ' hidden') + '>' +
-               '<span class="' + CSS_GROUP_LABEL + '">' + E(LABEL_ROOF_VENTS) + '</span>' +
-               '<button type="button" class="' + CSS_BTN + (info.AnyOpen ? ' ' + CSS_BTN_ACTIVE : '') + '" ' +
-               ATTR_ACTION + '="' + ACTION_ROOF_VENTS + '" aria-pressed="' + (info.AnyOpen ? 'true' : 'false') + '"' +
+               '<span class="' + CSS_GROUP_LABEL + ' ' + CSS_GROUP_HEAD + '">' + E(LABEL_ROOF_VENTS) + tipHtml + '</span>' +
+               '<button type="button" class="' + CSS_BTN + '" ' +                           // <-- An action: its words say what it does, so never the selected look (v0.10.24)
+               ATTR_ACTION + '="' + ACTION_ROOF_VENTS + '"' +
                (hasAny ? '' : ' hidden') + '>' +
                E(info.AnyOpen ? LABEL_SHUT_ALL : LABEL_OPEN_ALL) + '</button>' +
+               '<button type="button" class="' + CSS_BTN + ' ' + CSS_FOLD + (isOpen ? ' ' + CSS_OPEN : '') + '" ' +
+               ATTR_ACTION + '="' + ACTION_VENT_FOLD + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '"' +
+               (canOpen ? '' : ' hidden') + '>' +
+               '<span>' + E(LABEL_OPENING) + '</span>' +
+               '<span class="' + CSS_FOLD_VALUE + '">' + E(VghLantern__Viewport3dControls__AngleText(info.Opening)) + '</span>' +
+               VghLantern__Viewport3dControls__BuildIcon('chevron', CSS_FOLD_ARROW) +
+               '</button>' +
+               '<div class="' + CSS_OPENING + '" ' + ATTR_VENT_PANEL + (isOpen ? '' : ' hidden') + '>' +
+               VghLantern__Viewport3dControls__BuildOpeningBody(info.Opening) +
+               '</div>' +
                '<span class="' + CSS_NOTICE + '"' + (info.Notice ? '' : ' hidden') + '>' + E(info.Notice) + '</span>' +
                '</div>';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Whether the Opening Control Has a Vent to Move
+    // ------------------------------------------------------------
+    function VghLantern__Viewport3dControls__OpeningShown(info) {
+        return !!info && info.VentCount > 0 && !!info.Opening &&
+               Array.isArray(info.Opening.Vents) && info.Opening.Vents.length > 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | What the Opening Panel's Markup Depends On
+    // ------------------------------------------------------------
+    // The vents, the presets and the range. Anything else (the angle, the
+    // chosen vent, open or shut) is moved in place.
+    function VghLantern__Viewport3dControls__OpeningSignature(opening) {
+        if (!opening) return '';
+        var vents    =  (opening.Vents   || []).map(function(v) { return v.VentId + '=' + v.Label; }).join('|');
+        var presets  =  (opening.Presets || []).map(function(p) { return p.Key + '=' + p.Label + '=' + p.AngleDeg; }).join('|');
+        return vents + '#' + presets + '#' + opening.MaxDeg + '#' + opening.StepDeg + '#' + opening.Decimals;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | An Angle Rounded to the Places the Control Shows
+    // ------------------------------------------------------------
+    function VghLantern__Viewport3dControls__RoundAngle(angleDeg, opening) {
+        var places  =  (opening && typeof opening.Decimals === 'number') ? opening.Decimals : 1;
+        var scale   =  Math.pow(10, places);
+        return Math.round(Number(angleDeg) * scale) / scale;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Angle Read Out on the Fold ('' With No Vents)
+    // ------------------------------------------------------------
+    function VghLantern__Viewport3dControls__AngleText(opening) {
+        if (!opening || !Array.isArray(opening.Vents) || opening.Vents.length === 0) return '';
+        return VghLantern__Viewport3dControls__RoundAngle(opening.AngleDeg, opening) + LABEL_DEG_UNIT;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Build the Opening Panel's Controls (D33, v0.10.24)
+    // ------------------------------------------------------------
+    // The vent chooser beside Open / Shut, the angle slider and its typed box,
+    // then the runtime's presets two by two (none until the runtime gives them).
+    function VghLantern__Viewport3dControls__BuildOpeningBody(opening) {
+        var E  =  VghLantern__Viewport3dControls__Escape;
+        if (!opening || !Array.isArray(opening.Vents) || opening.Vents.length === 0) return '';
+
+        var options  =  '<option value=""' + (opening.ChosenVentId ? '' : ' selected') + '>' + E(LABEL_ALL_VENTS) + '</option>';
+        for (var i = 0; i < opening.Vents.length; i++) {
+            var vent  =  opening.Vents[i];
+            options  +=  '<option value="' + E(vent.VentId) + '"' + (vent.VentId === opening.ChosenVentId ? ' selected' : '') + '>' +
+                         E(vent.Label) + '</option>';
+        }
+
+        var angle   =  VghLantern__Viewport3dControls__RoundAngle(opening.AngleDeg, opening);
+        var limits  =  ' min="0" max="' + E(opening.MaxDeg) + '" step="' + E(opening.StepDeg) + '" value="' + E(angle) + '"';
+
+        var presets  =  '';
+        var list     =  opening.Presets || [];
+        for (var p = 0; p < list.length; p++) {
+            var isOn  =  !!list[p].On;                                               // <-- The runtime's own test, made by the builder
+            presets  +=  '<button type="button" class="' + CSS_BTN + (isOn ? ' ' + CSS_BTN_ACTIVE : '') + '" ' +
+                         ATTR_VENT_PRESET + '="' + E(list[p].Key) + '" data-vgh-vent-preset-deg="' + E(list[p].AngleDeg) + '"' +
+                         ' aria-pressed="' + (isOn ? 'true' : 'false') + '"' +
+                         (list[p].Help ? ' title="' + E(list[p].Help) + '"' : '') + '>' + E(list[p].Label) + '</button>';
+        }
+
+        return '<div class="' + CSS_TARGET_ROW + '">' +
+                   '<select class="' + CSS_SELECT + '" ' + ATTR_VENT_CHOOSE + ' aria-label="' + E(LABEL_VENT) + '">' + options + '</select>' +
+                   '<button type="button" class="' + CSS_BTN + '" ' +                       // <-- An action, like Open All Vents: never the selected look
+                   ATTR_ACTION + '="' + ACTION_VENT_TOGGLE + '">' +
+                   E(opening.AnyOpen ? LABEL_SHUT : LABEL_OPEN) + '</button>' +
+               '</div>' +
+               '<div class="' + CSS_SLIDER_ROW + '">' +
+                   '<input type="range" class="' + CSS_SLIDER + '" ' + ATTR_VENT_ANGLE + '="slider"' + limits +
+                   ' aria-label="' + E(LABEL_ANGLE) + '">' +
+                   '<input type="number" class="' + CSS_NUMERIC + '" ' + ATTR_VENT_ANGLE + '="numeric"' + limits +
+                   ' aria-label="' + E(LABEL_ANGLE + ' (' + LABEL_DEG_UNIT + ')') + '">' +
+                   '<span class="' + CSS_UNIT + '">' + E(LABEL_DEG_UNIT) + '</span>' +
+               '</div>' +
+               (presets ? '<div class="' + CSS_PRESETS + '" role="group" aria-label="' + E(LABEL_OPENING) + '">' + presets + '</div>' : '');
     }
     // ------------------------------------------------------------
 
@@ -1133,6 +1267,20 @@ const VghLantern__Viewport3d__Controls = (function() {
             }
             if (actionEl && actionEl.getAttribute(ATTR_ACTION) === ACTION_ROOF_VENTS) {
                 VghLantern__Viewport3dControls__Invoke('OnRoofVents');
+                return;
+            }
+            if (actionEl && actionEl.getAttribute(ATTR_ACTION) === ACTION_VENT_FOLD) {
+                VghLantern__Viewport3dControls__ToggleOpeningFold();
+                return;
+            }
+            if (actionEl && actionEl.getAttribute(ATTR_ACTION) === ACTION_VENT_TOGGLE) {
+                VghLantern__Viewport3dControls__Invoke('OnVentToggle');
+                return;
+            }
+
+            var ventPresetEl  =  ev.target.closest('[' + ATTR_VENT_PRESET + ']');
+            if (ventPresetEl) {
+                VghLantern__Viewport3dControls__Invoke('OnVentPreset', ventPresetEl.getAttribute(ATTR_VENT_PRESET));
             }
         });
 
@@ -1140,6 +1288,19 @@ const VghLantern__Viewport3d__Controls = (function() {
             var cutEl  =  ev.target.closest('[' + ATTR_CUT_POSITION + ']');
             if (cutEl) {
                 VghLantern__Viewport3dControls__OnCutPositionInput(cutEl);    // <-- A typed value lands on Enter or leaving the box
+                return;
+            }
+
+            var chooseEl  =  ev.target.closest('[' + ATTR_VENT_CHOOSE + ']');
+            if (chooseEl) {
+                VghLantern__Viewport3dControls__Invoke('OnVentChoose', chooseEl.value || '');
+                return;
+            }
+
+            var angleEl  =  ev.target.closest('[' + ATTR_VENT_ANGLE + ']');
+            if (angleEl) {
+                VghLantern__Viewport3dControls__OnVentAngleInput(angleEl,
+                    angleEl.getAttribute(ATTR_VENT_ANGLE) === 'slider' ? 'commit' : 'typed');
                 return;
             }
 
@@ -1152,7 +1313,13 @@ const VghLantern__Viewport3d__Controls = (function() {
         // reports on change only: a half-typed number is not a position.
         hostElement.addEventListener('input', function(ev) {
             var cutEl  =  ev.target.closest('[' + ATTR_CUT_POSITION + '="slider"]');
-            if (cutEl) VghLantern__Viewport3dControls__OnCutPositionInput(cutEl);
+            if (cutEl) {
+                VghLantern__Viewport3dControls__OnCutPositionInput(cutEl);
+                return;
+            }
+
+            var angleEl  =  ev.target.closest('[' + ATTR_VENT_ANGLE + '="slider"]');
+            if (angleEl) VghLantern__Viewport3dControls__OnVentAngleInput(angleEl, 'live');
         });
 
         // Drag is bound to the column too, so the handle inside a repainted card is
@@ -1209,6 +1376,59 @@ const VghLantern__Viewport3d__Controls = (function() {
         if (role === 'numeric') inputEl.value  =  String(VghLantern__Viewport3dControls__RoundToStep(valueMm, info.StepMm));
 
         VghLantern__Viewport3dControls__Invoke('OnSectionPosition', valueMm);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Report an Opening Angle Moved by the Slider or Typed
+    // ------------------------------------------------------------
+    // phase 'live' (a drag step), 'commit' (the drag ends) or 'typed'. The other
+    // input and the fold's read out are brought into step at once. A typed
+    // value outside the range is held to it; an unreadable one puts the box
+    // back to the angle the vents are at.
+    function VghLantern__Viewport3dControls__OnVentAngleInput(inputEl, phase) {
+        var hostElement  =  VghLantern__Viewport3dControls__HostElement;
+        var opening      =  VghLantern__Viewport3dControls__RoofVents.Opening;
+        if (!hostElement || !opening) return;
+
+        var angle  =  parseFloat(inputEl.value);
+        if (isNaN(angle)) {
+            inputEl.value  =  String(VghLantern__Viewport3dControls__RoundAngle(opening.AngleDeg, opening));
+            return;
+        }
+
+        angle  =  Math.min(opening.MaxDeg, Math.max(0, angle));
+        var shown    =  VghLantern__Viewport3dControls__RoundAngle(angle, opening);
+        var role     =  inputEl.getAttribute(ATTR_VENT_ANGLE);
+        var otherEl  =  hostElement.querySelector('[' + ATTR_VENT_ANGLE + '="' + (role === 'slider' ? 'numeric' : 'slider') + '"]');
+        if (otherEl) otherEl.value  =  String(shown);
+        if (role === 'numeric') inputEl.value  =  String(shown);
+
+        var valueEl  =  hostElement.querySelector('.' + CSS_FOLD_VALUE);
+        if (valueEl) valueEl.textContent  =  shown + LABEL_DEG_UNIT;
+
+        VghLantern__Viewport3dControls__Invoke('OnVentAngle', angle, phase);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Fold or Unfold the Opening Panel
+    // ------------------------------------------------------------
+    // Not saved with the menu: the panel starts folded on every page load, and
+    // a repaint keeps it as the reviewer left it.
+    function VghLantern__Viewport3dControls__ToggleOpeningFold() {
+        var hostElement  =  VghLantern__Viewport3dControls__HostElement;
+        VghLantern__Viewport3dControls__OpeningOpen  =  !VghLantern__Viewport3dControls__OpeningOpen;
+        if (!hostElement) return;
+
+        var fold   =  hostElement.querySelector('.' + CSS_FOLD);
+        var panel  =  hostElement.querySelector('[' + ATTR_VENT_PANEL + ']');
+        var isOpen =  VghLantern__Viewport3dControls__OpeningOpen;
+        if (fold) {
+            fold.classList.toggle(CSS_OPEN, isOpen);
+            fold.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+        if (panel) panel.hidden  =  !isOpen;
     }
     // ------------------------------------------------------------
 
@@ -1287,9 +1507,9 @@ const VghLantern__Viewport3d__Controls = (function() {
 
     // HELPER FUNCTION | Invoke a Registered Callback If Present
     // ------------------------------------------------------------
-    function VghLantern__Viewport3dControls__Invoke(callbackKey, argument) {
+    function VghLantern__Viewport3dControls__Invoke(callbackKey, argument, detail) {
         var handler  =  VghLantern__Viewport3dControls__Callbacks[callbackKey];
-        if (typeof handler === 'function') handler(argument);
+        if (typeof handler === 'function') handler(argument, detail);                // <-- detail: the vent angle's phase (v0.10.24)
     }
     // ------------------------------------------------------------
 
@@ -1431,7 +1651,8 @@ const VghLantern__Viewport3d__Controls = (function() {
         var next  =  {
             VentCount : (info && typeof info.VentCount === 'number') ? info.VentCount : 0,
             AnyOpen   : !!(info && info.AnyOpen),
-            Notice    : (info && typeof info.Notice === 'string') ? info.Notice : ''
+            Notice    : (info && typeof info.Notice === 'string') ? info.Notice : '',
+            Opening   : (info && info.Opening && typeof info.Opening === 'object') ? info.Opening : null
         };
         VghLantern__Viewport3dControls__RoofVents  =  next;
 
@@ -1449,15 +1670,82 @@ const VghLantern__Viewport3d__Controls = (function() {
         var button  =  group.querySelector('[' + ATTR_ACTION + '="' + ACTION_ROOF_VENTS + '"]');
         if (button) {
             button.hidden       =  next.VentCount === 0;
-            button.textContent  =  next.AnyOpen ? LABEL_SHUT_ALL : LABEL_OPEN_ALL;
-            button.classList.toggle(CSS_BTN_ACTIVE, next.AnyOpen);
-            button.setAttribute('aria-pressed', next.AnyOpen ? 'true' : 'false');
+            button.textContent  =  next.AnyOpen ? LABEL_SHUT_ALL : LABEL_OPEN_ALL;   // <-- An action, never shown as selected (v0.10.24)
         }
 
         var notice  =  group.querySelector('.' + CSS_NOTICE);
         if (notice) {
             notice.hidden       =  !next.Notice;
             notice.textContent  =  next.Notice;
+        }
+
+        VghLantern__Viewport3dControls__SyncOpening(group, next);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Keep the Opening Fold and Panel in Step, In Place (D33)
+    // ------------------------------------------------------------
+    // The panel is rebuilt only when its vents, presets or range change; the
+    // angle, the chosen vent and Open / Shut are moved in place. An input the
+    // reviewer has hold of (a slider mid-drag, a box being typed in) is never
+    // written over.
+    function VghLantern__Viewport3dControls__SyncOpening(group, info) {
+        var fold     =  group.querySelector('.' + CSS_FOLD);
+        var panel    =  group.querySelector('[' + ATTR_VENT_PANEL + ']');
+        var opening  =  info.Opening;
+        var canOpen  =  VghLantern__Viewport3dControls__OpeningShown(info);
+        if (!fold || !panel) return;
+
+        fold.hidden   =  !canOpen;
+        var isOpen    =  canOpen && VghLantern__Viewport3dControls__OpeningOpen;
+        panel.hidden  =  !isOpen;
+        fold.classList.toggle(CSS_OPEN, isOpen);
+        fold.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+        var valueEl  =  fold.querySelector('.' + CSS_FOLD_VALUE);
+        if (valueEl) valueEl.textContent  =  VghLantern__Viewport3dControls__AngleText(opening);
+
+        if (!canOpen) {
+            panel.innerHTML  =  '';
+            VghLantern__Viewport3dControls__OpeningSig  =  '';
+            return;
+        }
+
+        var signature  =  VghLantern__Viewport3dControls__OpeningSignature(opening);
+        if (signature !== VghLantern__Viewport3dControls__OpeningSig) {
+            var active  =  document.activeElement;
+            var holding =  active && panel.contains(active) && active.getAttribute(ATTR_VENT_ANGLE) === 'slider';
+            if (!holding) {
+                panel.innerHTML  =  VghLantern__Viewport3dControls__BuildOpeningBody(opening);
+                VghLantern__Viewport3dControls__OpeningSig  =  signature;
+                return;
+            }
+        }
+
+        var chooser  =  panel.querySelector('[' + ATTR_VENT_CHOOSE + ']');
+        if (chooser && chooser !== document.activeElement) chooser.value  =  opening.ChosenVentId || '';
+
+        var shown  =  String(VghLantern__Viewport3dControls__RoundAngle(opening.AngleDeg, opening));
+        var inputs =  panel.querySelectorAll('[' + ATTR_VENT_ANGLE + ']');
+        for (var i = 0; i < inputs.length; i++) {
+            if (inputs[i] === document.activeElement) continue;
+            inputs[i].max    =  String(opening.MaxDeg);
+            inputs[i].value  =  shown;
+        }
+
+        var toggle  =  panel.querySelector('[' + ATTR_ACTION + '="' + ACTION_VENT_TOGGLE + '"]');
+        if (toggle) {
+            toggle.textContent  =  opening.AnyOpen ? LABEL_SHUT : LABEL_OPEN;
+        }
+
+        var presetOn  =  {};
+        (opening.Presets || []).forEach(function(preset) { presetOn[preset.Key]  =  !!preset.On; });
+        var presetEls  =  panel.querySelectorAll('[' + ATTR_VENT_PRESET + ']');
+        for (var p = 0; p < presetEls.length; p++) {
+            var isOn  =  !!presetOn[presetEls[p].getAttribute(ATTR_VENT_PRESET)];
+            presetEls[p].classList.toggle(CSS_BTN_ACTIVE, isOn);
+            presetEls[p].setAttribute('aria-pressed', isOn ? 'true' : 'false');
         }
     }
     // ------------------------------------------------------------

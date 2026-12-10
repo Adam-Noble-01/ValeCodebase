@@ -72,6 +72,7 @@ const VghLantern__Terms__MarkdownLoader = (function() {
     let VghLantern__MarkdownLoader__Cache        =  {};
     let VghLantern__MarkdownLoader__InFlight     =  {};
     let VghLantern__MarkdownLoader__IsLoadedOnce =  false;
+    let VghLantern__MarkdownLoader__Failed       =  {};                     // <-- Files whose last fetch failed; a file never fetched is NOT here
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -169,11 +170,13 @@ const VghLantern__Terms__MarkdownLoader = (function() {
 
                 var entry  =  { Clauses : VghLantern__MarkdownLoader__Parse(await response.text()), DidFail : false };
                 VghLantern__MarkdownLoader__Cache[sourceFile]  =  entry;
+                delete VghLantern__MarkdownLoader__Failed[sourceFile];
                 return entry;
 
             } catch (loadError) {
                 console.error('[VghLantern__Terms__MarkdownLoader] Could not read terms library file "' +
                     sourceFile + '" from ' + path + ':', loadError.message);
+                VghLantern__MarkdownLoader__Failed[sourceFile]  =  true;
                 return { Clauses : [], DidFail : true };                       // <-- Not cached, so the next call retries
             } finally {
                 delete VghLantern__MarkdownLoader__InFlight[sourceFile];
@@ -240,9 +243,26 @@ const VghLantern__Terms__MarkdownLoader = (function() {
 
     // FUNCTION | Report Whether a Named File Failed to Load
     // ------------------------------------------------------------
+    // Only a fetch that was made and failed. A file not fetched yet is not a failure:
+    // Preview and Send used to read it as one and blocked the export of a library
+    // that was being served, whenever Client Document had not been opened first
+    // (roof vent documents round, 09-Dec-2026). That file is IsFilePending instead.
     function VghLantern__Terms__MarkdownLoader__DidFileFail(sourceFile) {
         var entry  =  VghLantern__MarkdownLoader__Cache[sourceFile];
-        return !entry || !!entry.DidFail;
+        if (entry && !entry.DidFail) return false;
+        return !!VghLantern__MarkdownLoader__Failed[sourceFile];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Report Whether a Named File Has Not Been Read Yet
+    // ------------------------------------------------------------
+    // Neither loaded nor failed: never fetched, or its fetch still in flight. Its
+    // clauses are not known, so a document must wait for it rather than print the
+    // section empty or call the library missing.
+    function VghLantern__Terms__MarkdownLoader__IsFilePending(sourceFile) {
+        var entry  =  VghLantern__MarkdownLoader__Cache[sourceFile];
+        return !(entry && !entry.DidFail) && !VghLantern__MarkdownLoader__Failed[sourceFile];
     }
     // ------------------------------------------------------------
 
@@ -261,7 +281,8 @@ const VghLantern__Terms__MarkdownLoader = (function() {
         VghLantern__Terms__MarkdownLoader__EnsureLoaded : VghLantern__Terms__MarkdownLoader__EnsureLoaded,
         VghLantern__Terms__MarkdownLoader__ClausesFor   : VghLantern__Terms__MarkdownLoader__ClausesFor,
         VghLantern__Terms__MarkdownLoader__DidFileFail  : VghLantern__Terms__MarkdownLoader__DidFileFail,
-        VghLantern__Terms__MarkdownLoader__IsLoaded     : VghLantern__Terms__MarkdownLoader__IsLoaded
+        VghLantern__Terms__MarkdownLoader__IsLoaded     : VghLantern__Terms__MarkdownLoader__IsLoaded,
+        VghLantern__Terms__MarkdownLoader__IsFilePending : VghLantern__Terms__MarkdownLoader__IsFilePending
     };
 
 // endregion -------------------------------------------------------------------

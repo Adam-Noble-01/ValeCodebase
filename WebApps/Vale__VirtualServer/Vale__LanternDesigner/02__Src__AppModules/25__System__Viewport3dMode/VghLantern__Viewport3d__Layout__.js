@@ -23,6 +23,9 @@
    - Roof vents (v0.10.17): services the menu's Open All Vents button, keeps the
      Roof Vents group in step from the pipeline's vents-changed window event,
      and shows the Detail Library's own hover chip over a vent's moving part.
+   - The vent opening control (D33, v0.10.24): the vent chosen, the angle (a
+     slider drag moves the sash at most once a frame, through its own frame
+     coalescer), the typed angle, the runtime's presets and Open / Shut.
    - Rebuilds the model whenever geometry is re-solved, and resizes the drawing
      buffer whenever the mode is entered or the window changes size.
    - Classic script; it waits for the ESM bootstrap to publish the pipeline rather
@@ -50,6 +53,9 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   09-Dec-2026 - Version 0.10.24 - The vent opening control (D33): the chosen vent,
+                 the angle slider coalesced to one move a frame, the typed angle,
+                 the presets and Open / Shut.
    08-Dec-2026 - Version 0.10.17 - Roof vents: the Open All Vents button, the Roof
                  Vents group kept in step by the vents-changed event, and the
                  Detail Library's hover chip, made on first need.
@@ -76,6 +82,8 @@ const VghLantern__Viewport3d__Layout = (function() {
     const DOM_CONTAINER        =  'VghLantern__Viewport3d__Container';
     const DOM_CANVAS_HOST      =  'VghLantern__Viewport3d__CanvasHost';
     const DOM_CONTROLS_OVERLAY =  'VghLantern__Viewport3d__ControlsOverlay';
+    const CSS_SETOUT_LEGEND    =  'VghLantern__Viewport3d__SetOutLegend';     // <-- The setting out key's own class (SetOutLegend's CSS_PANEL)
+    const FREE_GAP_PX          =  8;                                          // <-- The inspector panel's own edge gap (InspectorPanel EDGE_PADDING_PX)
     // ------------------------------------------------------------
 
 
@@ -109,6 +117,8 @@ const VghLantern__Viewport3d__Layout = (function() {
     let VghLantern__Viewport3dLayout__VentChip      =  null;                  // <-- The Detail Library's hover chip, once made
     let VghLantern__Viewport3dLayout__VentChipState =  'none';                // <-- 'none' | 'loading' | 'ready' | 'failed'
     let VghLantern__Viewport3dLayout__VentPayload   =  null;                  // <-- The last inspector payload, for a chip that lands late
+    let VghLantern__Viewport3dLayout__AngleCoalescer=  null;                  // <-- v0.10.24 one sash move a frame while the opening slider moves
+    let VghLantern__Viewport3dLayout__AngleWanted   =  null;                  // <-- The latest angle the slider asked for
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -257,6 +267,51 @@ const VghLantern__Viewport3d__Layout = (function() {
                     pipeline.VghLantern__Env3d__RenderPipeline__OpenAllVents(VghLantern__Viewport3dLayout__Surface);
                 }
                 VghLantern__Viewport3dLayout__SyncRoofVents();
+            },
+
+            // THE VENT OPENING CONTROL (D33, v0.10.24). ventId '' is every vent.
+            OnVentChoose: function(ventId) {
+                var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+                if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__ChooseVent) return;
+                pipeline.VghLantern__Env3d__RenderPipeline__ChooseVent(VghLantern__Viewport3dLayout__Surface, ventId || '');
+                VghLantern__Viewport3dLayout__SyncRoofVents();
+            },
+
+            // phase 'live' (a slider step), 'commit' (the drag ends) or
+            // 'typed' (a number entered: the sash animates to it).
+            OnVentAngle: function(angleDeg, phase) {
+                var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+                if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__SetVentAngle) return;
+                if (typeof angleDeg !== 'number' || isNaN(angleDeg)) return;
+
+                if (phase === 'live') {
+                    VghLantern__Viewport3dLayout__AngleWanted  =  angleDeg;
+                    VghLantern__Viewport3dLayout__RequestVentAngle();
+                    return;
+                }
+
+                VghLantern__Viewport3dLayout__AngleWanted  =  null;
+                if (phase === 'commit') {
+                    pipeline.VghLantern__Env3d__RenderPipeline__SetVentAngle(VghLantern__Viewport3dLayout__Surface, angleDeg, true);
+                    pipeline.VghLantern__Env3d__RenderPipeline__SettleVentAngle(VghLantern__Viewport3dLayout__Surface);
+                } else {
+                    pipeline.VghLantern__Env3d__RenderPipeline__SetVentAngle(VghLantern__Viewport3dLayout__Surface, angleDeg, false);
+                }
+                VghLantern__Viewport3dLayout__SyncRoofVents();
+            },
+
+            OnVentPreset: function(presetKey) {
+                var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+                if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__ApplyVentPreset) return;
+                pipeline.VghLantern__Env3d__RenderPipeline__ApplyVentPreset(VghLantern__Viewport3dLayout__Surface, presetKey);
+                VghLantern__Viewport3dLayout__SyncRoofVents();
+            },
+
+            OnVentToggle: function() {
+                var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+                if (!pipeline || !VghLantern__Viewport3dLayout__Surface || !pipeline.VghLantern__Env3d__RenderPipeline__ToggleVentOpening) return;
+                pipeline.VghLantern__Env3d__RenderPipeline__ToggleVentOpening(VghLantern__Viewport3dLayout__Surface);
+                VghLantern__Viewport3dLayout__SyncRoofVents();
             }
         };
     }
@@ -312,7 +367,39 @@ const VghLantern__Viewport3d__Layout = (function() {
             }
         );
 
-        if (attached) Panel.VghLantern__Viewport3d__InspectorPanel__Render(container);
+        if (attached) Panel.VghLantern__Viewport3d__InspectorPanel__Render(container, VghLantern__Viewport3dLayout__FreeRect);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The 3D View's Free Area, Clear of Its Panels (v0.10.24)
+    // ------------------------------------------------------------
+    // { Left, Top, Right, Bottom } in client px: the canvas host, less the tools
+    // panel and the setting out key wherever they show, each with the inspector's
+    // own edge gap. Hover hints and the inspector card are kept inside it.
+    function VghLantern__Viewport3dLayout__FreeRect() {
+        var host  =  document.getElementById(DOM_CANVAS_HOST);
+        if (!host) return null;
+
+        var rect  =  host.getBoundingClientRect();
+        var free  =  { Left : rect.left, Top : rect.top, Right : rect.right, Bottom : rect.bottom };
+        var container  =  document.getElementById(DOM_CONTAINER);
+        var panels     =  [document.getElementById(DOM_CONTROLS_OVERLAY),
+                           container ? container.querySelector('.' + CSS_SETOUT_LEGEND) : null];
+
+        for (var i = 0; i < panels.length; i++) {
+            if (!panels[i] || panels[i].hidden) continue;
+            var box  =  panels[i].getBoundingClientRect();
+            if (box.width <= 0 || box.height <= 0) continue;                  // <-- Not shown
+            if (box.left >= (free.Left + free.Right) / 2) free.Right  =  Math.min(free.Right, box.left - FREE_GAP_PX);
+            else                                          free.Left   =  Math.max(free.Left, box.right + FREE_GAP_PX);
+        }
+        free.Left    +=  FREE_GAP_PX;
+        free.Top     +=  FREE_GAP_PX;
+        free.Bottom  -=  FREE_GAP_PX;
+        if (!(free.Right - FREE_GAP_PX > free.Left)) return null;            // <-- No room: leave placement to each piece
+        free.Right   -=  FREE_GAP_PX;
+        return free;
     }
     // ------------------------------------------------------------
 
@@ -497,8 +584,48 @@ const VghLantern__Viewport3d__Layout = (function() {
         Controls.VghLantern__Viewport3d__Controls__SetRoofVents({
             VentCount : pipeline.VghLantern__Env3d__RenderPipeline__CountVents(surface),
             AnyOpen   : pipeline.VghLantern__Env3d__RenderPipeline__AnyVentOpen(surface),
-            Notice    : pipeline.VghLantern__Env3d__RenderPipeline__GetRoofVentNotice(surface)
+            Notice    : pipeline.VghLantern__Env3d__RenderPipeline__GetRoofVentNotice(surface),
+            Opening   : pipeline.VghLantern__Env3d__RenderPipeline__GetVentOpening
+                            ? pipeline.VghLantern__Env3d__RenderPipeline__GetVentOpening(surface) : null
         });
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Move the Sash to the Slider's Angle, At Most Once a Frame (v0.10.24)
+    // ------------------------------------------------------------
+    // Reference: 02__Src__AppModules/03__AppUtils/VghLantern__AppUtils__FrameCoalescer__.js
+    // Its own handle, as the cut's: a drag never waits on a rebuild's queue.
+    function VghLantern__Viewport3dLayout__RequestVentAngle() {
+        var Coalescer  =  window.VghLantern__AppUtils__FrameCoalescer;
+        if (!Coalescer) {
+            VghLantern__Viewport3dLayout__ApplyVentAngle();                   // <-- Utility missing: move it at once
+            return;
+        }
+
+        if (!VghLantern__Viewport3dLayout__AngleCoalescer) {
+            VghLantern__Viewport3dLayout__AngleCoalescer  =  Coalescer.VghLantern__FrameCoalescer__Create({
+                Name      : 'Viewport3d vent opening angle',
+                Redraw    : VghLantern__Viewport3dLayout__ApplyVentAngle,
+                IsVisible : VghLantern__Viewport3dLayout__IsOnScreen
+            });
+        }
+
+        Coalescer.VghLantern__FrameCoalescer__Request(VghLantern__Viewport3dLayout__AngleCoalescer);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Put the Latest Slider Angle on the Sash
+    // ------------------------------------------------------------
+    // A drag that ended before its frame came has already been applied by the
+    // commit, which clears the wanted angle, so nothing is moved twice.
+    function VghLantern__Viewport3dLayout__ApplyVentAngle() {
+        var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+        var wanted    =  VghLantern__Viewport3dLayout__AngleWanted;
+        VghLantern__Viewport3dLayout__AngleWanted  =  null;
+        if (!pipeline || !VghLantern__Viewport3dLayout__Surface || typeof wanted !== 'number') return;
+        pipeline.VghLantern__Env3d__RenderPipeline__SetVentAngle(VghLantern__Viewport3dLayout__Surface, wanted, true);
     }
     // ------------------------------------------------------------
 
@@ -516,6 +643,9 @@ const VghLantern__Viewport3d__Layout = (function() {
         var listener   =  function(ev) {
             if (!ev || !ev.detail || ev.detail.Surface !== VghLantern__Viewport3dLayout__Surface) return;
             VghLantern__Viewport3dLayout__SyncRoofVents();
+            if (pipeline.VghLantern__Env3d__RenderPipeline__RefreshInspector) {
+                pipeline.VghLantern__Env3d__RenderPipeline__RefreshInspector(VghLantern__Viewport3dLayout__Surface);   // <-- v0.10.24: the card follows every open and shut
+            }
         };
         window.addEventListener(eventName, listener);
         VghLantern__Viewport3dLayout__VentListener  =  { EventName : eventName, Listener : listener };
@@ -535,7 +665,8 @@ const VghLantern__Viewport3d__Layout = (function() {
         VghLantern__Viewport3dLayout__VentPayload  =  payload || null;
 
         if (VghLantern__Viewport3dLayout__VentChipState === 'ready') {
-            pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(VghLantern__Viewport3dLayout__VentChip, payload);
+            pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(VghLantern__Viewport3dLayout__VentChip, payload,
+                VghLantern__Viewport3dLayout__FreeRect());
             return;
         }
         if (VghLantern__Viewport3dLayout__VentChipState !== 'none') return;  // <-- Loading, or failed (no chip, no retry storm)
@@ -556,7 +687,8 @@ const VghLantern__Viewport3d__Layout = (function() {
             }
             VghLantern__Viewport3dLayout__VentChip       =  chip;
             VghLantern__Viewport3dLayout__VentChipState  =  'ready';
-            pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(chip, VghLantern__Viewport3dLayout__VentPayload);
+            pipeline.VghLantern__Env3d__RenderPipeline__UpdateVentHoverPrompt(chip, VghLantern__Viewport3dLayout__VentPayload,
+                VghLantern__Viewport3dLayout__FreeRect());
         });
     }
     // ------------------------------------------------------------

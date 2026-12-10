@@ -41,6 +41,8 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   09-Dec-2026 - Roof vent direct 3D interaction attached to the editor surface
+                 with ValeVision3D door hover visuals (tip card + blue sash hull).
    04-Dec-2026 - Version 0.10.6 - Solves rebuild through the frame coalescer; no
                  rebuild while hidden, one catch-up on Resize or a mode change.
 
@@ -234,6 +236,10 @@ const VghLantern__LanternEditor__ViewportHost__3d = (function() {
         );
         if (!VghLantern__ViewportHost3d__Surface) return;
 
+        if (typeof pipeline.VghLantern__Env3d__RenderPipeline__AttachVentInteract === 'function') {
+            pipeline.VghLantern__Env3d__RenderPipeline__AttachVentInteract(VghLantern__ViewportHost3d__Surface);
+        }
+
         if (viewportCfg.DefaultPreset && pipeline.VghLantern__Env3d__RenderPipeline__ApplyPreset) {
             pipeline.VghLantern__Env3d__RenderPipeline__ApplyPreset(VghLantern__ViewportHost3d__Surface, viewportCfg.DefaultPreset);
         }
@@ -288,6 +294,13 @@ const VghLantern__LanternEditor__ViewportHost__3d = (function() {
         StateManager.VghLantern__StateManager__On('geometrySolved', VghLantern__ViewportHost3d__RequestRedraw);
 
         StateManager.VghLantern__StateManager__On('modeChanged', function() {
+            var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
+            if (!VghLantern__ViewportHost3d__IsOnScreen() &&
+                pipeline &&
+                VghLantern__ViewportHost3d__Surface &&
+                typeof pipeline.VghLantern__Env3d__RenderPipeline__ClearVentInteract === 'function') {
+                pipeline.VghLantern__Env3d__RenderPipeline__ClearVentInteract(VghLantern__ViewportHost3d__Surface);
+            }
             VghLantern__ViewportHost3d__FlushIfDirty();
         });
 
@@ -388,6 +401,10 @@ const VghLantern__LanternEditor__ViewportHost__3d = (function() {
     function VghLantern__ViewportHost3d__Resize() {
         var pipeline  =  window.VghLantern__Env3d__RenderPipeline;
         if (!pipeline || !VghLantern__ViewportHost3d__Surface) return;
+        if (!VghLantern__ViewportHost3d__IsOnScreen() &&
+            typeof pipeline.VghLantern__Env3d__RenderPipeline__ClearVentInteract === 'function') {
+            pipeline.VghLantern__Env3d__RenderPipeline__ClearVentInteract(VghLantern__ViewportHost3d__Surface);
+        }
         pipeline.VghLantern__Env3d__RenderPipeline__Resize(VghLantern__ViewportHost3d__Surface);
         VghLantern__ViewportHost3d__FlushIfDirty();                            // <-- A panel shown again catches up on edits made while it was off
     }

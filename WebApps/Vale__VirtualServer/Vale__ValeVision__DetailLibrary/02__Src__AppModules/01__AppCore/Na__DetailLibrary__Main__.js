@@ -18,6 +18,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 09-Dec-2026 - Detail Library v0.7.18 (the opening presets from the runtime)
+// - The roof vent presets in the Kinematics section (Closed 0, Trickle 5,
+//   Mid 10, Full Open) are read from the SSOT shared runtime
+//   (Na__DetailLibrary__SsotRuntime__VentPresets__.js), with their words,
+//   help, clamping, "on" tolerance and move time, so the Lantern Designer
+//   shows the same list. No visible change.
+//
 // 08-Dec-2026 - Detail Library v0.7.12 (the Assembly Outliner window)
 // - The outliner opens and closes through its own module (O, the header
 //   button, the left panel's button): in ValeVision's pop-out window by
@@ -82,6 +89,11 @@ import {
 import { Na__DlIcon__Put, Na__DlIcon__Make, Na__DlIcon__Lead } from '../03__AppUtils/Na__DetailLibrary__UiIcons__.js';
 import { Na__DlTip__Attach, Na__DlTip__Set, Na__DlTip__Hide } from '../03__AppUtils/Na__DetailLibrary__UiTip__.js';
 import { Na__DlCoords__MetresToThreeMm } from '../04__MathUtils/Na__DetailLibrary__Coords__.js';
+import {
+    Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS,
+    Na__DlSsot__RoofVentOpeningPresets,
+    Na__DlSsot__RoofVentPresetIsOn
+} from '../80__System__SsotSharedRuntime/Na__DetailLibrary__SsotRuntime__VentPresets__.js';
 import { Na__DlSectionBake__Slice, Na__DlSectionBake__PartBounds } from '../04__MathUtils/Na__DetailLibrary__SectionBake2d__.js';
 import {
     Na__DlUi__InitSidePanels,
@@ -667,7 +679,7 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
             const jid    = btn.dataset.rvJointId || '';
             const tgtDeg = Number(btn.dataset.rvPresetDeg);
             const jObj   = snap.joints.find((j) => j.id === jid) || primaryJoints[0] || null;
-            const isOn   = Boolean(jObj && Number.isFinite(tgtDeg) && Math.abs(jObj.currentValue - tgtDeg) <= 0.25);
+            const isOn   = Boolean(jObj && Na__DlSsot__RoofVentPresetIsOn(jObj.currentValue, tgtDeg));
             btn.classList.toggle('na-dl-btn--active', isOn);
             btn.setAttribute('aria-pressed', String(isOn));
         });
@@ -832,27 +844,22 @@ import { Na__DlActivity__Initialize } from '../03__AppUtils/Na__DetailLibrary__A
                     rvPresetBar.setAttribute('role', 'group');
                     rvPresetBar.setAttribute('aria-label', 'Roof Vent Opening Presets');
 
-                    const maxOpenDeg = Math.round(j.maxValue * 10) / 10;
-                    const rvStops = [
-                        { label : 'Closed 0°',  deg : 0.0,                        help : 'Close roof vent sash onto perimeter EPDM flipper seals (0°).' },
-                        { label : 'Trickle 5°', deg : Math.min(maxOpenDeg, 5.0),  help : 'Crack roof vent open to 5° background trickle ventilation.' },
-                        { label : 'Mid 10°',    deg : Math.min(maxOpenDeg, 10.0), help : 'Open roof vent to 10° mid-stroke ventilation.' },
-                        { label : 'Full Open',  deg : maxOpenDeg,                 help : 'Open roof vent to full safe limit (' + maxOpenDeg + '°).' }
-                    ];
+                    // The presets' words, help and clamping live in the SSOT shared runtime (D33)
+                    const rvStops = Na__DlSsot__RoofVentOpeningPresets(j.maxValue);
 
                     rvStops.forEach((st) => {
                         const pb   = document.createElement('button');
-                        const isOn = Math.abs(j.currentValue - st.deg) <= 0.25;
+                        const isOn = Na__DlSsot__RoofVentPresetIsOn(j.currentValue, st.Deg);
                         pb.type                  = 'button';
                         pb.className             = 'na-dl-segmented__btn' + (isOn ? ' na-dl-btn--active' : '');
                         pb.dataset.rvJointId     = j.id;
-                        pb.dataset.rvPresetDeg   = String(st.deg);
-                        pb.setAttribute('aria-label', st.label);
+                        pb.dataset.rvPresetDeg   = String(st.Deg);
+                        pb.setAttribute('aria-label', st.Label);
                         pb.setAttribute('aria-pressed', String(isOn));
-                        pb.textContent           = st.label;
-                        Na__DlTip__Attach(pb, { Title : st.label + (st.label === 'Full Open' ? (' (' + maxOpenDeg + '°)') : ''), Help : st.help });
+                        pb.textContent           = st.Label;
+                        Na__DlTip__Attach(pb, { Title : st.TipTitle, Help : st.Help });
                         pb.addEventListener('click', () => {
-                            Na__DlKinematics__ChoreographCasementTo(j.id, st.deg, 560);
+                            Na__DlKinematics__ChoreographCasementTo(j.id, st.Deg, Na__DlSsot__ROOF_VENT_PRESET_ANIM_MS);
                         });
                         rvPresetBar.appendChild(pb);
                     });

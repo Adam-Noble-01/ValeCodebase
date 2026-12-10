@@ -19,6 +19,10 @@
      memoised fetch + section stitch so a rebuild never pays twice.
    - Section faces come from Na__Asset__Plan2D__Top - the same view the base
      frame uses. Section 0,0 is the eaves datum; +x runs inboard into the room.
+   - Preloads the parts for every cornice option, and for No Cornice, once at
+     boot (PreloadParts) and hands a lantern's set back synchronously
+     (PreloadedPartsSync): the roof vent placement tests a Manual winder
+     against them inside the solve (D44, DATUM v1.52).
 
    IMPORTANT:
    - The system index is HAND AUTHORED. A folder scan cannot know which asset
@@ -86,6 +90,8 @@ const VghLantern__AppData__InteriorJoinerySystemLoader = (function() {
     let VghLantern__InteriorJoinerySystemLoader__AssetCache    =  {};
     let VghLantern__InteriorJoinerySystemLoader__AssetPromise  =  {};
     let VghLantern__InteriorJoinerySystemLoader__FaceCache     =  {};
+    let VghLantern__InteriorJoinerySystemLoader__PreloadedByCornice  =  null;      // <-- D44: cornice option id ('' = No Cornice) -> its resolved parts
+    let VghLantern__InteriorJoinerySystemLoader__PreloadPromise      =  null;      // <-- The in-flight preload shared by concurrent callers
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -461,6 +467,84 @@ const VghLantern__AppData__InteriorJoinerySystemLoader = (function() {
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Preload Every Cornice Option's Parts Once, for the Synchronous Solve
+    // ------------------------------------------------------------
+    // D44 (DATUM v1.52): the roof vent placement tests a Manual winder against
+    // the cornice, its packer and the eaves trim inside the solve, which is
+    // synchronous, and the cornice is the lantern's choice. So every option the
+    // index offers, and No Cornice, is resolved once through ResolveParts
+    // itself (the same rule for which parts a choice carries) from the same
+    // memoised faces. Init awaits this beside the index, and the Node harnesses
+    // after their indexes. Kept only when every choice resolved every part it
+    // carries: a missing section must read as "not loaded", never as "nothing
+    // there".
+    function VghLantern__InteriorJoinerySystemLoader__PreloadParts() {
+        if (VghLantern__InteriorJoinerySystemLoader__PreloadPromise) return VghLantern__InteriorJoinerySystemLoader__PreloadPromise;
+
+        VghLantern__InteriorJoinerySystemLoader__PreloadPromise  =  (async function() {
+            try {
+                await VghLantern__InteriorJoinerySystemLoader__LoadIndex();
+
+                var slots     =  VghLantern__InteriorJoinerySystemLoader__ListParts().filter(function(part) { return Boolean(part); });
+                var options   =  VghLantern__InteriorJoinerySystemLoader__ListCorniceOptions();
+                var ids       =  [''];
+                var byCornice =  {};
+                var complete  =  slots.length > 0;
+                var i, lantern, parts, expected;
+
+                for (i = 0; i < options.length; i++) ids.push(options[i].Value);
+
+                for (i = 0; i < ids.length; i++) {
+                    lantern  =  {};
+                    lantern[JOINERY_BLOCK]  =  {};
+                    lantern[JOINERY_BLOCK][FIELD_CORNICE_ID]  =  ids[i];
+
+                    parts     =  await VghLantern__InteriorJoinerySystemLoader__ResolveParts(lantern);
+                    expected  =  ids[i] === ''
+                        ? slots.filter(function(part) { return part.PartKey !== PART_CORNICE && part.PartKey !== PART_PACKER; }).length
+                        : slots.length;
+
+                    if (parts.length !== expected) {
+                        console.error('[VghLantern__InteriorJoinerySystemLoader] Preload of cornice option "' + ids[i]
+                            + '" resolved ' + parts.length + ' of ' + expected + ' parts.');
+                        complete  =  false;
+                    }
+                    byCornice[ids[i]]  =  parts;
+                }
+
+                VghLantern__InteriorJoinerySystemLoader__PreloadedByCornice  =  complete ? byCornice : null;
+                if (!complete) {
+                    console.error('[VghLantern__InteriorJoinerySystemLoader] Preload incomplete: the solve will report the eaves sections as not loaded.');
+                }
+
+            } catch (error) {
+                console.error('[VghLantern__InteriorJoinerySystemLoader] Preload failed:', error.message);
+                VghLantern__InteriorJoinerySystemLoader__PreloadedByCornice  =  null;
+            }
+
+            return VghLantern__InteriorJoinerySystemLoader__PreloadedByCornice;
+        })();
+
+        return VghLantern__InteriorJoinerySystemLoader__PreloadPromise;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Lantern's Preloaded Parts, Read Synchronously
+    // ------------------------------------------------------------
+    // The parts ResolveParts(lantern) would give, for the lantern's own cornice
+    // choice. Null until PreloadParts has finished with every choice: a caller
+    // treats null as "not loaded" and says so.
+    function VghLantern__InteriorJoinerySystemLoader__PreloadedPartsSync(lantern) {
+        var byCornice  =  VghLantern__InteriorJoinerySystemLoader__PreloadedByCornice;
+        if (!byCornice) return null;
+
+        var corniceId  =  VghLantern__InteriorJoinerySystemLoader__CorniceOptionId(lantern);
+        return Object.prototype.hasOwnProperty.call(byCornice, corniceId) ? byCornice[corniceId] : null;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -480,7 +564,9 @@ const VghLantern__AppData__InteriorJoinerySystemLoader = (function() {
         VghLantern__InteriorJoinerySystemLoader__CorniceOptionId         : VghLantern__InteriorJoinerySystemLoader__CorniceOptionId,
         VghLantern__InteriorJoinerySystemLoader__CorniceHeightOffsetMm   : VghLantern__InteriorJoinerySystemLoader__CorniceHeightOffsetMm,
         VghLantern__InteriorJoinerySystemLoader__DescribeParts           : VghLantern__InteriorJoinerySystemLoader__DescribeParts,
-        VghLantern__InteriorJoinerySystemLoader__ResolveParts            : VghLantern__InteriorJoinerySystemLoader__ResolveParts
+        VghLantern__InteriorJoinerySystemLoader__ResolveParts            : VghLantern__InteriorJoinerySystemLoader__ResolveParts,
+        VghLantern__InteriorJoinerySystemLoader__PreloadParts            : VghLantern__InteriorJoinerySystemLoader__PreloadParts,
+        VghLantern__InteriorJoinerySystemLoader__PreloadedPartsSync      : VghLantern__InteriorJoinerySystemLoader__PreloadedPartsSync
     };
 
 // endregion -------------------------------------------------------------------

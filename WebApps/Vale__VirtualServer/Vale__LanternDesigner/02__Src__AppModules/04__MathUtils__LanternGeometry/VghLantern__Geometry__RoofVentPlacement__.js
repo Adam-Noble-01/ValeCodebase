@@ -30,28 +30,55 @@
    RidgePaneCount is never used: in Mode02 it counts panes the ridge does not
    have.
 
-   THE RIDGE BLOCKS (D26, A SWITCH: OFF UNTIL ADAM RULES)
+   THE RIDGE BLOCKS (D26 FINAL, DATUM v1.22: THE STOP IS ON)
 
    An octagonal ridge block sits on each ridge end, its flats facing along the
    ridge FacetInsetMm from the ridge end point (the ridge system index). With the
-   Lantern's Placement__RidgeEndStopsAtRidgeBlock true, a ridge end is a station
-   only at the block's face: the end station E is placed where the vent's
-   outermost own part, which stops OutermostPartInsetMm inside the outer bar
-   centre (the 44_3001 record, then required), meets that face.
+   Lantern's Placement__RidgeEndStopsAtRidgeBlock true (the shipped value since
+   D26 final), the windows are chosen exactly as before D26, on the ridge ends
+   and the commons, and the record's width limits are judged on that station
+   width (a ridge end counts, D5, Q14). Then a window edge on a ridge end stops
+   at the end station E, where the vent's outermost own part, which stops
+   OutermostPartInsetMm inside the outer bar centre (the 44_3001 record, then
+   required), meets the block's face:
 
        E  =  RidgeLength / 2  -  FacetInsetMm  +  OutermostPartInsetMm
 
-   A common past E cannot carry a vent's edge either, so the commons are the bar
-   stations strictly inside E. With no block relationship to read, the vents are
-   off with VentRulesUnavailable, naming the reason. With the switch false (the
-   shipped value, POST 36) E is the ridge end itself, the placement is exactly
-   as before D26, and nothing here is read: the kerb then runs into the blocks.
+   Only that outer bay is narrower: every other bay keeps the lantern's own bar
+   centres, so the vent's sash bars and kerb stay on the commons. The vent gives
+   the builder its bays (BayWidthsMm, from its Left) and its built width
+   (OverallVentWidthMm). The built width must reach the opener's single-bay
+   minimum (the record's), else VentTooNarrowAtRidgeBlocks. A common past E
+   cannot carry a vent's edge, so the commons are the bar stations strictly
+   inside E. With no block relationship to read, the vents are off with
+   VentRulesUnavailable, naming the reason. With the switch false E is the ridge
+   end itself and the placement is exactly as before D26.
 
        no common inside the ridge     1 bay, ridge end to ridge end    OnePaneRidge
        one common, on the centre      2 bays, ridge end to ridge end   CentralBarOnly
        two or more                    the requested bays if they centre and pass the
                                       width limits, else the nearest count that does
                                       (tie: the larger)                Centring
+
+   EVERY VENT EDGE ON A BAR (D37, DATUM v1.29)
+
+   A vent's kerb is carried on a lantern bar at each of its edges, ridge to
+   eaves, so no glass joint is left without a bar. A vent edge with no bar under
+   it (an edge stopped at E in Mode01; any ridge-end edge in Mode02) gets one, on
+   that vent's own face only; every other face keeps its standard set-out:
+
+       Mode01   that face's block bar moves to the vent's edge      MoveToVentEdge
+       Mode02   a bar is added at the vent's edge                   AddAtVentEdge
+
+   The jack bars stay where they are, so the first jack pane takes the extra
+   width and a short ridge edge under the block. Each pane either side of a moved
+   or added bar must be at least the bar layout's own minimum pane width
+   (GlazeBarLayout's MIN_PANE_WIDTH_MM, read from its API), bar centre to bar
+   centre along the eaves (to the eaves corner for an end pane), else the vents
+   are refused with VentEdgePaneTooNarrow. With the record's width minimums no
+   lantern reaches that refusal: the end bay under a vent is at least 255 mm wide
+   and the pane beyond its edge at least 64.8 mm plus a whole pane. It is the
+   guard, proved with a fixture record.
 
    ---------------------------------------------------------------------------
 
@@ -99,6 +126,9 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
     var ERR_PER_SIDE_NO_FIT      =  'VentsPerSideDoNotFit';
     var ERR_SLOPE_TOO_SHORT      =  'VentSlopeTooShort';                       // <-- Requested of the MANAGER: the kerb would run past the eaves
     var ERR_OVER_TRANSOM         =  'VentOverTransom';                         // <-- Requested of the MANAGER: the horizontal transom crosses the vent
+    var ERR_TOO_NARROW_AT_BLOCKS =  'VentTooNarrowAtRidgeBlocks';              // <-- D26 final: stopped at the ridge blocks, under the opener's single-bay minimum
+    var ERR_EDGE_PANE_TOO_NARROW =  'VentEdgePaneTooNarrow';                   // <-- D37: the bar at a vent edge would leave a pane under the bar layout's minimum
+    var ERR_OPENER_NOT_OFFERED   =  'VentOpenerNotOffered';                    // <-- D41: the opener itself (not in the record's options, or no minimum for it)
 
     var WARN_PITCH_BELOW         =  'VentPitchBelow15';
     var WARN_RULES_UNAVAILABLE   =  'VentRulesUnavailable';
@@ -111,6 +141,15 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
     var CHANGE_STOP              =  'Stop';
     var CHANGE_REMOVE            =  'Remove';                                  // <-- Into eaves: the bar under the vent has nothing left below the kerb
     var CHANGE_TRIM              =  'TrimOverride';
+    var CHANGE_MOVE              =  'MoveToVentEdge';                          // <-- D37, Mode01: the face's block bar moves to the vent's edge
+    var CHANGE_ADD               =  'AddAtVentEdge';                           // <-- D37, Mode02: a bar is added at the vent's edge
+    // ------------------------------------------------------------
+
+    // MODULE CONSTANTS | Where the Bar Layout's Minimum Pane Width Is Read (D37)
+    // ------------------------------------------------------------
+    var BAR_LAYOUT           =  'VghLantern__Geometry__GlazeBarLayout';
+    var KEY_MIN_PANE         =  'VGHLANTERN__GLAZEBAR__MIN_PANE_WIDTH_MM';
+    var EDGE_BAR_ID_PART     =  '_ventedge_';                              // <-- An added bar's id: 'bar_<slopeKey>_ventedge_<n|p>', one per ridge end of a face
     // ------------------------------------------------------------
 
     // MODULE CONSTANTS | The Design Block Keys (contract section 1)
@@ -315,10 +354,12 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
     // HELPER FUNCTION | Width Check Against the Rules
     // ------------------------------------------------------------
     // Returns '' or the error code. Bay counts the rules do not list fail as
-    // VentBaysExceedRidgePanes.
+    // VentBaysExceedRidgePanes; an opener with no minimum in the row fails as
+    // VentOpenerNotOffered (D41: the opener's own fault, not the bays').
     function VghLantern__RoofVentPlacement__WidthCode(widthMm, bays, opener, rules) {
         var minEntry  =  rules.MinOverallWidthMmByBays[String(bays)];
-        if (!minEntry || typeof minEntry[opener] !== 'number') return ERR_BAYS_EXCEED;
+        if (!minEntry) return ERR_BAYS_EXCEED;
+        if (typeof minEntry[opener] !== 'number') return ERR_OPENER_NOT_OFFERED;
         if (widthMm < minEntry[opener] - 1e-6) return ERR_WIDTH_BELOW_MIN;
         if (widthMm > rules.MaxOverallWidthMm + 1e-6) return ERR_WIDTH_ABOVE_MAX;
         return '';
@@ -340,6 +381,153 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             CentreMm   : (stations[0] + stations[stations.length - 1]) / 2,
             Code       : VghLantern__RoofVentPlacement__WidthCode(width, bays, opener, rules)
         };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Built Window: Edges on a Ridge End Stop at the Block (D26 Final)
+    // ------------------------------------------------------------
+    // The window as chosen (on the ridge ends) keeps its indices, its bay count
+    // and its station width; an edge on a ridge end moves to the end station
+    // ctx.BuiltEndMm, so only that outer bay is narrower. With the switch off
+    // BuiltEndMm is the ridge end and the window comes back unchanged.
+    function VghLantern__RoofVentPlacement__BuiltWindow(window_, ctx) {
+        var tol       =  ctx.Rules.Placement.StationToleranceMm;
+        var half      =  ctx.RidgeHalfMm;
+        var stations  =  window_.StationsMm.map(function(s) {
+            if (Math.abs(s - half) <= tol) return  ctx.BuiltEndMm;
+            if (Math.abs(s + half) <= tol) return -ctx.BuiltEndMm;
+            return s;
+        });
+        var bays  =  [];
+        var i;
+        for (i = 0; i + 1 < stations.length; i++) bays.push(stations[i + 1] - stations[i]);
+        var width  =  stations[stations.length - 1] - stations[0];
+        return {
+            Start          : window_.Start,
+            End            : window_.End,
+            Bays           : window_.Bays,
+            StationsMm     : stations,
+            WidthMm        : width,                                          // <-- Built: across the outer bar centres the vent is made to
+            StationWidthMm : window_.WidthMm,                                // <-- As chosen: the width the record's limits were judged on
+            BayWidthsMm    : bays,                                           // <-- Ascending along the long axis; BuildVent turns them to the vent's own Left to Right
+            CentreMm       : (stations[0] + stations[stations.length - 1]) / 2,
+            Code           : window_.Code
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Hinge Stations of One Vent (SetOut__Hinges)
+    // ------------------------------------------------------------
+    // The builder's own rule, from the record: with W the built width, a hinge
+    // at -W/2 + i and W/2 - i, i = min(CornerInsetMm, W/2 - CornerEndClearMm),
+    // and, for a bay count listed in MiddleHingeBays, one at the centre of the
+    // middle bay (from the bays as built; 0 with equal bays). Each hinge's lead
+    // bay along the ridge is station +/- (LeafLengthMm / 2 + BayEndClearMm).
+    // Stations run from the vent's own Left (detail -X); LongAxisMm is the same
+    // point in model mm along the long axis. Each station carries its kerb leaf
+    // posed at this pitch (LeafEnvelopeModelMm, D29 v1.47 and v1.49), null when the record
+    // has no envelope.
+    function VghLantern__RoofVentPlacement__Hinges(hingeRules, window_, bayWidthsFromLeft, detailXSign, pose) {
+        if (!hingeRules) return null;
+        var width  =  window_.WidthMm;
+        var half   =  width / 2;
+        var bays   =  window_.Bays;
+        var inset  =  Math.min(hingeRules.CornerInsetMm, half - hingeRules.CornerEndClearMm);
+        var xs     =  [ -half + inset ];
+        if (hingeRules.MiddleHingeBays.indexOf(bays) >= 0 && bays % 2 === 1) {
+            var widths  =  (bayWidthsFromLeft || []).slice();
+            var i, x = -half, mid = (bays - 1) / 2;
+            for (i = 0; i < bays; i++) if (typeof widths[i] !== 'number') widths[i] = width / bays;   // <-- Equal bays when no list is sent
+            for (i = 0; i < mid; i++) x += widths[i];
+            xs.push(x + widths[mid] / 2);
+        }
+        xs.push(half - inset);
+        var bayHalf  =  hingeRules.LeafLengthMm / 2 + hingeRules.BayEndClearMm;
+        return {
+            KerbLeafValeId  : hingeRules.KerbLeafValeId,
+            LeafLengthMm    : hingeRules.LeafLengthMm,
+            LeafClearMm     : hingeRules.LeafClearMm,                         // <-- Lead and capping stay this clear of the leaf
+            BayHalfLengthMm : bayHalf,
+            Stations        : xs.map(function(xd) {
+                var along  =  window_.CentreMm + detailXSign * xd;
+                return { DetailXMm : xd, LongAxisMm : along, LongAxisBayMm : [ along - bayHalf, along + bayHalf ],
+                         LeafEnvelopeModelMm : VghLantern__RoofVentPlacement__LeafEnvelope(hingeRules.LeafEnvelope, pose, xd) };
+            })
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Kerb Leaf at One Hinge Station, Posed at This Pitch (D29 v1.47 and v1.49)
+    // ------------------------------------------------------------
+    // The builder's own rule (HingeLeafInVentFrame): the leaf turns and slides
+    // rigidly with the vent, so at pitch theta every point of it sits at
+    // a + ds down the slope and keeps its height h over the 03 - Datum, where
+    // ds = s0(theta) - s0(canonical) is the vent's slide down the slope. a runs
+    // down the slope from the ridge datum point P, h square to the slope,
+    // outward. The leaf is a straight extrusion along the ridge, so its section
+    // (the record's ordered outline) is posed at both ends of its extent from
+    // the station, in the Detail Library frame at this pitch, then taken to the
+    // model by the vent's own matrix, so P lands on RidgePointModelMm. Every
+    // number comes from the record (SetOut__Hinges.Leaf*): nothing is typed
+    // here. Null without them.
+    function VghLantern__RoofVentPlacement__LeafEnvelope(leaf, pose, detailXMm) {
+        if (!leaf || !pose) return null;
+        var c     =  Math.cos(pose.PitchRad);
+        var s     =  Math.sin(pose.PitchRad);
+        var ds    =  pose.DsMm;
+        var P     =  pose.RidgeDatumP;
+        var m     =  pose.Matrix;
+        var at    =  function(x, a, h) {                                        // <-- Canonical (a, h) at detail x, posed at this pitch, in the model
+            return VghLantern__RoofVentPlacement__ApplyMatrix(m, [
+                P[0] + x,
+                P[1] - (a + ds) * c - h * s,
+                P[2] - (a + ds) * s + h * c
+            ]);
+        };
+        var dir   =  function(v) {
+            return [
+                m[0] * v[0] + m[4] * v[1] + m[8]  * v[2],
+                m[1] * v[0] + m[5] * v[1] + m[9]  * v[2],
+                m[2] * v[0] + m[6] * v[1] + m[10] * v[2]
+            ];
+        };
+        var along   =  dir([ 1, 0, 0 ]);
+        var axis    =  Math.abs(along[0]) > Math.abs(along[1]) ? 0 : 1;         // <-- The model axis the ridge runs along
+        var ends    =  [ detailXMm + leaf.AlongRidgeFromStationMm[0], detailXMm + leaf.AlongRidgeFromStationMm[1] ];
+        var ringAt  =  function(x) { return leaf.SectionMm.map(function(q) { return at(x, q[0], q[1]); }); };
+        var e0      =  at(ends[0], 0, 0)[axis];
+        var e1      =  at(ends[1], 0, 0)[axis];
+        return {
+            TipDownSlopeMm       : leaf.TipDownSlopeMm + ds,                    // <-- From the vent's ridge datum line (through RidgePointModelMm), down this slope
+            TopOverDatumMm       : leaf.TopOverDatumMm,                         // <-- The flat leg, square to this slope, outward; unchanged with pitch
+            BottomOverDatumMm    : leaf.BottomOverDatumMm,
+            SectionMm            : leaf.SectionMm.map(function(q) { return [ q[0] + ds, q[1] ]; }),   // <-- [down-slope, over-datum], the record's order, posed
+            LongAxisExtentMm     : [ Math.min(e0, e1), Math.max(e0, e1) ],      // <-- Model mm along the long axis, as LongAxisBayMm
+            SectionAtEndsModelMm : [ ringAt(ends[0]), ringAt(ends[1]) ],        // <-- The section at the leaf's detail -X end, then its +X end, model mm
+            TipTopModelMm        : at(detailXMm, leaf.TipDownSlopeMm, leaf.TopOverDatumMm),       // <-- The flat leg's tip at the station, model mm
+            TipBottomModelMm     : at(detailXMm, leaf.TipDownSlopeMm, leaf.BottomOverDatumMm),
+            DownSlopeModel       : dir([ 0, -c, -s ]),                          // <-- Unit vectors in the model
+            OverDatumModel       : dir([ 0, -s,  c ]),
+            AlongRidgeModel      : along                                        // <-- Detail +X: from the first section to the second
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Lantern's Glass Top Over the Bar Datum (D30)
+    // ------------------------------------------------------------
+    // Bedding plus unit, read through the glazing panel layout so the vent clears
+    // the glass the Lantern actually draws. Null when that module is not loaded:
+    // the key is then left off and the builder uses the record's own glass.
+    function VghLantern__RoofVentPlacement__HostGlassTopMm() {
+        var Glass  =  (typeof window !== 'undefined') ? window.VghLantern__Geometry__GlazingPanelLayout : null;
+        if (!Glass || typeof Glass.VghLantern__GlazingPanelLayout__Interface !== 'function') return null;
+        var n  =  Glass.VghLantern__GlazingPanelLayout__Interface() || {};
+        var top  =  n.BeddingOffsetMm + n.UnitThicknessMm;
+        return (typeof top === 'number' && isFinite(top) && top > 0) ? top : null;
     }
     // ------------------------------------------------------------
 
@@ -566,10 +754,27 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             idx  =  VghLantern__RoofVentPlacement__BarIndexAt(ctx.BarStations, window_.StationsMm[i], tol);
             barIds.push(idx >= 0 ? 'bar_' + side.SlopeKey + '_' + idx : '');
         }
+
+        // -- D37: an edge with no bar under it gets one, on this face only. A bar on the
+        //    ridge end of that side (Mode01's block bar) moves to the edge; with none
+        //    there (Mode02) a bar is added. Both come first, so the trims find them -----
+        var changes  =  [];
+        [ 0, barIds.length - 1 ].forEach(function(k) {
+            if (barIds[k] !== '') return;
+            var edgeMm   =  window_.StationsMm[k];
+            var endMm    =  edgeMm < 0 ? -ctx.RidgeHalfMm : ctx.RidgeHalfMm;
+            var blockIx  =  VghLantern__RoofVentPlacement__BarIndexAt(ctx.BarStations, endMm, tol);
+            barIds[k]  =  blockIx >= 0
+                ? 'bar_' + side.SlopeKey + '_' + blockIx
+                : 'bar_' + side.SlopeKey + EDGE_BAR_ID_PART + (edgeMm < 0 ? 'n' : 'p');
+            changes.push({ BarId : barIds[k], VentId : id, Kind : blockIx >= 0 ? CHANGE_MOVE : CHANGE_ADD,
+                           SlopeKey : side.SlopeKey, LongAxisMm : edgeMm, FromLongAxisMm : blockIx >= 0 ? endMm : null,
+                           TopDsMm : null, TrimProfileId : null });
+        });
+
         var flankingIds  =  [ barIds[0], barIds[barIds.length - 1] ].filter(function(s) { return s !== ''; });
         var underIds     =  barIds.slice(1, barIds.length - 1).filter(function(s) { return s !== ''; });
 
-        var changes      =  [];
         var trimTo       =  rules.TrimOverrideMap[ctx.TrimOptionId] || '';
         underIds.forEach(function(barId) {
             changes.push({ BarId : barId, VentId : id, Kind : ctx.IntoEaves ? CHANGE_REMOVE : CHANGE_STOP,
@@ -582,6 +787,41 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
         }
 
         var sensorsOn  =  isFirst && ctx.Opener === 'etr' && ctx.SensorsRequested;
+
+        // -- D26 final: the bays from the vent's own Left (detail -X). Detail +X runs
+        //    along the long axis as the matrix's first column says: up the long axis
+        //    on the Front and Right slopes, down it on the Back and Left -------------
+        var params  =  {
+            VentBays              : window_.Bays,
+            OverallVentWidthMm    : window_.WidthMm,
+            BarCentresMm          : window_.WidthMm / window_.Bays,
+            VentUpSlopeMm         : ctx.VentUpSlopeMm,
+            IntoEaves             : ctx.IntoEaves ? 'on' : 'off',
+            OpenerType            : ctx.Opener,
+            ShowSensorsAndControl : sensorsOn ? 'on' : 'off',
+            PitchDeg              : ctx.PitchDeg,
+            TopRailWidthMm        : rules.ParamDefaults.TopRailWidthMm,
+            ExternalFinishMat     : rules.ParamDefaults.ExternalFinishMat,
+            InternalFinishMat     : rules.ParamDefaults.InternalFinishMat,
+            HardwareFinishMat     : rules.ParamDefaults.HardwareFinishMat
+        };
+        var bayWidths  =  null;
+        if (ctx.RidgeEndStopsAtRidgeBlock && Array.isArray(window_.BayWidthsMm)) {
+            var detailXAlong  =  ctx.LongAxis === 'y' ? matrix[1] : matrix[0];
+            bayWidths  =  detailXAlong > 0 ? window_.BayWidthsMm.slice() : window_.BayWidthsMm.slice().reverse();
+            params.BayWidthsMm  =  bayWidths.slice();
+        }
+        if (ctx.HostGlassTopMm !== null) params.HostGlassTopMm  =  ctx.HostGlassTopMm;   // <-- D30: the Lantern's own glass top over the bar datum; the builder clears the shut sash off it
+        var pitchRad  =  ctx.PitchDeg * Math.PI / 180;
+        var leafPose  =  (typeof rules.CanonicalPitchDeg === 'number')
+            ? { PitchRad    : pitchRad,
+                DsMm        : VghLantern__RoofVentPlacement__S0(rules, pitchRad)
+                            - VghLantern__RoofVentPlacement__S0(rules, rules.CanonicalPitchDeg * Math.PI / 180),   // <-- The builder's slide: s0 at this pitch less s0 at the record's own
+                RidgeDatumP : rules.RidgeDatumPointSuMm,
+                Matrix      : matrix }
+            : null;
+        var hinges  =  VghLantern__RoofVentPlacement__Hinges(rules.Hinges, window_, bayWidths,
+                                                             (ctx.LongAxis === 'y' ? matrix[1] : matrix[0]) > 0 ? 1 : -1, leafPose);
 
         return {
             Vent : {
@@ -602,21 +842,9 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
                 WidthAcrossOuterBarCentresMm : window_.WidthMm,
                 IntoEaves                    : ctx.IntoEaves,
                 KerbLengthMm                 : ctx.KerbLengthMm,              // <-- Along the slope from the top rail back: 631, or 645 into eaves
-                DetailParams                 : {
-                    VentBays              : window_.Bays,
-                    OverallVentWidthMm    : window_.WidthMm,
-                    BarCentresMm          : window_.WidthMm / window_.Bays,
-                    VentUpSlopeMm         : ctx.VentUpSlopeMm,
-                    IntoEaves             : ctx.IntoEaves ? 'on' : 'off',
-                    OpenerType            : ctx.Opener,
-                    ShowSensorsAndControl : sensorsOn ? 'on' : 'off',
-                    PitchDeg              : ctx.PitchDeg,
-                    TopRailWidthMm        : rules.ParamDefaults.TopRailWidthMm,
-                    ExternalFinishMat     : rules.ParamDefaults.ExternalFinishMat,
-                    InternalFinishMat     : rules.ParamDefaults.InternalFinishMat,
-                    HardwareFinishMat     : rules.ParamDefaults.HardwareFinishMat
-                },
+                DetailParams                 : params,
                 HostFinishes                 : ctx.HostFinishes,              // <-- R11: the vent host recolours its aluminium and timber slots
+                Hinges                       : hinges,                        // <-- Where the builder puts the hinges, for the ridge lead (D29); null when the record has no SetOut__Hinges
                 MatrixDetailToModel          : matrix,
                 RidgePointModelMm            : ridgePointQ,
                 GlazingCut                   : {
@@ -711,9 +939,8 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
 
         // -- The request ------------------------------------------------------------
         var opener  =  result.OpenerType;
-        if (rules.OpenerTypes.indexOf(opener) < 0) {
-            result.Errors.push(VghLantern__RoofVentPlacement__Msg(ERR_BAYS_EXCEED,
-                'The vent opener "' + opener + '" is not one the Detail Library offers.', { OpenerType : opener }));
+        if (rules.OpenerTypes.indexOf(opener) < 0 || !VghLantern__RoofVentPlacement__HasOpenerMinimum(rules, opener)) {
+            result.Errors.push(VghLantern__RoofVentPlacement__OpenerNotOffered(opener));   // <-- D41: its own code, words without the stored id
             return result;
         }
         var reqBays  =  Number(block[KEY_BAYS]);
@@ -780,10 +1007,10 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
         var barStations  =  barSet.SetOut.LongAxisStationsMm;
         var sorted       =  barStations.slice().sort(function(a, b) { return a - b; });
         var commons      =  sorted.filter(function(s) { return Math.abs(s) < endStation - tol; });   // <-- Strictly inside the end stations; with D26 on, a bar nearer the block carries no vent edge
-        var ridgeS       =  [ -endStation ].concat(commons, [ endStation ]);
+        var choiceS      =  [ -ridgeHalf ].concat(commons, [ ridgeHalf ]);   // <-- D26 final: the windows are chosen, and their limits judged, on the ridge ends
         var barOnEnds    =  VghLantern__RoofVentPlacement__BarIndexAt(barStations, ridgeHalf, tol) >= 0;
-        var generalS     =  (barOnEnds || placement.RidgeEndsAreStationsInMode02) ? ridgeS : commons.slice();
-        result.RidgeStationsMm  =  ridgeS;
+        var generalS     =  (barOnEnds || placement.RidgeEndsAreStationsInMode02) ? choiceS : commons.slice();
+        result.RidgeStationsMm  =  [ -endStation ].concat(commons, [ endStation ]);   // <-- The built stations: pane m lies between [m] and [m + 1]
 
         // -- The slope stations, up from the eaves datum (contract 6.4) -------------------
         var halfShort  =  Math.min(meta.EavesHalfWidthMm, meta.EavesHalfDepthMm);
@@ -828,8 +1055,10 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             Opener           : opener,
             RequestedBays    : reqBays,
             RidgeHalfMm      : ridgeHalf,
-            EndStationMm     : endStation,                                   // <-- The ridge end, or with D26 on the station whose outermost part meets the block face
-            RidgeStations    : ridgeS,
+            EndStationMm     : ridgeHalf,                                    // <-- The windows are chosen on the ridge ends (D26 final); BuiltWindow stops them at the blocks
+            BuiltEndMm       : endStation,                                   // <-- The ridge end, or with D26 on the station whose outermost part meets the block face
+            RidgeEndStopsAtRidgeBlock : result.RidgeEndStopsAtRidgeBlock === true,
+            RidgeStations    : choiceS,
             GeneralStations  : generalS,
             Commons          : commons,
             BarStations      : barStations,
@@ -842,7 +1071,8 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             LowerPaneTopDsMm : lowerTopDs,
             SensorsRequested : String(block[KEY_SENSORS] || '').toLowerCase() === 'on',
             TrimOptionId     : VghLantern__RoofVentPlacement__TrimOptionId(lantern),
-            HostFinishes     : VghLantern__RoofVentPlacement__HostFinishes(lantern)
+            HostFinishes     : VghLantern__RoofVentPlacement__HostFinishes(lantern),
+            HostGlassTopMm   : VghLantern__RoofVentPlacement__HostGlassTopMm()
         };
 
         var choice  =  perSide === 2
@@ -857,22 +1087,103 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
         }
         if (result.Errors.length > 0) return result;                         // <-- Blocked: no vents, no bar changes, no cut
 
+        // -- D26 final: an edge on a ridge end stops at the block; the built width must
+        //    still reach the opener's single-bay minimum -------------------------------
+        var windows  =  choice.Windows.map(function(w) { return VghLantern__RoofVentPlacement__BuiltWindow(w, ctx); });
+        if (result.RidgeEndStopsAtRidgeBlock) {
+            var singleMin  =  (rules.MinOverallWidthMmByBays['1'] || {})[opener];
+            var narrow     =  windows.filter(function(w) { return !(typeof singleMin === 'number' && w.WidthMm >= singleMin - 1e-6); });
+            if (narrow.length > 0) {
+                result.Errors.push(VghLantern__RoofVentPlacement__Msg(ERR_TOO_NARROW_AT_BLOCKS,
+                    'The vent would be too narrow once it stops at the ridge blocks (' + VghLantern__RoofVentPlacement__Mm(narrow[0].WidthMm)
+                    + ' mm; the ' + (opener === 'etr' ? 'ETR' : 'Manual') + ' vent needs at least ' + VghLantern__RoofVentPlacement__Mm(singleMin)
+                    + ' mm). Make the lantern longer or choose No Vent.',
+                    { BuiltWidthMm : narrow[0].WidthMm, StationWidthMm : narrow[0].StationWidthMm, SingleBayMinMm : singleMin, Opener : opener }));
+                return result;
+            }
+        }
+
         // -- Build the vents: first side first, lower long coordinate first -----------------
-        var s, w, built, first = true;
+        var s, w, built, first = true, builtAll = [];
         for (s = 0; s < sides.length; s++) {
-            for (w = 0; w < choice.Windows.length; w++) {
-                built  =  VghLantern__RoofVentPlacement__BuildVent(ctx, sides[s], choice.Windows[w], w + 1, first);
+            for (w = 0; w < windows.length; w++) {
+                built  =  VghLantern__RoofVentPlacement__BuildVent(ctx, sides[s], windows[w], w + 1, first);
                 first  =  false;
                 if (result.RidgeEndStopsAtRidgeBlock) {
                     built.Vent.OutermostPartLongAxisMm  =  [ built.Vent.LongAxisStartMm + rules.OutermostPartInsetMm,
                                                              built.Vent.LongAxisEndMm - rules.OutermostPartInsetMm ];   // <-- D26 on: the outermost own part, never past a ridge block face
+                    built.Vent.StationWidthMm  =  windows[w].StationWidthMm;             // <-- The width the record's limits were judged on (a ridge end counts)
+                    built.Vent.DetailParams.StationWidthMm  =  windows[w].StationWidthMm; // <-- The builder checks the record's limits on it (agreed key, 0.7.17)
+                    built.Vent.BayWidthsMm     =  built.Vent.DetailParams.BayWidthsMm.slice();   // <-- From the vent's own Left, as the builder takes them
                 }
-                result.Vents.push(built.Vent);
-                result.BarChanges  =  result.BarChanges.concat(built.Changes);
+                builtAll.push(built);
             }
         }
+
+        // -- D37: every pane either side of a moved or added bar is at least the bar
+        //    layout's own minimum, else no vents ---------------------------------------
+        var edgePanes  =  VghLantern__RoofVentPlacement__EdgePanes(builtAll, barStations, barSet.SetOut.LongAxisHalfSpanMm, tol);
+        if (edgePanes.length > 0) {
+            var layout   =  (typeof window !== 'undefined') ? window[BAR_LAYOUT] : null;
+            var minPane  =  layout ? layout[KEY_MIN_PANE] : null;
+            if (!(typeof minPane === 'number' && minPane > 0)) {
+                result.Warnings.push(VghLantern__RoofVentPlacement__Msg(WARN_RULES_UNAVAILABLE,
+                    'The minimum pane width of the glaze bar layout could not be read, so vents are not shown.',
+                    { Reason : 'glaze bar layout ' + KEY_MIN_PANE + ' unavailable' }));
+                return result;
+            }
+            var tight  =  edgePanes.reduce(function(a, b) { return b.WidthMm < a.WidthMm ? b : a; });
+            if (tight.WidthMm < minPane - 1e-6) {
+                result.Errors.push(VghLantern__RoofVentPlacement__Msg(ERR_EDGE_PANE_TOO_NARROW,
+                    'This vent needs a glaze bar at its edge by the ridge block, which would leave a pane of glass only '
+                    + VghLantern__RoofVentPlacement__Mm(tight.WidthMm) + ' mm wide; a pane needs at least '
+                    + VghLantern__RoofVentPlacement__Mm(minPane) + ' mm. Choose a wider glaze bar spacing or No Vent.',
+                    { VentId : tight.VentId, SlopeKey : tight.SlopeKey, BarLongAxisMm : tight.BarLongAxisMm,
+                      PaneWidthMm : tight.WidthMm, MinPaneWidthMm : minPane }));
+                return result;
+            }
+        }
+
+        builtAll.forEach(function(b) {
+            result.Vents.push(b.Vent);
+            result.BarChanges  =  result.BarChanges.concat(b.Changes);
+        });
         result.Enabled  =  result.Vents.length > 0;
         return result;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Panes Either Side of Each Moved or Added Bar (D37)
+    // ------------------------------------------------------------
+    // Per face: the standard long slope stations, the moved block bars taken off
+    // their ridge ends and every moved or added bar put at its vent edge, closed
+    // out to the eaves corners. Each such bar gives two panes, bar centre to bar
+    // centre along the eaves (an end pane runs to the corner).
+    function VghLantern__RoofVentPlacement__EdgePanes(builtAll, stations, halfSpanMm, tol) {
+        var byFace  =  {};
+        builtAll.forEach(function(b) {
+            b.Changes.forEach(function(c) {
+                if (c.Kind !== CHANGE_MOVE && c.Kind !== CHANGE_ADD) return;
+                if (!byFace[c.SlopeKey]) byFace[c.SlopeKey]  =  [];
+                byFace[c.SlopeKey].push(c);
+            });
+        });
+        var panes  =  [];
+        Object.keys(byFace).forEach(function(slopeKey) {
+            var edges  =  byFace[slopeKey];
+            var list   =  stations.filter(function(st) {
+                return !edges.some(function(c) { return c.FromLongAxisMm !== null && Math.abs(st - c.FromLongAxisMm) <= tol; });
+            }).concat(edges.map(function(c) { return c.LongAxisMm; }));
+            list.sort(function(a, b) { return a - b; });
+            var chain  =  [ -halfSpanMm ].concat(list, [ halfSpanMm ]);
+            edges.forEach(function(c) {
+                var k  =  chain.indexOf(c.LongAxisMm);
+                panes.push({ VentId : c.VentId, SlopeKey : slopeKey, BarLongAxisMm : c.LongAxisMm, WidthMm : chain[k] - chain[k - 1] });
+                panes.push({ VentId : c.VentId, SlopeKey : slopeKey, BarLongAxisMm : c.LongAxisMm, WidthMm : chain[k + 1] - chain[k] });
+            });
+        });
+        return panes;
     }
     // ------------------------------------------------------------
 
@@ -895,12 +1206,37 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             return VghLantern__RoofVentPlacement__Msg(ERR_WIDTH_ABOVE_MAX,
                 'The vent would be wider than ' + mm(ctx.Rules.MaxOverallWidthMm) + ' mm (' + widths.join(', ') + '). Reduce the glaze bar spacing or the vent bays.', detail);
         }
+        if (choice.Code === ERR_OPENER_NOT_OFFERED) {
+            return VghLantern__RoofVentPlacement__OpenerNotOffered(ctx.Opener);
+        }
         if (choice.Code === ERR_PER_SIDE_NO_FIT) {
             return VghLantern__RoofVentPlacement__Msg(ERR_PER_SIDE_NO_FIT,
                 'Two vents will not fit on each side of this lantern. Choose 1 Per Side or make the lantern longer.', detail);
         }
         return VghLantern__RoofVentPlacement__Msg(ERR_BAYS_EXCEED,
             'No vent of ' + VghLantern__RoofVentPlacement__BaysText(ctx.RequestedBays) + ' can sit centred on this ridge. Choose another bay count.', detail);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Opener Is Not Offered (D41)
+    // ------------------------------------------------------------
+    // A stored opener the record does not offer (an old or hand-edited design),
+    // or one it lists with no minimum width for any bay count. Worded without
+    // the stored id, as the Editor's RefusalWords.VentOpenerNotOffered.
+    function VghLantern__RoofVentPlacement__OpenerNotOffered(opener) {
+        return VghLantern__RoofVentPlacement__Msg(ERR_OPENER_NOT_OFFERED,
+            'This design\'s vent opener is not one the Detail Library offers. Choose ETR Vent, Manual Winder or No Vent.',
+            { OpenerType : opener });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Does the Record Give This Opener a Minimum Width?
+    // ------------------------------------------------------------
+    function VghLantern__RoofVentPlacement__HasOpenerMinimum(rules, opener) {
+        var table  =  rules.MinOverallWidthMmByBays || {};
+        return Object.keys(table).some(function(k) { return table[k] && typeof table[k][opener] === 'number'; });
     }
     // ------------------------------------------------------------
 
@@ -959,6 +1295,7 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
         VghLantern__RoofVentPlacement__Solve           : VghLantern__RoofVentPlacement__Solve,
         VghLantern__RoofVentPlacement__IsVentRequested : VghLantern__RoofVentPlacement__IsVentRequested,
         VghLantern__RoofVentPlacement__S0              : VghLantern__RoofVentPlacement__S0,
+        VghLantern__RoofVentPlacement__LeafEnvelope    : VghLantern__RoofVentPlacement__LeafEnvelope,
         VghLantern__RoofVentPlacement__ApplyMatrix     : VghLantern__RoofVentPlacement__ApplyMatrix,
         VghLantern__RoofVentPlacement__Determinant     : VghLantern__RoofVentPlacement__Determinant,
 
@@ -968,6 +1305,9 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
         VGHLANTERN__ROOFVENT__ERR_PER_SIDE_NO_FIT      : ERR_PER_SIDE_NO_FIT,
         VGHLANTERN__ROOFVENT__ERR_SLOPE_TOO_SHORT      : ERR_SLOPE_TOO_SHORT,
         VGHLANTERN__ROOFVENT__ERR_OVER_TRANSOM         : ERR_OVER_TRANSOM,
+        VGHLANTERN__ROOFVENT__ERR_TOO_NARROW_AT_BLOCKS : ERR_TOO_NARROW_AT_BLOCKS,
+        VGHLANTERN__ROOFVENT__ERR_EDGE_PANE_TOO_NARROW : ERR_EDGE_PANE_TOO_NARROW,
+        VGHLANTERN__ROOFVENT__ERR_OPENER_NOT_OFFERED   : ERR_OPENER_NOT_OFFERED,
         VGHLANTERN__ROOFVENT__WARN_PITCH_BELOW         : WARN_PITCH_BELOW,
         VGHLANTERN__ROOFVENT__WARN_RULES_UNAVAILABLE   : WARN_RULES_UNAVAILABLE,
         VGHLANTERN__ROOFVENT__WARN_SIDE_REMAPPED       : WARN_SIDE_REMAPPED,
@@ -976,7 +1316,9 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
         VGHLANTERN__ROOFVENT__FORCED_CENTRING          : FORCED_CENTRING,
         VGHLANTERN__ROOFVENT__CHANGE_STOP              : CHANGE_STOP,
         VGHLANTERN__ROOFVENT__CHANGE_REMOVE            : CHANGE_REMOVE,
-        VGHLANTERN__ROOFVENT__CHANGE_TRIM              : CHANGE_TRIM
+        VGHLANTERN__ROOFVENT__CHANGE_TRIM              : CHANGE_TRIM,
+        VGHLANTERN__ROOFVENT__CHANGE_MOVE              : CHANGE_MOVE,
+        VGHLANTERN__ROOFVENT__CHANGE_ADD               : CHANGE_ADD
     };
 
 // endregion -------------------------------------------------------------------

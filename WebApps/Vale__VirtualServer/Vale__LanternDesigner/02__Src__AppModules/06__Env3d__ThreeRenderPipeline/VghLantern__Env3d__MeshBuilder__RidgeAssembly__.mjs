@@ -43,6 +43,15 @@
    system index and resolved by the loader, so this module never tests a type
    name - it extrudes whatever list it is handed, in the order it is handed it.
 
+   LEAD RUNS (0.10.21, the D28 addendum)
+
+   Over a roof vent the ridge lead's vent-side wing ends where the vent's own
+   lead ends, so the lead is swept in runs along the ridge. The geometry brain
+   answers each part's runs (RidgeAssembly PartRuns: end points, planes and
+   the section for each); this module sweeps them and merges one part's runs
+   into its one mesh, so a part is still one pickable, isolatable mesh. A part
+   with one run is swept exactly as before.
+
    WHAT IS NOT BUILT HERE
 
    The octagonal block at each ridge end is a mesh component rather than a swept
@@ -51,6 +60,8 @@
    geometry brain publishes.
 
    ============================================================================= */
+
+import * as THREE from 'three';
 
 import {
     VghLantern__Env3d__MaterialLibrary__MillAluminium,
@@ -192,6 +203,91 @@ import {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Lead Runs Over Roof Vents
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | The Vent Placement the Ridge Lead Follows
+    // ------------------------------------------------------------
+    // The bar set's own VentPlacement when the caller passes the bar set: the
+    // solve the bars were cut for, so the lead and the vents cannot disagree.
+    // A caller with only the lantern gets the placement's own solve, as the
+    // vent builder does. Null with no vent asked for, and never a throw: a lead
+    // that cannot find its vents is drawn standard, and says why.
+    function VghLantern__Env3d__RidgeAssembly__VentPlacement(skeleton, lantern, barSet, warnings) {
+        if (barSet && barSet.VentPlacement) return barSet.VentPlacement;
+
+        const Placement  =  window.VghLantern__Geometry__RoofVentPlacement;
+        if (!Placement || typeof Placement.VghLantern__RoofVentPlacement__IsVentRequested !== 'function') return null;
+        if (!Placement.VghLantern__RoofVentPlacement__IsVentRequested(lantern)) return null;
+
+        try {
+            return Placement.VghLantern__RoofVentPlacement__Solve(lantern, skeleton);
+        } catch (error) {
+            warnings.push('The roof vent placement could not be solved for the ridge lead: ' + (error && error.message));
+            return null;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Sweep a Part's Runs Into One Mesh
+    // ------------------------------------------------------------
+    // Each run is swept by the shared run-set path on its own section, then
+    // the buffers are joined: a run's vertices are its own (the sweep shares
+    // none between runs), so the normals come out as each run's would, and the
+    // spans are shifted so a pick still names the ridge.
+    function VghLantern__Env3d__RidgeAssembly__BuildRunsMesh(runs, record, material, meshName, spansOut) {
+        const positions  =  [];
+        const uvs        =  [];
+        const indices    =  [];
+        let vertexBase   =  0;
+        let triangleBase =  0;
+        let r, k, mesh, spans, geometry, pos, uv, idx;
+
+        for (r = 0; r < runs.length; r++) {
+            spans  =  [];
+            mesh   =  VghLantern__Env3d__SectionSolid__BuildRunSetMesh(
+                runs[r].Faces,
+                [{ Record : record, StartMm : runs[r].StartMm, EndMm : runs[r].EndMm, Planes : runs[r].Planes }],
+                material, meshName, spans, 0);
+            if (!mesh) continue;
+
+            geometry  =  mesh.geometry;
+            pos       =  geometry.attributes.position.array;
+            uv        =  geometry.attributes.uv.array;
+            idx       =  geometry.index.array;
+
+            for (k = 0; k < pos.length; k++) positions.push(pos[k]);
+            for (k = 0; k < uv.length; k++)  uvs.push(uv[k]);
+            for (k = 0; k < idx.length; k++) indices.push(idx[k] + vertexBase);
+            for (k = 0; k < spans.length; k++) {
+                spansOut.push({ Record : spans[k].Record, SpanStart : spans[k].SpanStart + triangleBase, SpanCount : spans[k].SpanCount });
+            }
+
+            vertexBase    +=  pos.length / 3;
+            triangleBase  +=  idx.length / 3;
+            geometry.dispose();                                                // <-- Its arrays are copied out; the run mesh itself is never shown
+        }
+
+        if (indices.length === 0) return null;
+
+        const merged  =  new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        merged.setAttribute('uv',       new THREE.Float32BufferAttribute(uvs, 2));
+        merged.setIndex(indices);
+        merged.computeVertexNormals();
+        merged.computeBoundingSphere();
+
+        const out  =  new THREE.Mesh(merged, material);
+        out.name   =  meshName;
+        return out;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Build Entry Point
 // -----------------------------------------------------------------------------
 
@@ -205,8 +301,11 @@ import {
     // A pyramid has no ridge and returns an empty summary without a warning. That
     // is not a failure, it is a roof form, and the block at its apex is still
     // built by the block builder.
-    export async function VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(targetGroup, skeleton, lantern) {
-        const summary  =  { Parts : [], RidgeLengthMm : 0, Warnings : [], DepthResolution : null, TypeKey : '' };
+    //
+    // barSet is optional (0.10.21): its VentPlacement is what the lead's runs
+    // follow. Without it the placement is solved here (see VentPlacement).
+    export async function VghLantern__Env3d__MeshBuilder__RidgeAssembly__Build(targetGroup, skeleton, lantern, barSet) {
+        const summary  =  { Parts : [], RidgeLengthMm : 0, Warnings : [], DepthResolution : null, TypeKey : '', LeadRuns : [] };
         if (!targetGroup || !skeleton) return summary;
 
         const Geometry  =  window.VghLantern__Geometry__RidgeAssembly;
@@ -246,6 +345,20 @@ import {
 
         const finishes  =  VghLantern__Env3d__RidgeAssembly__Finishes(lantern);
 
+        // LEAD RUNS | Where the lead follows a roof vent (0.10.21). No vent, no
+        // zones, and every part is the one run it always was.
+        const RulesLoader  =  window.VghLantern__AppData__RoofVentRulesLoader;
+        const placement    =  VghLantern__Env3d__RidgeAssembly__VentPlacement(skeleton, lantern, barSet, summary.Warnings);
+        const leadZones    =  placement
+            ? Geometry.VghLantern__RidgeAssembly__LeadZones(skeleton, {
+                PitchDegrees  : pitch,
+                VentPlacement : placement,
+                VentRules     : (RulesLoader && typeof RulesLoader.VghLantern__RoofVentRulesLoader__GetRules === 'function')
+                    ? RulesLoader.VghLantern__RoofVentRulesLoader__GetRules() : null
+            })
+            : { Zones : [], Warnings : [] };
+        summary.Warnings  =  summary.Warnings.concat(leadZones.Warnings);
+
         summary.DepthResolution  =  depths;
         summary.TypeKey          =  Loader.VghLantern__RidgeSystemLoader__TypeKey(lantern);
         summary.RidgeLengthMm    =  Math.hypot(
@@ -264,24 +377,31 @@ import {
             part  =  adapted[p];
             if (!part.Faces || part.Faces.length === 0) continue;
 
-            // ONE RUN PER PART | The ridge is a single member, so the run set has
-            // one entry. It is still built through the shared run-set path rather
-            // than a special case, because the hip's four runs use the identical
-            // call and one code shape across the two is worth more than the loop
-            // saved on this one.
-            runs  =  [{
-                Record  : ridgeMember,
-                StartMm : ridgeMember.Start,
-                EndMm   : ridgeMember.End,
-                Planes  : Geometry.VghLantern__RidgeAssembly__EndPlanesForPart(part.PartKey, skeleton)
-            }];
+            // THE RUNS | The geometry brain's answer. One run for every part but
+            // a lead over roof vents, built through the shared run-set path as it
+            // always was, because the hip's four runs use the identical call and
+            // one code shape across the two is worth more than the loop saved.
+            // A lead over vents comes in several runs, each on its own section,
+            // merged into the part's one mesh.
+            runs      =  Geometry.VghLantern__RidgeAssembly__PartRuns(parts[p], part, skeleton, leadZones.Zones, {
+                PitchDegrees : pitch,
+                BeamDeltaMm  : depths.Ridge.DeltaFromAuthoredMm
+            });
+            if (runs.length === 0) continue;
 
             material  =  VghLantern__Env3d__RidgeAssembly__MaterialForPart(part.PartKey, finishes);
             spans     =  [];
-            mesh      =  VghLantern__Env3d__SectionSolid__BuildRunSetMesh(
-                part.Faces, runs, material,
-                'VghLantern__Env3d__Ridge__' + part.PartKey,
-                spans, 0);
+            mesh      =  runs.length === 1
+                ? VghLantern__Env3d__SectionSolid__BuildRunSetMesh(
+                    runs[0].Faces,
+                    [{ Record : ridgeMember, StartMm : runs[0].StartMm, EndMm : runs[0].EndMm, Planes : runs[0].Planes }],
+                    material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans, 0)
+                : VghLantern__Env3d__RidgeAssembly__BuildRunsMesh(
+                    runs, ridgeMember, material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans);
+
+            if (runs.length > 1) {
+                summary.LeadRuns.push({ PartKey : part.PartKey, RunCount : runs.length });
+            }
 
             if (!mesh) continue;
 

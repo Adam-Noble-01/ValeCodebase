@@ -18,7 +18,12 @@
    - Also a Web Worker over node:worker_threads, so the app's real worker pools
      run headless, with switches to take workers away, refuse them, or make one
      die part way through a run.
-   - Reads design files and writes nothing.
+   - Reaches the Detail Library beside the Lantern as the browser does, so roof
+     vents build: its files and imports from its folder, its API routes from the
+     API's own code (Python with Flask, as the Detail Library API runs), and the
+     vent rules from their record on disk.
+   - Reads design files and writes nothing, but for one empty scratch folder in
+     the system temp (the Detail Library API's VALE_ROOT).
 
    ---------------------------------------------------------------------------
 
@@ -62,6 +67,24 @@
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   09-Dec-2026 - Version 0.10.22 - Roof vents build headless, as in the browser
+                 (DATUM v1.41 and v1.42). AppPathForUrl answers a file: URL from
+                 its own path (the vent host adapter fetches its config by
+                 new URL(..., import.meta.url), which was answered 404). The
+                 Detail Library beside the Lantern is reached as the browser
+                 reaches it at /detail-library/: its files and module imports
+                 (the vent runtime) from its own folder, its API routes (the lean
+                 bundle, the DataLib materials) from the API's own route
+                 functions, and the vent rules from the record the rules config
+                 names for Node, through the loader's UseRecord. Nothing of the
+                 Detail Library is copied. Without these every harness-driven
+                 check built no vents. The API's Python child gets only the
+                 environment it needs and an empty scratch VALE_ROOT, checked
+                 still empty when the run ends; its answers are kept for that run
+                 only; and no Python, no Flask or no API stops the check on one
+                 line rather than drawing without vents. The Lantern API's three
+                 index routes are answered in its { ok, data } envelope, so the
+                 loaders take them as the browser does instead of falling back.
    04-Dec-2026 - Version 0.10.7 - Created: the harness half of the intersect
                  kernel check, shared with the cut lines in the workers check, and
                  the Web Worker over worker_threads.
@@ -69,8 +92,10 @@
    ============================================================================= */
 
 import fs       from 'fs';
+import os       from 'os';
 import path     from 'path';
 import vm       from 'vm';
+import { spawnSync } from 'child_process';
 import { register } from 'node:module';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -91,6 +116,20 @@ import { fileURLToPath, pathToFileURL } from 'url';
     const FAKE_ORIGIN  =  'http://vghlantern.local/';                         // <-- Relative URLs are resolved against this, then mapped back to the app folder
 
     const MAIN_CONFIG_REL  =  '02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json';
+
+    // The Detail Library beside the Lantern, which the roof vents are read from
+    // at runtime and never copied (Lantern lesson L224). The browser reaches it at
+    // the base URL the 3D vent config names; here its files and module imports
+    // come from its own folder, and its API routes from the API's own route
+    // functions (DetailLibraryApi below), run with no server and no sign-in.
+    const DL_DIR                 =  path.join(APP_DIR, '..', 'Vale__ValeVision__DetailLibrary');
+    const DL_API_DIR             =  path.join(APP_DIR, '..', 'Server__Api', 'Api__ValeVision__DetailLibrary');
+    const DL_VALE_ROOT           =  path.join(os.tmpdir(), 'VghLantern__DevCheck__DetailLibraryValeRoot');   // <-- The API's VALE_ROOT: an empty scratch folder, so no mirror is read or written
+    const VENT_3D_CONFIG_REL     =  '02__Src__AppModules/06__Env3d__ThreeRenderPipeline/Na__Env3d__RoofVents__Config.json';
+    const VENT_RULES_CONFIG_REL  =  '02__Src__AppModules/02__AppData/VghLantern__AppData__RoofVentRules__Config__.json';
+    const DL_URL_PREFIX          =  JSON.parse(fs.readFileSync(path.join(APP_DIR, VENT_3D_CONFIG_REL), 'utf8'))
+                                        .VghLantern__Env3d__RoofVents__Config.VghLantern__Env3d__RoofVents__Config__Runtime
+                                        .DetailLibraryBaseUrl.replace(/^\/+|\/+$/g, '') + '/';     // <-- 'detail-library/', from the config the host adapter reads
 
     // The overlay list and the script order are the Lantern Designer MCP's
     // (96__Dev__McpServer__Python\Na__LanternDesignerMcp__NodeRunner__Engine__.cjs),
@@ -167,7 +206,9 @@ import { fileURLToPath, pathToFileURL } from 'url';
         [ 'VghLantern__AppData__BaseFrameSystemLoader',       'VghLantern__BaseFrameSystemLoader__LoadIndex' ],
         [ 'VghLantern__AppData__InteriorJoinerySystemLoader', 'VghLantern__InteriorJoinerySystemLoader__LoadIndex' ],
         [ 'VghLantern__AppData__RidgeSystemLoader',           'VghLantern__RidgeSystemLoader__LoadIndex' ],
-        [ 'VghLantern__AppData__HipSystemLoader',             'VghLantern__HipSystemLoader__LoadIndex' ]
+        [ 'VghLantern__AppData__HipSystemLoader',             'VghLantern__HipSystemLoader__LoadIndex' ],
+        [ 'VghLantern__AppData__BaseFrameSystemLoader',       'VghLantern__BaseFrameSystemLoader__PreloadParts' ],          // <-- D44 (DATUM v1.52): the eaves sections the solve's winder check reads synchronously
+        [ 'VghLantern__AppData__InteriorJoinerySystemLoader', 'VghLantern__InteriorJoinerySystemLoader__PreloadParts' ]     // <-- D44: every cornice choice's sections, the same
     ];
     // ------------------------------------------------------------
 
@@ -214,7 +255,10 @@ import { fileURLToPath, pathToFileURL } from 'url';
     // reaches clipper2-js through three-edge-projection's index). Vendored .js
     // files carry ES module syntax without a package.json saying so, so every .js
     // under the app folder is loaded as a module (the classic scripts are never
-    // imported; they run in vm).
+    // imported; they run in vm). The browser's /detail-library/ imports (the roof
+    // vent runtime, imported by URL from the 3D vent config) resolve into the
+    // Detail Library's own folder, whose .js files are modules too, and whose
+    // 'three' is this page's vendored copy, as the import map gives it.
     function VghLantern__DevCheck__NodeHarness__RegisterHooks() {
         const vendored  =  function(folder, file) {
             return pathToFileURL(path.join(VENDOR_DIR, folder, file)).href;
@@ -235,13 +279,17 @@ import { fileURLToPath, pathToFileURL } from 'url';
             'three/addons/' : pathToFileURL(path.join(VENDOR_DIR, '01__Vendor__ThreeJs__v0.184.0', 'examples', 'jsm')).href + '/'
         };
         const appUrl  =  pathToFileURL(APP_DIR).href + '/';
+        const dlUrl   =  pathToFileURL(DL_DIR).href + '/';
 
         const source  =  [
             'const EXACT  = ' + JSON.stringify(exact) + ';',
             'const PREFIX = ' + JSON.stringify(prefix) + ';',
             'const APP    = ' + JSON.stringify(appUrl) + ';',
+            'const DL     = ' + JSON.stringify(dlUrl) + ';',
+            'const DLBASE = ' + JSON.stringify('/' + DL_URL_PREFIX) + ';',
             'export async function resolve(specifier, context, nextResolve) {',
             '    if (Object.prototype.hasOwnProperty.call(EXACT, specifier)) return { url : EXACT[specifier], shortCircuit : true };',
+            '    if (specifier.indexOf(DLBASE) === 0) return { url : DL + specifier.slice(DLBASE.length).split("?")[0].split("#")[0], shortCircuit : true };',
             '    const keys = Object.keys(PREFIX);',
             '    for (let k = 0; k < keys.length; k++) {',
             '        if (specifier.indexOf(keys[k]) === 0) return { url : PREFIX[keys[k]] + specifier.slice(keys[k].length), shortCircuit : true };',
@@ -249,7 +297,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
             '    return nextResolve(specifier, context);',
             '}',
             'export async function load(url, context, nextLoad) {',
-            '    if (url.indexOf(APP) === 0 && /\\.js$/.test(url)) return nextLoad(url, Object.assign({}, context, { format : "module" }));',
+            '    if ((url.indexOf(APP) === 0 || url.indexOf(DL) === 0) && /\\.js$/.test(url)) return nextLoad(url, Object.assign({}, context, { format : "module" }));',
             '    return nextLoad(url, context);',
             '}'
         ].join('\n');
@@ -304,22 +352,191 @@ import { fileURLToPath, pathToFileURL } from 'url';
     // ------------------------------------------------------------
 
 
+    // MODULE CONSTANTS | The Lantern API's Index Routes and the Files They Serve
+    // ------------------------------------------------------------
+    // As the Lantern API's wsgi.py maps them (Na__Lantern__Index), which answers
+    // each in an { ok, data } envelope: the loaders read payload.data, and a bare
+    // document reads as not-ok, so they fell back to the same file with an
+    // "API route unavailable" line (the asset registry silently).
+    const LANTERN_API_INDEXES  =  {
+        'api/component-index' : '05__Data__LanternComponentLibrary/VghLantern__ComponentDataIndex__.json',
+        'api/profile-index'   : '06__Data__LanternProfileLibrary/VghLantern__ProfileDataIndex__.json',
+        'api/asset-registry'  : 'VghLantern__AssetRegistry__.json'
+    };
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Lantern API Index Route, Answered in the API's Envelope, or Null
+    // ------------------------------------------------------------
+    function VghLantern__DevCheck__NodeHarness__LanternApiIndex(url, NodeResponse) {
+        let clean  =  String(url || '');
+        if (clean.indexOf(FAKE_ORIGIN) === 0) clean  =  clean.slice(FAKE_ORIGIN.length);
+        clean  =  clean.split('?')[0].split('#')[0].replace(/^\.\//, '').replace(/^\/+/, '');
+        if (!Object.prototype.hasOwnProperty.call(LANTERN_API_INDEXES, clean)) return null;
+
+        const file  =  path.join(APP_DIR, LANTERN_API_INDEXES[clean]);
+        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+            return new NodeResponse(JSON.stringify({ ok : false, error : clean + ' not found' }), { status : 404, headers : { 'Content-Type' : 'application/json' } });
+        }
+        const text  =  fs.readFileSync(file, 'utf8');
+        const body  =  '{"ok":true,"data":' + ((text.charCodeAt(0) === 0xFEFF) ? text.slice(1) : text) + '}';   // <-- A leading byte order mark would break the envelope
+        return new NodeResponse(body, { status : 200, headers : { 'Content-Type' : 'application/json' } });
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Map a Fetched URL Back to a File in the App Folder
     // ------------------------------------------------------------
     function VghLantern__DevCheck__NodeHarness__AppPathForUrl(url) {
         let clean  =  String(url || '');
+
+        // A module's own file: URL, as new URL('./x.json', import.meta.url) makes it
+        // in Node: the file beside the module, which the browser would fetch from
+        // the same place over http. Its search and hash are dropped by fileURLToPath.
+        if (/^file:/i.test(clean)) return fileURLToPath(clean);
+
         if (clean.indexOf(FAKE_ORIGIN) === 0) clean  =  clean.slice(FAKE_ORIGIN.length);
 
         clean  =  clean.split('?')[0].split('#')[0].replace(/^\.\//, '').replace(/^\/+/, '');
         clean  =  decodeURIComponent(clean);
 
-        // The API routes the browser asks for, answered by their static indexes
-        // as the Lantern Designer MCP answers them.
-        if (clean === 'api/component-index') return path.join(APP_DIR, '05__Data__LanternComponentLibrary', 'VghLantern__ComponentDataIndex__.json');
-        if (clean === 'api/profile-index')   return path.join(APP_DIR, '06__Data__LanternProfileLibrary', 'VghLantern__ProfileDataIndex__.json');
-        if (clean === 'api/asset-registry')  return path.join(APP_DIR, 'VghLantern__AssetRegistry__.json');
+        // The API routes the browser asks for, answered from their static indexes,
+        // the files the Lantern API itself reads (fetch wraps them as it does).
+        if (Object.prototype.hasOwnProperty.call(LANTERN_API_INDEXES, clean)) return path.join(APP_DIR, LANTERN_API_INDEXES[clean]);
+
+        // A Detail Library file (the vent runtime's GLB copies and the like), from
+        // its own folder beside the Lantern. Its API routes never reach here.
+        if (clean.indexOf(DL_URL_PREFIX) === 0) return path.join(DL_DIR, clean.slice(DL_URL_PREFIX.length));
 
         return path.join(APP_DIR, clean);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Detail Library API Request, or Null
+    // ------------------------------------------------------------
+    // { Route : 'library/bundle/44_3001', Query : 'opener=etr&lean=1&...' } for a
+    // URL under the Detail Library's /api/, the query kept as sent.
+    function VghLantern__DevCheck__NodeHarness__DetailLibraryApiRoute(url) {
+        let clean  =  String(url || '');
+        if (clean.indexOf(FAKE_ORIGIN) === 0) clean  =  clean.slice(FAKE_ORIGIN.length);
+        clean  =  clean.split('#')[0].replace(/^\.\//, '').replace(/^\/+/, '');
+
+        const apiPrefix  =  DL_URL_PREFIX + 'api/';
+        if (clean.indexOf(apiPrefix) !== 0) return null;
+
+        const rest   =  clean.slice(apiPrefix.length);
+        const query  =  rest.indexOf('?');
+        return { Route : decodeURIComponent(query < 0 ? rest : rest.slice(0, query)), Query : (query < 0) ? '' : rest.slice(query + 1) };
+    }
+    // ------------------------------------------------------------
+
+
+    // MODULE CONSTANTS | The Detail Library API's Own Route Functions, Run Once Each
+    // ------------------------------------------------------------
+    // Python read from stdin calls the route function itself, beneath the
+    // blueprint's before-request sign-in, inside a Flask request context: no
+    // listener, no network, no sign-in, no password. The bundle route's opener
+    // and exclude filters, lean copies and version stamp are the payload
+    // module's own functions (apply_opener_filter, apply_exclude, apply_lean,
+    // version_stamp), but gathering the parts and the status gate live only
+    // inside the route, so the route is called whole, with a staff user put in
+    // for that one gate (an App Admin, as the agents' testing server signs the
+    // page in); the DataLib route reads the very file the server's does. The
+    // child gets only the environment it needs (no secret can reach it), and
+    // VALE_ROOT is an empty scratch folder: the API then reads the object
+    // library beside it, writes nothing, and the folder is checked still empty
+    // when the run ends. Body on stdout, 'STATUS <code>' last on stderr.
+    const DL_API_BRIDGE  =  [
+        'import os, sys',
+        'from pathlib import Path',
+        'api_dir = Path(sys.argv[1]).resolve()',
+        'route   = sys.argv[2].strip("/")',
+        'query   = sys.argv[3]',
+        'os.environ["VALE_ROOT"] = str(Path(sys.argv[4]).resolve())',
+        'for p in (api_dir, api_dir.parent / "Api__Shared"):',
+        '    sys.path.insert(0, str(p))',
+        'from flask import Flask',
+        'import DetailLibrary__Api__Library__ as L',
+        'L.Na__Auth__CurrentUser = lambda: {"level": "AppAdmin", "code": "DEVCHECK", "name": "Lantern dev check"}',
+        'app = Flask("VghLanternDevCheck")',
+        'with app.test_request_context("/api/" + route + ("?" + query if query else "")):',
+        '    if route.startswith("library/bundle/"):',
+        '        result = L.get_detail_bundle(route.split("/")[-1])',
+        '    elif route.startswith("datalib/"):',
+        '        result = L.get_datalib(route.split("/")[-1])',
+        '    else:',
+        '        result = (app.response_class(\'{"ok": false, "error": "not answered by the dev check harness"}\', mimetype="application/json"), 404)',
+        '    code = 200',
+        '    if isinstance(result, tuple):',
+        '        result, code = result[0], result[1]',
+        '    body = result.get_data()',
+        'sys.stdout.buffer.write(body)',
+        'sys.stdout.flush()',
+        'sys.stderr.write("STATUS %d\\n" % code)'
+    ].join('\n');
+    const DL_API_ANSWERS   =  new Map();                                       // <-- In memory only: one run's answers, one Python child per distinct request
+    const DL_API_ENV_KEYS  =  ['PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'APPDATA'];   // <-- APPDATA: the DataLib folder the API reads; nothing else is passed
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Stop the Check, Loudly, on One Line
+    // ------------------------------------------------------------
+    // A harness that quietly built no vents would pass checks it never ran.
+    function VghLantern__DevCheck__NodeHarness__StopForDetailLibrary(reason) {
+        console.error('[VghLantern DevCheck] STOP: roof vents need Python with Flask and the Detail Library API at ' + DL_API_DIR + ': ' + reason);
+        process.exit(1);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Answer a Detail Library API Request
+    // ------------------------------------------------------------
+    function VghLantern__DevCheck__NodeHarness__DetailLibraryApi(route, NodeResponse) {
+        const key  =  route.Route + '?' + route.Query;
+
+        if (!DL_API_ANSWERS.has(key)) {
+            if (!fs.existsSync(path.join(DL_API_DIR, 'DetailLibrary__Api__Library__.py'))) {
+                VghLantern__DevCheck__NodeHarness__StopForDetailLibrary('DetailLibrary__Api__Library__.py is not there');
+            }
+            VghLantern__DevCheck__NodeHarness__WatchScratchRoot();
+
+            const env  =  {};
+            DL_API_ENV_KEYS.forEach(function(name) { if (process.env[name] !== undefined) env[name]  =  process.env[name]; });
+
+            const run     =  spawnSync('python', ['-I', '-B', '-', DL_API_DIR, route.Route, route.Query, DL_VALE_ROOT],
+                                       { input : DL_API_BRIDGE, env : env, maxBuffer : 512 * 1024 * 1024, windowsHide : true });
+            const tail    =  String(run.stderr || '');
+            const status  =  tail.match(/STATUS (\d+)\s*$/);
+            if (!status) {
+                const lines  =  tail.split(/\r?\n/).filter(function(line) { return line.trim(); });
+                VghLantern__DevCheck__NodeHarness__StopForDetailLibrary(run.error ? ('python could not be run (' + run.error.code + ')') :
+                    (lines.length ? lines[lines.length - 1].trim() : ('python ended with code ' + run.status)));
+            }
+            DL_API_ANSWERS.set(key, { Status : Number(status[1]), Body : run.stdout });
+        }
+
+        const answer  =  DL_API_ANSWERS.get(key);
+        return new NodeResponse(answer.Body, { status : answer.Status, headers : { 'Content-Type' : 'application/json' } });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Make the Scratch VALE_ROOT, and Check It Still Empty at the End
+    // ------------------------------------------------------------
+    let isScratchRootWatched  =  false;
+    function VghLantern__DevCheck__NodeHarness__WatchScratchRoot() {
+        if (isScratchRootWatched) return;
+        isScratchRootWatched  =  true;
+
+        fs.mkdirSync(DL_VALE_ROOT, { recursive : true });
+        process.on('exit', function() {
+            const left  =  fs.existsSync(DL_VALE_ROOT) ? fs.readdirSync(DL_VALE_ROOT) : [];
+            if (left.length) {
+                console.error('[VghLantern DevCheck] FAIL: the Detail Library API wrote into its scratch VALE_ROOT ' + DL_VALE_ROOT + ': ' + left.join(', '));
+                process.exitCode  =  1;
+            }
+        });
     }
     // ------------------------------------------------------------
 
@@ -369,6 +586,12 @@ import { fileURLToPath, pathToFileURL } from 'url';
         const NodeResponse  =  globalThis.Response;
         globalThis.fetch  =  function(input) {
             const url     =  (typeof input === 'string') ? input : ((input && input.url) ? input.url : String(input));
+            const dlApi   =  VghLantern__DevCheck__NodeHarness__DetailLibraryApiRoute(url);
+            if (dlApi) return Promise.resolve(VghLantern__DevCheck__NodeHarness__DetailLibraryApi(dlApi, NodeResponse));
+
+            const index   =  VghLantern__DevCheck__NodeHarness__LanternApiIndex(url, NodeResponse);
+            if (index) return Promise.resolve(index);
+
             const target  =  VghLantern__DevCheck__NodeHarness__AppPathForUrl(url);
 
             if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
@@ -447,11 +670,30 @@ import { fileURLToPath, pathToFileURL } from 'url';
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Hand the Roof Vent Rules to Their Loader From the Record on Disk
+    // ------------------------------------------------------------
+    // The Node route the rules config names (Source__NodeRecordPath), through the
+    // loader's own UseRecord, as the SketchUp vent dev check does: the browser's
+    // route is the API's parts=record answer, which holds this same record.
+    function VghLantern__DevCheck__NodeHarness__UseVentRules() {
+        const rulesConfig  =  JSON.parse(fs.readFileSync(path.join(APP_DIR, VENT_RULES_CONFIG_REL), 'utf8'));
+        const source       =  rulesConfig.VghLantern__RoofVentRules__Config.VghLantern__RoofVentRules__Config__Source;
+        const record       =  JSON.parse(fs.readFileSync(path.join(APP_DIR, source.Source__NodeRecordPath), 'utf8'));
+        const loader       =  globalThis.VghLantern__AppData__RoofVentRulesLoader;
+
+        if (!loader || typeof loader.VghLantern__RoofVentRulesLoader__UseRecord !== 'function') {
+            throw new Error('VghLantern__AppData__RoofVentRulesLoader.VghLantern__RoofVentRulesLoader__UseRecord is missing');
+        }
+        return loader.VghLantern__RoofVentRulesLoader__UseRecord(record, rulesConfig, { ValeId : source.Source__ValeId, ContentSha256 : 'disk' });
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Boot Everything a Staged Lantern Needs
     // ------------------------------------------------------------
-    // The hooks, the browser surface, the merged config, the classic scripts and
-    // the indexes, in that order. Install the Worker (InstallWorker) before
-    // importing any module that makes workers.
+    // The hooks, the browser surface, the merged config, the classic scripts, the
+    // indexes and the roof vent rules, in that order. Install the Worker
+    // (InstallWorker) before importing any module that makes workers.
     export async function VghLantern__DevCheck__NodeHarness__Boot() {
         VghLantern__DevCheck__NodeHarness__RegisterHooks();
         VghLantern__DevCheck__NodeHarness__InstallBrowserSurface();
@@ -461,6 +703,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 
         VghLantern__DevCheck__NodeHarness__BootClassicScripts(appConfig, state);
         await VghLantern__DevCheck__NodeHarness__WarmIndexes();
+        VghLantern__DevCheck__NodeHarness__UseVentRules();
 
         return { AppConfig : appConfig, State : state };
     }

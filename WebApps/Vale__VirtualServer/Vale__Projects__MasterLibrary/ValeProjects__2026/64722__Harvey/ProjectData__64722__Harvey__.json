@@ -1,0 +1,388 @@
+{
+    "projectName": "Harvey",
+    "projectCode": "64722",
+    "productionData": {
+        "input": "NOT YET REVIEWED",
+        "conceptArtist": "Rachael",
+        "designer": "Dan",
+        "additionalNotes": "Write a description here. Credit artists or add critique if work is subpar and caused issues."
+    },
+    "scheduleData": {
+        "dateReceived": "NOT YET REVIEWED",
+        "dateFulfilled": "10-Dec-2026",
+        "timeTaken": "NOT YET REVIEWED"
+    },
+    "images": [
+        "IMG01__3dView__MainShot____WhitecardImage__10-Dec-2026.png",
+        "IMG02__3dView__FullContext-02____WhitecardImage__10-Dec-2026.png",
+        "IMG03__3dView__FullContext-03____WhitecardImage__10-Dec-2026.png",
+        "IMG04__3dView__CloseUp-01____WhitecardImage__10-Dec-2026.png",
+        "IMG05__3dView__CloseUp-02____WhitecardImage__10-Dec-2026.png",
+        "IMG06__3dView__MainDoors____WhitecardImage__10-Dec-2026.png",
+        "IMG07__3dView__BirdsEye____WhitecardImage__10-Dec-2026.png"
+    ],
+    "ProjectType": "Whitecard",
+    "valeVision_ModelUrls": [
+        "Harvey__01__OrbitHelperCube__MeshModel__.glb",
+        "Harvey__TrueVision__LandscapeEnvironment__MeshModel__.glb",
+        "Harvey__TrueVision__MainBuildingModel__Existing__LineworkModel__.glb",
+        "Harvey__TrueVision__MainBuildingModel__Existing__MeshModel__.glb",
+        "Harvey__TrueVision__MainBuildingModel__Proposed__LineworkModel__.glb",
+        "Harvey__TrueVision__MainBuildingModel__Proposed__MeshModel__.glb"
+    ],
+    "valeVision_Camera__DefaultPosition": {
+        "Camera__DefaultPosition__Description": "All camera position/target values are integer millimeters; convert to 3D units in code.",
+        "Camera__DefaultPos": {
+            "Camera__DefaultPos__PosX": -5000,
+            "Camera__DefaultPos__PosY": 2800,
+            "Camera__DefaultPos__PosZ": 3250
+        },
+        "Camera__DefaultTarget": {
+            "Camera__DefaultTarget__TargetX": -1250,
+            "Camera__DefaultTarget__TargetY": 2570,
+            "Camera__DefaultTarget__TargetZ": -350
+        },
+        "Camera__DefaultRotation": {
+            "Camera__DefaultRotation__RotX": -0.073,
+            "Camera__DefaultRotation__RotY": -0.8346,
+            "Camera__DefaultRotation__RotZ": -0.0541
+        },
+        "Camera__DefaultMisc": {
+            "Camera__DefaultMisc__Fov": 29.8628
+        }
+    },
+    "allImages": [
+        "IMG01__3dView__MainShot____WhitecardImage__10-Dec-2026.png",
+        "IMG02__3dView__FullContext-02____WhitecardImage__10-Dec-2026.png",
+        "IMG03__3dView__FullContext-03____WhitecardImage__10-Dec-2026.png",
+        "IMG04__3dView__CloseUp-01____WhitecardImage__10-Dec-2026.png",
+        "IMG05__3dView__CloseUp-02____WhitecardImage__10-Dec-2026.png",
+        "IMG06__3dView__MainDoors____WhitecardImage__10-Dec-2026.png",
+        "IMG07__3dView__BirdsEye____WhitecardImage__10-Dec-2026.png"
+    ],
+    "displayImages": [
+        "IMG01__3dView__MainShot____WhitecardImage__10-Dec-2026.png",
+        "IMG02__3dView__FullContext-02____WhitecardImage__10-Dec-2026.png",
+        "IMG03__3dView__FullContext-03____WhitecardImage__10-Dec-2026.png",
+        "IMG04__3dView__CloseUp-01____WhitecardImage__10-Dec-2026.png",
+        "IMG05__3dView__CloseUp-02____WhitecardImage__10-Dec-2026.png",
+        "IMG06__3dView__MainDoors____WhitecardImage__10-Dec-2026.png",
+        "IMG07__3dView__BirdsEye____WhitecardImage__10-Dec-2026.png"
+    ],
+    "thumbnailImage": "IMG01__3dView__MainShot____WhitecardImage__10-Dec-2026__Thumbnail__524p__.webp",
+    "ValeVison3D__SketchUpCameraData": {
+        "captured_at": "10-Dec-2026 at 13:50",
+        "model_name": "Harvey__WhiteCardModel__0.6.0__",
+        "coordinate_system": "SketchUp_Z_up",
+        "units": "mm",
+        "note": "Axis swap (Z-up -> Y-up) is handled by the ValeVision3D web app.",
+        "scenes": [
+            {
+                "scene_name": "IMG01__3dView__MainShot__",
+                "scene_description": "Full Context",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 33629,
+                        "y": -8615,
+                        "z": 3350
+                    },
+                    "target": {
+                        "x": 12769,
+                        "y": 12244,
+                        "z": 3350
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": -0.707124,
+                        "y": 0.70709,
+                        "z": 0
+                    },
+                    "fov_degrees": 27,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG02__3dView__FullContext-02__",
+                "scene_description": "Full Context 02",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 112,
+                        "y": -14360,
+                        "z": 3350
+                    },
+                    "target": {
+                        "x": 9074,
+                        "y": 13221,
+                        "z": 3350
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": 0.309029,
+                        "y": 0.951053,
+                        "z": 0
+                    },
+                    "fov_degrees": 32,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG03__3dView__FullContext-03__",
+                "scene_description": "Full Context 03",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 36177,
+                        "y": 21792,
+                        "z": 3350
+                    },
+                    "target": {
+                        "x": 12534,
+                        "y": 12239,
+                        "z": 3350
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": -0.927176,
+                        "y": -0.374627,
+                        "z": 0
+                    },
+                    "fov_degrees": 32,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG04__3dView__CloseUp-01__",
+                "scene_description": "Close-up 01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 25724,
+                        "y": 1802,
+                        "z": 1850
+                    },
+                    "target": {
+                        "x": 15252,
+                        "y": 9837,
+                        "z": 1850
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": -0.79337,
+                        "y": 0.60874,
+                        "z": 0
+                    },
+                    "fov_degrees": 36.24,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG05__3dView__CloseUp-02__",
+                "scene_description": "Close-up 02",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 27500,
+                        "y": 12075,
+                        "z": 1850
+                    },
+                    "target": {
+                        "x": 15300,
+                        "y": 12075,
+                        "z": 1850
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": -1,
+                        "y": 0,
+                        "z": 0
+                    },
+                    "fov_degrees": 36.24,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG06__3dView__MainDoors__",
+                "scene_description": "Main Doors",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 12600,
+                        "y": -885,
+                        "z": 1850
+                    },
+                    "target": {
+                        "x": 12600,
+                        "y": 9900,
+                        "z": 1850
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": 0,
+                        "y": 1,
+                        "z": 0
+                    },
+                    "fov_degrees": 36.24,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG07__3dView__BirdsEye__",
+                "scene_description": "Bird's-eye View",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 29257,
+                        "y": -6311,
+                        "z": 15674
+                    },
+                    "target": {
+                        "x": 11860,
+                        "y": 13010,
+                        "z": 1850
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": -0.314141,
+                        "y": 0.348883,
+                        "z": 0.882948
+                    },
+                    "direction": {
+                        "x": -0.590813,
+                        "y": 0.656153,
+                        "z": -0.469472
+                    },
+                    "fov_degrees": 30,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            }
+        ]
+    },
+    "Navmode__OrbitMaxDistanceMm": 35000,
+    "_rev": 3,
+    "FogPlane__Config": {
+        "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
+        "FogPlane__Config__Enabled": true,
+        "FogPlane__Config__FalloffDistanceMm": 1000,
+        "FogPlane__Config__PlaneA": {
+            "FogPlane__Config__PlaneA__Active": true,
+            "FogPlane__Config__PlaneA__PositionMm": -26683,
+            "FogPlane__Config__PlaneA__NormalX": 0,
+            "FogPlane__Config__PlaneA__NormalZ": 1
+        },
+        "FogPlane__Config__PlaneB": {
+            "FogPlane__Config__PlaneB__Active": true,
+            "FogPlane__Config__PlaneB__PositionMm": -8982,
+            "FogPlane__Config__PlaneB__NormalX": 1,
+            "FogPlane__Config__PlaneB__NormalZ": 0
+        }
+    }
+}

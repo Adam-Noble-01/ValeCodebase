@@ -5,11 +5,11 @@
 # FILE       : Na__ValeVisionMcp__Tools__Scenes__.py
 # PURPOSE    : Sort a project's saved scenes into carousel groups, add 3D scenes made by
 #              camera (a 3D plan, a 3D section), configure per-scene navigation mode and
-#              advanced options (fly/walk mode, manual-doors-only, layout-editor-only),
-#              bind a section cut to a scene, and draw each card's picture with the app's
-#              own thumbnail renderer
+#              advanced options (fly/walk mode, manual-doors-only, layout-editor-only,
+#              opening scene), bind a section cut to a scene, and draw each card's picture
+#              with the app's own thumbnail renderer
 # CREATED    : 01-Dec-2026 (MCP 1.3.0)
-# UPDATED    : 09-Dec-2026 (MCP 1.3.1 - per-scene navigation_mode, manual_doors_only, layout_editor_only)
+# UPDATED    : 10-Dec-2026 (MCP 1.3.2 - opening_scene: the scene the model opens on, one per project)
 #
 # DESCRIPTION:
 # - Adam, 01-Dec-2026, on 64481 Telfer-Smith: "put the exterior scenes in a scene group for
@@ -29,6 +29,10 @@
 #   <project>/ValeVision3D/Content__AnimationScenes__Thumbnails/<scene id>.webp, with
 #   ThumbnailUrl and ThumbnailVersion on the scene. Agents never sign in on real data, so the
 #   picture is drawn on the sandbox and filed on the PC, and a push takes it to the server.
+# - ONE OPENING SCENE PER PROJECT (v2.99.33). opening_scene true writes
+#   PresentationMode__Scene__OpeningScene on that scene and takes it off every other, as the
+#   Scenes panel's Opening scene tick box does; the app's GetDefaultScene opens the model on
+#   it (in Orbit, as every page load). Refused on a drawing card or a layout-editor-only scene.
 #
 # FRAMES:
 # - Saved values are integer mm in three.js axes, Y up. frame "sketchup" takes SketchUp mm,
@@ -60,6 +64,7 @@ NA_NAV_MODE_KEY    = 'PresentationMode__Scene__NavigationMode'                  
 NA_NAV_MODES       = ('orbit', 'fly', 'walk')
 NA_MANUAL_DOORS_KEY = 'PresentationMode__Scene__ManualDoorsOnly'                    # <-- True suppresses Fly/Walk door proximity on scene arrival; absent means False
 NA_LAYOUT_ONLY_KEY = 'PresentationMode__Scene__LayoutEditorOnly'                    # <-- True hides scene from viewer carousel; absent means False
+NA_OPENING_KEY     = 'PresentationMode__Scene__OpeningScene'                        # <-- True: the model opens on this scene; one per project, absent means False
 NA_CUTS_KEY        = 'CrossSection__SceneData'
 NA_CUTS_SCENES     = 'CrossSection__SceneData__Scenes'
 NA_CUTS_DESCRIPTION = ('Per-scene ValeVision cross section bindings. Keyed by Presentation Mode scene NAME (stable across '
@@ -197,9 +202,11 @@ def Na__Scenes__ResolveNavMode(scene):
     return mode if mode in ('fly', 'walk') else 'orbit'
 
 
-def Na__Scenes__ApplyOptions(scene, spec, notes):
-    """Apply per-scene navigation mode and advanced flags, omitting keys when at default."""
+def Na__Scenes__ApplyOptions(scene, spec, notes, block=None):
+    """Apply per-scene navigation mode and advanced flags, omitting keys when at default.
+    block: the scenes block, so opening_scene true can take the flag off every other scene."""
     applied = []
+    label = scene.get('PresentationMode__Scene__Name') or scene.get('PresentationMode__Scene__Id')
     if 'navigation_mode' in spec and spec['navigation_mode'] is not None:
         mode = str(spec['navigation_mode']).strip().lower()
         if mode not in NA_NAV_MODES:
@@ -222,11 +229,29 @@ def Na__Scenes__ApplyOptions(scene, spec, notes):
             raise Na__ToolError('layout_editor_only must be true or false.')
         if spec['layout_editor_only']:
             scene[NA_LAYOUT_ONLY_KEY] = True
+            if scene.pop(NA_OPENING_KEY, None) is not None:                        # <-- The viewer never opens on a scene it cannot see
+                notes.append('%s: no longer the opening scene: it is layout editor only now' % label)
         else:
             scene.pop(NA_LAYOUT_ONLY_KEY, None)                                     # <-- Disabled by default: omit key
         applied.append('layout_editor_only=%s' % ('true' if spec['layout_editor_only'] else 'false'))
+    if 'opening_scene' in spec and spec['opening_scene'] is not None:
+        if not isinstance(spec['opening_scene'], bool):
+            raise Na__ToolError('opening_scene must be true or false.')
+        if spec['opening_scene']:
+            if scene.get('PresentationMode__Scene__FloorPlanId') or scene.get('PresentationMode__Scene__ElevationId'):
+                raise Na__ToolError('%s is a drawing card, and the model never opens on one.' % label, 'Pick a 3D scene.')
+            if scene.get(NA_LAYOUT_ONLY_KEY):
+                raise Na__ToolError('%s is layout editor only, and the model never opens on a scene the viewer cannot see.' % label,
+                                    'Give layout_editor_only false in the same entry first.')
+            scene[NA_OPENING_KEY] = True
+            for other in (block or {}).get(NA_SCENES) or []:                       # <-- One opening scene per project, as the Scenes panel keeps it
+                if other is not scene and other.pop(NA_OPENING_KEY, None) is not None:
+                    notes.append('%s: no longer the opening scene' % (other.get('PresentationMode__Scene__Name') or other.get('PresentationMode__Scene__Id')))
+        else:
+            scene.pop(NA_OPENING_KEY, None)                                         # <-- Off by default: omit key
+        applied.append('opening_scene=%s' % ('true' if spec['opening_scene'] else 'false'))
     if applied:
-        notes.append('%s: %s' % (scene.get('PresentationMode__Scene__Name') or scene.get('PresentationMode__Scene__Id'), ', '.join(applied)))
+        notes.append('%s: %s' % (label, ', '.join(applied)))
     return applied
 
 # endregion -------------------------------------------------------------------
@@ -339,20 +364,25 @@ def Na__Scenes__Summary(record, folder=None):
                 row['thumbnailOnThisPc'] = (Path(folder) / NA_THUMBS_DIR / thumb[len(NA_THUMBS_REL):]).is_file()
             if scene.get(NA_LAYOUT_ONLY_KEY):
                 row['layoutEditorOnly'] = True
+            if scene.get(NA_OPENING_KEY) is True:
+                row['openingScene'] = True
             rows.append(row)
         groups.append({'id': group.get('PresentationMode__Group__Id'), 'name': group.get('PresentationMode__Group__Name'),
                        'order': group.get('PresentationMode__Group__Order'), 'enabled': group.get('PresentationMode__Group__Enabled') is True,
                        'scenes': rows})
     known = {g['id'] for g in groups}
     loose = [scene.get('PresentationMode__Scene__Name') for scene in block[NA_SCENES] if scene.get('PresentationMode__Scene__GroupId') not in known]
+    opening = [scene.get('PresentationMode__Scene__Id') for scene in block[NA_SCENES] if scene.get(NA_OPENING_KEY) is True]
     return {'rev': record.get('_rev', 0), 'defaultSceneId': block.get('PresentationMode__SavedCameraScenes__DefaultSceneId'),
+            'openingSceneId': opening[0] if opening else None,                  # <-- Ticked as the Opening scene: the app opens on it ahead of defaultSceneId
             'groups': groups, 'withoutAGroup': loose,
             'sectionToolOn': (record.get('CrossSection__Config') or {}).get('CrossSection__Enabled') is True}
 
 
 @Na__Tool('vv3d_scenes_get', 'Read a project\'s scene groups and scenes',
           'Every carousel group (on or off) with its scenes in order: id, name, navigation_mode (orbit, fly, or walk), manual_doors_only, '
-          'camera and orbit target in integer mm (three.js axes), FOV, card picture, and any section cut bound to the scene. Reads the record, no browser.',
+          'camera and orbit target in integer mm (three.js axes), FOV, card picture, and any section cut bound to the scene; openingSceneId '
+          'is the scene ticked to open the model (null: it opens on defaultSceneId, or the first scene). Reads the record, no browser.',
           {'project': {'type': 'string'}, 'target': NA_TARGET_SCHEMA},
           required=['project'], read_only=True)
 def Na__Tool__ScenesGet(arguments):
@@ -460,7 +490,7 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
             notes.append('warning: "%s" is %d characters and a phone card cuts at about %d' % (spec['name'], len(spec['name']), NA_LABEL_MAX_CHARS))
         if spec.get('section'):
             notes.append('%s: %s' % (spec['name'], Na__Cuts__Bind(work, cuts, scene, spec['section'], frame)))
-        Na__Scenes__ApplyOptions(scene, spec, notes)
+        Na__Scenes__ApplyOptions(scene, spec, notes, block)
         if not group.get('PresentationMode__Group__Enabled'):
             group['PresentationMode__Group__Enabled'] = True
             notes.append('group %s switched on: it now has scenes' % group['PresentationMode__Group__Name'])
@@ -474,11 +504,13 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
             targets.extend(spec['scenes'])
         if not targets:
             raise Na__ToolError('Each scene_options entry needs scene or scenes.')
-        if not any(key in spec and spec[key] is not None for key in ('navigation_mode', 'manual_doors_only', 'layout_editor_only')):
-            raise Na__ToolError('Each scene_options entry needs at least one of navigation_mode, manual_doors_only, or layout_editor_only.')
+        if not any(key in spec and spec[key] is not None for key in ('navigation_mode', 'manual_doors_only', 'layout_editor_only', 'opening_scene')):
+            raise Na__ToolError('Each scene_options entry needs at least one of navigation_mode, manual_doors_only, layout_editor_only, or opening_scene.')
+        if spec.get('opening_scene') is True and len(targets) > 1:
+            raise Na__ToolError('opening_scene true names one scene: the model opens on one.', 'Give it with scene, not scenes.')
         for wanted in targets:
             scene = Na__Scenes__RequireScene(block, wanted)
-            Na__Scenes__ApplyOptions(scene, spec, notes)
+            Na__Scenes__ApplyOptions(scene, spec, notes, block)
 
     # CUTS ON EXISTING SCENES
     for spec in arguments.get('sections') or []:
@@ -492,6 +524,7 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
     if not any(g.get('PresentationMode__Group__Enabled') for g in block[NA_GROUPS]):
         raise Na__ToolError('At least one scene group must stay on.', 'The Scenes panel refuses the same.')
 
+
     changed = {NA_SCENES_KEY: block}
     if cuts[NA_CUTS_SCENES] or NA_CUTS_KEY in record:
         changed[NA_CUTS_KEY] = cuts
@@ -504,7 +537,8 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
           'Changes a project\'s carousel: groups (make, rename, switch on or off, reorder), assign (scenes into a group, in the order given, '
           'renumbered 1..n), new_scenes (a 3D scene by camera position and target, such as a 3D plan from above or a 3D section, with an optional '
           'section cut and per-scene options), scene_options (set navigation_mode orbit/fly/walk, manual_doors_only to require manual door press '
-          'in Fly/Walk on transition, or layout_editor_only on existing scenes), sections (bind or take away a cut on an existing scene). Writes '
+          'in Fly/Walk on transition, layout_editor_only, or opening_scene on existing scenes: opening_scene true makes the model open on that '
+          'scene, one per project, taking it off any other), sections (bind or take away a cut on an existing scene). Writes '
           'PresentationMode__SavedCameraScenes and CrossSection__SceneData with a revision kept, as the Scenes panel does; nothing else. Sandbox '
           'by default; real needs confirm_real_data and refuses if the server\'s copy is newer. dry_run says what would change. Then vv3d_open, '
           'vv3d_view and vv3d_screenshot to look, and vv3d_scene_thumbnails for the cards.',
@@ -526,14 +560,16 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
                'navigation_mode': {'type': 'string', 'enum': ['orbit', 'fly', 'walk'], 'description': 'Arrival navigation mode: orbit (default, omits key), fly, or walk.'},
                'manual_doors_only': {'type': 'boolean', 'description': 'When true, doors require manual press in Fly/Walk on transition (default false, omits key).'},
                'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'},
+               'opening_scene': {'type': 'boolean', 'description': 'When true, the model opens on this scene when it loads (in Orbit), one per project: any other scene loses it (default false, omits key).'},
                'section': NA_SECTION_SCHEMA}}},
-           'scene_options': {'type': 'array', 'description': 'Set navigation_mode, manual_doors_only, or layout_editor_only on existing scenes (one via scene, or several via scenes).',
+           'scene_options': {'type': 'array', 'description': 'Set navigation_mode, manual_doors_only, layout_editor_only, or opening_scene on existing scenes (one via scene, or several via scenes; opening_scene true takes one).',
                              'items': {'type': 'object', 'properties': {
                                  'scene': {'type': 'string', 'description': 'One scene id or name.'},
                                  'scenes': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Several scene ids or names to update together.'},
                                  'navigation_mode': {'type': 'string', 'enum': ['orbit', 'fly', 'walk'], 'description': 'Arrival navigation mode: orbit (default, omits key), fly, or walk.'},
                                  'manual_doors_only': {'type': 'boolean', 'description': 'When true, doors require manual press in Fly/Walk on transition (default false, omits key).'},
-                                 'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'}}}},
+                                 'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'},
+                                 'opening_scene': {'type': 'boolean', 'description': 'When true, the model opens on this scene when it loads (in Orbit), one per project: any other scene loses it. False takes it off (omits key).'}}}},
            'sections': {'type': 'array', 'items': dict(NA_SECTION_SCHEMA, required=['scene'],
                                                        properties=dict(NA_SECTION_SCHEMA['properties'], scene={'type': 'string'}))}},
           required=['project'], destructive=True)

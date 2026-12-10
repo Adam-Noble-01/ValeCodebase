@@ -85,6 +85,18 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - Version 1.13.0 (ValeVision3D v2.99.32)
+// - ROOF VENTS: interactive pitched roof vents imported from Lantern Designer
+//   (ADR__RoofVentFixture__<Side>__<Index>). Cross-category discovery scans
+//   remaining loaded model categories filtered strictly by RoofVentAdrNameTokens
+//   so whitecard room doors stay proximity-driven. Supports sanitiser-safe
+//   fractional degree tokens (17p5-Deg -> 17.5), 3D horizontal/pitched hinge
+//   axes from ROT001's conjugated local orientation (panel.rotAxisLocal,
+//   rotationSign = 1 for roof vents), RoofVentDurationMultiplier, press-only
+//   click/double-click/double-tap interaction, and coupled ETR chain-actuator
+//   and Manual counter-rotating telescopic winder mechanism followers
+//   (Na__RoofVent__MechanismFollower__.js).
+//
 // 01-Dec-2026 - Version 1.12.0 (TrueVision3D v2.190.11; ported in ValeVision3D v2.99.23)
 // - FIXTURES: cupboard doors and drawers that open on a press, never by
 //   themselves (Adam: "interior doors will always open by default when you
@@ -284,6 +296,17 @@
     } from './Na__DoorInteraction__Picking__.js';
     // ------------------------------------------------------------
 
+
+    // MODULE IMPORTS | Coupled Roof Vent Opener Mechanism Follower
+    // @delegate: ./Na__RoofVent__MechanismFollower__.js
+    // ------------------------------------------------------------
+    import {
+        Na__RoofVentMech__Create,
+        Na__RoofVentMech__LinkLinework,
+        Na__RoofVentMech__Apply
+    } from './Na__RoofVent__MechanismFollower__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -297,9 +320,10 @@
     const Na__DoorAnim__PREFIX_MOD             = 'MOD';                          // <-- Modifier object prefix
     const Na__DoorAnim__PREFIX_ROT             = 'ROT';                          // <-- Rotation point prefix
     const Na__DoorAnim__MOD_ROT_TAG            = '__ROT__';                      // <-- Rotation modifier tag in MOD name
+    const Na__DoorAnim__MOD_ROT_REGEX          = /__ROT([XYZ])?__/i;             // <-- Rotation modifier tag with optional explicit local axis letter
     const Na__DoorAnim__MOD_MVE_TAG            = '__MVE__';                      // <-- Translation modifier tag in MOD name
     const Na__DoorAnim__MOD_FIXED_TAG          = '__FIXED__';                    // <-- Fixed (non-animated) modifier tag in MOD name
-    const Na__DoorAnim__DEG_REGEX              = /(-?\d+)-Deg/i;                  // <-- Regex to extract degrees from MOD name (supports negative)
+    const Na__DoorAnim__DEG_REGEX              = /(-?\d+(?:[p.]\d+)?)-Deg/i;     // <-- Regex to extract signed integer or fractional (17p5-Deg) degrees
     const Na__DoorAnim__MVE_REGEX              = /__MVE__([XYZ])([+\-]\d+)-mm/i; // <-- Regex to extract MVE axis + signed mm magnitude
     const Na__DoorAnim__Y_AXIS                 = new THREE.Vector3(0, 1, 0);     // <-- Vertical rotation axis (Y-up from GLB Builder export)
     const Na__DoorAnim__X_AXIS                 = new THREE.Vector3(1, 0, 0);     // <-- Local X axis (panel slide direction in SketchUp authoring)
@@ -359,6 +383,14 @@
     let Na__DoorAnim__Config__FixtureCategoryNameTokens  = ['ProposedFixtures', 'ExistingFixtures'];   // <-- Every ADR in these categories is a fixture
     let Na__DoorAnim__Config__FixtureDurationMs          = 500;                 // <-- A cupboard door or a drawer moves a little quicker than a room door
     const Na__DoorAnim__FIXTURE_DRAWER_TOKEN             = 'Drawer';            // <-- In a MOD's tag: MOD001__MVE__Z+400-mm__CabinetDrawer
+    // ------------------------------------------------------------
+
+
+    // MODULE VARIABLES | Roof Vents: Pitched Hinges & Coupled Mechanisms (overridden by config, v1.13.0)
+    // ------------------------------------------------------------
+    let Na__DoorAnim__Config__RoofVentAdrNameTokens      = ['RoofVentFixture', 'RoofVent']; // <-- Only matching ADRs register as roof vents across non-door categories
+    let Na__DoorAnim__Config__RoofVentDurationMultiplier = 2.0;                 // <-- Smooth ~1.2 s actuator/winder travel relative to base duration
+    let Na__DoorAnim__Config__RoofVentMechanismConfig    = null;                // <-- ETR & Manual mechanism constants passed to Na__RoofVentMech__Create
     // ------------------------------------------------------------
 
 
@@ -434,8 +466,9 @@
     // ------------------------------------------------------------
     const Na__DoorAnim__DoorRegistry     = new Map();                            // <-- Map<registryKey, doorRecord>: the ADR's name, '<name>#2' for a second copy (v1.12.0)
     const Na__DoorAnim__DescribedRecords = new WeakMap();                        // <-- adrObjectMesh -> record DescribeDoors built outside the registry
-    let   Na__DoorAnim__RecordByObject   = new WeakMap();                        // <-- v1.12.0: mesh or linework ADR object -> its registered record (copies share a name)
-    let   Na__DoorAnim__FixtureCategories = [];                                  // <-- v1.12.0: fixtures category groups; their roots are read at each scan
+    let   Na__DoorAnim__RecordByObject     = new WeakMap();                      // <-- v1.12.0: mesh or linework ADR object -> its registered record (copies share a name)
+    let   Na__DoorAnim__FixtureCategories  = [];                                 // <-- v1.12.0: fixtures category groups; their roots are read at each scan
+    let   Na__DoorAnim__RoofVentCategories = [];                                 // <-- v1.13.0: remaining model category groups scanned strictly for RoofVentAdrNameTokens
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -445,13 +478,26 @@
 // REGION | Scene Graph Scanning and Name Parsing
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | Parse Rotation Degrees from MOD Object Name
+    // HELPER FUNCTION | Read Raw Authored Node Name Before GLTFLoader Sanitization
+    // ------------------------------------------------------------
+    function Na__DoorAnim__ReadRawNodeName(object) {
+        if (!object) return '';
+        if (object.userData && typeof object.userData.name === 'string' && object.userData.name.length > 0) {
+            return object.userData.name;
+        }
+        return object.name || '';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Parse Rotation Degrees from MOD Object Name String
     // ------------------------------------------------------------
     function Na__DoorAnim__ParseDegreesFromName(modName) {
-        const match = Na__DoorAnim__DEG_REGEX.exec(modName);                     // <-- Match XX-Deg pattern
+        const match = Na__DoorAnim__DEG_REGEX.exec(String(modName || ''));       // <-- Match signed integer or fractional 17p5-Deg pattern
 
         if (match && match[1]) {
-            const degrees = parseInt(match[1], 10);                              // <-- Parse integer degrees
+            const normalized = match[1].replace(/p/gi, '.');
+            const degrees    = parseFloat(normalized);
             if (Number.isFinite(degrees) && degrees !== 0) {
                 return degrees;                                                  // <-- Return parsed value (positive or negative)
             }
@@ -459,6 +505,29 @@
 
         console.warn(`[DoorAnimation] Could not parse degrees from MOD name: "${modName}", using default ${Na__DoorAnim__Config__DefaultRotationDeg}`);
         return Na__DoorAnim__Config__DefaultRotationDeg;                         // <-- Fallback to config default
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Parse Rotation Degrees from MOD Object (userData.name Fallback)
+    // ------------------------------------------------------------
+    function Na__DoorAnim__ParseRotationDegrees(modObject) {
+        const rawName = (typeof modObject === 'string') ? modObject : Na__DoorAnim__ReadRawNodeName(modObject);
+        return Na__DoorAnim__ParseDegreesFromName(rawName);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Resolve Optional Local Base Rotation Axis Letter From MOD Name
+    // ------------------------------------------------------------
+    function Na__DoorAnim__ParseRotBaseAxis(modName) {
+        const match = Na__DoorAnim__MOD_ROT_REGEX.exec(String(modName || ''));
+        if (match && match[1]) {
+            const letter = match[1].toUpperCase();
+            if (letter === 'X') return Na__DoorAnim__X_AXIS;
+            if (letter === 'Z') return Na__DoorAnim__Z_AXIS;
+        }
+        return Na__DoorAnim__Y_AXIS;                                             // <-- Default Y_AXIS (SketchUp local +Z after Y-up conjugation)
     }
     // ------------------------------------------------------------
 
@@ -519,12 +588,12 @@
     // Order matters: __ROT__ + __MVE__ must be checked before plain __ROT__.
     function Na__DoorAnim__ClassifyMod(modName) {
         if (!modName) return null;
-        const hasRot   = modName.indexOf(Na__DoorAnim__MOD_ROT_TAG)   !== -1;
+        const hasRot   = Na__DoorAnim__MOD_ROT_REGEX.test(modName);
         const hasMve   = modName.indexOf(Na__DoorAnim__MOD_MVE_TAG)   !== -1;
         const hasFixed = modName.indexOf(Na__DoorAnim__MOD_FIXED_TAG) !== -1;
 
         if (hasRot && hasMve) return Na__DoorAnim__MOD_TYPE_ROT_MVE;             // <-- Bifold slave: rotates + slides
-        if (hasRot)           return Na__DoorAnim__MOD_TYPE_ROT_ONLY;            // <-- Interior / bifold master / hinged
+        if (hasRot)           return Na__DoorAnim__MOD_TYPE_ROT_ONLY;            // <-- Interior / bifold master / hinged / roof vent
         if (hasMve)           return Na__DoorAnim__MOD_TYPE_MVE_ONLY;            // <-- Sliding moving leaf
         if (hasFixed)         return Na__DoorAnim__MOD_TYPE_FIXED;               // <-- Sliding fixed leaf (no animation)
         return null;
@@ -580,7 +649,7 @@
         const descriptors = [];
         for (const child of adrObject.children) {
             if (!Na__DoorAnim__NameStartsWith(child, Na__DoorAnim__PREFIX_MOD)) continue;
-            const type = Na__DoorAnim__ClassifyMod(child.name);
+            const type = Na__DoorAnim__ClassifyMod(Na__DoorAnim__ReadRawNodeName(child));
             if (!type) continue;                                                 // <-- Unknown / legacy MOD pattern
             descriptors.push({ mod: child, type: type });
         }
@@ -605,7 +674,8 @@
     // FIXED only. A ROT_MVE sighting therefore unambiguously identifies a
     // bifold assembly. V1.3.0 uses this to stretch the animation duration so
     // the user can follow the cascade as the panels accordion-fold.
-    function Na__DoorAnim__IsBifoldDoor(panels) {
+    function Na__DoorAnim__IsBifoldDoor(panels, isRoofVent) {
+        if (isRoofVent === true) return false;
         if (!Array.isArray(panels)) return false;
         for (let i = 0; i < panels.length; i++) {
             if (panels[i].type === Na__DoorAnim__MOD_TYPE_ROT_MVE) return true;
@@ -629,7 +699,9 @@
     // Classification is deliberately explicit and backward compatible:
     // configured exterior-double token first, then every known/legacy shape
     // falls back to lockstep. Two ROT_ONLY panels alone never imply independence.
-    function Na__DoorAnim__ResolveCouplingMode(adrName, panels) {
+    function Na__DoorAnim__ResolveCouplingMode(adrName, panels, isRoofVent) {
+        if (isRoofVent === true) return Na__DoorAnim__COUPLING_LOCKSTEP;
+
         const hasIndependentToken = Na__DoorAnim__AdrNameContainsToken(
             adrName,
             Na__DoorAnim__Config__IndependentPanelAdrNameTokens
@@ -638,7 +710,7 @@
         if (Na__DoorAnim__Config__IndependentPanelsEnabled === true && hasIndependentToken) {
             return Na__DoorAnim__COUPLING_INDEPENDENT;
         }
-        if (Na__DoorAnim__IsBifoldDoor(panels)) return Na__DoorAnim__COUPLING_LOCKSTEP;
+        if (Na__DoorAnim__IsBifoldDoor(panels, false)) return Na__DoorAnim__COUPLING_LOCKSTEP;
         if (Na__DoorAnim__AdrNameContainsToken(adrName, [Na__DoorAnim__INTERIOR_DOOR_NAME_TOKEN])) {
             return Na__DoorAnim__COUPLING_LOCKSTEP;
         }
@@ -655,10 +727,18 @@
 
     // HELPER FUNCTION | Resolve the Effective Animation Duration for a Door Type
     // ------------------------------------------------------------
-    // Bifold cascades animate at AnimationDurationMs * BifoldDurationMultiplier
+    // Roof vents animate at AnimationDurationMs * RoofVentDurationMultiplier
+    // (v1.13.0 default 2.0 -> 1200 ms smooth actuator/winder travel). Bifold
+    // cascades animate at AnimationDurationMs * BifoldDurationMultiplier
     // (V1.3.0 default 3.0). Everything else uses the base AnimationDurationMs.
-    function Na__DoorAnim__ResolveEffectiveDurationMs(panels) {
-        if (!Na__DoorAnim__IsBifoldDoor(panels)) return Na__DoorAnim__Config__AnimationDurationMs;
+    function Na__DoorAnim__ResolveEffectiveDurationMs(panels, isRoofVent) {
+        if (isRoofVent === true) {
+            const ventMult = Number.isFinite(Na__DoorAnim__Config__RoofVentDurationMultiplier) && Na__DoorAnim__Config__RoofVentDurationMultiplier > 0
+                ? Na__DoorAnim__Config__RoofVentDurationMultiplier
+                : 1.0;
+            return Math.round(Na__DoorAnim__Config__AnimationDurationMs * ventMult);
+        }
+        if (!Na__DoorAnim__IsBifoldDoor(panels, false)) return Na__DoorAnim__Config__AnimationDurationMs;
         const multiplier = Number.isFinite(Na__DoorAnim__Config__BifoldDurationMultiplier) && Na__DoorAnim__Config__BifoldDurationMultiplier > 0
             ? Na__DoorAnim__Config__BifoldDurationMultiplier
             : 1.0;
@@ -718,9 +798,10 @@
     // 0..1 progress space used by the multi-panel applier. Type-specific
     // fields (targetAngleRad / pivotLocalPosition / mveAxisVector / mveDistanceUnits)
     // are populated only when relevant for the descriptor's animation type.
-    function Na__DoorAnim__BuildPanelDescriptor(adrObject, descriptor) {
+    function Na__DoorAnim__BuildPanelDescriptor(adrObject, descriptor, isRoofVent) {
         const modObject  = descriptor.mod;
         const type       = descriptor.type;
+        const rawModName = Na__DoorAnim__ReadRawNodeName(modObject);
 
         const panel = {
             type               : type,
@@ -732,7 +813,8 @@
             initialQuaternion  : modObject.quaternion.clone(),                   // <-- MOD initial local quaternion
             targetAngleRad     : 0,                                              // <-- Populated for ROT_ONLY / ROT_MVE
             pivotLocalPosition : null,                                           // <-- Populated for ROT_ONLY / ROT_MVE
-            rotationSign       : 1,                                              // <-- -1 for mirrored doors (corrects reversed swing)
+            rotAxisLocal       : Na__DoorAnim__Y_AXIS.clone(),                   // <-- 3D hinge axis in ADR local Y-up space ((0,1,0) for vertical doors)
+            rotationSign       : 1,                                              // <-- -1 for mirrored doors (bypassed on roof vents)
             mveAxisVector      : null,                                           // <-- Populated for ROT_MVE / MVE_ONLY
             mveDistanceUnits   : 0,                                              // <-- Signed distance in Three.js scene units
             state              : Na__DoorAnim__STATE_CLOSED,                    // <-- Independent-panel state
@@ -745,28 +827,33 @@
         };
 
         if (type === Na__DoorAnim__MOD_TYPE_ROT_ONLY || type === Na__DoorAnim__MOD_TYPE_ROT_MVE) {
-            const targetAngleDeg = Na__DoorAnim__ParseDegreesFromName(modObject.name);
+            const targetAngleDeg = Na__DoorAnim__ParseRotationDegrees(modObject);
             panel.targetAngleRad = THREE.MathUtils.degToRad(targetAngleDeg);
-            // Combine mirror compensation (geometry handedness) with interior-door
-            // inversion (legacy SU-logic sign vs TV-calibrated bifold convention).
-            panel.rotationSign   = Na__DoorAnim__ResolveMirrorSign(adrObject)
-                                 * Na__DoorAnim__ResolveInteriorInversionSign(adrObject);
+            // Roof vents keep rotationSign = 1 so mirrored containers never flip
+            // a horizontal top hinge downward into the stationary kerb.
+            panel.rotationSign   = (isRoofVent === true)
+                ? 1
+                : (Na__DoorAnim__ResolveMirrorSign(adrObject) * Na__DoorAnim__ResolveInteriorInversionSign(adrObject));
+
+            const baseRotAxis = Na__DoorAnim__ParseRotBaseAxis(rawModName);
 
             // Each rotating MOD is paired with the next ROT### sibling under the ADR.
             // We search the ADR's children index-by-index so multi-MOD doors
             // (bifold) get one ROT pivot per MOD in declaration order.
             const rotSibling = Na__DoorAnim__FindMatchingRotSibling(adrObject, modObject);
             if (rotSibling) {
-                panel.rotObjectMesh = rotSibling;
+                panel.rotObjectMesh      = rotSibling;
                 panel.pivotLocalPosition = rotSibling.position.clone();
+                panel.rotAxisLocal       = baseRotAxis.clone().applyQuaternion(rotSibling.quaternion).normalize();
             } else {
                 console.warn(`[DoorAnimation] No ROT sibling found for MOD "${modObject.name}" - falling back to MOD origin`);
                 panel.pivotLocalPosition = new THREE.Vector3(0, 0, 0);
+                panel.rotAxisLocal       = baseRotAxis.clone();
             }
         }
 
         if (type === Na__DoorAnim__MOD_TYPE_ROT_MVE || type === Na__DoorAnim__MOD_TYPE_MVE_ONLY) {
-            const mve = Na__DoorAnim__ParseMveFromName(modObject.name);
+            const mve = Na__DoorAnim__ParseMveFromName(rawModName);
             if (mve) {
                 panel.mveAxisVector    = Na__DoorAnim__ResolveAxisVector(mve.axis);
                 panel.mveDistanceUnits = Na__Math__ConvertMmToUnits(mve.signedMm);
@@ -796,7 +883,7 @@
                 continue;
             }
             if (Na__DoorAnim__NameStartsWith(child, Na__DoorAnim__PREFIX_MOD)) {
-                const t = Na__DoorAnim__ClassifyMod(child.name);
+                const t = Na__DoorAnim__ClassifyMod(Na__DoorAnim__ReadRawNodeName(child));
                 if (t === Na__DoorAnim__MOD_TYPE_ROT_ONLY || t === Na__DoorAnim__MOD_TYPE_ROT_MVE) {
                     rotatingModSiblings.push(child);
                 }
@@ -836,6 +923,14 @@
     // ------------------------------------------------------------
     function Na__DoorAnim__IsFixtureName(adrName) {
         return Na__DoorAnim__AdrNameContainsToken(adrName, Na__DoorAnim__Config__FixtureAdrNameTokens);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Does an ADR's Name Make It a Roof Vent? (v1.13.0)
+    // ------------------------------------------------------------
+    function Na__DoorAnim__IsRoofVentName(adrName) {
+        return Na__DoorAnim__AdrNameContainsToken(adrName, Na__DoorAnim__Config__RoofVentAdrNameTokens);
     }
     // ------------------------------------------------------------
 
@@ -909,13 +1004,21 @@
     // '<name>#2' for a second copy.
     // ------------------------------------------------------------
     function Na__DoorAnim__ScanGroupsInto(target, meshGroups, lineworkGroups, options) {
-        const quiet   = !!(options && options.quiet === true);
-        const reuse   = (options && typeof options.reuse === 'function') ? options.reuse : null;
-        const fixture = !!(options && options.fixture === true);
-        const index   = (options && options.index) ? options.index : null;
-        const reused  = new Set();                                               // <-- Records taken as they are (by record: copies share a name)
-        const byName  = new Map();                                               // <-- adrName -> [records], for pairing the linework
-        const skipped = (adrName) => (fixture || Na__DoorAnim__IsFixtureName(adrName)) && Na__DoorAnim__Config__FixturesEnabled !== true;
+        const quiet      = !!(options && options.quiet === true);
+        const reuse      = (options && typeof options.reuse === 'function') ? options.reuse : null;
+        const fixture    = !!(options && options.fixture === true);
+        const roofVent   = !!(options && options.roofVent === true);
+        const onlyTokens = (options && Array.isArray(options.onlyAdrNameTokens) && options.onlyAdrNameTokens.length > 0)
+            ? options.onlyAdrNameTokens
+            : null;
+        const index      = (options && options.index) ? options.index : null;
+        const reused     = new Set();                                            // <-- Records taken as they are (by record: copies share a name)
+        const byName     = new Map();                                            // <-- adrName -> [records], for pairing the linework
+        const skipped    = (adrName) => {
+            if (onlyTokens && !Na__DoorAnim__AdrNameContainsToken(adrName, onlyTokens)) return true;
+            if (roofVent || Na__DoorAnim__IsRoofVentName(adrName)) return false;
+            return (fixture || Na__DoorAnim__IsFixtureName(adrName)) && Na__DoorAnim__Config__FixturesEnabled !== true;
+        };
 
         // Scan all mesh model groups for ADR assemblies
         for (const meshGroup of meshGroups) {
@@ -925,7 +1028,7 @@
                 }
 
                 const adrName = object.name;                                     // <-- Door assembly identifier
-                if (skipped(adrName)) return;                                    // <-- Fixtures switched off: left shut and static
+                if (skipped(adrName)) return;                                    // <-- Filtered out or fixtures switched off
 
                 const existing = reuse ? reuse(object) : null;
                 if (existing) {
@@ -945,8 +1048,11 @@
                     return;
                 }
 
+                const isRoofVent = roofVent || Na__DoorAnim__IsRoofVentName(adrName);
+                const isFixture  = !isRoofVent && (fixture || Na__DoorAnim__IsFixtureName(adrName));
+
                 // Build panel descriptors (one per MOD, including FIXED leaves)
-                const panels = modDescriptors.map((d) => Na__DoorAnim__BuildPanelDescriptor(object, d));
+                const panels = modDescriptors.map((d) => Na__DoorAnim__BuildPanelDescriptor(object, d, isRoofVent));
 
                 // Find the *first* ROT child (used by Walk Mode proximity for distance checks).
                 // For bifold doors this is ROT001, for interior doors it is the only ROT marker.
@@ -959,16 +1065,20 @@
                 );
                 const targetAngleRad = primaryRotPanel ? primaryRotPanel.targetAngleRad : 0;
 
-                // Resolve per-door effective duration. Bifolds are slowed down
-                // by `BifoldDurationMultiplier` (V1.3.0); all other doors use
-                // the base AnimationDurationMs verbatim; a fixture its own
+                // Resolve per-door effective duration. Roof vents use
+                // RoofVentDurationMultiplier (v1.13.0); bifolds use
+                // BifoldDurationMultiplier (V1.3.0); fixtures use
                 // FixtureDurationMs (v1.12.0).
-                const isFixture             = fixture || Na__DoorAnim__IsFixtureName(adrName);
-                const isBifold              = Na__DoorAnim__IsBifoldDoor(panels);
-                const effectiveDurationMs   = isFixture ? Na__DoorAnim__Config__FixtureDurationMs : Na__DoorAnim__ResolveEffectiveDurationMs(panels);
-                const couplingMode          = Na__DoorAnim__ResolveCouplingMode(adrName, panels);
+                const isBifold              = Na__DoorAnim__IsBifoldDoor(panels, isRoofVent);
+                const effectiveDurationMs   = isFixture
+                    ? Na__DoorAnim__Config__FixtureDurationMs
+                    : Na__DoorAnim__ResolveEffectiveDurationMs(panels, isRoofVent);
+                const couplingMode          = Na__DoorAnim__ResolveCouplingMode(adrName, panels, isRoofVent);
                 const isIndependentPanels   = couplingMode === Na__DoorAnim__COUPLING_INDEPENDENT;
                 const registryKey           = Na__DoorAnim__UniqueKey(target, adrName);
+                const mechanism             = isRoofVent
+                    ? Na__RoofVentMech__Create(object, null, Na__DoorAnim__Config__RoofVentMechanismConfig)
+                    : null;
 
                 panels.forEach((panel) => {
                     panel.animDurationMs = effectiveDurationMs;
@@ -976,52 +1086,64 @@
 
                 // Build door record
                 const doorRecord = {
-                    adrObjectMesh      : object,                                 // <-- Door assembly Object3D (mesh)
-                    adrObjectLinework  : null,                                   // <-- Door assembly Object3D (linework) - found later
-                    adrName            : adrName,                                // <-- Door assembly name (the node's own: saved plan door keys use it)
-                    registryKey        : registryKey,                            // <-- v1.12.0: its key in the registry ('<name>#2' for a second copy)
-                    isFixture          : isFixture,                              // <-- v1.12.0: opens on a press only, never by proximity, never manual
-                    fixtureKind        : isFixture ? Na__DoorAnim__ResolveFixtureKind(panels) : null,   // <-- 'door' | 'drawer' | 'sliding'
-                    fromFixtureCategory: fixture,                                // <-- Found in a fixtures category (RefreshFixtures keeps these in step)
-                    panels             : panels,                                 // <-- NEW: multi-panel descriptor array
-                    rotObjectMesh      : firstRotObject,                         // <-- First ROT (for Walk Mode proximity world position)
-                    rotObjectLinework  : null,                                   // <-- Linework first ROT (linked later)
-                    isBifold           : isBifold,                               // <-- True when any panel is ROT_MVE (V1.3.0)
-                    effectiveDurationMs: effectiveDurationMs,                    // <-- Bifold-aware base duration (V1.3.0)
-                    couplingMode       : couplingMode,                           // <-- LOCKSTEP unless explicit configured ADR token matches
-                    isIndependentPanels: isIndependentPanels,                   // <-- Compatibility-friendly boolean alias
-                    legacyPrimaryPanel : primaryRotPanel || panels[0],           // <-- Source for ADR-level compatibility state aliases
-                    isManual           : false,                                  // <-- v1.11.0: set in Walk or Fly by a person; proximity leaves it alone
+                    adrObjectMesh       : object,                                // <-- Door assembly Object3D (mesh)
+                    adrObjectLinework   : null,                                  // <-- Door assembly Object3D (linework) - found later
+                    adrName             : adrName,                               // <-- Door assembly name (the node's own: saved plan door keys use it)
+                    registryKey         : registryKey,                           // <-- v1.12.0: its key in the registry ('<name>#2' for a second copy)
+                    isFixture           : isFixture,                             // <-- v1.12.0: opens on a press only, never by proximity, never manual
+                    fixtureKind         : isFixture ? Na__DoorAnim__ResolveFixtureKind(panels) : null,   // <-- 'door' | 'drawer' | 'sliding'
+                    fromFixtureCategory : fixture && !isRoofVent,                // <-- Found in a fixtures category (RefreshFixtures keeps these in step)
+                    isRoofVent          : isRoofVent,                            // <-- v1.13.0: pitched roof vent, press-only with coupled mechanism
+                    fromRoofVentCategory: roofVent,                              // <-- Found in a non-door/non-fixture category scan
+                    mechanism           : mechanism,                             // <-- Coupled ETR chain or Manual telescopic winder follower, or null
+                    panels              : panels,                                // <-- NEW: multi-panel descriptor array
+                    rotObjectMesh       : firstRotObject,                        // <-- First ROT (for Walk Mode proximity world position)
+                    rotObjectLinework   : null,                                  // <-- Linework first ROT (linked later)
+                    isBifold            : isBifold,                              // <-- True when any panel is ROT_MVE (V1.3.0)
+                    effectiveDurationMs : effectiveDurationMs,                   // <-- Bifold/vent-aware base duration
+                    couplingMode        : couplingMode,                          // <-- LOCKSTEP unless explicit configured ADR token matches
+                    isIndependentPanels : isIndependentPanels,                   // <-- Compatibility-friendly boolean alias
+                    legacyPrimaryPanel  : primaryRotPanel || panels[0],          // <-- Source for ADR-level compatibility state aliases
+                    isManual            : false,                                 // <-- v1.11.0: set in Walk or Fly by a person; proximity leaves it alone
 
                     // Backward-compat fields (legacy single-door consumers)
-                    modObjectMesh      : primaryRotPanel ? primaryRotPanel.modObjectMesh : panels[0].modObjectMesh,
-                    modObjectLinework  : null,
-                    targetAngleRad     : targetAngleRad,
-                    initialPosition    : primaryRotPanel ? primaryRotPanel.initialPosition.clone() : panels[0].initialPosition.clone(),
-                    initialQuaternion  : primaryRotPanel ? primaryRotPanel.initialQuaternion.clone() : panels[0].initialQuaternion.clone(),
-                    pivotLocalPosition : primaryRotPanel ? primaryRotPanel.pivotLocalPosition.clone() : new THREE.Vector3(0, 0, 0),
+                    modObjectMesh       : primaryRotPanel ? primaryRotPanel.modObjectMesh : panels[0].modObjectMesh,
+                    modObjectLinework   : null,
+                    targetAngleRad      : targetAngleRad,
+                    initialPosition     : primaryRotPanel ? primaryRotPanel.initialPosition.clone() : panels[0].initialPosition.clone(),
+                    initialQuaternion   : primaryRotPanel ? primaryRotPanel.initialQuaternion.clone() : panels[0].initialQuaternion.clone(),
+                    pivotLocalPosition  : primaryRotPanel ? primaryRotPanel.pivotLocalPosition.clone() : new THREE.Vector3(0, 0, 0),
 
                     // Animation state (progress 0..1 across all panels)
-                    state              : Na__DoorAnim__STATE_CLOSED,             // <-- Current door state
-                    currentProgress    : 0,                                      // <-- Current open fraction [0..1]
-                    animStartProgress  : 0,                                      // <-- Progress at animation start
-                    animEndProgress    : 0,                                      // <-- Target progress for current anim
-                    currentAngleRad    : 0,                                      // <-- Backward-compat (mirrors progress * targetAngleRad)
-                    animStartAngleRad  : 0,                                      // <-- Backward-compat
-                    animEndAngleRad    : 0,                                      // <-- Backward-compat
-                    animElapsedMs      : 0,                                      // <-- Elapsed animation time
-                    animDurationMs     : effectiveDurationMs                     // <-- Per-door effective duration (V1.3.0)
+                    state               : Na__DoorAnim__STATE_CLOSED,            // <-- Current door state
+                    currentProgress     : 0,                                     // <-- Current open fraction [0..1]
+                    animStartProgress   : 0,                                     // <-- Progress at animation start
+                    animEndProgress     : 0,                                     // <-- Target progress for current anim
+                    currentAngleRad     : 0,                                     // <-- Backward-compat (mirrors progress * targetAngleRad)
+                    animStartAngleRad   : 0,                                     // <-- Backward-compat
+                    animEndAngleRad     : 0,                                     // <-- Backward-compat
+                    animElapsedMs       : 0,                                     // <-- Elapsed animation time
+                    animDurationMs      : effectiveDurationMs                    // <-- Per-door effective duration
                 };
+
+                if (doorRecord.mechanism) {
+                    Na__DoorAnim__ApplyRecordMechanism(doorRecord, 0);           // <-- Hide stowed ETR chain links 02..NN from frame 0
+                }
 
                 target.set(registryKey, doorRecord);                             // <-- Register door
                 if (index) index.set(object, doorRecord);                        // <-- v1.12.0: a hit finds its record by object
                 Na__DoorAnim__AddByName(byName, adrName, doorRecord);
 
                 if (quiet) return;
-                const summary = panels.map((p) => p.type).join('+');
-                const tag     = isFixture ? `FIXTURE ${doorRecord.fixtureKind} ${effectiveDurationMs}ms` : (isBifold ? `BIFOLD ${effectiveDurationMs}ms` : `${effectiveDurationMs}ms`);
-                const copy    = registryKey !== adrName ? ` as "${registryKey}"` : '';
-                console.log(`[DoorAnimation] Registered ${isFixture ? 'fixture' : 'door'} (mesh): "${adrName}"${copy} panels=[${summary}] coupling=${couplingMode} primary=${THREE.MathUtils.radToDeg(targetAngleRad).toFixed(0)}deg duration=${tag}`);
+                const summary  = panels.map((p) => p.type).join('+');
+                const degLabel = Number(THREE.MathUtils.radToDeg(targetAngleRad).toFixed(2));
+                const mechTag  = doorRecord.mechanism ? ` mech=${doorRecord.mechanism.kind}` : '';
+                const tag      = isRoofVent
+                    ? `ROOF_VENT ${effectiveDurationMs}ms${mechTag}`
+                    : (isFixture ? `FIXTURE ${doorRecord.fixtureKind} ${effectiveDurationMs}ms` : (isBifold ? `BIFOLD ${effectiveDurationMs}ms` : `${effectiveDurationMs}ms`));
+                const kindNoun = isRoofVent ? 'roof vent' : (isFixture ? 'fixture' : 'door');
+                const copy     = registryKey !== adrName ? ` as "${registryKey}"` : '';
+                console.log(`[DoorAnimation] Registered ${kindNoun} (mesh): "${adrName}"${copy} panels=[${summary}] coupling=${couplingMode} primary=${degLabel}deg duration=${tag}`);
             });
         }
 
@@ -1058,6 +1180,11 @@
                 // First ROT linework (used by Walk Mode proximity reads via rotObjectLinework if mesh missing)
                 doorRecord.adrObjectLinework  = object;                          // <-- Linework ADR
                 doorRecord.rotObjectLinework  = Na__DoorAnim__FindChildByPrefix(object, Na__DoorAnim__PREFIX_ROT);
+
+                if (doorRecord.mechanism) {
+                    Na__RoofVentMech__LinkLinework(doorRecord.mechanism, object);
+                    Na__DoorAnim__ApplyRecordMechanism(doorRecord, doorRecord.currentProgress || 0);
+                }
 
                 // Backward-compat: link the legacy single MOD pointer if the primary
                 // rotating panel got a linework counterpart.
@@ -1117,28 +1244,90 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | How Many Doors and How Many Fixtures
+    // HELPER FUNCTION | The Remaining Categories' Mesh and Linework Roots for Roof Vents (v1.13.0)
+    // ------------------------------------------------------------
+    function Na__DoorAnim__RoofVentRoots() {
+        const meshGroups     = [];
+        const lineworkGroups = [];
+        Na__DoorAnim__RoofVentCategories.forEach((categoryGroup) => {
+            for (const child of ((categoryGroup && categoryGroup.children) || [])) {
+                const modelType = child.userData && child.userData.Na__ModelType;
+                if (modelType === 'mesh')     meshGroups.push(child);
+                if (modelType === 'linework') lineworkGroups.push(child);
+            }
+        });
+        return { meshGroups, lineworkGroups };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Collect Remaining Non-Door, Non-Fixture Categories for Roof Vent Discovery (v1.13.0)
+    // ------------------------------------------------------------
+    // Roof vents can sit inside ProposedRoofs, ExistingRoofs, ProposedWindows,
+    // Proposed (whitecard), or Storey__*__ProposedRoofs. Returning every loaded
+    // category that is neither a door category nor a fixture category lets
+    // ScanForDoors scan them strictly with onlyAdrNameTokens: RoofVentAdrNameTokens,
+    // so whitecard room doors are never touched or turned into fixtures.
+    // ------------------------------------------------------------
+    function Na__DoorAnimation__CollectRoofVentCategories(loadedModelGroups, config) {
+        const categories = [];
+        if (!loadedModelGroups || typeof loadedModelGroups.forEach !== 'function') return categories;
+
+        const rawDoorTokens = config && config['3dObject__Interaction__DoorAnimation__CategoryNameTokens'];
+        const doorTokens    = (Array.isArray(rawDoorTokens) && rawDoorTokens.length > 0 ? rawDoorTokens : ['ProposedDoors', 'ExistingDoors'])
+            .filter((token) => typeof token === 'string' && token.trim().length > 0)
+            .map((token) => token.trim());
+
+        const rawFixtureTokens = config && config['3dObject__Interaction__DoorAnimation__FixtureCategoryNameTokens'];
+        const fixtureTokens    = (Array.isArray(rawFixtureTokens) && rawFixtureTokens.length > 0 ? rawFixtureTokens : Na__DoorAnim__Config__FixtureCategoryNameTokens)
+            .filter((token) => typeof token === 'string' && token.trim().length > 0)
+            .map((token) => token.trim());
+
+        loadedModelGroups.forEach((categoryGroup, categoryKey) => {
+            const keyStr = String(categoryKey);
+            if (doorTokens.some((token) => keyStr.includes(token)))    return;
+            if (fixtureTokens.some((token) => keyStr.includes(token))) return;
+            categories.push(categoryGroup);
+        });
+        return categories;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | How Many Doors, Fixtures and Roof Vents
     // ------------------------------------------------------------
     function Na__DoorAnim__CountRecords() {
-        let fixtures = 0;
-        Na__DoorAnim__DoorRegistry.forEach((record) => { if (record.isFixture === true) fixtures++; });
-        return { total : Na__DoorAnim__DoorRegistry.size, doors : Na__DoorAnim__DoorRegistry.size - fixtures, fixtures : fixtures };
+        let fixtures  = 0;
+        let roofVents = 0;
+        Na__DoorAnim__DoorRegistry.forEach((record) => {
+            if (record.isRoofVent === true)      roofVents++;
+            else if (record.isFixture === true) fixtures++;
+        });
+        return {
+            total     : Na__DoorAnim__DoorRegistry.size,
+            doors     : Na__DoorAnim__DoorRegistry.size - fixtures - roofVents,
+            fixtures  : fixtures,
+            roofVents : roofVents
+        };
     }
     // ------------------------------------------------------------
 
 
     // FUNCTION | Scan Scene Graph and Build Door Registry
     // ------------------------------------------------------------
-    // The doors' groups, then the fixtures categories' (v1.12.0). Every record
-    // is new: a design phase switch starts every door automatic and shut.
+    // The doors' groups, then the fixtures categories' (v1.12.0), then the
+    // remaining categories filtered strictly by RoofVentAdrNameTokens (v1.13.0).
+    // Every record is new: a design phase switch starts every door automatic and shut.
     // ------------------------------------------------------------
     function Na__DoorAnimation__ScanForDoors() {
         Na__DoorAnim__DoorRegistry.clear();                                      // <-- Clear previous registry
         Na__DoorAnim__RecordByObject = new WeakMap();
 
-        const fixtures = Na__DoorAnim__FixtureRoots();
+        const fixtures  = Na__DoorAnim__FixtureRoots();
+        const roofVents = Na__DoorAnim__RoofVentRoots();
         if (Na__DoorAnim__ModelGroupsMesh.length === 0 && Na__DoorAnim__ModelGroupsLinework.length === 0
-            && fixtures.meshGroups.length === 0 && fixtures.lineworkGroups.length === 0) {
+            && fixtures.meshGroups.length === 0 && fixtures.lineworkGroups.length === 0
+            && roofVents.meshGroups.length === 0 && roofVents.lineworkGroups.length === 0) {
             console.warn('[DoorAnimation] No model groups set, cannot scan for doors');
             Na__DoorAnim__AnnounceRegistry();
             return;
@@ -1146,9 +1335,16 @@
 
         Na__DoorAnim__ScanGroupsInto(Na__DoorAnim__DoorRegistry, Na__DoorAnim__ModelGroupsMesh, Na__DoorAnim__ModelGroupsLinework, { index : Na__DoorAnim__RecordByObject });
         Na__DoorAnim__ScanGroupsInto(Na__DoorAnim__DoorRegistry, fixtures.meshGroups, fixtures.lineworkGroups, { fixture : true, index : Na__DoorAnim__RecordByObject });
+        if (roofVents.meshGroups.length > 0 || roofVents.lineworkGroups.length > 0) {
+            Na__DoorAnim__ScanGroupsInto(Na__DoorAnim__DoorRegistry, roofVents.meshGroups, roofVents.lineworkGroups, {
+                roofVent          : true,
+                onlyAdrNameTokens : Na__DoorAnim__Config__RoofVentAdrNameTokens,
+                index             : Na__DoorAnim__RecordByObject
+            });
+        }
 
         const counts = Na__DoorAnim__CountRecords();
-        console.log(`[DoorAnimation] Scan complete. ${counts.total} door(s) found (${counts.fixtures} of them fixtures).`);
+        console.log(`[DoorAnimation] Scan complete. ${counts.total} interactive assembly(ies) found (${counts.doors} door(s), ${counts.fixtures} fixture(s), ${counts.roofVents} roof vent(s)).`);
         Na__DoorAnim__AnnounceRegistry();
     }
     // ------------------------------------------------------------
@@ -1224,13 +1420,16 @@
         const counts = Na__DoorAnim__CountRecords();
         const count  = counts.total;
         if (typeof document !== 'undefined' && document.documentElement) {
-            document.documentElement.dataset.naDoorCount    = String(count);
-            document.documentElement.dataset.naFixtureCount = String(counts.fixtures);
+            document.documentElement.dataset.naDoorCount     = String(count);
+            document.documentElement.dataset.naFixtureCount  = String(counts.fixtures);
+            document.documentElement.dataset.naRoofVentCount = String(counts.roofVents);
         }
         if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-            window.dispatchEvent(new CustomEvent('na-door-registry-changed', { detail : { count : count, doors : counts.doors, fixtures : counts.fixtures } }));
+            window.dispatchEvent(new CustomEvent('na-door-registry-changed', {
+                detail : { count : count, doors : counts.doors, fixtures : counts.fixtures, roofVents : counts.roofVents }
+            }));
         }
-        Na__DoorAnim__Notify({ kind : 'registry', count : count, doors : counts.doors, fixtures : counts.fixtures });
+        Na__DoorAnim__Notify({ kind : 'registry', count : count, doors : counts.doors, fixtures : counts.fixtures, roofVents : counts.roofVents });
     }
     // ------------------------------------------------------------
 
@@ -1658,7 +1857,8 @@
 
         const doorRecord = hit.doorRecord;
         const freeMode   = Na__DoorAnim__IsFreeMode();
-        if (freeMode && doorRecord.isFixture !== true) doorRecord.isManual = true;
+        const pressOnly  = doorRecord.isFixture === true || doorRecord.isRoofVent === true;
+        if (freeMode && !pressOnly) doorRecord.isManual = true;
 
         let toggled = false;
         if (doorRecord.isIndependentPanels === true && hit.panel) {
@@ -1677,7 +1877,8 @@
             pointerType : pointer ? pointer.type : 'mouse',
             freeMode    : freeMode,
             manual      : doorRecord.isManual === true,
-            fixture     : doorRecord.isFixture === true                          // <-- v1.12.0: a cupboard or drawer, not a room door
+            fixture     : doorRecord.isFixture === true,                         // <-- v1.12.0: a cupboard or drawer, not a room door
+            roofVent    : doorRecord.isRoofVent === true                         // <-- v1.13.0: a pitched roof vent, press-only
         });
         return true;
     }
@@ -1693,7 +1894,7 @@
     // ------------------------------------------------------------
     function Na__DoorAnim__SetManual(doorRecord, manual) {
         if (!doorRecord || Na__DoorAnim__DoorRegistry.get(doorRecord.registryKey) !== doorRecord) return false;
-        if (doorRecord.isFixture === true) return false;                         // <-- v1.12.0: a fixture never opens by itself, so there is nothing to keep or hand back
+        if (doorRecord.isFixture === true || doorRecord.isRoofVent === true) return false;   // <-- Press-only: never opens by proximity, so nothing to keep or hand back
 
         const next = manual === true;
         if ((doorRecord.isManual === true) === next) return false;
@@ -1743,6 +1944,16 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Is It a Roof Vent? (v1.13.0)
+    // ------------------------------------------------------------
+    // A roof vent opens on a press only and drives a coupled opener mechanism.
+    // ------------------------------------------------------------
+    function Na__DoorAnim__IsRoofVent(doorRecord) {
+        return !!(doorRecord && doorRecord.isRoofVent === true);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | The Registered Record Any Part of a Door Belongs To (v1.12.0)
     // ------------------------------------------------------------
     // Walks up to the ADR and finds its record BY OBJECT, so each copy of a
@@ -1770,7 +1981,8 @@
                 key      : key,
                 name     : record.adrName,
                 fixture  : record.isFixture === true,
-                kind     : record.isFixture === true ? record.fixtureKind : (record.isBifold ? 'bifold' : 'door'),
+                roofVent : record.isRoofVent === true,
+                kind     : record.isRoofVent === true ? 'roof-vent' : (record.isFixture === true ? record.fixtureKind : (record.isBifold ? 'bifold' : 'door')),
                 state    : record.state,
                 progress : Math.round((Number.isFinite(record.currentProgress) ? record.currentProgress : 0) * 1000) / 1000,
                 manual   : record.isManual === true,
@@ -1970,8 +2182,11 @@
         if (panel.type === Na__DoorAnim__MOD_TYPE_ROT_ONLY || panel.type === Na__DoorAnim__MOD_TYPE_ROT_MVE) {
             // rotationSign is -1 for mirrored door instances so the local +Y
             // rotation maps to the intended world swing (see ResolveMirrorSign).
+            // rotAxisLocal is (0, 1, 0) for vertical doors and the exact 3D
+            // horizontal/pitched hinge axis in ADR local space for roof vents.
             const angleRad = panel.targetAngleRad * progress * panel.rotationSign;
-            const rotQuat  = Na__DoorAnim__PoseQuaternion.setFromAxisAngle(Na__DoorAnim__Y_AXIS, angleRad);
+            const rotAxis  = panel.rotAxisLocal || Na__DoorAnim__Y_AXIS;
+            const rotQuat  = Na__DoorAnim__PoseQuaternion.setFromAxisAngle(rotAxis, angleRad);
             const pivot    = panel.pivotLocalPosition;
 
             // Pivot rotation: shift to pivot-origin, rotate, shift back, then post-multiply orientation.
@@ -2007,12 +2222,29 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Apply Animation Progress to All Panels (Mesh + Linework)
+    // HELPER FUNCTION | Apply Coupled Opener Mechanism Pose for a Record at a Progress
+    // ------------------------------------------------------------
+    function Na__DoorAnim__ApplyRecordMechanism(doorRecord, progress) {
+        if (!doorRecord || !doorRecord.mechanism) return;
+        const panel = doorRecord.legacyPrimaryPanel || (Array.isArray(doorRecord.panels) ? doorRecord.panels[0] : null);
+        if (!panel || !panel.pivotLocalPosition) return;
+        const rotAxis  = panel.rotAxisLocal || Na__DoorAnim__Y_AXIS;
+        const angleRad = panel.targetAngleRad * progress * panel.rotationSign;
+        Na__RoofVentMech__Apply(doorRecord.mechanism, angleRad, panel.pivotLocalPosition, rotAxis);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Apply Animation Progress to All Panels (Mesh + Linework + Mechanism)
     // ------------------------------------------------------------
     function Na__DoorAnim__ApplyAllPanels(doorRecord, progress) {
         for (const panel of doorRecord.panels) {
             Na__DoorAnim__ApplyPanelTransform(panel.modObjectMesh,     panel, progress);
             Na__DoorAnim__ApplyPanelTransform(panel.modObjectLinework, panel, progress);
+        }
+
+        if (doorRecord.mechanism) {
+            Na__DoorAnim__ApplyRecordMechanism(doorRecord, progress);
         }
 
         // Update progress + backward-compat angle for legacy Walk Mode reads
@@ -2216,7 +2448,7 @@
     // which a reader's staged load fills later; Na__DoorAnimation__
     // CollectFixtureCategories finds them).
     // ------------------------------------------------------------
-    function Na__DoorAnimation__Initialize(scene, camera, rendererDomElement, meshGroups, lineworkGroups, config, fixtureCategories) {
+    function Na__DoorAnimation__Initialize(scene, camera, rendererDomElement, meshGroups, lineworkGroups, config, fixtureCategories, roofVentCategories) {
         if (Na__DoorAnim__Initialized) {
             console.warn('[DoorAnimation] Already initialized, skipping');
             return;
@@ -2230,7 +2462,8 @@
         // Normalize inputs: wrap single groups in arrays for backward compatibility
         Na__DoorAnim__ModelGroupsMesh     = Array.isArray(meshGroups)     ? meshGroups     : (meshGroups     ? [meshGroups]     : []);
         Na__DoorAnim__ModelGroupsLinework = Array.isArray(lineworkGroups) ? lineworkGroups  : (lineworkGroups ? [lineworkGroups] : []);
-        Na__DoorAnim__FixtureCategories   = Array.isArray(fixtureCategories) ? fixtureCategories.filter(Boolean) : [];
+        Na__DoorAnim__FixtureCategories   = Array.isArray(fixtureCategories)  ? fixtureCategories.filter(Boolean)  : [];
+        Na__DoorAnim__RoofVentCategories  = Array.isArray(roofVentCategories) ? roofVentCategories.filter(Boolean) : [];
 
         // Apply config overrides
         if (config) {
@@ -2290,6 +2523,14 @@
             Na__DoorAnim__Config__FixtureAdrNameTokens      = readTokens('3dObject__Interaction__DoorAnimation__FixtureAdrNameTokens',      Na__DoorAnim__Config__FixtureAdrNameTokens);
             Na__DoorAnim__Config__FixtureCategoryNameTokens = readTokens('3dObject__Interaction__DoorAnimation__FixtureCategoryNameTokens', Na__DoorAnim__Config__FixtureCategoryNameTokens);
             Na__DoorAnim__Config__FixtureDurationMs         = readPositive('3dObject__Interaction__DoorAnimation__FixtureDurationMs',   Na__DoorAnim__Config__FixtureDurationMs);
+
+            // v1.13.0 | Roof vents: pitched hinge tokens, duration multiplier and coupled mechanism constants
+            Na__DoorAnim__Config__RoofVentAdrNameTokens      = readTokens('3dObject__Interaction__DoorAnimation__RoofVentAdrNameTokens', Na__DoorAnim__Config__RoofVentAdrNameTokens);
+            Na__DoorAnim__Config__RoofVentDurationMultiplier = readPositive('3dObject__Interaction__DoorAnimation__RoofVentDurationMultiplier', Na__DoorAnim__Config__RoofVentDurationMultiplier);
+            if (config['3dObject__Interaction__DoorAnimation__RoofVentMechanismConfig']
+                && typeof config['3dObject__Interaction__DoorAnimation__RoofVentMechanismConfig'] === 'object') {
+                Na__DoorAnim__Config__RoofVentMechanismConfig = config['3dObject__Interaction__DoorAnimation__RoofVentMechanismConfig'];
+            }
         }
 
         // Initialized first: the scan's announcement reaches listeners that ask for a pick at once
@@ -2317,7 +2558,7 @@
     // fixtureCategories (v1.12.0): the new fixtures category groups; left out,
     // the ones held are kept.
     // ------------------------------------------------------------
-    function Na__DoorAnimation__RebindModelGroups(meshGroups, lineworkGroups, fixtureCategories) {
+    function Na__DoorAnimation__RebindModelGroups(meshGroups, lineworkGroups, fixtureCategories, roofVentCategories) {
         if (!Na__DoorAnim__Initialized) {
             console.warn('[DoorAnimation] Cannot rebind before initialization');
             return false;
@@ -2325,7 +2566,8 @@
 
         Na__DoorAnim__ModelGroupsMesh     = Array.isArray(meshGroups)     ? meshGroups     : (meshGroups     ? [meshGroups]     : []);
         Na__DoorAnim__ModelGroupsLinework = Array.isArray(lineworkGroups) ? lineworkGroups : (lineworkGroups ? [lineworkGroups] : []);
-        if (Array.isArray(fixtureCategories)) Na__DoorAnim__FixtureCategories = fixtureCategories.filter(Boolean);
+        if (Array.isArray(fixtureCategories))  Na__DoorAnim__FixtureCategories  = fixtureCategories.filter(Boolean);
+        if (Array.isArray(roofVentCategories)) Na__DoorAnim__RoofVentCategories = roofVentCategories.filter(Boolean);
 
         Na__DoorAnimation__ScanForDoors();
         Na__RenderLoop__RequestRender();                                         // <-- Redraw after swapping model groups
@@ -2409,6 +2651,7 @@
         Na__DoorAnimation__RebindModelGroups,                                    // <-- Rebind loaded model groups after group switch
         Na__DoorAnimation__RefreshFixtures,                                      // <-- Register fixtures that have arrived, keeping every record held (v1.12.0)
         Na__DoorAnimation__CollectFixtureCategories,                             // <-- The fixtures category groups among the loaded ones (v1.12.0)
+        Na__DoorAnimation__CollectRoofVentCategories,                            // <-- Remaining model category groups scanned strictly for roof vents (v1.13.0)
         Na__DoorAnimation__Update,                                               // <-- Per-frame update
         Na__DoorAnimation__SetSpeedScale,                                        // <-- Global time scale (Video Studio)
         Na__DoorAnimation__GetSpeedScale,                                        // <-- Read current time scale
@@ -2422,6 +2665,9 @@
         Na__DoorAnim__ToggleDoor,                                                // <-- Toggle whole door open/close (legacy + external callers)
         Na__DoorAnim__TogglePanel,                                               // <-- Toggle one panel on explicitly independent ADRs
         Na__DoorAnim__IsFixture,                                                 // <-- A cupboard door or drawer: opens on a press only (v1.12.0)
+        Na__DoorAnim__IsRoofVent,                                                // <-- A pitched roof vent: opens on a press only with coupled mechanism (v1.13.0)
+        Na__DoorAnim__ParseRotationDegrees,                                      // <-- Parse signed integer or 17p5-Deg float angle from MOD object/name (v1.13.0)
+        Na__DoorAnim__ApplyRecordMechanism,                                      // <-- Pose coupled roof vent mechanism at progress [0..1] (v1.13.0)
         Na__DoorAnim__RecordForObject,                                           // <-- The record any part of a door belongs to, by object (v1.12.0)
         Na__DoorAnim__ListInteractive,                                           // <-- Every door and fixture as plain rows (v1.12.0)
         Na__DoorAnim__ToggleHit,                                                 // <-- Open or shut a picked door as a person's press would (v1.11.0)

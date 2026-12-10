@@ -72,6 +72,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - Version 1.4.0 (ValeVision3D v2.99.32)
+// - Press-only roof vents and fixtures (isRoofVent / isFixture) opened in the
+//   3D view are temporarily snapped shut (panels and coupled opener mechanisms,
+//   both Mesh and Linework twins) during Apply and restored in PutBack and
+//   Restore, while keeping Records strictly restricted to walking doors so roof
+//   vents never pollute StoreySamples, SwingEdges or plan HitTest.
+//
 // 21-Sep-2026 - Version 1.3.0
 // - HitTest leaves out the ground a swing covers when the pose draws no swings
 //   (Swings false: the Layout Editor's Hide swings, or DrawSwings off), so a
@@ -119,13 +126,16 @@
     // ------------------------------------------------------------
     import { Na__DoorAnimation__FindDoorGroups } from '../25__System__3dObject__InteractionSystem/Na__DoorAnimation__FindDoorGroups.js';
     import {
+        Na__DoorAnim__DoorRegistry,
         Na__DoorAnim__MOD_TYPE_ROT_ONLY,
         Na__DoorAnim__MOD_TYPE_FIXED,
         Na__DoorAnim__DescribeDoors,
         Na__DoorAnim__ComputePanelLocalPose,
         Na__DoorAnim__ApplyPanelTransform,
+        Na__DoorAnim__ApplyRecordMechanism,
         Na__DoorAnim__GetLiveProgress
     } from '../25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
+    import { Na__RoofVentMech__SnapshotTransforms } from '../25__System__3dObject__InteractionSystem/Na__RoofVent__MechanismFollower__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Name Matching, View Turning, Drawing Placement, Owner Tags
@@ -233,13 +243,49 @@
     // FUNCTION | The Door Records Under a Model Root
     // ------------------------------------------------------------
     // The live model answers with the 3D view's own records; a design phase
-    // held off-scene with records built for it at rest (DescribeDoors).
+    // held off-scene with records built for it at rest (DescribeDoors). Roof
+    // vents and fixtures are excluded here so they never pollute StoreySamples,
+    // SwingEdges or plan HitTest.
     // ------------------------------------------------------------
     function Na__PlDoors__Records(modelRoot) {
         if (!modelRoot) return [];
         const groups = Na__DoorAnimation__FindDoorGroups(modelRoot);
         if (groups.meshGroups.length === 0) return [];
-        return Na__DoorAnim__DescribeDoors(groups.meshGroups, groups.lineworkGroups);
+        return Na__DoorAnim__DescribeDoors(groups.meshGroups, groups.lineworkGroups)
+            .filter((record) => record.isRoofVent !== true && record.isFixture !== true);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Check Whether a Registered Record Sits Under modelRoot
+    // ------------------------------------------------------------
+    function Na__PlDoors__BelongsToModel(record, modelRoot) {
+        if (!record || !record.adrObjectMesh || !modelRoot) return false;
+        let current = record.adrObjectMesh;
+        while (current) {
+            if (current === modelRoot) return true;
+            current = current.parent;
+        }
+        return false;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Registered Roof Vents and Fixtures Currently Open in 3D
+    // ------------------------------------------------------------
+    function Na__PlDoors__OpenPressOnlyRecords(modelRoot) {
+        const extras = [];
+        if (!modelRoot || !Na__DoorAnim__DoorRegistry || Na__DoorAnim__DoorRegistry.size === 0) return extras;
+        Na__DoorAnim__DoorRegistry.forEach((record) => {
+            if (record.isRoofVent !== true && record.isFixture !== true) return;
+            if (!Na__PlDoors__BelongsToModel(record, modelRoot)) return;
+            const openAdr   = Na__DoorAnim__GetLiveProgress(record) > 0;
+            const openPanel = Array.isArray(record.panels) && record.panels.some((panel) =>
+                panel.type !== Na__DoorAnim__MOD_TYPE_FIXED && Na__DoorAnim__GetLiveProgress(record, panel) > 0
+            );
+            if (openAdr || openPanel) extras.push(record);
+        });
+        return extras;
     }
     // ------------------------------------------------------------
 
@@ -259,6 +305,10 @@
             Na__DoorAnim__ApplyPanelTransform(panel.modObjectMesh, panel, progress);
             Na__DoorAnim__ApplyPanelTransform(panel.modObjectLinework, panel, progress);
         });
+        if (record.mechanism) {
+            const primaryPanel = record.legacyPrimaryPanel || record.panels[0] || null;
+            Na__DoorAnim__ApplyRecordMechanism(record, progressFor(primaryPanel));
+        }
         if (record.adrObjectMesh) record.adrObjectMesh.updateWorldMatrix(true, true);
         if (record.adrObjectLinework) record.adrObjectLinework.updateWorldMatrix(true, true);
     }
@@ -271,17 +321,17 @@
     // (optional) is the drawing's Cut: on a plan, only the doors of the storey
     // the cut passes through stand open, and every other door is shut, as on
     // an elevation - so a lower storey's exterior doors do not swing out past
-    // the roofs below a first floor plan. Returns the handle PutBack and
-    // Restore take - { Records, Mods, Stood, OffStorey }, Mods being the posed
-    // mesh panels, whose meshes a reader must copy matrices from, Stood where
-    // each moving panel's objects stood before, and OffStorey the records shut
-    // for standing on another storey - or null when the model has no doors.
+    // the roofs below a first floor plan. Open 3D roof vents and fixtures are
+    // temporarily snapped shut too and restored on PutBack / Restore. Returns
+    // the handle PutBack and Restore take - { Records, ShutExtras, Mods, Stood,
+    // OffStorey } - or null when nothing needs posing.
     // ------------------------------------------------------------
     function Na__PlDoors__Apply(modelRoot, pose, cut) {
-        const records = Na__PlDoors__Records(modelRoot);
-        if (records.length === 0) return null;
-        const band   = Na__PlDoors__StoreyBand(modelRoot, pose, cut, records);
-        const handle = { Records : records, Mods : new Set(), Stood : [], OffStorey : new Set() };
+        const records    = Na__PlDoors__Records(modelRoot);
+        const shutExtras = Na__PlDoors__OpenPressOnlyRecords(modelRoot);
+        if (records.length === 0 && shutExtras.length === 0) return null;
+        const band   = records.length > 0 ? Na__PlDoors__StoreyBand(modelRoot, pose, cut, records) : null;
+        const handle = { Records : records, ShutExtras : shutExtras, Mods : new Set(), Stood : [], OffStorey : new Set() };
         records.forEach((record) => {
             const offStorey = !Na__PlDoors__OnStorey(band, record);
             if (offStorey) handle.OffStorey.add(record);
@@ -293,6 +343,19 @@
                 if (panel.modObjectMesh) handle.Mods.add(panel.modObjectMesh);
             });
             Na__PlDoors__SetPanels(record, (panel) => ((offStorey || Na__PlDoors__IsClosed(pose, record, panel)) ? 0 : 1));
+        });
+        shutExtras.forEach((extra) => {
+            extra.panels.forEach((panel) => {
+                if (panel.type === Na__DoorAnim__MOD_TYPE_FIXED) return;
+                [ panel.modObjectMesh, panel.modObjectLinework ].forEach((object3d) => {
+                    if (object3d) handle.Stood.push({ Object : object3d, Position : object3d.position.clone(), Quaternion : object3d.quaternion.clone() });
+                });
+                if (panel.modObjectMesh) handle.Mods.add(panel.modObjectMesh);
+            });
+            if (extra.mechanism) {
+                Na__RoofVentMech__SnapshotTransforms(extra.mechanism, handle.Stood, handle.Mods);
+            }
+            Na__PlDoors__SetPanels(extra, () => 0);
         });
         return handle;
     }
@@ -310,11 +373,18 @@
         handle.Stood.forEach((stood) => {
             stood.Object.position.copy(stood.Position);
             stood.Object.quaternion.copy(stood.Quaternion);
+            if (typeof stood.Visible === 'boolean') stood.Object.visible = stood.Visible;
         });
         handle.Records.forEach((record) => {
             if (record.adrObjectMesh) record.adrObjectMesh.updateWorldMatrix(true, true);
             if (record.adrObjectLinework) record.adrObjectLinework.updateWorldMatrix(true, true);
         });
+        if (Array.isArray(handle.ShutExtras)) {
+            handle.ShutExtras.forEach((extra) => {
+                if (extra.adrObjectMesh) extra.adrObjectMesh.updateWorldMatrix(true, true);
+                if (extra.adrObjectLinework) extra.adrObjectLinework.updateWorldMatrix(true, true);
+            });
+        }
     }
     // ------------------------------------------------------------
 
@@ -328,6 +398,9 @@
     function Na__PlDoors__Restore(handle) {
         if (!handle) return;
         handle.Records.forEach((record) => Na__PlDoors__SetPanels(record, (panel) => Na__DoorAnim__GetLiveProgress(record, panel)));
+        if (Array.isArray(handle.ShutExtras)) {
+            handle.ShutExtras.forEach((extra) => Na__PlDoors__SetPanels(extra, (panel) => Na__DoorAnim__GetLiveProgress(extra, panel)));
+        }
     }
     // ------------------------------------------------------------
 

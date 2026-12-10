@@ -330,21 +330,101 @@ const VghLantern__SketchUpExport__PartFactory = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Round One Point or Vector (Object or Array) to a Triple
+    // ------------------------------------------------------------
+    function VghLantern__PartFactory__Triple(point, factor) {
+        if (!point) return [0, 0, 0];
+        if (Array.isArray(point)) {
+            return [
+                VghLantern__PartFactory__Round(point[0], factor),
+                VghLantern__PartFactory__Round(point[1], factor),
+                VghLantern__PartFactory__Round(point[2], factor)
+            ];
+        }
+        return [
+            VghLantern__PartFactory__Round(point.x, factor),
+            VghLantern__PartFactory__Round(point.y, factor),
+            VghLantern__PartFactory__Round(point.z, factor)
+        ];
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Flatten a Point List to Rounded Triples
     // ------------------------------------------------------------
     function VghLantern__PartFactory__Triples(points, factor) {
         var out  =  [];
-        var i, p;
+        var i;
 
         for (i = 0; i < points.length; i++) {
-            p  =  points[i];
-            out.push([
-                VghLantern__PartFactory__Round(p.x, factor),
-                VghLantern__PartFactory__Round(p.y, factor),
-                VghLantern__PartFactory__Round(p.z, factor)
-            ]);
+            out.push(VghLantern__PartFactory__Triple(points[i], factor));
         }
         return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Round a Canonical Mechanism Transform (Origin and Axes)
+    // ------------------------------------------------------------
+    function VghLantern__PartFactory__CanonicalTransform(transform, factor, axisFactor) {
+        if (!transform || !transform.Origin) return null;
+        return {
+            Origin : VghLantern__PartFactory__Triple(transform.Origin, factor),
+            XAxis  : VghLantern__PartFactory__Triple(transform.XAxis,  axisFactor),
+            YAxis  : VghLantern__PartFactory__Triple(transform.YAxis,  axisFactor),
+            ZAxis  : VghLantern__PartFactory__Triple(transform.ZAxis,  axisFactor)
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Round a Vent Group's Interaction Metadata
+    // ------------------------------------------------------------
+    function VghLantern__PartFactory__GroupInteraction(interaction, factor, axisFactor) {
+        if (!interaction || typeof interaction !== 'object') return null;
+
+        var copy  =  {};
+        var key;
+
+        for (key in interaction) {
+            if (Object.prototype.hasOwnProperty.call(interaction, key)) {
+                copy[key]  =  interaction[key];
+            }
+        }
+
+        if (copy.HingePivotMm)      copy.HingePivotMm      =  VghLantern__PartFactory__Triple(copy.HingePivotMm,      factor);
+        if (copy.HingeAxisUnit)     copy.HingeAxisUnit     =  VghLantern__PartFactory__Triple(copy.HingeAxisUnit,     axisFactor);
+        if (copy.DownSlopeUnit)     copy.DownSlopeUnit     =  VghLantern__PartFactory__Triple(copy.DownSlopeUnit,     axisFactor);
+        if (copy.OutwardNormalUnit) copy.OutwardNormalUnit =  VghLantern__PartFactory__Triple(copy.OutwardNormalUnit, axisFactor);
+        if (typeof copy.HingeSpanMm === 'number') {
+            copy.HingeSpanMm  =  VghLantern__PartFactory__Round(copy.HingeSpanMm, factor);
+        }
+
+        if (copy.Mechanism && typeof copy.Mechanism === 'object') {
+            var mech     =  {};
+            var mechKey;
+            for (mechKey in copy.Mechanism) {
+                if (Object.prototype.hasOwnProperty.call(copy.Mechanism, mechKey)) {
+                    mech[mechKey]  =  copy.Mechanism[mechKey];
+                }
+            }
+            if (mech.TrunnionPivotMm) mech.TrunnionPivotMm =  VghLantern__PartFactory__Triple(mech.TrunnionPivotMm, factor);
+            if (mech.AxisT)           mech.AxisT           =  VghLantern__PartFactory__Triple(mech.AxisT,           axisFactor);
+            if (mech.BasisU)          mech.BasisU          =  VghLantern__PartFactory__Triple(mech.BasisU,          axisFactor);
+            if (mech.BasisV)          mech.BasisV          =  VghLantern__PartFactory__Triple(mech.BasisV,          axisFactor);
+            if (mech.ClevisClosedMm)  mech.ClevisClosedMm  =  VghLantern__PartFactory__Triple(mech.ClevisClosedMm,  factor);
+            if (typeof mech.ClosedLengthMm === 'number') {
+                mech.ClosedLengthMm  =  VghLantern__PartFactory__Round(mech.ClosedLengthMm, factor);
+            }
+            if (typeof mech.MotorLateralOffsetMm === 'number') {
+                mech.MotorLateralOffsetMm  =  VghLantern__PartFactory__Round(mech.MotorLateralOffsetMm, factor);
+            }
+            if (typeof mech.BarrelLateralOffsetMm === 'number') {
+                mech.BarrelLateralOffsetMm  =  VghLantern__PartFactory__Round(mech.BarrelLateralOffsetMm, factor);
+            }
+            copy.Mechanism  =  mech;
+        }
+        return copy;
     }
     // ------------------------------------------------------------
 
@@ -397,12 +477,17 @@ const VghLantern__SketchUpExport__PartFactory = (function() {
     // GroupKey, GroupName and GroupAttributes are optional and written only when
     // given (payload 1.3.1): the importer nests the instance in a lazily made
     // group of that key, the way it already nests linework, and stamps
-    // GroupAttributes on that group when it makes it.
+    // GroupAttributes on that group when it makes it. Payload 1.4.0 adds optional
+    // GroupInteraction on the group's first instance plus per-part InteractionRole,
+    // MechNodeName, MechCanonicalTransform and HiddenClosedRuntime so roof vents
+    // build interactive ValeVision 3D sash, pivot and mechanism nodes.
     //
     // @param definitionKey  Key into the payload Definitions table
     // @param transform      { Origin, XAxis, YAxis, ZAxis, ScaleFactor }
     // @param options        { Name, TagKey, MaterialKey, Attributes,
-    //                         AxisDecimals?, GroupKey?, GroupName?, GroupAttributes? }
+    //                         AxisDecimals?, GroupKey?, GroupName?, GroupAttributes?,
+    //                         GroupInteraction?, InteractionRole?, MechNodeName?,
+    //                         MechCanonicalTransform?, HiddenClosedRuntime? }
     function VghLantern__SketchUpExport__PartFactory__Instance(definitionKey, transform, options) {
         if (!definitionKey || !transform || !transform.Origin) return null;
 
@@ -433,6 +518,23 @@ const VghLantern__SketchUpExport__PartFactory = (function() {
             record.GroupKey   =  options.GroupKey;
             record.GroupName  =  options.GroupName || options.GroupKey;
             if (options.GroupAttributes) record.GroupAttributes = options.GroupAttributes;
+            if (options.GroupInteraction) {
+                var groupInteraction  =  VghLantern__PartFactory__GroupInteraction(options.GroupInteraction, factor, axisFactor);
+                if (groupInteraction) record.GroupInteraction = groupInteraction;
+            }
+        }
+        if (typeof options.InteractionRole === 'string' && options.InteractionRole.length > 0) {
+            record.InteractionRole  =  options.InteractionRole;
+        }
+        if (typeof options.MechNodeName === 'string' && options.MechNodeName.length > 0) {
+            record.MechNodeName  =  options.MechNodeName;
+        }
+        if (options.MechCanonicalTransform) {
+            var canonical  =  VghLantern__PartFactory__CanonicalTransform(options.MechCanonicalTransform, factor, axisFactor);
+            if (canonical) record.MechCanonicalTransform = canonical;
+        }
+        if (typeof options.HiddenClosedRuntime === 'boolean') {
+            record.HiddenClosedRuntime  =  options.HiddenClosedRuntime;
         }
         return record;
     }

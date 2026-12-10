@@ -95,6 +95,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - ValeVision3D v2.99.32
+// - Hands the door system the remaining loaded model categories
+//   (Na__DoorAnimation__CollectRoofVentCategories) so roof vents imported on
+//   ProposedRoofs, ExistingRoofs, ProposedWindows, Proposed or Storey__* are
+//   discovered and registered strictly by RoofVentAdrNameTokens without
+//   touching whitecard room doors.
+//
 // 01-Dec-2026 - ValeVision3D v2.99.23
 // - Hands the door system the fixtures categories (Na__DoorAnimation__CollectFixtureCategories), where
 //   cupboard doors and drawers made openable in Element Assembly Studio Pro live, and starts it when a
@@ -409,6 +416,7 @@
     import {
         Na__DoorAnimation__Initialize,
         Na__DoorAnimation__CollectFixtureCategories,
+        Na__DoorAnimation__CollectRoofVentCategories,
         Na__DoorAnimation__Update,
         Na__DoorAnimation__HasActiveAnimations
     } from '../25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
@@ -1382,9 +1390,12 @@
                 // v2.99.23 (TrueVision v2.190.11): the fixtures categories, where cupboard doors and
                 // drawers made openable in Element Assembly Studio Pro live. Every model is loaded by
                 // now, so the door system reads them once; a project with fixtures and no doors starts it too.
-                const doorFixtureCategories = Na__DoorAnimation__CollectFixtureCategories(Na__LoadedModelGroups, Na__Config__DoorAnimation);
+                // v2.99.32: remaining model categories (ProposedRoofs, ProposedWindows, Proposed, Storey__*)
+                // are scanned strictly for RoofVentAdrNameTokens so roof vents work in every model layout.
+                const doorFixtureCategories  = Na__DoorAnimation__CollectFixtureCategories(Na__LoadedModelGroups, Na__Config__DoorAnimation);
+                const doorRoofVentCategories = Na__DoorAnimation__CollectRoofVentCategories(Na__LoadedModelGroups, Na__Config__DoorAnimation);
 
-                if (doorMeshGroups.length > 0 || doorLineworkGroups.length > 0 || doorFixtureCategories.length > 0) {
+                if (doorMeshGroups.length > 0 || doorLineworkGroups.length > 0 || doorFixtureCategories.length > 0 || doorRoofVentCategories.length > 0) {
                     Na__DoorAnimation__Initialize(
                         Na__Scene__Main,                                     // <-- Scene reference
                         Na__Camera__Main,                                    // <-- Camera reference
@@ -1392,10 +1403,11 @@
                         doorMeshGroups,                                      // <-- Mesh model groups (array)
                         doorLineworkGroups,                                  // <-- Linework model groups (array)
                         Na__Config__DoorAnimation,                           // <-- Door animation config
-                        doorFixtureCategories                                // <-- Fixtures category groups (cupboards and drawers)
+                        doorFixtureCategories,                               // <-- Fixtures category groups (cupboards and drawers)
+                        doorRoofVentCategories                               // <-- Remaining category groups scanned strictly for roof vents
                     );
                     Na__DoorHints__Initialize(Na__Camera__Main, Na__Renderer__Main.domElement, Na__Config__DoorAnimation); // <-- Once; later calls do nothing
-                    console.log(`[ValeVision3D] Door animation initialized (${doorMeshGroups.length} mesh group(s), ${doorLineworkGroups.length} linework group(s), ${doorFixtureCategories.length} fixtures categor${doorFixtureCategories.length === 1 ? 'y' : 'ies'})`);
+                    console.log(`[ValeVision3D] Door animation initialized (${doorMeshGroups.length} mesh group(s), ${doorLineworkGroups.length} linework group(s), ${doorFixtureCategories.length} fixtures categor${doorFixtureCategories.length === 1 ? 'y' : 'ies'}, ${doorRoofVentCategories.length} roof-vent scan categor${doorRoofVentCategories.length === 1 ? 'y' : 'ies'})`);
                 } else {
                     console.log('[ValeVision3D] Door animation enabled but no door model groups found');
                 }

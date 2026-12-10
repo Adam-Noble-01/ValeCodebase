@@ -365,6 +365,21 @@
                 "ProposedFixtures",
                 "ExistingFixtures"
             ],
+            "3dObject__Interaction__DoorAnimation__RoofVentAdrNameTokens"     : [
+                "RoofVentFixture",
+                "RoofVent"
+            ],
+            "3dObject__Interaction__DoorAnimation__RoofVentDurationMultiplier": 2.0,
+            "3dObject__Interaction__DoorAnimation__RoofVentMechanismConfig"   : {
+                "PerpEccentricityMm" : -11.5,
+                "ChainPitchMm"       : 11.5,
+                "LeadNoseLengthMm"   : 16.5,
+                "ThroatDistMm"       : 41.5,
+                "CasingRearLimitMm"  : 33.0,
+                "ThreadLeadMm"       : 2.0,
+                "Stage1Fraction"     : 0.50,
+                "Stage2Fraction"     : 0.50
+            },
             "3dObject__Interaction__DoorHints__Enabled"                       : true,
             "3dObject__Interaction__DoorHints__HoverDelayMs"                  : 450,
             "3dObject__Interaction__DoorHints__HoverWarmMs"                   : 120,
@@ -378,7 +393,7 @@
             ]
         },
         "3dObject__Interaction__CameraFollowComponents": {
-            "3dObject__Interaction__CameraFollow__Description"          : "2D camera-follow billboard components exported from SketchUp with CameraFollowBillboard glTF extras. All loaded categories are scanned for billboard nodes (the baked extras flag is the source of truth), so behaviour is robust to which category GLB the exporter bundled them into.",
+            "3dObject__Interaction__CameraFollow__Description"         : "2D camera-follow billboard components exported from SketchUp with CameraFollowBillboard glTF extras. All loaded categories are scanned for billboard nodes (the baked extras flag is the source of truth), so behaviour is robust to which category GLB the exporter bundled them into.",
             "3dObject__Interaction__CameraFollow__Enabled"             : true,
             "3dObject__Interaction__CameraFollow__RotationAxis"        : "Y",
             "3dObject__Interaction__CameraFollow__YawOnly"             : true,

@@ -1,6 +1,29 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.32 - 10-Dec-2026 - Interactive Roof Vents, Pitched 3D Hinge Kinematics and Coupled Opener Followers
+
+**Now:**
+- **Cross-category roof vent discovery:** `Na__DoorAnimation__CollectRoofVentCategories` collects all non-door, non-fixture loaded model categories (`ProposedRoofs`, `ExistingRoofs`, `ProposedWindows`, `Proposed`, `Storey__*`) and scans them filtered strictly by `RoofVentAdrNameTokens` (`["RoofVentFixture", "RoofVent"]`) with `isRoofVent: true`. Whitecard room doors inside `Proposed` remain proximity-driven and `Na__DoorAnimation__FindDoorGroups.js` remains strictly door-only so roof vents never pollute `StoreySamples`, `SwingEdges`, or plan door hit-testing.
+- **3D pitched/horizontal hinge kinematics and fractional angle tokens:** `Na__DoorAnim__ParseRotationDegrees` parses sanitiser-safe fractional angle tokens (`17p5-Deg` -> `17.5`, `-17p5-Deg` -> `-17.5`, with `userData.name` fallback) and preserves integer door angles (`-90-Deg` -> `-90`) unchanged. `BuildPanelDescriptor` and `ComputePanelLocalPose` compute `panel.rotAxisLocal` from `ROT001`'s conjugated local basis (identical to `(0, 1, 0)` on vertical doors, exact 3D horizontal/pitched hinge axis on `Front`, `Back`, `Left`, `Right` and rotated lanterns, with `rotationSign = 1` and `RoofVentDurationMultiplier = 2.0`).
+- **Coupled ETR chain actuator and Manual telescopic winder followers:** new `Na__RoofVent__MechanismFollower__.js` reads `PIV001__Mechanism__TrunnionBasis`, `PIV002__Mechanism__ClevisClosed`, and `MCH__ETR__*` or `MCH__MAN__*` nodes on both Mesh and Linework `ADR` twins, posing the motor casing, lead nose, emerging chain links (`ChainLink__01..NN`), or counter-rotating telescopic outer and inner winder spindles and non-spinning upper swivel head with `0.000 mm` clevis drift.
+- **Press-only interaction, non-proximity guards, hover visuals and 2D drawing safety:** Orbit opens or shuts a roof vent on single-click, Walk and Fly on double-click, and touch devices tap to highlight and double-tap to toggle. Walk, Fly and Video Studio proximity skip `isRoofVent === true`. Hover and tap cards title roof vents `Roof Vent` with `Icon__NavigationMenu__InteractiveRoofVent__.svg` and press-only wording (`Click to open`, `Double-click to open`, `Double-tap to open`) plus `#naDoorOutline` sash convex-hull highlighting. `Na__PlDoors__Apply` temporarily snaps open 3D roof vents and fixtures (and coupled mechanisms) shut during 2D plan/elevation/section capture and restores them in `PutBack` and `Restore`.
+
+**Changed:**
+- `02__AppData/Na__AppConfig__Main.json` (`RoofVentAdrNameTokens`, `RoofVentDurationMultiplier`, `RoofVentMechanismConfig`).
+- `01__AppCore/Na__AppFlow__LoadingSequence.js` (passes `doorRoofVentCategories` to `Na__DoorAnimation__Initialize`).
+- `25__System__3dObject__InteractionSystem/Na__RoofVent__MechanismFollower__.js` 1.0.0 (new coupled ETR chain actuator and Manual counter-rotating telescopic winder follower).
+- `25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js` 1.12.0 -> 1.13.0 (`CollectRoofVentCategories`, `17p5-Deg` float parsing, 3D `rotAxisLocal`, press-only roof vent interaction, coupled mechanism hooks).
+- `25__System__3dObject__InteractionSystem/3dObjectInteraction__Animation__WalkMode__ProximityToOpenDoors__.js` 1.5.0 -> 1.5.1 (skips `isRoofVent === true` in `Update`, `CloseAutoOpenedDoors`, and `CloseAllDoors`).
+- `25__System__3dObject__InteractionSystem/Na__DoorInteraction__Hints__.js` 1.1.1 -> 1.2.0 (`Roof Vent` title, `Icon__NavigationMenu__InteractiveRoofVent__.svg` badge swap, press-only wording, proximity prompt guard).
+- `50__System__ProjectedLinework/Na__ProjectedLinework__DoorPose__.js` 1.3.0 -> 1.4.0 (snaps open 3D roof vents and fixtures shut during 2D capture and restores them cleanly).
+- `01__AppAssets__ValeVision/UiIcons__MenuIcons__NavigationMenu/Icon__NavigationMenu__InteractiveRoofVent__.svg` (new).
+
+**Checked:** `vv3d_check.py changed` and `vv3d_check.py lint` (exit 0); headless Node + Three.js verification suite `test_stage4_vv3d_roof_vents.mjs` testing `ADR__RoofVentFixture__Front__1` (ETR & Manual), `ADR__RoofVentFixture__Back__1`, arbitrarily rotated lanterns, and legacy `ADR001` vertical doors (`-90-Deg`); end-to-end Gate V10 and live `valevision3d` MCP test on `64722__Harvey__MaxModel` (`MaxEngine` PBR) verifying hover highlight, click-to-open and close on `ADR__RoofVentFixture__Front__1` (`17.5 deg`, 14 ETR chain links, `0.000 mm` clevis drift) and both French double doors (`ADR001` and `ADR002`) with GLB Builder `v2.16.7`.
+
+**Live (Adam: "Yes fix it make it work and test it via MCP"), 10-Dec-2026 16:38 UTC:** `valevision3d` (stamp `20261210-163806`, 2 new + 6 changed files, 0.51 MB; verified `page: 200`, `deployStampFile: 200`, `recordSignedOut: 401`, followed by Adam's live server push `20261210-164212`).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.31 - 09-Dec-2026 - Per-Scene Manual Doors Only Option in Fly and Walk Modes
 
 **What was wrong:**

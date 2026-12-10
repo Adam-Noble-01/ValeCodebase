@@ -3,8 +3,8 @@
 
     "VghLantern__SketchUpExport__Config__Payload": {
         "SchemaName"         : "VghLantern__SketchUpExport__Payload",
-        "SchemaVersion"      : "1.3.1",
-        "SchemaVersionNote"  : "Bump the minor when a new part Kind or a new optional field is added; bump the major when an existing field changes meaning. The importer refuses a major it was not written against rather than building a wrong model quietly. 1.2.0 (20-Oct-2026, v0.9.0): the glazing assembly carries one prism per glazing panel plus a top pane oversail prism, with the panel code and sizes in new attributes; still prisms, so no importer change. 1.3.0 (26-Nov-2026, v0.10.3): hip blocking, 12mm plywood hip end cap board (tag VGH__15b__Hip__EndCapBoard) and sealed hip lead flashing export as closed manifold n-gon component definitions placed as instances across the four hips; still existing Kind instance, so no importer change. 1.3.1 (08-Dec-2026, v0.10.20): roof vents, the Detail Library's 44_3001 parts placed by the vent solve, in a new 08__RoofVents assembly that is written only when the lantern asks for a vent. Three new optional fields: a definition face may carry its own MaterialKey (a part painted in two materials); an instance may carry GroupKey, GroupName and GroupAttributes (one group per vent, as linework already nests); instance axes may carry more decimals than CoordinateDecimals. An older importer ignores all three and still builds every part, painted its main material, loose in the assembly. Importer 1.7.1 reads them.",
+        "SchemaVersion"      : "1.4.0",
+        "SchemaVersionNote"  : "Bump the minor when a new part Kind or a new optional field is added; bump the major when an existing field changes meaning. The importer refuses a major it was not written against rather than building a wrong model quietly. 1.2.0 (20-Oct-2026, v0.9.0): the glazing assembly carries one prism per glazing panel plus a top pane oversail prism, with the panel code and sizes in new attributes; still prisms, so no importer change. 1.3.0 (26-Nov-2026, v0.10.3): hip blocking, 12mm plywood hip end cap board (tag VGH__15b__Hip__EndCapBoard) and sealed hip lead flashing export as closed manifold n-gon component definitions placed as instances across the four hips; still existing Kind instance, so no importer change. 1.3.1 (08-Dec-2026, v0.10.20): roof vents, the Detail Library's 44_3001 parts placed by the vent solve, in a new 08__RoofVents assembly that is written only when the lantern asks for a vent. Three new optional fields: a definition face may carry its own MaterialKey (a part painted in two materials); an instance may carry GroupKey, GroupName and GroupAttributes (one group per vent, as linework already nests); instance axes may carry more decimals than CoordinateDecimals. An older importer ignores all three and still builds every part, painted its main material, loose in the assembly. Importer 1.7.1 reads them. 1.4.0 (10-Dec-2026): ValeVision 3D interactive roof vents. RoofVentGroup carries the ADR__RoofVentFixture__ prefix, the first instance of each vent group carries GroupInteraction (top-hung hinge pivot, 3D hinge basis and coupled ETR or Manual mechanism basis), each vent instance carries InteractionRole (movingSash, fixedKerb or mechanism), and mechanism parts carry MechNodeName, MechCanonicalTransform and HiddenClosedRuntime so stowed ETR push-chain links travel hidden on Na__Door__Closed for runtime chain deployment.",
         "Units"              : "mm",
         "CoordinateSpace"    : "Lantern model millimetres. Origin is the centre of the lantern footprint at builders upstand BASE level. +X is the width axis, +Y is the depth axis, +Z is vertically up. This is the SkeletonSolver convention unchanged, and it maps straight onto SketchUp's own Z-up axes with no swap.",
         "CoordinateDecimals" : 3,
@@ -158,10 +158,15 @@
         "CornicePacker"      : "CornicePacker__{Side}",
         "EavesTrim"          : "EavesTrim__{Side}",
         "Finial"             : "Finial__{Role}__{Index}",
-        "RoofVentGroup"      : "RoofVent__{Side}__{Index}",
-        "RoofVentPart"       : "{ValeId}__{Label}",
-        "RoofVentDefinition" : "DL__{ValeId}__{Hash}",
-        "RoofVentNote"       : "RoofVentGroup names each vent's group ({Side} from the roof vent block's SideNames, {Index} the vent's place on its side, {Id} the solve's vent id). RoofVentPart names each Detail Library part by its Vale ID and node label. RoofVentDefinition names a shared definition by its Vale ID and a hash of its geometry and paint, so a definition is reused by name only where it is the same part painted the same way.",
+        "RoofVentGroup"       : "ADR__RoofVentFixture__{Side}__{Index}",
+        "RoofVentSashMod"     : "MOD001__ROT__{AngleToken}-Deg__RoofVentSash",
+        "RoofVentKerbGroup"   : "Kerb__Stationary",
+        "RoofVentRotGroup"    : "ROT001__RotationPoint__RoofVentHingeCentre",
+        "RoofVentPivTrunnion" : "PIV001__Mechanism__TrunnionBasis",
+        "RoofVentPivClevis"   : "PIV002__Mechanism__ClevisClosed",
+        "RoofVentPart"        : "{ValeId}__{Label}",
+        "RoofVentDefinition"  : "DL__{ValeId}__{Hash}",
+        "RoofVentNote"        : "RoofVentGroup names each vent's interactive ADR fixture group ({Side} from the roof vent block's SideNames, {Index} the vent's place on its side, {Id} the solve's vent id). RoofVentSashMod, RoofVentKerbGroup, RoofVentRotGroup, RoofVentPivTrunnion and RoofVentPivClevis name the child groups that carry the moving sash ({AngleToken} sanitiser-safe with p for a decimal point), the stationary kerb, the oriented top-hung hinge helper and the coupled opener pivots. RoofVentPart names each Detail Library part by its Vale ID and node label. RoofVentDefinition names a shared definition by its Vale ID and a hash of its geometry and paint, so a definition is reused by name only where it is the same part painted the same way.",
         "SideNames"          : ["Front", "Right", "Back", "Left"],
         "SideNamesNote"      : "Datum ring side order as DatumRing returns it, winding counter clockwise viewed from above from the -X -Y corner. Front is the side running along +X at the -Y face."
     },
@@ -176,6 +181,21 @@
         "VentMechanismNote"        : "The runtime's pure mechanism march (D42, 09-Dec-2026): Na__DlSsot__PoseVentSuMm(resolved, angleDeg) gives every resolved part's matrix at that opening and says which parts the rig hides there (the stored ETR push-chain links). The 3D rig calls the same function, so SketchUp and the 3D View show the same links. Never copied here. While the runtime has no such module the vents are exported as stored, every link included, with the PoseUnavailable warning.",
         "ExportPoseAngleDeg"       : 0,
         "ExportPoseAngleNote"      : "The sash opening, in degrees, the vents are exported at. 0 is shut: the drawing office's SketchUp model shows the vents closed.",
+        "RoofVentMechPrefixEtr"    : "MCH__ETR__",
+        "RoofVentMechPrefixManual" : "MCH__MAN__",
+        "RoofVentMechRolesEtr"     : {
+            "Casing"    : "Casing",
+            "LeadNose"  : "LeadNose",
+            "ChainLink" : "ChainLink"
+        },
+        "RoofVentMechRolesManual"  : {
+            "Barrel"       : "Barrel",
+            "OuterSpindle" : "OuterSpindle",
+            "InnerSpindle" : "InnerSpindle",
+            "SwivelHead"   : "SwivelHead"
+        },
+        "IncludeHiddenMechanismLinks"     : true,
+        "IncludeHiddenMechanismLinksNote" : "When true, retracted ETR push-chain links that PoseVentSuMm hides at ExportPoseAngleDeg remain in the payload at their marched canonical 0-degree chain positions with HiddenClosedRuntime true. The SketchUp importer hides their MCH__ETR__ChainLink__ groups on Na__Door__Closed so the SketchUp model stays visually shut while the GLB builder exports every link node for ValeVision 3D runtime chain deployment.",
         "LeanBundle"               : false,
         "LeanBundleNote"           : "SketchUp needs every part's own vertices and faces. A lean bundle sends GLB copies in their place, which the export cannot read, so it asks for the full bundle.",
         "AxisDecimals"             : 9,

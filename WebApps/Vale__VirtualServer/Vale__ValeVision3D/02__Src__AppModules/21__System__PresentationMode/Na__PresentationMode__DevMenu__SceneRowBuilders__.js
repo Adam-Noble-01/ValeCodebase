@@ -20,15 +20,17 @@
 // - A ROW FOLDS. Collapsed it is a header strip (drag handle, the scene's
 //   small picture, "#N - Name" where N is the position WITHIN the scene's
 //   group, a FLY or WALK chip for its navigation mode, a LAYOUT chip when the
-//   scene is hidden from the viewer, and the move up/down arrows). The body is
+//   scene is hidden from the viewer, an OPENS FIRST chip on the scene the
+//   model opens on, and the move up/down arrows). The body is
 //   built either way and hidden by a class, which is what lets the editor
 //   re-point the panel from a carousel click without rebuilding it.
 // - Open, a row reads: the scene's saved thumbnail beside the Name field and
 //   the Group dropdown; the Nav Mode switch; the FOV slider with live
 //   viewport preview and the move speed value box on the same line; then
 //   Advanced (collapsed) holding Position, Easing, the layout-editor-only
-//   flag, the manual-doors-only flag (3D scenes only) and the Lighting
-//   subsection (built by SceneLightingRows__); then Go To Scene and Update
+//   flag, the manual-doors-only flag (3D scenes only), the opening-scene
+//   flag (3D scenes the viewer sees) and the Lighting subsection (built by
+//   SceneLightingRows__); then Go To Scene and Update
 //   Scene; then, under a rule, Add As Video Keyframe and Delete.
 // - EVERY FIELD SAVES ITSELF (26-Nov-2026). Name, FOV, Move and Easing raise
 //   onMutate('edit') once they settle, and the Nav Mode switch raises
@@ -48,7 +50,7 @@
 // - handlers.onPreview(sceneId)          : fly to this scene (routed, so drawings open their own mode)
 // - handlers.onMoveByOffset(sceneId, +-1): reorder arrows
 // - handlers.onMoveToPosition(sceneId, n): Position field, 1-based within the group
-// - handlers.onMutate(action, scene)     : 'regroup' | 'update' | 'flag' | 'lighting' | 'delete' | 'edit' | 'navmode'
+// - handlers.onMutate(action, scene)     : 'regroup' | 'update' | 'flag' | 'opening' | 'lighting' | 'delete' | 'edit' | 'navmode'
 // - handlers.onSceneToKeyframe(sceneId)  : make a Video Studio keyframe from this scene; absent hides the button
 //
 // INTEGRATION:
@@ -76,6 +78,17 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - Version 1.5.1 (opening scene per project, v2.99.33)
+// - Opening scene checkbox inside each 3D scene's Advanced section, after
+//   Manual doors only (hidden on drawing scenes and layout-editor-only
+//   scenes). Ticked it writes PresentationMode__Scene__OpeningScene = true,
+//   unticked it deletes the key, and either way it raises onMutate('opening',
+//   scene), whose save takes the flag off every other scene. Adam, 10-Dec-2026:
+//   "make this the init scene that loads when users load the vALEvISION 3D model".
+// - A folded row shows an OPENS FIRST chip on that scene.
+// - Ticking Layout editor only takes the opening flag off the same scene: a
+//   scene the viewer never sees is never the one it opens on.
+//
 // 09-Dec-2026 - Version 1.5.0 (manual doors only per scene, v2.99.31)
 // - Added Manual doors only checkbox inside each 3D scene's Advanced section
 //   (hidden on drawing scenes), writing PresentationMode__Scene__ManualDoorsOnly
@@ -158,7 +171,8 @@
         Na__PresentationMode__ProjectJson__GetActiveConfig,
         Na__PresentationMode__ProjectJson__ResolveThumbnailUrl,
         Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY,
-        Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY
+        Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY,
+        Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
@@ -465,6 +479,57 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Build the Opening Scene Checkbox Row
+    // ------------------------------------------------------------
+    // OFF BY DEFAULT, and off means the key is absent rather than false, so
+    // ticking this is the only thing that ever writes it.
+    //
+    // Adam, 10-Dec-2026: "allocating a particular scene as the first scene to
+    // load when the model loads on a particular projkect". Ticked, everyone
+    // who loads the project opens on this scene in place of its default
+    // first scene. It still opens in Orbit, as every page load does (Adam,
+    // 26-Nov-2026: "no always orbit"). One scene per project: the editor's
+    // 'opening' action takes the flag off every other scene in the same save.
+    //
+    // Returns null for drawing scenes (floor plans and elevations) and for a
+    // layout-editor-only scene: the viewer never opens on either.
+    // ------------------------------------------------------------
+    function Na__PmRows__BuildOpeningSceneRow(scene, onChange) {
+        if (scene.PresentationMode__Scene__FloorPlanId || scene.PresentationMode__Scene__ElevationId) return null;
+        if (scene[Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY] === true) return null;
+
+        const isOpening = scene[Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY] === true;
+
+        const row = document.createElement('div');
+        row.className = 'na-pm-dev__row na-pm-dev__row--checkbox';
+
+        const label = document.createElement('label');
+        label.className = 'na-pm-dev__checkbox-label';
+        label.title     = 'When ticked, the model opens on this scene for everyone who loads this project, in place of '
+                        + 'its default first scene. It opens in Orbit, as every page load does. One scene per project: '
+                        + 'ticking it here unticks it on any other scene.';
+
+        const checkbox = document.createElement('input');
+        checkbox.type      = 'checkbox';
+        checkbox.className = 'na-pm-dev__checkbox';
+        checkbox.checked   = isOpening;
+
+        const text = document.createElement('span');
+        text.className   = 'na-pm-dev__checkbox-text';
+        text.textContent = 'Opening scene - load this scene first when the model opens';
+
+        checkbox.addEventListener('change', () => {
+            onChange(checkbox.checked === true);
+        });
+
+        label.appendChild(checkbox);
+        label.appendChild(text);
+        row.appendChild(label);
+        return row;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Build the Thumbnail + Identity Block for an Open Row
     // ------------------------------------------------------------
     // The scene's own saved thumbnail, at the size a card would be if it had
@@ -725,8 +790,9 @@
     //
     // A FOLDED ROW SAYS WHAT THE SCENE IS: its picture, its number and name,
     // and a chip for anything that is not the default - FLY or WALK for its
-    // navigation mode, LAYOUT when the viewer never sees it - so a column of
-    // folded rows can be read without opening one.
+    // navigation mode, LAYOUT when the viewer never sees it, OPENS FIRST on
+    // the scene the model opens on - so a column of folded rows can be read
+    // without opening one.
     //
     // Returns { titleEl, setMode }: the title the Name field rewrites, and
     // the call that repaints the mode chip when the Nav Mode switch moves.
@@ -790,6 +856,17 @@
             badge.className   = 'na-pm-dev__scene-badge';
             badge.textContent = 'LAYOUT';
             badge.title       = 'Layout editor only - hidden from the viewer carousel';
+            titleBtn.appendChild(badge);
+        }
+
+        // OPENS FIRST BADGE | The one scene the model opens on, readable on a
+        // folded row so it can be found without opening every Advanced fold.
+        // Never on a layout-only scene: the viewer never opens on one.
+        if (!isLayoutOnly && scene[Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY] === true) {
+            const badge = document.createElement('span');
+            badge.className   = 'na-pm-dev__scene-badge';
+            badge.textContent = 'OPENS FIRST';
+            badge.title       = 'Opening scene - the model opens on this scene when it loads';
             titleBtn.appendChild(badge);
         }
 
@@ -1150,6 +1227,7 @@
         advancedBody.appendChild(Na__PmRows__BuildLayoutOnlyRow(scene, (layoutOnly) => {
             if (layoutOnly) {
                 scene[Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY] = true;
+                delete scene[Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY];  // <-- A scene the viewer never sees is never the one it opens on
             } else {
                 delete scene[Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY]; // <-- Omit key when default
             }
@@ -1171,6 +1249,24 @@
             onMutate('flag', scene);
         });
         if (manualDoorsRow) advancedBody.appendChild(manualDoorsRow);
+
+        // OPENING SCENE TOGGLE (3D scenes the viewer sees)
+        // ------------------------------------------------------------
+        // Saved the instant it is toggled, with a rebuild so the OPENS FIRST
+        // chip moves to this row. One per project: the editor's 'opening'
+        // action takes the flag off every other scene in the same save, and
+        // its toast says where the model now opens. Null on drawing cards and
+        // on a layout-editor-only scene.
+        // ------------------------------------------------------------
+        const openingRow = Na__PmRows__BuildOpeningSceneRow(scene, (isOpening) => {
+            if (isOpening) {
+                scene[Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY] = true;
+            } else {
+                delete scene[Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY]; // <-- Omit key when default
+            }
+            onMutate('opening', scene);
+        });
+        if (openingRow) advancedBody.appendChild(openingRow);
 
         // LIGHTING SUBSECTION | This scene's own sun and fill light
         // ------------------------------------------------------------

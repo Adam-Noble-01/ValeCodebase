@@ -3798,6 +3798,14 @@
           "endTime": "18:00",
           "title": "Whitecard |  Keville",
           "color": "na-shift-color-amber"
+        },
+        {
+          "id": "new-1796922999178",
+          "date": "2026-12-17",
+          "startTime": "11:00",
+          "endTime": "12:30",
+          "title": "Meeting |  JW & JT",
+          "color": "na-shift-color-rose"
         }
       ]
     }

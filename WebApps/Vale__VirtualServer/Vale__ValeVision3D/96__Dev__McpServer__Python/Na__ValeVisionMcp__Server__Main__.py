@@ -63,9 +63,9 @@ import Na__ValeVisionMcp__Tools__Workshop__                              # noqa:
 import Na__ValeVisionMcp__Tools__Series__                                # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Linework__                              # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Drawings__                              # noqa: E402,F401  (Layout Editor, plans, elevations: 1.2.2; sheet edits, cut fills, the ground cut: 1.2.3; the elevation finish: 1.2.4)
-import Na__ValeVisionMcp__Tools__Scenes__                                # noqa: E402,F401  (scene groups, per-scene options, 3D plans and sections, scene cards: 1.3.1)
+import Na__ValeVisionMcp__Tools__Scenes__                                # noqa: E402,F401  (scene groups, per-scene options, 3D plans and sections, scene cards: 1.3.1; opening_scene: 1.3.2)
 
-NA_SERVER_VERSION = '1.3.1'
+NA_SERVER_VERSION = '1.3.2'
 NA_SERVER_INFO = {'name': 'valevision3d', 'title': 'ValeVision 3D MCP', 'version': NA_SERVER_VERSION,
                   'description': 'Open, look at, change and publish ValeVision 3D projects.'}
 NA_INSTRUCTIONS = (

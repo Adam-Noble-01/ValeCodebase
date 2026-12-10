@@ -60,6 +60,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.32)
+// - Roof vents (doorRecord.isRoofVent === true): the hover and tap card titles
+//   them "Roof Vent" (checked before isBifold), swaps the badge icon to
+//   Icon__NavigationMenu__InteractiveRoofVent__.svg, uses press-only wording
+//   ("Click to open", "Double-click to open", "Double-tap to open"), and
+//   excludes roof vent toggles in Walk/Fly from marking the proximity door
+//   prompt as learned.
+//
 // 09-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.31)
 // - On a manual-doors-only scene (Na__DoorProximity__IsManualOnly), Walk and
 //   Fly hover/tap tips read "Double-click to open/close" (or "Double-tap")
@@ -135,10 +143,11 @@
 
     // MODULE CONSTANTS | Elements, the Icon, Storage
     // ------------------------------------------------------------
-    const Na__DoorHints__TIP_ID          = 'naDoorTip';
-    const Na__DoorHints__OUTLINE_ID      = 'naDoorOutline';
-    const Na__DoorHints__PROMPT_ID       = 'naDoorPrompt';
-    const Na__DoorHints__ICON_URL        = '01__AppAssets__ValeVision/UiIcons__MenuIcons__NavigationMenu/Icon__NavigationMenu__InteractiveDoor__.svg';
+    const Na__DoorHints__TIP_ID             = 'naDoorTip';
+    const Na__DoorHints__OUTLINE_ID         = 'naDoorOutline';
+    const Na__DoorHints__PROMPT_ID          = 'naDoorPrompt';
+    const Na__DoorHints__ICON_URL           = '01__AppAssets__ValeVision/UiIcons__MenuIcons__NavigationMenu/Icon__NavigationMenu__InteractiveDoor__.svg';
+    const Na__DoorHints__ROOF_VENT_ICON_URL = '01__AppAssets__ValeVision/UiIcons__MenuIcons__NavigationMenu/Icon__NavigationMenu__InteractiveRoofVent__.svg';
     const Na__DoorHints__SVG_NS          = 'http://www.w3.org/2000/svg';
     const Na__DoorHints__STORE_SHOWN     = 'ValeVision3D__DoorHints__PromptShown';   // <-- How many visits the first prompt has shown on
     const Na__DoorHints__STORE_USED      = 'ValeVision3D__DoorHints__Used';          // <-- '1' once a person has set a door in Walk or Fly
@@ -206,6 +215,8 @@
         camera          : null,
         canvas          : null,
         tip             : null,
+        tipIcon         : null,
+        tipIconUrl      : '',
         tipTitle        : null,
         tipHint         : null,
         outline         : null,
@@ -339,6 +350,7 @@
     // ------------------------------------------------------------
     function Na__DoorHints__Kind(doorRecord) {
         if (!doorRecord) return 'Door';
+        if (doorRecord.isRoofVent === true) return 'Roof Vent';                  // <-- v1.2.0: checked before isFixture and isBifold
         if (doorRecord.isFixture === true) {                                     // <-- v1.1.0: a cupboard door or drawer
             if (doorRecord.fixtureKind === 'drawer')  return 'Drawer';
             if (doorRecord.fixtureKind === 'sliding') return 'Sliding Cupboard Door';
@@ -359,7 +371,7 @@
         const touch = pointerType === 'touch';
         const open  = Na__DoorHints__IsOpenOrOpening(Na__DoorHints__TargetOf(doorRecord, panel));
 
-        if (doorRecord && doorRecord.isFixture === true) {                      // <-- v1.1.0: a fixture opens on a press only, and stays as left
+        if (doorRecord && (doorRecord.isFixture === true || doorRecord.isRoofVent === true)) {   // <-- Press-only: fixtures and roof vents never open by proximity
             const press = touch ? 'Double-tap' : (Na__DoorHints__IsFreeMode() ? 'Double-click' : 'Click');
             return open ? `${press} to close` : `${press} to open`;
         }
@@ -424,9 +436,11 @@
         tip.appendChild(body);
         document.body.appendChild(tip);
 
-        state.tip      = tip;
-        state.tipTitle = title;
-        state.tipHint  = hint;
+        state.tip        = tip;
+        state.tipIcon    = icon;
+        state.tipIconUrl = Na__DoorHints__ICON_URL;
+        state.tipTitle   = title;
+        state.tipHint    = hint;
         return tip;
     }
     // ------------------------------------------------------------
@@ -563,7 +577,10 @@
     // HELPER FUNCTION | A Leaf's Boxes: the Corners of Each of Its Meshes
     // ------------------------------------------------------------
     // Eight corners a mesh, in the mesh's own frame, read once: the hull of them
-    // all on the screen is the leaf's outline, handles included.
+    // all on the screen is the leaf's outline, handles included. When a panel's
+    // ROT sibling is pitched (such as a sloped roof vent), computing the box in
+    // ROT001's pitched basis avoids a loose axis-aligned prism bulging above the
+    // roof slope.
     // ------------------------------------------------------------
     function Na__DoorHints__BoxesOf(panel) {
         const state = Na__DoorHints__State;
@@ -572,11 +589,51 @@
 
         const boxes = [];
         const root  = panel && panel.modObjectMesh;
+        const rotQ  = (panel && panel.rotObjectMesh && panel.rotObjectMesh.quaternion) ? panel.rotObjectMesh.quaternion : null;
+        const useRotBasis = Boolean(rotQ && Math.abs(rotQ.w) < 0.999999);
+        const qRotInv     = useRotBasis ? rotQ.clone().invert() : null;
+        const qModInit    = (panel && panel.initialRotation) ? panel.initialRotation : null;
+        const tmpBox      = useRotBasis ? new THREE.Box3() : null;
+        const tmpVec      = useRotBasis ? new THREE.Vector3() : null;
+
         if (root && typeof root.traverse === 'function') {
             root.traverse((child) => {
                 if (!child.isMesh || child.isLineSegments2 || child.isLine2) return;
                 const geometry = child.geometry;
                 if (!geometry || !geometry.attributes || !geometry.attributes.position) return;
+                const posAttr = geometry.attributes.position;
+
+                if (useRotBasis && posAttr.count > 0) {
+                    const qChildToMod = new THREE.Quaternion();
+                    let cur = child;
+                    while (cur && cur !== root) {
+                        qChildToMod.premultiply(cur.quaternion);
+                        cur = cur.parent;
+                    }
+                    const qChildToBasis = qRotInv.clone();
+                    if (qModInit) qChildToBasis.multiply(qModInit);
+                    qChildToBasis.multiply(qChildToMod);
+                    const qBasisToChild = qChildToBasis.clone().invert();
+
+                    tmpBox.makeEmpty();
+                    for (let vIdx = 0; vIdx < posAttr.count; vIdx++) {
+                        tmpVec.fromBufferAttribute(posAttr, vIdx).applyQuaternion(qChildToBasis);
+                        tmpBox.expandByPoint(tmpVec);
+                    }
+                    if (tmpBox.isEmpty()) return;
+
+                    const corners = [];
+                    for (let i = 0; i < 8; i++) {
+                        corners.push(new THREE.Vector3(
+                            (i & 1) ? tmpBox.max.x : tmpBox.min.x,
+                            (i & 2) ? tmpBox.max.y : tmpBox.min.y,
+                            (i & 4) ? tmpBox.max.z : tmpBox.min.z
+                        ).applyQuaternion(qBasisToChild));
+                    }
+                    boxes.push({ mesh : child, corners : corners });
+                    return;
+                }
+
                 if (!geometry.boundingBox) geometry.computeBoundingBox();
                 const box = geometry.boundingBox;
                 if (!box || box.isEmpty()) return;
@@ -792,6 +849,13 @@
         const state = Na__DoorHints__State;
         const shown = state.shown;
         if (!shown || !state.tipTitle || !state.tipHint) return;
+        const wantIcon = (shown.doorRecord && shown.doorRecord.isRoofVent === true)
+            ? Na__DoorHints__ROOF_VENT_ICON_URL
+            : Na__DoorHints__ICON_URL;
+        if (state.tipIcon && state.tipIconUrl !== wantIcon) {
+            state.tipIcon.src = wantIcon;
+            state.tipIconUrl  = wantIcon;
+        }
         state.tipTitle.textContent = Na__DoorHints__Kind(shown.doorRecord);
         state.tipHint.textContent  = Na__DoorHints__HintText(shown.doorRecord, shown.panel, shown.pointerType);
         Na__DoorHints__PlaceTip(shown.x, shown.y, shown.pointerType);           // <-- The words may have changed its width
@@ -1214,7 +1278,7 @@
                 return;
             }
             case 'toggled': {                                                    // <-- A press acted: say what the next one does, and pulse
-                if (detail.freeMode === true && detail.fixture !== true && !Na__DoorProximity__IsManualOnly()) Na__DoorHints__MarkUsed();   // <-- v1.1.1: the prompt is about doors that open by themselves
+                if (detail.freeMode === true && detail.fixture !== true && detail.roofVent !== true && !Na__DoorProximity__IsManualOnly()) Na__DoorHints__MarkUsed();   // <-- The prompt is about doors that open by themselves
                 if (!detail.hit || !Na__DoorHints__CanShow()) return;
                 const touch = detail.pointerType === 'touch';
                 Na__DoorHints__Show(detail.hit, detail.clientX, detail.clientY, touch ? 'touch' : 'mouse', {
@@ -1326,6 +1390,8 @@
                 door        : shown.doorRecord.adrName,
                 key         : shown.doorRecord.registryKey || shown.doorRecord.adrName,
                 fixture     : shown.doorRecord.isFixture === true,               // <-- v1.1.0
+                roofVent    : shown.doorRecord.isRoofVent === true,              // <-- v1.2.0
+                icon        : state.tipIconUrl || null,
                 leaf        : shown.panel && shown.panel.modObjectMesh ? shown.panel.modObjectMesh.name : null,
                 pointerType : shown.pointerType,
                 manual      : Na__DoorAnim__IsManual(shown.doorRecord)

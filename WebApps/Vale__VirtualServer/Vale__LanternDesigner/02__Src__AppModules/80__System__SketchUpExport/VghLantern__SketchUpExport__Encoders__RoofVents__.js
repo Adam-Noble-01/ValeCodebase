@@ -1047,6 +1047,522 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | ValeVision Interaction and Mechanism Kinematics (Payload 1.4.0)
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Small 3D Vector Helpers Matching VentMechanism Arithmetic
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__Scale3(v, s) {
+        return [ v[0] * s, v[1] * s, v[2] * s ];
+    }
+
+    function VghLantern__EncodersRoofVents__AddScaled3(a, v, s) {
+        return [ a[0] + v[0] * s, a[1] + v[1] * s, a[2] + v[2] * s ];
+    }
+
+    function VghLantern__EncodersRoofVents__Norm3(v) {
+        var len  =  VghLantern__EncodersRoofVents__Len(v) || 1;
+        return [ v[0] / len, v[1] / len, v[2] / len ];
+    }
+
+    function VghLantern__EncodersRoofVents__DetBasis(xAxis, yAxis, zAxis) {
+        return VghLantern__EncodersRoofVents__Dot(
+            VghLantern__EncodersRoofVents__Cross(xAxis, yAxis), zAxis);
+    }
+
+    function VghLantern__EncodersRoofVents__ApplyPoint(m, p) {
+        var x  =  Number(p[0]) || 0;
+        var y  =  Number(p[1]) || 0;
+        var z  =  Number(p[2]) || 0;
+        return [
+            m[0] * x + m[4] * y + m[8]  * z + m[12],
+            m[1] * x + m[5] * y + m[9]  * z + m[13],
+            m[2] * x + m[6] * y + m[10] * z + m[14]
+        ];
+    }
+
+    function VghLantern__EncodersRoofVents__ApplyDir(m, v) {
+        var x  =  Number(v[0]) || 0;
+        var y  =  Number(v[1]) || 0;
+        var z  =  Number(v[2]) || 0;
+        return [
+            m[0] * x + m[4] * y + m[8]  * z,
+            m[1] * x + m[5] * y + m[9]  * z,
+            m[2] * x + m[6] * y + m[10] * z
+        ];
+    }
+
+    function VghLantern__EncodersRoofVents__MatOrigin(m) {
+        return [ m[12], m[13], m[14] ];
+    }
+
+    function VghLantern__EncodersRoofVents__SuPoint(t) {
+        return [
+            (t && isFinite(Number(t[0]))) ? Number(t[0]) : 0,
+            (t && isFinite(Number(t[1]))) ? Number(t[1]) : 0,
+            (t && isFinite(Number(t[2]))) ? Number(t[2]) : 0
+        ];
+    }
+
+    function VghLantern__EncodersRoofVents__SuUnit(suDir) {
+        var dx  =  (suDir && isFinite(Number(suDir[0]))) ? Number(suDir[0]) : 0;
+        var dy  =  (suDir && isFinite(Number(suDir[1]))) ? Number(suDir[1]) : 0;
+        var dz  =  (suDir && isFinite(Number(suDir[2]))) ? Number(suDir[2]) : 1;
+        var v   =  [ dx, dy, dz ];
+        if (VghLantern__EncodersRoofVents__Dot(v, v) < 1e-9) return [ 0, 0, 1 ];
+        return VghLantern__EncodersRoofVents__Norm3(v);
+    }
+
+    function VghLantern__EncodersRoofVents__Pad2(n) {
+        var num  =  Math.max(0, Math.floor(Number(n) || 0));
+        return (num < 10 ? '0' : '') + String(num);
+    }
+
+    function VghLantern__EncodersRoofVents__AngleToken(angleDeg) {
+        var value  =  isFinite(Number(angleDeg)) ? (Math.round(Number(angleDeg) * 10000) / 10000) : 0;
+        return String(value).split('.').join('p');
+    }
+
+    function VghLantern__EncodersRoofVents__CanonicalTransformOf(m) {
+        return {
+            Origin : { x: m[12], y: m[13], z: m[14] },
+            XAxis  : { x: m[0],  y: m[1],  z: m[2]  },
+            YAxis  : { x: m[4],  y: m[5],  z: m[6]  },
+            ZAxis  : { x: m[8],  y: m[9],  z: m[10] }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | SketchUp Part Matrix From Three.js March Basis (X, -Z, Y)
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__PartMatrixSu(basis, pos, scale, localInv) {
+        var cx  =  basis.X;
+        var cy  =  [ -basis.Z[0], -basis.Z[1], -basis.Z[2] ];
+        var cz  =  basis.Y;
+        var m   =  [
+            cx[0], cx[1], cx[2], 0,
+            cy[0], cy[1], cy[2], 0,
+            cz[0], cz[1], cz[2], 0,
+            0,     0,     0,     1
+        ];
+        if (localInv) m = VghLantern__EncodersRoofVents__Mul(m, localInv);
+
+        var s  =  scale || [ 1, 1, 1 ];
+        var i, k;
+        for (i = 0; i < 3; i++) {
+            k  =  (isFinite(Number(s[i])) && Number(s[i]) !== 0) ? Number(s[i]) : 1;
+            m[i * 4]     *= k;
+            m[i * 4 + 1] *= k;
+            m[i * 4 + 2] *= k;
+        }
+        m[12]  =  pos[0];
+        m[13]  =  pos[1];
+        m[14]  =  pos[2];
+        return m;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | ETR Custom Local Axes Inverse Rotation in SketchUp Frame
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__EtrLocalInvSu(mRec) {
+        if (!Array.isArray(mRec.Mech__ChainLocalSuVector) && !Array.isArray(mRec.Mech__ThroatUpLocalSuVector)) return null;
+        var lChain   =  VghLantern__EncodersRoofVents__SuUnit(mRec.Mech__ChainLocalSuVector || [ 0.0, -1.0, 0.0 ]);
+        var lThroat  =  VghLantern__EncodersRoofVents__SuUnit(mRec.Mech__ThroatUpLocalSuVector || [ 0.0, 0.0, 1.0 ]);
+        var lAxisX   =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__Cross(lThroat, lChain));
+        var lThrtOr  =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__Cross(lChain, lAxisX));
+        var fwd      =  VghLantern__EncodersRoofVents__PartMatrixSu({ X: lAxisX, Y: lThrtOr, Z: lChain }, [ 0, 0, 0 ], null, null);
+        return [
+            fwd[0], fwd[4], fwd[8],  0,
+            fwd[1], fwd[5], fwd[9],  0,
+            fwd[2], fwd[6], fwd[10], 0,
+            0,      0,      0,       1
+        ];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Sagittal Mechanism Basis in Detail Library SketchUp Frame
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__SagittalBasisSu(mRec) {
+        var pitchRad   =  22.5 * Math.PI / 180;
+        var fallbackU  =  [ 0, Math.cos(pitchRad), Math.sin(pitchRad) ];
+        var axisT      =  VghLantern__EncodersRoofVents__SuUnit(mRec.Mech__TrunnionAxisSuVector || [ 1.0, 0.0, 0.0 ]);
+        var rawU       =  VghLantern__EncodersRoofVents__SuUnit(mRec.Mech__UpSlopeSuVector || fallbackU);
+        var basisU     =  VghLantern__EncodersRoofVents__AddScaled3(rawU, axisT, -VghLantern__EncodersRoofVents__Dot(rawU, axisT));
+        if (VghLantern__EncodersRoofVents__Dot(basisU, basisU) < 1e-9) basisU = fallbackU.slice();
+        basisU         =  VghLantern__EncodersRoofVents__Norm3(basisU);
+        var basisV     =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__Cross(axisT, basisU));
+        return { axisT: axisT.slice(), basisU: basisU, basisV: basisV };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Transform Mechanism Sagittal Basis Into Lantern Model mm
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__MechanismFrameModel(M, trunnionSu, closedSu, basisSu) {
+        var axisT   =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__ApplyDir(M, basisSu.axisT));
+        var rawU    =  VghLantern__EncodersRoofVents__ApplyDir(M, basisSu.basisU);
+        var basisU  =  VghLantern__EncodersRoofVents__Norm3(
+            VghLantern__EncodersRoofVents__AddScaled3(rawU, axisT, -VghLantern__EncodersRoofVents__Dot(rawU, axisT)));
+        var basisV  =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__Cross(axisT, basisU));
+        if (VghLantern__EncodersRoofVents__DetBasis(axisT, basisU, basisV) <= 0.999) {
+            throw new Error('The roof vent mechanism sagittal basis is not right-handed.');
+        }
+        return {
+            TrunnionPivotMm : VghLantern__EncodersRoofVents__ApplyPoint(M, trunnionSu),
+            ClevisClosedMm  : VghLantern__EncodersRoofVents__ApplyPoint(M, closedSu),
+            AxisT           : axisT,
+            BasisU          : basisU,
+            BasisV          : basisV
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Build Closed Mechanism Metadata and Per-Part Canonical Poses
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__BuildMechanismKinematics(vent, kin, byUid, pose, settings, Factory) {
+        var out  =  { GroupMechanism: null, MechByUid: {} };
+        if (!pose || !Array.isArray(pose.Parts)) return out;
+
+        var mechRecs  =  Array.isArray(kin.Kinematics__Mechanisms) ? kin.Kinematics__Mechanisms : [];
+        if (mechRecs.length === 0) return out;
+
+        var Require          =  window.VghLantern__AppCore__ConfigLoader;
+        var prefixEtr        =  Require.VghLantern__ConfigLoader__RequireString(settings, 'RoofVentMechPrefixEtr',    VENTS_CONFIG_LABEL);
+        var prefixManual     =  Require.VghLantern__ConfigLoader__RequireString(settings, 'RoofVentMechPrefixManual', VENTS_CONFIG_LABEL);
+        var rolesEtr         =  settings.RoofVentMechRolesEtr    || {};
+        var rolesManual      =  settings.RoofVentMechRolesManual || {};
+        var rolesEtrLabel    =  VENTS_CONFIG_LABEL + ' -> RoofVentMechRolesEtr';
+        var rolesManualLabel =  VENTS_CONFIG_LABEL + ' -> RoofVentMechRolesManual';
+        var pivTrunnionName  =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentPivTrunnion', {});
+        var pivClevisName    =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentPivClevis',   {});
+        var M                =  vent.MatrixDetailToModel;
+        var posePartByUid    =  {};
+        var i, k, pPart;
+
+        for (i = 0; i < pose.Parts.length; i++) {
+            pPart  =  pose.Parts[i];
+            if (pPart && pPart.Uid) posePartByUid[pPart.Uid] = pPart;
+        }
+
+        function stampMechPart(uid, nodeName, canonSu, closedPartSu) {
+            if (!uid || !byUid[uid] || !posePartByUid[uid]) return;
+            if (posePartByUid[uid].Role === 'SashClevis') return;              // <-- Sash clevis rides inside MOD001 as movingSash
+            var canonModel  =  VghLantern__EncodersRoofVents__Mul(M, canonSu);
+            if (Math.abs(VghLantern__EncodersRoofVents__Det3(canonModel) - 1) > 1e-6) {
+                throw new Error('The roof vent mechanism canonical transform for ' + uid + ' is not a pure rotation.');
+            }
+            out.MechByUid[uid]  =  {
+                Role                   : posePartByUid[uid].Role,
+                MechNodeName           : nodeName,
+                CanonMatrixModel       : canonModel,
+                MechCanonicalTransform : VghLantern__EncodersRoofVents__CanonicalTransformOf(canonModel),
+                ClosedPartMatrixSuMm   : closedPartSu || null
+            };
+        }
+
+        for (i = 0; i < mechRecs.length; i++) {
+            var mRec  =  mechRecs[i];
+            if (!mRec || !mRec.Mech__Type) continue;
+
+            if (mRec.Mech__Type === 'EtrChainActuatorLinkage') {
+                var motorUid  =  mRec.Mech__MotorBodyNodeUid || null;
+                var sashUid   =  mRec.Mech__SashBracketNodeUid || null;
+                var leadUid   =  mRec.Mech__ChainLeadNodeUid || null;
+                var linkUids  =  Array.isArray(mRec.Mech__ChainLinkNodeUids) ? mRec.Mech__ChainLinkNodeUids.slice() : [];
+                var hasMotor  =  Boolean(motorUid && byUid[motorUid]);
+                var hasSash   =  Boolean(sashUid  && byUid[sashUid]);
+                var anyLink   =  false;
+                for (k = 0; k < linkUids.length; k++) {
+                    if (linkUids[k] && byUid[linkUids[k]]) { anyLink = true; break; }
+                }
+                if (!hasMotor && !hasSash && !anyLink) continue;
+
+                var perpEccMm      =  isFinite(Number(mRec.Mech__PerpEccentricityMm)) ? Number(mRec.Mech__PerpEccentricityMm) : -11.5;
+                var chainPitchMm   =  isFinite(Number(mRec.Mech__ChainPitchMm)) ? Number(mRec.Mech__ChainPitchMm) : 11.5;
+                var leadNoseLenMm  =  isFinite(Number(mRec.Mech__LeadNoseLengthMm))
+                    ? Number(mRec.Mech__LeadNoseLengthMm)
+                    : (leadUid ? 16.5 : 0.0);
+                var throatDistMm   =  isFinite(Number(mRec.Mech__ThroatDistMm)) ? Number(mRec.Mech__ThroatDistMm) : 41.5;
+                var rearLimitMm    =  isFinite(Number(mRec.Mech__CasingRearLimitMm)) ? Number(mRec.Mech__CasingRearLimitMm) : 33.0;
+                var basisSuEtr     =  VghLantern__EncodersRoofVents__SagittalBasisSu(mRec);
+                var pinLocalEtr    =  VghLantern__EncodersRoofVents__SuPoint(mRec.Mech__SashPinLocalSuMm || [ 0.0, 0.0, 0.0 ]);
+
+                var trunnionEtr  =  [ 0, 0, 0 ];
+                if (Array.isArray(mRec.Mech__TrunnionPivotSuMm)) trunnionEtr = VghLantern__EncodersRoofVents__SuPoint(mRec.Mech__TrunnionPivotSuMm);
+                else if (hasMotor) trunnionEtr = VghLantern__EncodersRoofVents__MatOrigin(byUid[motorUid].MatrixSuMm);
+
+                var closedEtr  =  [ 0, 0, 0 ];
+                if (hasSash) closedEtr = VghLantern__EncodersRoofVents__ApplyPoint(byUid[sashUid].MatrixSuMm, pinLocalEtr);
+                else if (Array.isArray(mRec.Mech__SashClevisClosedSuMm)) closedEtr = VghLantern__EncodersRoofVents__SuPoint(mRec.Mech__SashClevisClosedSuMm);
+
+                var d0       =  VghLantern__EncodersRoofVents__Sub(closedEtr, trunnionEtr);
+                var du0Mm    =  VghLantern__EncodersRoofVents__Dot(d0, basisSuEtr.basisU);
+                var dv0Mm    =  VghLantern__EncodersRoofVents__Dot(d0, basisSuEtr.basisV);
+                var dist0Mm  =  Math.hypot(du0Mm, dv0Mm);
+                var sinArg0  =  Math.max(-1.0, Math.min(1.0, (-perpEccMm) / Math.max(1e-6, dist0Mm)));
+                var psi0Rad  =  Math.atan2(dv0Mm, du0Mm) + Math.asin(sinArg0);
+                var dChain0  =  VghLantern__EncodersRoofVents__Norm3(
+                    VghLantern__EncodersRoofVents__AddScaled3(
+                        VghLantern__EncodersRoofVents__Scale3(basisSuEtr.basisU, Math.cos(psi0Rad)),
+                        basisSuEtr.basisV,
+                        Math.sin(psi0Rad)));
+                var nPerp0    =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__Cross(basisSuEtr.axisT, dChain0));
+                var yThroat0  =  [ -nPerp0[0], -nPerp0[1], -nPerp0[2] ];
+                var basisEtr0 =  { X: basisSuEtr.axisT.slice(), Y: yThroat0, Z: dChain0 };
+
+                var motorLat  =  hasMotor
+                    ? VghLantern__EncodersRoofVents__Dot(
+                        VghLantern__EncodersRoofVents__Sub(VghLantern__EncodersRoofVents__MatOrigin(byUid[motorUid].MatrixSuMm), trunnionEtr),
+                        basisSuEtr.axisT)
+                    : 0.0;
+                var casingPos0  =  VghLantern__EncodersRoofVents__AddScaled3(trunnionEtr, basisSuEtr.axisT, motorLat);
+                var localInv    =  VghLantern__EncodersRoofVents__EtrLocalInvSu(mRec);
+                var frameEtr    =  VghLantern__EncodersRoofVents__MechanismFrameModel(M, trunnionEtr, closedEtr, basisSuEtr);
+
+                if (!out.GroupMechanism) {
+                    out.GroupMechanism  =  {
+                        Type                 : 'EtrChainActuatorLinkage',
+                        MechId               : mRec.Mech__Id || 'MECH-RV-ETR',
+                        PivTrunnionName      : pivTrunnionName,
+                        PivClevisName        : pivClevisName,
+                        TrunnionPivotMm      : frameEtr.TrunnionPivotMm,
+                        AxisT                : frameEtr.AxisT,
+                        BasisU               : frameEtr.BasisU,
+                        BasisV               : frameEtr.BasisV,
+                        ClevisClosedMm       : frameEtr.ClevisClosedMm,
+                        PerpEccentricityMm   : perpEccMm,
+                        ChainPitchMm         : chainPitchMm,
+                        LeadNoseLengthMm     : leadNoseLenMm,
+                        ThroatDistMm         : throatDistMm,
+                        CasingRearLimitMm    : rearLimitMm,
+                        MotorLateralOffsetMm : motorLat
+                    };
+                }
+
+                var roleCasing     =  Require.VghLantern__ConfigLoader__RequireString(rolesEtr, 'Casing',    rolesEtrLabel);
+                var roleLeadNose   =  Require.VghLantern__ConfigLoader__RequireString(rolesEtr, 'LeadNose',  rolesEtrLabel);
+                var roleChainLink  =  Require.VghLantern__ConfigLoader__RequireString(rolesEtr, 'ChainLink', rolesEtrLabel);
+
+                if (hasMotor) {
+                    stampMechPart(
+                        motorUid,
+                        prefixEtr + roleCasing,
+                        VghLantern__EncodersRoofVents__PartMatrixSu(basisEtr0, casingPos0, null, null),
+                        VghLantern__EncodersRoofVents__PartMatrixSu(basisEtr0, casingPos0, byUid[motorUid].Scale, localInv));
+                }
+                if (leadUid && byUid[leadUid]) {
+                    stampMechPart(
+                        leadUid,
+                        prefixEtr + roleLeadNose,
+                        VghLantern__EncodersRoofVents__PartMatrixSu(basisEtr0, closedEtr, null, null),
+                        VghLantern__EncodersRoofVents__PartMatrixSu(basisEtr0, closedEtr, byUid[leadUid].Scale, localInv));
+                }
+                for (k = 0; k < linkUids.length; k++) {
+                    var linkUid  =  linkUids[k];
+                    if (!linkUid || !byUid[linkUid]) continue;
+                    var distRearMm  =  leadNoseLenMm + (k + 1) * chainPitchMm;
+                    var posK        =  VghLantern__EncodersRoofVents__AddScaled3(closedEtr, dChain0, -distRearMm);
+                    stampMechPart(
+                        linkUid,
+                        prefixEtr + roleChainLink + '__' + VghLantern__EncodersRoofVents__Pad2(k + 1),
+                        VghLantern__EncodersRoofVents__PartMatrixSu(basisEtr0, posK, null, null),
+                        VghLantern__EncodersRoofVents__PartMatrixSu(basisEtr0, posK, byUid[linkUid].Scale, localInv));
+                }
+
+            } else if (mRec.Mech__Type === 'ManualScrewjackLinkage') {
+                var baseUid     =  mRec.Mech__BaseGimbalNodeUid || null;
+                var barrelUid   =  mRec.Mech__OuterBarrelNodeUid || mRec.Mech__SwivelBarrelNodeUid || null;
+                var spindleUid  =  mRec.Mech__ThreadedSpindleNodeUid || mRec.Mech__ThreadedRodNodeUid || null;
+                var innerUid    =  mRec.Mech__InnerSpindleNodeUid || mRec.Mech__InnerRodNodeUid || null;
+                var headUid     =  mRec.Mech__SwivelHeadNodeUid || mRec.Mech__UpperSwivelHeadNodeUid || null;
+                var clevisUid   =  mRec.Mech__SashClevisNodeUid || mRec.Mech__SashBracketNodeUid || null;
+
+                var hasBase     =  Boolean(baseUid    && byUid[baseUid]);
+                var hasBarrel   =  Boolean(barrelUid  && byUid[barrelUid]);
+                var hasSpindle  =  Boolean(spindleUid && byUid[spindleUid]);
+                var hasInner    =  Boolean(innerUid   && byUid[innerUid]);
+                var hasHead     =  Boolean(headUid    && byUid[headUid]);
+                var hasClevis   =  Boolean(clevisUid  && byUid[clevisUid]);
+                if (!hasBarrel && !hasSpindle && !hasInner && !hasHead && !hasClevis) continue;
+
+                var threadLead  =  (isFinite(Number(mRec.Mech__ThreadLeadMm)) && Number(mRec.Mech__ThreadLeadMm) > 0)
+                    ? Number(mRec.Mech__ThreadLeadMm) : 2.0;
+                var stage1Frac  =  isFinite(Number(mRec.Mech__Stage1Fraction)) ? Number(mRec.Mech__Stage1Fraction) : 0.50;
+                var stage2Frac  =  isFinite(Number(mRec.Mech__Stage2Fraction)) ? Number(mRec.Mech__Stage2Fraction) : (1.0 - stage1Frac);
+                var basisSuMan  =  VghLantern__EncodersRoofVents__SagittalBasisSu(mRec);
+                var pinLocalMan =  VghLantern__EncodersRoofVents__SuPoint(
+                    mRec.Mech__SashPivotLocalSuMm || mRec.Mech__SashPinLocalSuMm || [ 0.0, 0.0, 0.0 ]);
+
+                var trunnionMan  =  [ 0, 0, 0 ];
+                var rawTrun      =  mRec.Mech__BasePivotSuMm || mRec.Mech__TrunnionPivotSuMm;
+                if (Array.isArray(rawTrun)) trunnionMan = VghLantern__EncodersRoofVents__SuPoint(rawTrun);
+                else if (hasBarrel) trunnionMan = VghLantern__EncodersRoofVents__MatOrigin(byUid[barrelUid].MatrixSuMm);
+                else if (hasBase)   trunnionMan = VghLantern__EncodersRoofVents__MatOrigin(byUid[baseUid].MatrixSuMm);
+
+                var closedMan  =  [ 0, 0, 0 ];
+                if (hasClevis) closedMan = VghLantern__EncodersRoofVents__ApplyPoint(byUid[clevisUid].MatrixSuMm, pinLocalMan);
+                else if (Array.isArray(mRec.Mech__SashClevisClosedSuMm)) closedMan = VghLantern__EncodersRoofVents__SuPoint(mRec.Mech__SashClevisClosedSuMm);
+
+                var vecM        =  VghLantern__EncodersRoofVents__Sub(closedMan, trunnionMan);
+                var closedLen   =  Math.max(1e-6, VghLantern__EncodersRoofVents__Len(vecM));
+                var uHat0       =  VghLantern__EncodersRoofVents__Scale3(vecM, 1 / closedLen);
+                var zBarrel0    =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__Cross(basisSuMan.axisT, uHat0));
+                var barrelBas0  =  { X: basisSuMan.axisT.slice(), Y: uHat0.slice(), Z: zBarrel0 };
+                var barrelLat   =  hasBarrel
+                    ? VghLantern__EncodersRoofVents__Dot(
+                        VghLantern__EncodersRoofVents__Sub(VghLantern__EncodersRoofVents__MatOrigin(byUid[barrelUid].MatrixSuMm), trunnionMan),
+                        basisSuMan.axisT)
+                    : 0.0;
+                var barrelPos0  =  VghLantern__EncodersRoofVents__AddScaled3(trunnionMan, basisSuMan.axisT, barrelLat);
+                var frameMan    =  VghLantern__EncodersRoofVents__MechanismFrameModel(M, trunnionMan, closedMan, basisSuMan);
+
+                if (!out.GroupMechanism) {
+                    out.GroupMechanism  =  {
+                        Type                  : 'ManualScrewjackLinkage',
+                        MechId                : mRec.Mech__Id || 'MECH-RV-MANUAL',
+                        PivTrunnionName       : pivTrunnionName,
+                        PivClevisName         : pivClevisName,
+                        TrunnionPivotMm       : frameMan.TrunnionPivotMm,
+                        AxisT                 : frameMan.AxisT,
+                        BasisU                : frameMan.BasisU,
+                        BasisV                : frameMan.BasisV,
+                        ClevisClosedMm        : frameMan.ClevisClosedMm,
+                        ClosedLengthMm        : closedLen,
+                        ThreadLeadMm          : threadLead,
+                        Stage1Fraction        : stage1Frac,
+                        Stage2Fraction        : stage2Frac,
+                        BarrelLateralOffsetMm : barrelLat,
+                        HasInnerStage         : hasInner
+                    };
+                }
+
+                var roleBarrel   =  Require.VghLantern__ConfigLoader__RequireString(rolesManual, 'Barrel',       rolesManualLabel);
+                var roleOuter    =  Require.VghLantern__ConfigLoader__RequireString(rolesManual, 'OuterSpindle', rolesManualLabel);
+                var roleInner    =  Require.VghLantern__ConfigLoader__RequireString(rolesManual, 'InnerSpindle', rolesManualLabel);
+                var roleHead     =  Require.VghLantern__ConfigLoader__RequireString(rolesManual, 'SwivelHead',   rolesManualLabel);
+
+                if (hasBarrel) {
+                    stampMechPart(
+                        barrelUid,
+                        prefixManual + roleBarrel,
+                        VghLantern__EncodersRoofVents__PartMatrixSu(barrelBas0, barrelPos0, null, null),
+                        null);
+                }
+                if (hasSpindle) {
+                    stampMechPart(
+                        spindleUid,
+                        prefixManual + roleOuter,
+                        VghLantern__EncodersRoofVents__PartMatrixSu(barrelBas0, closedMan, null, null),
+                        null);
+                }
+                if (hasInner) {
+                    stampMechPart(
+                        innerUid,
+                        prefixManual + roleInner,
+                        VghLantern__EncodersRoofVents__PartMatrixSu(barrelBas0, closedMan, null, null),
+                        null);
+                }
+                if (hasHead) {
+                    stampMechPart(
+                        headUid,
+                        prefixManual + roleHead,
+                        VghLantern__EncodersRoofVents__PartMatrixSu(barrelBas0, closedMan, null, null),
+                        null);
+                }
+            }
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Select the Primary Hinge Joint and Build GroupInteraction
+    // ------------------------------------------------------------
+    function VghLantern__EncodersRoofVents__BuildInteraction(vent, groupName, kin, byUid, pose, settings, Factory) {
+        var Require             =  window.VghLantern__AppCore__ConfigLoader;
+        var includeHiddenLinks  =  Require.VghLantern__ConfigLoader__RequireBoolean(
+            settings, 'IncludeHiddenMechanismLinks', VENTS_CONFIG_LABEL);
+        var joints              =  Array.isArray(kin.Kinematics__Joints) ? kin.Kinematics__Joints : [];
+        var mechRecs            =  Array.isArray(kin.Kinematics__Mechanisms) ? kin.Kinematics__Mechanisms : [];
+        var drivers             =  {};
+        var primaryJoint        =  null;
+        var i, jRec;
+
+        for (i = 0; i < mechRecs.length; i++) {
+            if (!mechRecs[i]) continue;
+            if (mechRecs[i].Mech__LatchJointId) drivers[mechRecs[i].Mech__LatchJointId] = true;
+            if (mechRecs[i].Mech__ClampJointId) drivers[mechRecs[i].Mech__ClampJointId] = true;
+        }
+        for (i = 0; i < joints.length; i++) {
+            jRec  =  joints[i];
+            if (!jRec || jRec.Joint__IsVirtual === true) continue;
+            if (jRec.Joint__Id && drivers[jRec.Joint__Id]) continue;
+            primaryJoint  =  jRec;
+            break;
+        }
+        if (!primaryJoint) {
+            return { GroupInteraction: null, MechByUid: {}, IncludeHiddenLinks: includeHiddenLinks };
+        }
+
+        var M            =  vent.MatrixDetailToModel;
+        var pivotSu      =  VghLantern__EncodersRoofVents__SuPoint(primaryJoint.Joint__PivotPointSuMm || [ 0, 0, 0 ]);
+        var axisSu       =  VghLantern__EncodersRoofVents__SuUnit(primaryJoint.Joint__AxisSuVector || [ -1, 0, 0 ]);
+        var maxAngleDeg  =  isFinite(Number(primaryJoint.Joint__MaxAngleDeg)) ? Number(primaryJoint.Joint__MaxAngleDeg) : 17.5;
+        var pitchDeg     =  (vent.DetailParams && typeof vent.DetailParams.PitchDeg === 'number') ? vent.DetailParams.PitchDeg : 22.5;
+        var pitchRad     =  pitchDeg * Math.PI / 180;
+
+        var hingePivotMm   =  VghLantern__EncodersRoofVents__ApplyPoint(M, pivotSu);
+        var hingeAxisUnit  =  VghLantern__EncodersRoofVents__Norm3(VghLantern__EncodersRoofVents__ApplyDir(M, axisSu));
+        var rawDownSlope   =  VghLantern__EncodersRoofVents__ApplyDir(M, [ 0, -Math.cos(pitchRad), -Math.sin(pitchRad) ]);
+        var downSlopeUnit  =  VghLantern__EncodersRoofVents__Norm3(
+            VghLantern__EncodersRoofVents__AddScaled3(
+                rawDownSlope,
+                hingeAxisUnit,
+                -VghLantern__EncodersRoofVents__Dot(rawDownSlope, hingeAxisUnit)));
+        var outwardNormalUnit  =  VghLantern__EncodersRoofVents__Norm3(
+            VghLantern__EncodersRoofVents__Cross(hingeAxisUnit, downSlopeUnit));
+
+        if (VghLantern__EncodersRoofVents__DetBasis(downSlopeUnit, outwardNormalUnit, hingeAxisUnit) <= 0.999) {
+            throw new Error('The roof vent hinge basis for ' + vent.Id + ' is not right-handed.');
+        }
+
+        var angleToken     =  VghLantern__EncodersRoofVents__AngleToken(maxAngleDeg);
+        var modName        =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentSashMod',   { AngleToken: angleToken });
+        var kerbGroupName  =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentKerbGroup', {});
+        var rotName        =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentRotGroup',  {});
+        var mechKin        =  VghLantern__EncodersRoofVents__BuildMechanismKinematics(vent, kin, byUid, pose, settings, Factory);
+
+        return {
+            IncludeHiddenLinks : includeHiddenLinks,
+            MechByUid          : mechKin.MechByUid,
+            GroupInteraction   : {
+                AdrName           : groupName,
+                ModName           : modName,
+                KerbGroupName     : kerbGroupName,
+                RotName           : rotName,
+                JointId           : primaryJoint.Joint__Id || '',
+                OpeningAngleDeg   : maxAngleDeg,
+                AngleToken        : angleToken,
+                HingePivotMm      : hingePivotMm,
+                HingeAxisUnit     : hingeAxisUnit,
+                DownSlopeUnit     : downSlopeUnit,
+                OutwardNormalUnit : outwardNormalUnit,
+                HingeSpanMm       : vent.WidthAcrossOuterBarCentresMm,
+                OpenerType        : (vent.DetailParams && vent.DetailParams.OpenerType) || vent.OpenerType || '',
+                Mechanism         : mechKin.GroupMechanism
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | One Vent
 // -----------------------------------------------------------------------------
 
@@ -1069,18 +1585,22 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
             byUid[node.Uid]  =  node;
         }
 
-        var kin     =  (resolved.Record && resolved.Record.DetailAssembly__Record__Kinematics) || {};
+        var asmDoc  =  resolved.AssemblyDoc || resolved.Record || {};
+        var kin     =  asmDoc.DetailAssembly__Record__Kinematics || {};
         var joints  =  Array.isArray(kin.Kinematics__Joints) ? kin.Kinematics__Joints : [];
         for (i = 0; i < joints.length; i++) {
             if (joints[i] && joints[i].Joint__TargetNodeUid) targets[joints[i].Joint__TargetNodeUid] = true;
         }
 
-        var sideName   =  VghLantern__EncodersRoofVents__SideName(vent.Side, settings);
-        var groupName  =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentGroup',
+        var sideName     =  VghLantern__EncodersRoofVents__SideName(vent.Side, settings);
+        var groupName    =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentGroup',
             { Side: sideName, Index: vent.IndexOnSide, Id: vent.Id });
-        var stamp      =  resolved.VersionStamp || {};
-        var first      =  true;
+        var interaction  =  VghLantern__EncodersRoofVents__BuildInteraction(
+            vent, groupName, kin, byUid, pose, settings, Factory);
+        var stamp        =  resolved.VersionStamp || {};
+        var first        =  true;
         var leaf, leafMatrix, posed, linear, placeMatrix, def, tagKey, record, partName;
+        var underJoint, mechInfo, hiddenClosedRuntime, interactionRole;
 
         for (i = 0; i < resolved.Leaves.length; i++) {
             leaf  =  resolved.Leaves[i];
@@ -1090,14 +1610,25 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
                 continue;
             }
 
-            leafMatrix  =  leaf.MatrixSuMm;
+            mechInfo             =  interaction.MechByUid[leaf.Uid] || null;
+            hiddenClosedRuntime  =  false;
+            leafMatrix           =  leaf.MatrixSuMm;
             if (pose) {
                 posed  =  pose.Nodes ? pose.Nodes[leaf.Uid] : null;
                 if (!posed || !Array.isArray(posed.MatrixSuMm) || posed.MatrixSuMm.length !== 16) {
                     throw new Error('The Detail Library pose names no matrix for ' + leaf.Uid + '.');
                 }
-                if (posed.Visible === false) { ctx.Stats.HiddenByMechanism++; continue; }
-                leafMatrix  =  posed.MatrixSuMm;
+                if (posed.Visible === false) {
+                    ctx.Stats.HiddenByMechanism++;
+                    if (interaction.IncludeHiddenLinks && mechInfo && Array.isArray(mechInfo.ClosedPartMatrixSuMm)) {
+                        leafMatrix           =  mechInfo.ClosedPartMatrixSuMm;
+                        hiddenClosedRuntime  =  true;
+                    } else {
+                        continue;
+                    }
+                } else {
+                    leafMatrix  =  posed.MatrixSuMm;
+                }
             }
 
             linear       =  VghLantern__EncodersRoofVents__IsRigid(leafMatrix) ? null : leafMatrix;
@@ -1108,19 +1639,21 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
             def  =  VghLantern__EncodersRoofVents__DefinitionFor(leaf, linear, ctx);
             if (!def) { ctx.Stats.EmptyParts++; continue; }
 
-            tagKey    =VghLantern__EncodersRoofVents__TagFor(leaf, def.DominantSource,
-                VghLantern__EncodersRoofVents__UnderJoint(leaf.Uid, byUid, targets), settings);
-            partName  =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentPart',
+            underJoint       =  VghLantern__EncodersRoofVents__UnderJoint(leaf.Uid, byUid, targets);
+            interactionRole  =  mechInfo ? 'mechanism' : (underJoint ? 'movingSash' : 'fixedKerb');
+            tagKey           =  VghLantern__EncodersRoofVents__TagFor(leaf, def.DominantSource, underJoint, settings);
+            partName         =  Factory.VghLantern__SketchUpExport__PartFactory__Name('RoofVentPart',
                 { ValeId: leaf.ValeId || leaf.RefValeId, Label: leaf.Label || leaf.Uid });
 
             var options  =  {
-                Name         : partName,
-                TagKey       : tagKey,
-                MaterialKey  : def.MaterialKey || null,
-                AxisDecimals : settings.AxisDecimals,
-                GroupKey     : vent.Id,
-                GroupName    : groupName,
-                Attributes   : {
+                Name            : partName,
+                TagKey          : tagKey,
+                MaterialKey     : def.MaterialKey || null,
+                AxisDecimals    : settings.AxisDecimals,
+                GroupKey        : vent.Id,
+                GroupName       : groupName,
+                InteractionRole : interactionRole,
+                Attributes      : {
                     ElementType    : VghLantern__EncodersRoofVents__ElementTypeFor(tagKey, settings),
                     PartRole       : PART_ROLE,
                     VentId         : vent.Id,
@@ -1132,24 +1665,32 @@ const VghLantern__SketchUpExport__Encoders__RoofVents = (function() {
                     GeometrySource : leaf.GeometrySource || ''
                 }
             };
+            if (mechInfo) {
+                options.MechNodeName            =  mechInfo.MechNodeName;
+                options.MechCanonicalTransform  =  mechInfo.MechCanonicalTransform;
+                options.HiddenClosedRuntime     =  hiddenClosedRuntime;
+            }
             if (first) {
                 options.GroupAttributes  =  {
-                    ElementType                : 'Structural',
-                    PartRole                   : 'roofVent',
-                    VentId                     : vent.Id,
-                    Side                       : sideName,
-                    IndexOnSide                : vent.IndexOnSide,
-                    SlopeKey                   : vent.SlopeKey || '',
-                    Bays                       : vent.Bays,
+                    ElementType                  : 'Structural',
+                    PartRole                     : 'roofVent',
+                    VentId                       : vent.Id,
+                    Side                         : sideName,
+                    IndexOnSide                  : vent.IndexOnSide,
+                    SlopeKey                     : vent.SlopeKey || '',
+                    Bays                         : vent.Bays,
                     WidthAcrossOuterBarCentresMm : vent.WidthAcrossOuterBarCentresMm,
-                    IntoEaves                  : vent.IntoEaves === true,
-                    OpenerType                 : (vent.DetailParams && vent.DetailParams.OpenerType) || '',
-                    DetailParams               : JSON.stringify(vent.DetailParams || {}),
-                    DetailLibraryValeId        : stamp.ValeId || ctx.Env3d.Runtime.AssemblyValeId || '',
-                    DetailLibraryContentSha256 : stamp.ContentSha256 || '',
-                    DetailLibraryApprovedOn    : stamp.ApprovedOn || '',
-                    DetailLibraryStatus        : stamp.Status || ''
+                    IntoEaves                    : vent.IntoEaves === true,
+                    OpenerType                   : (vent.DetailParams && vent.DetailParams.OpenerType) || '',
+                    DetailParams                 : JSON.stringify(vent.DetailParams || {}),
+                    DetailLibraryValeId          : stamp.ValeId || ctx.Env3d.Runtime.AssemblyValeId || '',
+                    DetailLibraryContentSha256   : stamp.ContentSha256 || '',
+                    DetailLibraryApprovedOn      : stamp.ApprovedOn || '',
+                    DetailLibraryStatus          : stamp.Status || ''
                 };
+                if (interaction.GroupInteraction) {
+                    options.GroupInteraction  =  interaction.GroupInteraction;
+                }
                 first  =  false;
             }
 

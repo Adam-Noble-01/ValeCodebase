@@ -24,8 +24,12 @@
 // - Per-scene controls are built by Na__PresentationMode__DevMenu__SceneRowBuilders__:
 //   drag handle, picture, position title, move up/down, Name, Group, Nav Mode
 //   (Orbit | Fly | Walk), FOV with live lens-mm readout, Move Speed, then
-//   Advanced (Position, Easing, layout only, manual doors only, Lighting), Go
-//   To Scene, Update Scene, Add As Video Keyframe and Delete.
+//   Advanced (Position, Easing, layout only, manual doors only, opening
+//   scene, Lighting), Go To Scene, Update Scene, Add As Video Keyframe and
+//   Delete.
+// - ONE OPENING SCENE PER PROJECT. The 'opening' row action takes the flag
+//   off every other scene in the same save, and its toast reads back, through
+//   the same GetDefaultScene a page load uses, where the model now opens.
 // - EVERY CHANGE SAVES ITSELF. A field is written a moment after it settles,
 //   without a rebuild; the Nav Mode switch is written at once and, on the
 //   scene on screen, switches the view as well. Save All To Project is gone:
@@ -92,6 +96,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - Version 1.5.4 (opening scene per project, v2.99.33)
+// - New row action 'opening' from the Advanced section's Opening scene tick
+//   box. Ticked, it takes PresentationMode__Scene__OpeningScene off every
+//   other scene in the working array, so the record holds one; then the one
+//   normalise, commit, write, rebuild tail, quiet, with its own toast
+//   (DescribeOpeningScene) naming the scene the model now opens on, or
+//   saying when a ticked scene cannot be opened on (no name or camera).
+//   Adam, 10-Dec-2026: "flick a toggle to overide and make this the init scene".
+//
 // 09-Dec-2026 - Version 1.5.3 (manual doors only per scene, v2.99.31)
 // - Syncs live door proximity manual-only state (Na__DoorProximity__SetManualOnly
 //   and CloseAutoOpenedDoors) immediately when toggling Manual doors only on
@@ -194,7 +207,10 @@
         Na__PresentationMode__ProjectJson__GetActiveSceneId,
         Na__PresentationMode__ProjectJson__SetActiveSceneId,
         Na__PresentationMode__ProjectJson__GetSceneById,
-        Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene
+        Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene,
+        Na__PresentationMode__ProjectJson__GetDefaultScene,
+        Na__PresentationMode__ProjectJson__IsOpeningScene,
+        Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
@@ -1025,6 +1041,40 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | The Words the Opening Scene Tick Box Answers With
+    // ------------------------------------------------------------
+    // Read back through GetDefaultScene, the one function every page load
+    // uses, so the toast can never name a scene the model will not open on.
+    // A ticked scene the viewer cannot use (no name, no valid saved camera)
+    // does not win, and then it says so. One whose group is switched off
+    // does win: it falls back into the first group that is on.
+    // Returns { message, isWarning }.
+    // ------------------------------------------------------------
+    function Na__PmDev__DescribeOpeningScene(scene) {
+        const name    = scene.PresentationMode__Scene__Name || scene.PresentationMode__Scene__Id;
+        const opening = Na__PresentationMode__ProjectJson__GetDefaultScene(Na__PresentationMode__ProjectJson__GetActiveConfig());
+        const opensOn = opening ? (opening.PresentationMode__Scene__Name || opening.PresentationMode__Scene__Id) : '';
+
+        if (!Na__PresentationMode__ProjectJson__IsOpeningScene(scene)) {
+            return {
+                message   : opensOn
+                    ? 'No opening scene is ticked, so the model opens on "' + opensOn + '". Saved.'
+                    : 'No opening scene is ticked. Saved.',
+                isWarning : false
+            };
+        }
+        if (opening && opening.PresentationMode__Scene__Id === scene.PresentationMode__Scene__Id) {
+            return { message : 'The model now opens on "' + name + '" when it loads. Saved.', isWarning : false };
+        }
+        return {
+            message   : '"' + name + '" is ticked, but the viewer cannot open on it (a scene needs a name and a saved '
+                      + 'camera), so the model still opens on "' + (opensOn || 'its first scene') + '". Saved.',
+            isWarning : true
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Handle One Row Action (the single mutation tail)
     // ------------------------------------------------------------
     // Every action ends the same way - renumber, commit, write to R2,
@@ -1037,6 +1087,7 @@
         const sceneName = targetScene.PresentationMode__Scene__Name || sceneId;
         let   updatedMode    = null;                                         // <-- Set by an update: the mode it kept
         let   thumbnailSaved = true;
+        let   openingChanged = false;                                        // <-- Set by the Opening scene tick box: it toasts in its own words
 
         if (action === 'edit') {
             Na__PmDev__FocusedSceneId = sceneId;
@@ -1096,6 +1147,22 @@
             // what is left is the same commit and write every action ends in.
             if (action === 'flag') Na__PmDev__SyncLiveManualDoorsOnly(targetScene);
             Na__PmDev__FocusedSceneId = sceneId;                             // <-- Hold focus across the rebuild the commit triggers
+        } else if (action === 'opening') {
+            // ONE OPENING SCENE PER PROJECT. The row has already written the
+            // flag on its own scene, or taken it off. Ticked, it comes off
+            // every other scene here, hidden groups included, in the same
+            // save: the record never holds two, and the chip moves rather
+            // than multiplies. Nothing moves the camera: it takes effect on
+            // the next page load.
+            if (Na__PresentationMode__ProjectJson__IsOpeningScene(targetScene)) {
+                Na__PmDev__WorkingScenes.forEach((scene) => {
+                    if (scene.PresentationMode__Scene__Id !== sceneId) {
+                        delete scene[Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY];
+                    }
+                });
+            }
+            openingChanged = true;
+            Na__PmDev__FocusedSceneId = sceneId;                             // <-- Hold focus across the rebuild the commit triggers
         } else if (action !== 'regroup') {
             return;                                                          // <-- Unknown action, do nothing
         }
@@ -1104,10 +1171,14 @@
         Na__PmDev__CommitWorkingScenes(Na__PmDev__WorkingScenes);            // <-- Refresh carousel + selector bar
 
         const isUpdate = (updatedMode !== null);
-        const saved    = await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes, isUpdate);   // <-- An update says it in its own words
+        const saved    = await Na__PmDev__SaveToFlask(Na__PmDev__WorkingScenes, isUpdate || openingChanged);   // <-- An update and the opening scene say it in their own words
         if (isUpdate && saved && Na__PmDev__ShowToast) {
             Na__PmDev__ShowToast('"' + sceneName + '" updated and saved. It opens in ' + Na__NavigationModes__GetModeLabel(updatedMode) + '.'
                 + (thumbnailSaved ? '' : ' Its thumbnail did not upload, so its card keeps the old picture.'), !thumbnailSaved);
+        }
+        if (openingChanged && saved && Na__PmDev__ShowToast) {
+            const opening = Na__PmDev__DescribeOpeningScene(targetScene);   // <-- Read back after the commit: where a page load now opens
+            Na__PmDev__ShowToast(opening.message, opening.isWarning);
         }
         Na__PmDev__RenderEditorPanel();                                      // <-- Rows may have moved between group blocks
     }

@@ -37,6 +37,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 10-Dec-2026 - Version 1.5.1 (ValeVision3D v2.99.32)
+// - Roof vents (doorRecord.isRoofVent === true) are skipped alongside fixtures
+//   in Update, CloseAutoOpenedDoors and CloseAllDoors so walking or flying
+//   underneath a lantern roof or running Video Studio proximity never opens or
+//   closes roof vents automatically.
+//
 // 09-Dec-2026 - Version 1.5.0 (ValeVision3D v2.99.31)
 // - Added per-scene manual-doors-only state (Na__DoorProximity__SetManualOnly,
 //   Na__DoorProximity__IsManualOnly, Na__DoorProximity__CloseAutoOpenedDoors),
@@ -223,7 +229,7 @@
         if (!Na__DoorAnim__DoorRegistry || Na__DoorAnim__DoorRegistry.size === 0) return;
 
         Na__DoorAnim__DoorRegistry.forEach((doorRecord) => {
-            if (doorRecord.isFixture === true) return;                           // <-- Fixtures open on a press only
+            if (doorRecord.isFixture === true || doorRecord.isRoofVent === true) return;   // <-- Press-only: fixtures and roof vents
             if (doorRecord.isManual === true) return;                            // <-- Manually pressed doors stay as set
 
             if (doorRecord.isIndependentPanels === true) {
@@ -292,6 +298,7 @@
         Na__DoorAnim__ClearAllManual();                                          // <-- The keyframe decides: a door set by hand is handed back first
 
         Na__DoorAnim__DoorRegistry.forEach((doorRecord) => {
+            if (doorRecord.isFixture === true || doorRecord.isRoofVent === true) return;   // <-- Press-only: fixtures and roof vents
             if (doorRecord.isIndependentPanels === true) {
                 doorRecord.panels.forEach((panel) => {
                     if (panel.type === Na__DoorProximity__MOD_TYPE_FIXED) return;
@@ -473,7 +480,7 @@
         const threshold = Na__DoorProximity__HoldClosed ? -1 : Na__DoorProximity__ThresholdUnits;
 
         Na__DoorAnim__DoorRegistry.forEach((doorRecord) => {
-            if (doorRecord.isFixture === true) return;                        // <-- v1.4.0: a cupboard door or drawer opens on a press only
+            if (doorRecord.isFixture === true || doorRecord.isRoofVent === true) return;   // <-- Press-only: fixtures and roof vents never open by proximity
             if (doorRecord.isManual === true) return;                         // <-- Set by hand in Walk or Fly: left exactly as it was set
 
             if (doorRecord.isIndependentPanels === true) {

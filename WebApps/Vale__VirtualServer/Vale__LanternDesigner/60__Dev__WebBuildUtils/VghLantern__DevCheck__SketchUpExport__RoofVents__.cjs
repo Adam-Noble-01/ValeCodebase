@@ -1,6 +1,7 @@
-// Proves the roof vents in the SketchUp export (Lantern v0.10.20, payload 1.3.1):
+// Proves the roof vents in the SketchUp export (Lantern v0.10.20, payload 1.4.0):
 // the Detail Library's 44_3001 parts, placed by the vent solve, written into
-// the 08__RoofVents assembly; and that a lantern without vents exports as before.
+// the 08__RoofVents assembly with ValeVision 3D interaction and mechanism data;
+// and that a lantern without vents exports as before.
 //
 // Runs the REAL geometry brain, the REAL vent solve and rules loader (fed the
 // 44_3001 record from disk), the REAL export chain, and the Detail Library's
@@ -284,6 +285,7 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
     // -- NO VENT ----------------------------------------------------------------------
     const plain = await exportLantern(env, seedLantern({ w: 3000, d: 2000 }));
     check('a lantern without vents exports', plain.built.Ok === true);
+    check('schema version is 1.4.0', plain.built.Payload.Meta.SchemaVersion === '1.4.0', plain.built.Payload.Meta.SchemaVersion);
     const pm = plain.built.Payload.Model;
     check('no vent: no 08__RoofVents assembly', !ventAssembly(plain.built.Payload), pm.Assemblies.map(a => a.Name).join(' '));
     check('no vent: no vent tag', !pm.Tags.some(t => ventTagKeys.indexOf(t.Key) >= 0));
@@ -320,10 +322,15 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
     const ventIds = wide.solve.Vents.map(v => v.Id);
     const groups  = {};
     wa.Parts.forEach(p => { (groups[p.GroupKey] = groups[p.GroupKey] || []).push(p); });
-    check('one group per vent, named for its side', Object.keys(groups).sort().join() === ventIds.slice().sort().join() &&
-        Object.values(groups).every(list => list.every(p => p.GroupName === list[0].GroupName)),
+    check('one ADR__RoofVentFixture group per vent, named for its side',
+        Object.keys(groups).sort().join() === ventIds.slice().sort().join() &&
+        Object.values(groups).every(list => /^ADR__RoofVentFixture__(Front|Back|Left|Right)__\d+$/.test(list[0].GroupName) &&
+            list.every(p => p.GroupName === list[0].GroupName)),
         Object.values(groups).map(l => l[0].GroupName).join(' '));
-    check('GroupAttributes once per vent group', Object.values(groups).every(list => list.filter(p => p.GroupAttributes).length === 1 && !!list[0].GroupAttributes));
+    check('GroupAttributes and GroupInteraction once per vent group',
+        Object.values(groups).every(list =>
+            list.filter(p => p.GroupAttributes).length === 1 && !!list[0].GroupAttributes &&
+            list.filter(p => p.GroupInteraction).length === 1 && !!list[0].GroupInteraction));
     const banned = wa.Parts.filter(p => {
         const id = String(p.Attributes.RefValeId || p.Attributes.ValeId);
         return ex.RefPrefixes.some(pre => id.indexOf(pre) === 0) || ex.ValeIds.some(v => id.split('__')[0] === v);
@@ -372,44 +379,53 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
         ex.ValeIds.map(id => id + ':' + perId[id]).concat(ex.NodeUids.map(uid => uid + ':' + perUid[uid])).join(' ') +
         ` nodes; ${exUids.size} left out in all, ${leaked.length} exported`);
 
-    // D42: each part sits at the runtime's own pose for the config's export angle (shut), so it is
-    // checked against the posed matrix; the pose itself is the runtime's to prove.
-    const poseAngle = appConfig.VghLantern__SketchUpExport__Config__RoofVents.ExportPoseAngleDeg;
-    const pose      = mech.Na__DlSsot__PoseVentSuMm(resolved, poseAngle);
-    const byUid    = {};
+    // D42 + Step 04 (1.4.0): each visible part sits at the runtime's own pose for the config's export
+    // angle (shut). With IncludeHiddenMechanismLinks true, stowed ETR chain links 02..16 also travel
+    // flagged HiddenClosedRuntime true at their marched canonical 0-degree chain positions.
+    const poseAngle    = appConfig.VghLantern__SketchUpExport__Config__RoofVents.ExportPoseAngleDeg;
+    const includeLinks = appConfig.VghLantern__SketchUpExport__Config__RoofVents.IncludeHiddenMechanismLinks === true;
+    const pose         = mech.Na__DlSsot__PoseVentSuMm(resolved, poseAngle);
+    const byUid        = {};
     resolved.Leaves.forEach(l => { byUid[l.Uid] = l; });
     let worstOrigin = 0, worstAxis = 0, notOrtho = 0, badDet = 0;
     wide.solve.Vents.forEach(v => {
         groups[v.Id].forEach(p => {
-            const m    = mul(v.MatrixDetailToModel, pose.Nodes[p.Attributes.DetailNodeUid].MatrixSuMm);
-            const t    = p.Transform;
-            worstOrigin = Math.max(worstOrigin, ...t.Origin.map((x, i) => Math.abs(x - m[12 + i])));
-            worstAxis   = Math.max(worstAxis, ...[0, 1, 2].map(c => Math.max(...[0, 1, 2].map(i => Math.abs([t.XAxis, t.YAxis, t.ZAxis][c][i] - m[c * 4 + i])))));
+            const pn = pose.Nodes[p.Attributes.DetailNodeUid];
+            const t  = p.Transform;
+            if (pn && pn.Visible !== false) {
+                const m = mul(v.MatrixDetailToModel, pn.MatrixSuMm);
+                worstOrigin = Math.max(worstOrigin, ...t.Origin.map((x, i) => Math.abs(x - m[12 + i])));
+                worstAxis   = Math.max(worstAxis, ...[0, 1, 2].map(c => Math.max(...[0, 1, 2].map(i => Math.abs([t.XAxis, t.YAxis, t.ZAxis][c][i] - m[c * 4 + i])))));
+            }
             const X = t.XAxis, Y = t.YAxis, Z = t.ZAxis;
             if (Math.abs(dot(X, X) - 1) > 1e-6 || Math.abs(dot(Y, Y) - 1) > 1e-6 || Math.abs(dot(Z, Z) - 1) > 1e-6 ||
                 Math.abs(dot(X, Y)) > 1e-6 || Math.abs(dot(Y, Z)) > 1e-6 || Math.abs(dot(Z, X)) > 1e-6) notOrtho++;
             if (Math.abs(dot(cross(X, Y), Z) - 1) > 1e-6) badDet++;
         });
     });
-    check('every part is MatrixDetailToModel times its posed matrix (the runtime\'s PoseVentSuMm at the export angle)', worstOrigin <= 0.0005 + 1e-9 && worstAxis <= 1e-6,
+    check('every visible part is MatrixDetailToModel times its posed matrix (PoseVentSuMm at the export angle)', worstOrigin <= 0.0005 + 1e-9 && worstAxis <= 1e-6,
         `angle ${poseAngle}; worst origin ${worstOrigin.toExponential(2)} mm, worst axis ${worstAxis.toExponential(2)}`);
-    // No part the rig hides at that pose reaches SketchUp, and every part it shows does.
     const shownLeaves = resolved.Leaves.filter(l => l.Geometry3d && pose.Nodes[l.Uid] && pose.Nodes[l.Uid].Visible !== false).map(l => l.Uid).sort();
     const hiddenUids  = new Set(resolved.Leaves.filter(l => pose.Nodes[l.Uid] && pose.Nodes[l.Uid].Visible === false).map(l => l.Uid));
-    const hiddenOut   = wa.Parts.filter(p => hiddenUids.has(p.Attributes.DetailNodeUid)).length;
-    const notShown    = [], notOut = [];
+    const hiddenParts = wa.Parts.filter(p => hiddenUids.has(p.Attributes.DetailNodeUid));
+    const notShown    = [], notOut = [], badHiddenFlags = [];
     wide.solve.Vents.forEach(v => {                                   // <-- Each vent its own resolve: only one carries the rain sensor
         const rv    = res.Na__DlSsot__ResolveDetailSuMm(bundle, Object.assign({}, v.DetailParams, { Exclude: ex }));
         const pv    = mech.Na__DlSsot__PoseVentSuMm(rv, poseAngle);
         const shown = new Set(rv.Leaves.filter(l => l.Geometry3d && pv.Nodes[l.Uid] && pv.Nodes[l.Uid].Visible !== false).map(l => l.Uid));
-        const out   = new Set(groups[v.Id].map(p => p.Attributes.DetailNodeUid));
-        out.forEach(u => { if (!shown.has(u)) notShown.push(u); });
-        shown.forEach(u => { if (!out.has(u)) notOut.push(u); });
+        const visOut = new Set(groups[v.Id].filter(p => p.HiddenClosedRuntime !== true).map(p => p.Attributes.DetailNodeUid));
+        visOut.forEach(u => { if (!shown.has(u)) notShown.push(u); });
+        shown.forEach(u => { if (!visOut.has(u)) notOut.push(u); });
+        groups[v.Id].forEach(p => {
+            const isPoseHidden = pv.Nodes[p.Attributes.DetailNodeUid] && pv.Nodes[p.Attributes.DetailNodeUid].Visible === false;
+            if (isPoseHidden && !(includeLinks && p.HiddenClosedRuntime === true && p.InteractionRole === 'mechanism')) badHiddenFlags.push(p.Attributes.DetailNodeUid);
+            if (!isPoseHidden && p.HiddenClosedRuntime === true) badHiddenFlags.push(p.Attributes.DetailNodeUid);
+        });
     });
-    const sameShown   = notShown.length === 0 && notOut.length === 0;
-    check('the parts the pose hides are left out, and each vent carries exactly the parts it shows',
-        hiddenOut === 0 && sameShown && hiddenUids.size > 0,
-        `${hiddenUids.size} hidden at ${poseAngle} deg (${[...hiddenUids].slice(0, 3).join(' ')} ...), ${hiddenOut} exported; ${shownLeaves.length} shown on the first vent; exported but not shown [${notShown.slice(0, 4)}], shown but not exported [${notOut.slice(0, 4)}]`);
+    const sameShown = notShown.length === 0 && notOut.length === 0 && badHiddenFlags.length === 0;
+    check('visible parts match PoseVentSuMm exactly, and stowed ETR chain links carry HiddenClosedRuntime true',
+        sameShown && hiddenUids.size > 0 && (includeLinks ? hiddenParts.length === hiddenUids.size * wide.solve.Vents.length : hiddenParts.length === 0),
+        `${hiddenUids.size} stowed per vent at ${poseAngle} deg, ${hiddenParts.length} exported across ${wide.solve.Vents.length} vents; ${shownLeaves.length} visible on first vent`);
     // The pose moves only the mechanism's own parts: every other node keeps the resolve's matrix exactly.
     const mechUids = new Set(pose.Parts.map(q => q.Uid));
     const moved    = resolved.Leaves.filter(l => !mechUids.has(l.Uid) && JSON.stringify(pose.Nodes[l.Uid].MatrixSuMm) !== JSON.stringify(l.MatrixSuMm));
@@ -575,7 +591,11 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
             const pz   = mech.Na__DlSsot__PoseVentSuMm(rz, appConfig.VghLantern__SketchUpExport__Config__RoofVents.ExportPoseAngleDeg);
             pa.Parts.filter(p => p.GroupKey === v.Id).forEach(p => {
                 const l = leaf[p.Attributes.DetailNodeUid];
-                if (!l || !pz.Nodes[l.Uid] || pz.Nodes[l.Uid].Visible === false) { missing++; return; }
+                if (!l || !pz.Nodes[l.Uid]) { missing++; return; }
+                if (pz.Nodes[l.Uid].Visible === false) {
+                    if (!(includeLinks && p.HiddenClosedRuntime === true && p.InteractionRole === 'mechanism')) missing++;
+                    return;
+                }
                 const m = mul(v.MatrixDetailToModel, pz.Nodes[l.Uid].MatrixSuMm), t = p.Transform;
                 worstO = Math.max(worstO, ...t.Origin.map((x, i) => Math.abs(x - m[12 + i])));
                 worstA = Math.max(worstA, ...[0, 1, 2].map(c => Math.max(...[0, 1, 2].map(i => Math.abs([t.XAxis, t.YAxis, t.ZAxis][c][i] - m[c * 4 + i])))));
@@ -646,6 +666,128 @@ const hasNaN = (value) => JSON.stringify(value, (k, v) => (typeof v === 'number'
     const ma     = ventAssembly(manual.built.Payload);
     check('Manual: the fetch asks for the manual opener', fetchCalls.length > 0 && fetchCalls.every(c => c.opts.opener === 'manual'));
     check('Manual: vent parts exported', !!ma && ma.Parts.length > 0, ma ? `${ma.Parts.length} parts` : '');
+
+    // -- VALEVISION 1.4.0 INTERACTION & COUPLED MECHANISM KINEMATICS ----------------------
+    const basisDet = (X, Y, Z) => dot(cross(X, Y), Z);
+    const isOrthoBasis = (X, Y, Z) =>
+        Math.abs(dot(X, X) - 1) <= 1e-6 && Math.abs(dot(Y, Y) - 1) <= 1e-6 && Math.abs(dot(Z, Z) - 1) <= 1e-6 &&
+        Math.abs(dot(X, Y)) <= 1e-6 && Math.abs(dot(Y, Z)) <= 1e-6 && Math.abs(dot(Z, X)) <= 1e-6 &&
+        Math.abs(basisDet(X, Y, Z) - 1) <= 1e-6;
+    const rotVec = (v, axis, deg) => {
+        const rad = deg * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad), k = cross(axis, v), d = dot(axis, v) * (1 - c);
+        return [v[0] * c + k[0] * s + axis[0] * d, v[1] * c + k[1] * s + axis[1] * d, v[2] * c + k[2] * s + axis[2] * d];
+    };
+    const checkInteractionRun = (label, run, expectedOpener) => {
+        const va = ventAssembly(run.built.Payload);
+        const byVent = {};
+        va.Parts.forEach(p => { (byVent[p.GroupKey] = byVent[p.GroupKey] || []).push(p); });
+
+        let allHingesOk = true, allMechGroupsOk = true, allRolesOk = true, allCanonOk = true;
+        const details = [];
+
+        run.solve.Vents.forEach(v => {
+            const parts = byVent[v.Id] || [];
+            const gi    = parts[0] && parts[0].GroupInteraction;
+            if (!gi) { allHingesOk = false; return; }
+
+            const Xh = gi.DownSlopeUnit, Yh = gi.OutwardNormalUnit, Zh = gi.HingeAxisUnit;
+            const openedSlope = rotVec(Xh, Zh, gi.OpeningAngleDeg);
+            const liftsSkyward = openedSlope[2] > Xh[2] + 0.15 && Yh[2] > 0.7;
+            const hingeOk =
+                gi.AdrName === parts[0].GroupName &&
+                /^ADR__RoofVentFixture__(Front|Back|Left|Right)__\d+$/.test(gi.AdrName) &&
+                gi.ModName === `MOD001__ROT__${gi.AngleToken}-Deg__RoofVentSash` &&
+                gi.AngleToken === '17p5' &&
+                gi.OpeningAngleDeg === 17.5 &&
+                gi.KerbGroupName === 'Kerb__Stationary' &&
+                gi.RotName === 'ROT001__RotationPoint__RoofVentHingeCentre' &&
+                gi.OpenerType === expectedOpener &&
+                Math.abs(gi.HingeSpanMm - v.WidthAcrossOuterBarCentresMm) <= 0.001 &&
+                isOrthoBasis(Xh, Yh, Zh) &&
+                liftsSkyward;
+            if (!hingeOk) allHingesOk = false;
+
+            const gm = gi.Mechanism;
+            const mechTypeWanted = expectedOpener === 'etr' ? 'EtrChainActuatorLinkage' : 'ManualScrewjackLinkage';
+            const mechGroupOk = !!gm &&
+                gm.Type === mechTypeWanted &&
+                gm.PivTrunnionName === 'PIV001__Mechanism__TrunnionBasis' &&
+                gm.PivClevisName === 'PIV002__Mechanism__ClevisClosed' &&
+                Array.isArray(gm.TrunnionPivotMm) && gm.TrunnionPivotMm.length === 3 &&
+                Array.isArray(gm.ClevisClosedMm) && gm.ClevisClosedMm.length === 3 &&
+                isOrthoBasis(gm.AxisT, gm.BasisU, gm.BasisV);
+            if (!mechGroupOk) allMechGroupsOk = false;
+
+            const kerbParts = parts.filter(p => p.InteractionRole === 'fixedKerb');
+            const sashParts = parts.filter(p => p.InteractionRole === 'movingSash');
+            const mechParts = parts.filter(p => p.InteractionRole === 'mechanism');
+            const clevisCode = expectedOpener === 'etr' ? '30_2056' : '30_2064';
+            const kerbMountCodes = expectedOpener === 'etr' ? ['30_2051', '30_2052'] : ['30_2061'];
+
+            const partitionOk =
+                kerbParts.length + sashParts.length + mechParts.length === parts.length &&
+                kerbParts.length > 0 && sashParts.length > 0 && mechParts.length > 0 &&
+                sashParts.some(p => p.Attributes.ValeId === clevisCode) &&
+                !mechParts.some(p => p.Attributes.ValeId === clevisCode) &&
+                kerbMountCodes.every(code => kerbParts.some(p => p.Attributes.ValeId === code)) &&
+                kerbParts.concat(sashParts).every(p => !('MechNodeName' in p) && !('MechCanonicalTransform' in p));
+            if (!partitionOk) allRolesOk = false;
+
+            mechParts.forEach(p => {
+                const ct = p.MechCanonicalTransform;
+                if (!ct || typeof p.MechNodeName !== 'string' || typeof p.HiddenClosedRuntime !== 'boolean' ||
+                    !isOrthoBasis(ct.XAxis, ct.YAxis, ct.ZAxis)) {
+                    allCanonOk = false;
+                }
+            });
+
+            const mechByName = {};
+            mechParts.forEach(p => { mechByName[p.MechNodeName] = p; });
+
+            if (expectedOpener === 'etr') {
+                const linkNames = Array.from({ length: 16 }, (_, idx) => 'MCH__ETR__ChainLink__' + (idx + 1 < 10 ? '0' : '') + (idx + 1));
+                const hasAllEtr = !!mechByName.MCH__ETR__Casing && !!mechByName.MCH__ETR__LeadNose &&
+                    linkNames.every(n => !!mechByName[n]) && mechParts.length === 18;
+                const visEtrOk = hasAllEtr &&
+                    mechByName.MCH__ETR__Casing.HiddenClosedRuntime === false &&
+                    mechByName.MCH__ETR__LeadNose.HiddenClosedRuntime === false &&
+                    mechByName.MCH__ETR__ChainLink__01.HiddenClosedRuntime === false &&
+                    linkNames.slice(1).every(n => mechByName[n].HiddenClosedRuntime === true) &&
+                    close(mechByName.MCH__ETR__LeadNose.MechCanonicalTransform.Origin, gm.ClevisClosedMm, 0.002);
+                let marchOk = hasAllEtr;
+                if (hasAllEtr) {
+                    const ySu = mechByName.MCH__ETR__ChainLink__01.MechCanonicalTransform.YAxis;   // <-- SketchUp +Y_canon = -dChain0
+                    for (let idx = 1; idx < 16; idx++) {
+                        const prev = mechByName[linkNames[idx - 1]].MechCanonicalTransform.Origin;
+                        const curr = mechByName[linkNames[idx]].MechCanonicalTransform.Origin;
+                        const step = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
+                        if (!close(step, [ySu[0] * 11.5, ySu[1] * 11.5, ySu[2] * 11.5], 0.003)) marchOk = false;
+                        if (!close(mechByName[linkNames[idx]].Transform.XAxis, mechByName.MCH__ETR__ChainLink__01.Transform.XAxis, 1e-7)) marchOk = false;
+                    }
+                }
+                if (!hasAllEtr || !visEtrOk || !marchOk) allCanonOk = false;
+            } else {
+                const hasCoreMan = !!mechByName.MCH__MAN__Barrel && !!mechByName.MCH__MAN__OuterSpindle &&
+                    (!gm.HasInnerStage || !!mechByName.MCH__MAN__InnerSpindle);
+                const visManOk = hasCoreMan &&
+                    mechParts.every(p => p.HiddenClosedRuntime === false && /^MCH__MAN__(Barrel|OuterSpindle|InnerSpindle|SwivelHead)$/.test(p.MechNodeName)) &&
+                    close(mechByName.MCH__MAN__OuterSpindle.MechCanonicalTransform.Origin, gm.ClevisClosedMm, 0.002) &&
+                    (!mechByName.MCH__MAN__InnerSpindle || close(mechByName.MCH__MAN__InnerSpindle.MechCanonicalTransform.Origin, gm.ClevisClosedMm, 0.002)) &&
+                    (!mechByName.MCH__MAN__SwivelHead || close(mechByName.MCH__MAN__SwivelHead.MechCanonicalTransform.Origin, gm.ClevisClosedMm, 0.002));
+                if (!hasCoreMan || !visManOk) allCanonOk = false;
+            }
+
+            details.push(`${gi.AdrName} (kerb:${kerbParts.length} sash:${sashParts.length} mech:${mechParts.length} pivot:[${gi.HingePivotMm.join(',')}] axis:[${Zh.join(',')}])`);
+        });
+
+        check(`${label}: GroupInteraction hinge basis orthonormal det +1, AngleToken 17p5, and +17.5 deg lifts sash skyward`, allHingesOk, details.join(' | '));
+        check(`${label}: GroupInteraction.Mechanism carries PIV001/PIV002 and orthonormal det +1 sagittal basis`, allMechGroupsOk);
+        check(`${label}: InteractionRole cleanly partitions fixedKerb, movingSash (with SashClevis) and mechanism`, allRolesOk);
+        check(`${label}: every mechanism part carries valid MechNodeName, HiddenClosedRuntime and det +1 MechCanonicalTransform`, allCanonOk);
+    };
+    checkInteractionRun('ETR Front/Back (1.4.0)', wide, 'etr');
+    checkInteractionRun('ETR Left/Right (1.4.0)', deep, 'etr');
+    checkInteractionRun('Manual Front/Back (1.4.0)', manual, 'manual');
 
     // -- BLOCKED ----------------------------------------------------------------------------
     fetchCalls.length = 0;

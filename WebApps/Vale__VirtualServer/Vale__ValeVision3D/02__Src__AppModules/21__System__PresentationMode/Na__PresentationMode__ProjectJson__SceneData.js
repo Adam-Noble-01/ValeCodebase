@@ -71,6 +71,17 @@
 //   Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene) for per-scene
 //   manual-only door control in Fly and Walk modes (absent key means false).
 //
+// 10-Dec-2026 - Version 1.4.1 (v2.99.33)
+// - Opening scene per project. Adam, 10-Dec-2026: "allocating a particular
+//   scene as the first scene to load when the model loads on a particular
+//   projkect". A scene may carry PresentationMode__Scene__OpeningScene (true;
+//   absent means false), ticked in its Advanced section, one per project.
+//   GetDefaultScene honours it first, so the boot camera, the highlighted
+//   card, the opening group and Reset View all follow it; with no scene
+//   ticked every project opens exactly where it did before. Added
+//   Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY and
+//   Na__PresentationMode__ProjectJson__IsOpeningScene.
+//
 // =============================================================================
 
 
@@ -110,6 +121,7 @@
     const Na__PresentationMode__DEFAULT_SCENE_KEY = 'PresentationMode__SavedCameraScenes__DefaultSceneId'; // <-- Default scene id key
     const Na__PresentationMode__LAYOUT_ONLY_KEY       = 'PresentationMode__Scene__LayoutEditorOnly';    // <-- Per-scene viewer-hidden flag (absent means false)
     const Na__PresentationMode__MANUAL_DOORS_ONLY_KEY = 'PresentationMode__Scene__ManualDoorsOnly';     // <-- Per-scene manual-doors-only flag in Fly/Walk (absent means false)
+    const Na__PresentationMode__OPENING_SCENE_KEY     = 'PresentationMode__Scene__OpeningScene';        // <-- The scene the model opens on, one per project (absent means false)
     const Na__PresentationMode__SOURCE_KEY        = 'PresentationMode__SavedCameraScenes__Source';  // <-- Provenance marker key ('SketchUpCameraData' or explicit/authored)
     const Na__PresentationMode__SKETCHUP_SOURCE   = 'SketchUpCameraData';                           // <-- Source value stamped by the SketchUp auto-conversion path
     // ------------------------------------------------------------
@@ -197,6 +209,30 @@
     // ------------------------------------------------------------
     function Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene(scene) {
         return Boolean(scene) && scene[Na__PresentationMode__MANUAL_DOORS_ONLY_KEY] === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Is This Scene the One the Model Opens On?
+    // ------------------------------------------------------------
+    // True ONLY for an explicit true, so every record written before the
+    // option existed keeps opening where it always did. Ticked in a scene's
+    // Advanced section (Opening scene), one scene per project: the editor
+    // clears it from every other scene in the same save.
+    // ------------------------------------------------------------
+    function Na__PresentationMode__ProjectJson__IsOpeningScene(scene) {
+        return Boolean(scene) && scene[Na__PresentationMode__OPENING_SCENE_KEY] === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Is This Scene a Floor Plan or Elevation Card?
+    // ------------------------------------------------------------
+    // A drawing card's camera belongs to its drawing and it opens its own
+    // drawing mode, so it is never honoured as the opening scene.
+    // ------------------------------------------------------------
+    function na_is_drawing_scene(scene) {
+        return Boolean(scene) && Boolean(scene.PresentationMode__Scene__FloorPlanId || scene.PresentationMode__Scene__ElevationId);
     }
     // ------------------------------------------------------------
 
@@ -303,6 +339,17 @@
     // A layout-editor-only scene is never the opening view, even when it is
     // named as the default: the project would load looking at a framing the
     // viewer has no card for and no way back to.
+    //
+    // THE OPENING SCENE COMES FIRST (v2.99.33). A scene ticked as the
+    // Opening scene wins over DefaultSceneId, which the editor only ever
+    // points at the first scene it was given. It is honoured only on a scene
+    // the viewer has a card for: one hidden as layout editor only, a drawing
+    // card or one without a valid camera is passed over, and the project
+    // opens where it did before. A scene whose group is switched off still
+    // opens: it falls back into the first group that is on, card and all
+    // (SceneGroups__ResolveSceneGroupId). Every load path reads this one
+    // function: the boot camera, the highlighted card, the opening group and
+    // the Reset View pose.
     // ------------------------------------------------------------
     function Na__PresentationMode__ProjectJson__GetDefaultScene(config) {
         if (!config) return null;
@@ -314,6 +361,9 @@
             config
         );
         if (sorted.length === 0) return null;
+
+        const openingScene = sorted.find(s => Na__PresentationMode__ProjectJson__IsOpeningScene(s) && !na_is_drawing_scene(s));
+        if (openingScene) return openingScene;                               // <-- The scene ticked as the Opening scene
 
         const defaultId = config[Na__PresentationMode__DEFAULT_SCENE_KEY];
         if (defaultId) {
@@ -628,7 +678,9 @@
         Na__PresentationMode__ProjectJson__IsLayoutEditorOnlyScene,
         Na__PresentationMode__LAYOUT_ONLY_KEY as Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY,
         Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene,
-        Na__PresentationMode__MANUAL_DOORS_ONLY_KEY as Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY
+        Na__PresentationMode__MANUAL_DOORS_ONLY_KEY as Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY,
+        Na__PresentationMode__ProjectJson__IsOpeningScene,
+        Na__PresentationMode__OPENING_SCENE_KEY as Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY
     };
     // ------------------------------------------------------------
 

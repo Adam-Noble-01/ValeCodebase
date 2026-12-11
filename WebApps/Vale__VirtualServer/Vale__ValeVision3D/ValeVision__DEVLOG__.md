@@ -3,6 +3,8 @@
 # ---------------------------------------------------------
 ## ValeVision3D v2.99.37 - 11-Dec-2026 - Annotations: Drawn Volumes Always in Front of the Model
 
+**Live (Adam: "Yes, push it"), 11-Dec-2026 17:50 UTC:** valevision3d (stamp 20261211-175021, the scene layer file only, nothing deleted); checked through Cloudflare: the live file is byte-identical to the PC by SHA-256. Not looked at signed in on the live site.
+
 ### Adam: "Always give these masses, when they're inserted, Z-priority over the background model, so the Whitecard model is always rendered at a lower layer than the red lines. Or just anything that's done on this modelling system within ValeVision needs to render in front, because, can you see here, the red lines are getting absorbed by the wall."
 
 **What was wrong:** a volume was tested against the model's depth like any other object, so an edge lying in a wall's face, or behind a wall, a cornice or a skirting, was lost in it. On Harvey the nibs stand against the side walls and half their red lines went.

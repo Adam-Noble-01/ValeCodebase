@@ -4,7 +4,7 @@
 
         "DistoImageMapper__AppConfig__Identity": {
             "AppName"                     : "Disto Image Mapper",
-            "AppVersion"                  : "1.5.1"
+            "AppVersion"                  : "1.5.2"
         },
 
         "DistoImageMapper__AppConfig__FileRules": {

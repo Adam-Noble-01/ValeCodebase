@@ -34,6 +34,10 @@
        navigator.serviceWorker.controller.postMessage({ type: 'NA__DL_SW__Info' }, [port])
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Detail Library v0.7.17
+   - NA__DL_SW__VERSION stepped to v0.7.17 (the manifest's related_applications
+     entry now carries the app's id, so the install card sees an installed copy).
+
    08-Dec-2026 - Detail Library v0.7.16
    - NA__DL_SW__VERSION stepped to v0.7.16 (the SSOT shared runtime: the new
      80__System__SsotSharedRuntime modules, and SceneBuilder and Kinematics
@@ -103,7 +107,7 @@
 // REGION | Names (the version steps with every Detail Library release)
 // -----------------------------------------------------------------------------
 
-var NA__DL_SW__VERSION   = 'v0.7.16';
+var NA__DL_SW__VERSION   = 'v0.7.17';
 var NA__DL_SW__PREFIX    = 'valedetaillibrary-';                               // <-- Only caches with this prefix are ever deleted here
 var NA__DL_SW__SHELL     = NA__DL_SW__PREFIX + 'shell-' + NA__DL_SW__VERSION;
 var NA__DL_SW__VENDOR    = NA__DL_SW__PREFIX + 'vendor-v1';                    // <-- Kept across releases: vendor paths carry their version

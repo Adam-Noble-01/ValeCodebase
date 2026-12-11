@@ -22,7 +22,7 @@
 
    ============================================================================= */
 
-var DISTO_SW_VERSION         = '2026-11-06-3';
+var DISTO_SW_VERSION         = '2026-12-11-1';
 var DISTO_SW_SHELL           = 'disto-image-mapper-shell-' + DISTO_SW_VERSION;
 var DISTO_SW_NETWORK_WAIT_MS = 2500;                                           // <-- How long the network gets before the cached copy is used
 

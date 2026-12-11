@@ -13,8 +13,8 @@
         { "src": "/AppAssets__CommonApplicationAssets/AppIcons/Na__AppInstallability__Icon__512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
     ],
     "related_applications": [
-        { "platform": "webapp", "url": "https://app.valegardenhouses.com/valevision/ValeVision3D__Pwa__Manifest__.webmanifest" },
-        { "platform": "webapp", "url": "https://app.valegardenhouses.com/project-gallery/ValeVisionGallery__Pwa__Manifest__.webmanifest" }
+        { "platform": "webapp", "url": "https://app.valegardenhouses.com/valevision/ValeVision3D__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/valevision/" },
+        { "platform": "webapp", "url": "https://app.valegardenhouses.com/project-gallery/ValeVisionGallery__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/" }
     ],
     "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
     "handle_links": "preferred",

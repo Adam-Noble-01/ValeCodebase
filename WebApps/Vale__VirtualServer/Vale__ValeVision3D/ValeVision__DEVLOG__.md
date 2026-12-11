@@ -1,6 +1,41 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.34 - 11-Dec-2026 - The Install Card Knows When the App Is Installed
+
+**Asked by Adam:** Adam, 11-Dec-2026, after Lantern Designer v0.10.24 gave its own manifest entry the id: "Yes, fix them" (the other Vale apps, whose install cards could not tell they were already installed).
+
+- **The manifest names the installed app by its id:** the `related_applications` entry for ValeVision 3D now carries `"id": "https://app.valegardenhouses.com/valevision/"`. Chrome and Edge on a computer answer `getInstalledRelatedApps` only for `related_applications` entries that carry the app's absolute manifest id, and only on a page inside that app's scope. Without the id the answer was always empty, so the shared install card kept offering Install to people who already had the app.
+- **The ValeVision entry too:** the second entry, ValeVision (the Gallery), carries `"id": "https://app.valegardenhouses.com/"`. Since Gallery 1.7.4 ValeVision's scope is `/project-gallery/`, so a ValeVision 3D page no longer hears about an installed ValeVision; the entry is kept, correct, for when that changes.
+- **Files:** `ValeVision3D__Pwa__Manifest__.webmanifest` only.
+- **Checked:** the manifest parses, and the entry's id equals the manifest's own id resolved against the site. An installed copy picks the manifest up at a later launch.
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.33 - 10-Dec-2026 - Per-Scene Opening Scene Option: Choose the Scene the Model Opens On
+
+### Adam: "Add a special handler under advanced presentation scenes dropdown that allows for allocating a particular scene as the first scene to load when the model loads on a particular projkect so i can overisde the default hevaiour in Harvey Interior Max Model and flick a toggle to overide and make this the init scene that loads when users load the vALEvISION 3D model"
+
+**What was wrong:**
+- A project always opened on its default first scene (`PresentationMode__SavedCameraScenes__DefaultSceneId`, which the editor and the SketchUp sync keep pointing at the first scene), so there was no way to choose a different opening view, such as an interior shot on the Harvey Interior Max Model.
+
+**Now:**
+- **Per-scene Advanced option:** each 3D scene's **Advanced** section in the Presentation Mode Scenes panel carries an `Opening scene - load this scene first when the model opens` tick box, under Manual doors only. Ticking it writes `PresentationMode__Scene__OpeningScene: true`; unticking omits the key. Hidden on floor plan and elevation cards and on layout-only scenes (ticking Layout editor only also clears it).
+- **One per project:** ticking it on one scene unticks it on every other scene, hidden groups included. A folded row shows an `OPENS FIRST` chip, and a toast says which scene the model now opens on (or warns when the ticked scene cannot be opened, for want of a name or a saved camera).
+- **Every load path follows it:** `Na__PresentationMode__ProjectJson__GetDefaultScene` returns the ticked scene first, so the boot camera, the highlighted card, the opening group and Reset View all follow it, for authors and client links alike. With nothing ticked nothing changes. A scene whose group is switched off still opens (it falls back into the first group that is on, as its card does).
+- **Opens in Orbit,** as every page load does (Adam, 26-Nov-2026, "no always orbit"); a Fly or Walk scene is framed along its own look direction, as before.
+- **MCP 1.3.2:** `vv3d_scenes_edit` takes `opening_scene: true` in `scene_options` and `new_scenes` (one scene at a time, clears the others); `vv3d_scenes_get` gives `openingSceneId` and `openingScene` on the row.
+
+**Changed:**
+- `21__System__PresentationMode/Na__PresentationMode__ProjectJson__SceneData.js` 1.4.0 -> 1.4.1 (`Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY`, `Na__PresentationMode__ProjectJson__IsOpeningScene`, opening scene first in `GetDefaultScene`).
+- `21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneRowBuilders__.js` 1.5.0 -> 1.5.1 (`Na__PmRows__BuildOpeningSceneRow`, `OPENS FIRST` chip, layout-only clears the flag).
+- `21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneEditor.js` 1.5.3 -> 1.5.4 (`opening` row action: one per project, quiet save, `Na__PmDev__DescribeOpeningScene` toast).
+- `96__Dev__McpServer__Python`: `Na__ValeVisionMcp__Tools__Scenes__.py`, `Na__ValeVisionMcp__Server__Main__.py` (MCP 1.3.1 -> 1.3.2), `README__ValeVisionMcp__.md`.
+
+**Checked:** `vv3d_check.py changed` (exit 0: syntax and JSON clean, 0 undeclared names, every import resolves); Node test on the real `SceneData`, `SceneGroups` and `DataBridge` modules against the Harvey record (14/14: none ticked, ticked in either group, group switched off, empty name, layout-only, drawing card, two ticked, string "true", boot path); headless sandbox click-through on Harvey (tick, toast, chip, record rev 32 `openingSceneId: su_scene_4`, fresh load on Interior 03 in Orbit with its card lit in the Interior group); Adam tested it himself.
+
+**Not checked:** a client link in the browser (the server sends the whole record bar three unrelated keys, so it follows); phones.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.32 - 10-Dec-2026 - Interactive Roof Vents, Pitched 3D Hinge Kinematics and Coupled Opener Followers
 
 **Now:**

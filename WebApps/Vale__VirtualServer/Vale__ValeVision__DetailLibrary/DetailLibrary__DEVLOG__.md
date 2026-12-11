@@ -2,6 +2,17 @@
 
 ---
 
+## ValeVision Detail Library v0.7.17 - 11-Dec-2026
+
+### The Install Card Knows When the App Is Installed
+**Asked by Adam:** Adam, 11-Dec-2026, after Lantern Designer v0.10.24 gave its own manifest entry the id: "Yes, fix them" (the other Vale apps, whose install cards could not tell they were already installed).
+
+- **The manifest names the installed app by its id:** the `related_applications` entry for the Detail Library now carries `"id": "https://app.valegardenhouses.com/detail-library/"`. Chrome and Edge on a computer answer `getInstalledRelatedApps` only for `related_applications` entries that carry the app's absolute manifest id, and only on a page inside that app's scope. Without the id the answer was always empty, so the shared install card kept offering Install to people who already had the app.
+- **Files:** `DetailLibrary__Pwa__Manifest__.webmanifest`; the service worker's `NA__DL_SW__VERSION` to v0.7.17 (it keeps the manifest for offline use).
+- **Checked:** the manifest parses, and the entry's id equals the manifest's own id resolved against the site. An installed copy picks the manifest up at a later launch.
+
+---
+
 ## ValeVision Detail Library v0.7.16 - 08-Dec-2026
 
 ### The SSOT Shared Runtime: Other Apps Show a Detail, Open and Shut It, Without Copying a Line

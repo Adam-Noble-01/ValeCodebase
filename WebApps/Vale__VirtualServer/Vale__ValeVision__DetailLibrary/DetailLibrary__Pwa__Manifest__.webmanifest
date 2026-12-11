@@ -41,7 +41,7 @@
     ],
 
     "related_applications": [
-        { "platform" : "webapp", "url" : "https://app.valegardenhouses.com/detail-library/DetailLibrary__Pwa__Manifest__.webmanifest" }
+        { "platform" : "webapp", "url" : "https://app.valegardenhouses.com/detail-library/DetailLibrary__Pwa__Manifest__.webmanifest", "id" : "https://app.valegardenhouses.com/detail-library/" }
     ],
     "prefer_related_applications" : false,
     "launch_handler"              : { "client_mode" : ["navigate-existing", "auto"] },

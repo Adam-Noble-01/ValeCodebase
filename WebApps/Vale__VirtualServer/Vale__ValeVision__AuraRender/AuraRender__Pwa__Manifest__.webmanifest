@@ -14,6 +14,6 @@
         { "src": "01__AppAssets__AuraRender/01__AppIcons/AuraRender__AppIcon__.svg", "sizes": "any", "type": "image/svg+xml" }
     ],
     "related_applications": [
-        { "platform": "webapp", "url": "https://app.valegardenhouses.com/aura/AuraRender__Pwa__Manifest__.webmanifest" }
+        { "platform": "webapp", "url": "https://app.valegardenhouses.com/aura/AuraRender__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/aura/" }
     ]
 }

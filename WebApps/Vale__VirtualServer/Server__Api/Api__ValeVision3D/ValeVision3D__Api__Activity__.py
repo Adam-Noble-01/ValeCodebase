@@ -33,6 +33,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 11-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.35)
+# - Annotations__SceneData in NA__VV3D__KEYS: an annotations save reads "Saved annotations" in the ledger.
+#
 # 25-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.1)
 # - Furnishings__SceneData in NA__VV3D__KEYS: a furnishings save reads "Saved furnishings" in the ledger.
 #
@@ -122,6 +125,7 @@ NA__VV3D__KEYS           = {
     'Vegetation__SceneData'               : ('vegetation', 'settings.save'),
     'Entourage__SceneData'                : ('entourage', 'settings.save'),
     'Furnishings__SceneData'              : ('furnishings', 'settings.save'),
+    'Annotations__SceneData'              : ('annotations', 'settings.save'),
     'SceneLighting__ProjectOverrides'     : ('project lighting', 'settings.save'),
     'ValeVison3D__SketchUpCameraData'     : ('SketchUp cameras', 'project.sync'),
     'valeVision_ModelUrls'                : ('3D model files', 'project.sync'),

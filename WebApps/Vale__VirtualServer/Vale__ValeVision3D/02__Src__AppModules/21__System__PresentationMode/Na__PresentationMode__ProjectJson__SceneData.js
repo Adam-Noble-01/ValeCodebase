@@ -82,6 +82,16 @@
 //   Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY and
 //   Na__PresentationMode__ProjectJson__IsOpeningScene.
 //
+// 11-Dec-2026 - Version 1.4.2 (v2.99.36)
+// - Annotations per scene. Adam, 11-Dec-2026: "a toggle so you can select
+//   which scenes you do and don't see the annotations and drawn objects in".
+//   A scene may carry PresentationMode__Scene__HideAnnotations (true; absent
+//   means its notes and drawn volumes show), unticked in its Advanced
+//   section. Added Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY,
+//   Na__PresentationMode__ProjectJson__HidesAnnotations and
+//   Na__PresentationMode__ProjectJson__SceneHidesAnnotations (the scene on
+//   show, or one by id), which 18__System__Annotations reads.
+//
 // =============================================================================
 
 
@@ -122,6 +132,7 @@
     const Na__PresentationMode__LAYOUT_ONLY_KEY       = 'PresentationMode__Scene__LayoutEditorOnly';    // <-- Per-scene viewer-hidden flag (absent means false)
     const Na__PresentationMode__MANUAL_DOORS_ONLY_KEY = 'PresentationMode__Scene__ManualDoorsOnly';     // <-- Per-scene manual-doors-only flag in Fly/Walk (absent means false)
     const Na__PresentationMode__OPENING_SCENE_KEY     = 'PresentationMode__Scene__OpeningScene';        // <-- The scene the model opens on, one per project (absent means false)
+    const Na__PresentationMode__HIDE_ANNOTATIONS_KEY  = 'PresentationMode__Scene__HideAnnotations';     // <-- Per-scene: notes and drawn volumes are not shown in this scene (absent means shown)
     const Na__PresentationMode__SOURCE_KEY        = 'PresentationMode__SavedCameraScenes__Source';  // <-- Provenance marker key ('SketchUpCameraData' or explicit/authored)
     const Na__PresentationMode__SKETCHUP_SOURCE   = 'SketchUpCameraData';                           // <-- Source value stamped by the SketchUp auto-conversion path
     // ------------------------------------------------------------
@@ -222,6 +233,33 @@
     // ------------------------------------------------------------
     function Na__PresentationMode__ProjectJson__IsOpeningScene(scene) {
         return Boolean(scene) && scene[Na__PresentationMode__OPENING_SCENE_KEY] === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Does This Scene Go Without the Annotations?
+    // ------------------------------------------------------------
+    // True ONLY for an explicit true, so every scene saved before the option
+    // existed shows its project's notes and drawn volumes as it always did.
+    // ------------------------------------------------------------
+    function Na__PresentationMode__ProjectJson__HidesAnnotations(scene) {
+        return Boolean(scene) && scene[Na__PresentationMode__HIDE_ANNOTATIONS_KEY] === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Does the Scene on Show (or the One Named) Go Without the Annotations?
+    // ------------------------------------------------------------
+    // sceneId: a scene being applied now; without one, the scene on show, and
+    // before any has been picked the scene the model opens on. False with no
+    // scenes at all.
+    // ------------------------------------------------------------
+    function Na__PresentationMode__ProjectJson__SceneHidesAnnotations(sceneId) {
+        const config = Na__PresentationMode__ActiveConfig;
+        if (!config) return false;
+        const id = sceneId || Na__PresentationMode__ActiveSceneId;
+        const scene = id ? Na__PresentationMode__ProjectJson__GetSceneById(config, id) : Na__PresentationMode__ProjectJson__GetDefaultScene(config);
+        return Na__PresentationMode__ProjectJson__HidesAnnotations(scene);
     }
     // ------------------------------------------------------------
 
@@ -680,7 +718,10 @@
         Na__PresentationMode__ProjectJson__IsManualDoorsOnlyScene,
         Na__PresentationMode__MANUAL_DOORS_ONLY_KEY as Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY,
         Na__PresentationMode__ProjectJson__IsOpeningScene,
-        Na__PresentationMode__OPENING_SCENE_KEY as Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY
+        Na__PresentationMode__OPENING_SCENE_KEY as Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY,
+        Na__PresentationMode__ProjectJson__HidesAnnotations,
+        Na__PresentationMode__ProjectJson__SceneHidesAnnotations,
+        Na__PresentationMode__HIDE_ANNOTATIONS_KEY as Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY
     };
     // ------------------------------------------------------------
 

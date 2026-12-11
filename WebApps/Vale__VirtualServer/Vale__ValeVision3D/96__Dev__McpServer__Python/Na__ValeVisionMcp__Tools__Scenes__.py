@@ -10,6 +10,7 @@
 #              with the app's own thumbnail renderer
 # CREATED    : 01-Dec-2026 (MCP 1.3.0)
 # UPDATED    : 10-Dec-2026 (MCP 1.3.2 - opening_scene: the scene the model opens on, one per project)
+#              11-Dec-2026 (MCP 1.3.4 - show_annotations: a scene shown without the notes and drawn volumes)
 #
 # DESCRIPTION:
 # - Adam, 01-Dec-2026, on 64481 Telfer-Smith: "put the exterior scenes in a scene group for
@@ -64,6 +65,7 @@ NA_NAV_MODE_KEY    = 'PresentationMode__Scene__NavigationMode'                  
 NA_NAV_MODES       = ('orbit', 'fly', 'walk')
 NA_MANUAL_DOORS_KEY = 'PresentationMode__Scene__ManualDoorsOnly'                    # <-- True suppresses Fly/Walk door proximity on scene arrival; absent means False
 NA_LAYOUT_ONLY_KEY = 'PresentationMode__Scene__LayoutEditorOnly'                    # <-- True hides scene from viewer carousel; absent means False
+NA_HIDE_NOTES_KEY  = 'PresentationMode__Scene__HideAnnotations'                    # <-- True: this scene is shown without the project's notes and drawn volumes; absent means shown
 NA_OPENING_KEY     = 'PresentationMode__Scene__OpeningScene'                        # <-- True: the model opens on this scene; one per project, absent means False
 NA_CUTS_KEY        = 'CrossSection__SceneData'
 NA_CUTS_SCENES     = 'CrossSection__SceneData__Scenes'
@@ -250,6 +252,14 @@ def Na__Scenes__ApplyOptions(scene, spec, notes, block=None):
         else:
             scene.pop(NA_OPENING_KEY, None)                                         # <-- Off by default: omit key
         applied.append('opening_scene=%s' % ('true' if spec['opening_scene'] else 'false'))
+    if 'show_annotations' in spec and spec['show_annotations'] is not None:
+        if not isinstance(spec['show_annotations'], bool):
+            raise Na__ToolError('show_annotations must be true or false.')
+        if spec['show_annotations']:
+            scene.pop(NA_HIDE_NOTES_KEY, None)                                      # <-- Shown by default: omit key
+        else:
+            scene[NA_HIDE_NOTES_KEY] = True
+        applied.append('show_annotations=%s' % ('true' if spec['show_annotations'] else 'false'))
     if applied:
         notes.append('%s: %s' % (label, ', '.join(applied)))
     return applied
@@ -366,6 +376,8 @@ def Na__Scenes__Summary(record, folder=None):
                 row['layoutEditorOnly'] = True
             if scene.get(NA_OPENING_KEY) is True:
                 row['openingScene'] = True
+            if scene.get(NA_HIDE_NOTES_KEY) is True:
+                row['annotationsHidden'] = True
             rows.append(row)
         groups.append({'id': group.get('PresentationMode__Group__Id'), 'name': group.get('PresentationMode__Group__Name'),
                        'order': group.get('PresentationMode__Group__Order'), 'enabled': group.get('PresentationMode__Group__Enabled') is True,
@@ -504,8 +516,8 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
             targets.extend(spec['scenes'])
         if not targets:
             raise Na__ToolError('Each scene_options entry needs scene or scenes.')
-        if not any(key in spec and spec[key] is not None for key in ('navigation_mode', 'manual_doors_only', 'layout_editor_only', 'opening_scene')):
-            raise Na__ToolError('Each scene_options entry needs at least one of navigation_mode, manual_doors_only, layout_editor_only, or opening_scene.')
+        if not any(key in spec and spec[key] is not None for key in ('navigation_mode', 'manual_doors_only', 'layout_editor_only', 'opening_scene', 'show_annotations')):
+            raise Na__ToolError('Each scene_options entry needs at least one of navigation_mode, manual_doors_only, layout_editor_only, opening_scene, or show_annotations.')
         if spec.get('opening_scene') is True and len(targets) > 1:
             raise Na__ToolError('opening_scene true names one scene: the model opens on one.', 'Give it with scene, not scenes.')
         for wanted in targets:
@@ -561,6 +573,7 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
                'manual_doors_only': {'type': 'boolean', 'description': 'When true, doors require manual press in Fly/Walk on transition (default false, omits key).'},
                'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'},
                'opening_scene': {'type': 'boolean', 'description': 'When true, the model opens on this scene when it loads (in Orbit), one per project: any other scene loses it (default false, omits key).'},
+               'show_annotations': {'type': 'boolean', 'description': 'False shows this scene clean: the project\'s notes and drawn volumes are hidden while it is the scene on show (writes PresentationMode__Scene__HideAnnotations). True, the default, shows them (omits key).'},
                'section': NA_SECTION_SCHEMA}}},
            'scene_options': {'type': 'array', 'description': 'Set navigation_mode, manual_doors_only, layout_editor_only, or opening_scene on existing scenes (one via scene, or several via scenes; opening_scene true takes one).',
                              'items': {'type': 'object', 'properties': {
@@ -569,7 +582,8 @@ def Na__Scenes__ApplyEdit(record, arguments, notes):
                                  'navigation_mode': {'type': 'string', 'enum': ['orbit', 'fly', 'walk'], 'description': 'Arrival navigation mode: orbit (default, omits key), fly, or walk.'},
                                  'manual_doors_only': {'type': 'boolean', 'description': 'When true, doors require manual press in Fly/Walk on transition (default false, omits key).'},
                                  'layout_editor_only': {'type': 'boolean', 'description': 'When true, hides the scene from the viewer carousel (default false, omits key).'},
-                                 'opening_scene': {'type': 'boolean', 'description': 'When true, the model opens on this scene when it loads (in Orbit), one per project: any other scene loses it. False takes it off (omits key).'}}}},
+                                 'opening_scene': {'type': 'boolean', 'description': 'When true, the model opens on this scene when it loads (in Orbit), one per project: any other scene loses it. False takes it off (omits key).'},
+                                 'show_annotations': {'type': 'boolean', 'description': 'False shows this scene clean: the project\'s notes and drawn volumes are hidden while it is the scene on show (writes PresentationMode__Scene__HideAnnotations). True, the default, shows them (omits key).'}}}},
            'sections': {'type': 'array', 'items': dict(NA_SECTION_SCHEMA, required=['scene'],
                                                        properties=dict(NA_SECTION_SCHEMA['properties'], scene={'type': 'string'}))}},
           required=['project'], destructive=True)

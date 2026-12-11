@@ -566,6 +566,21 @@ Adam's furniture, placed on a project by drag and drop as people are, and drawn 
 
 The library is `55__Furnishings__AssetLibrary`, laid out as the core component library's series, with its codes as the ids: `18_1001` Tub Chair, `18_3012` X-Frame Dining Table, 1400 and `18_9002` Wrought Iron Round Table and 4 Chairs, 1100 so far. A project pins each asset's version the first time it uses one. The code is `02__Src__AppModules/19__System__Furnishings`, whose README answers the eleven questions every placed system must and lists its files. The plan of record is `ValeVision__PLAN__FurnishingsSystem__.md`, the working memory `ValeVision__WORKING_MEMORY__FurnishingsSystem__.md`.
 
+## Annotations: Notes and Drawn Volumes (v2.99.35, v2.99.36)
+
+Notes pinned to the model on a leader (a General Note, a Structural Note, a Builder Note, a Design Note, an Internal Note) and simple boxes drawn on the model to show something that is not built yet, such as a structural nib: red dotted edges, see-through faces.
+
+| Who | Where | What |
+|---|---|---|
+| Everyone, client links and phones included, where there is something ticked for clients | Tools & Settings > Annotations | Show Annotations. A client link is never sent a note or volume that is not ticked for clients: the server leaves it out |
+| Staff (Employee and up) on a computer or tablet, on any project | The Annotations panel on the left, which unfolding Tools & Settings > Annotations opens | Notes (Add Note, kind, words, Clients see this, Move Pin), Modelling Tools (Draw Volume, Push/Pull, the style of the picked volume), In This Project and Changes, with Undo, Redo and Save Annotations at its foot |
+| Staff, Draw Volume | The model | Three clicks: a corner of the base, the opposite corner, the depth. Every pick is on the 5 mm world grid, or on what Snap To has on: Vertex, Edge, Face, each on or off on its own. Control held always reaches for a vertex; Tab changes the base plane |
+| An author | Presentation Mode Scenes, a scene's Advanced section | `Annotations - show notes and drawn volumes in this scene`, ticked by default. Unticked, that scene is shown clean, for clients and staff; staff still see everything while the Annotations panel is open |
+| Staff, while Modelling Tools is open | The P key | Push/Pull: hover lights a face, a click takes hold, a second click leaves it. On the grid, or to a model corner with Control |
+| Staff, while a tool is in use | The measurements box at the foot of the view | Sizes in mm as they change; type `600,400` or `1000` and press Enter. The volume's sizes, and how far a face has travelled, are written on it |
+
+Who did what is kept as it is for people, plants and furnishings: each note and volume has its owner, and the Changes section has Remove My Changes and Who Did What. A volume shows in the 3D view in both engines and on no plan, section or elevation; a note is an aid over the view and prints nowhere. The code is `02__Src__AppModules/18__System__Annotations`, whose README answers the eleven questions and lists its files. An agent reads and writes them with `vv3d_annotations_get`, `vv3d_annotations_edit` and `vv3d_annotations_live`.
+
 ## Elevation Ground Cuts and the Document Register (v2.99.6)
 
 - **Ground Cut** is an elevation still cut at its plane: what lies between the viewer and the plane goes, and the cut is drawn white with a near-black ground line, so the ground in front stops hiding the building. Dev Tools > Elevations, the row's Drawing type, then **In front of building** to put the plane 300 mm in front of the building's front-most point. The record key is `Elevation__FrontCut`; the colours are `DrawingView__Section__GroundCut*` in `40__System__DrawingViewCore/Na__DrawView__AppConfig__.json`, the clearance `ElevationViews__Plane__GroundCutClearanceMm`. Sheet viewports cut the same way.

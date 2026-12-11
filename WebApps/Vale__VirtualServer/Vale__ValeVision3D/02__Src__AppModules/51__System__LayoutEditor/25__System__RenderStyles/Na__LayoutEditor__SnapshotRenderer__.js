@@ -72,6 +72,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 11-Dec-2026 - Version 1.9.3 (ValeVision3D v2.99.35)
+// - The model's fingerprint takes the annotations' stamp (drawn volumes), as
+//   it takes plants', people's and furnishings', so a sheet's 3D picture is
+//   drawn again when a volume changes. None: the fingerprint is as it was.
+//
 // 26-Nov-2026 - Version 1.9.2 (ValeVision3D v2.99.6)
 // - A plain elevation with its ground cut on (Elevation__FrontCut) is cut at
 //   its plane in a sheet viewport too, in the ground cut's look: white, with a
@@ -295,6 +300,7 @@
         Na__Entourage__RenderDrawingLayer
     } from '../../23__System__Entourage/Na__Entourage__.js';
     import { Na__Furnishings__GetContentStamp } from '../../19__System__Furnishings/Na__Furnishings__.js';
+    import { Na__Annotations__GetContentStamp } from '../../18__System__Annotations/Na__Annotations__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | The Drawing's Depth Fog Layer
@@ -601,7 +607,8 @@
         const plants = Na__Vegetation__GetContentStamp();                        // <-- Plants are in a sheet's 3D pictures, so a change to them redraws one. None: exactly the fingerprint it always was
         const people = Na__Entourage__GetContentStamp();                         // <-- Figures are in those pictures too. None: exactly the fingerprint it always was
         const pieces = Na__Furnishings__GetContentStamp();                       // <-- Placed furniture is in them as well (v2.99.1). None: exactly the fingerprint it always was
-        return Na__LeSnap__ModelFp + (plants ? '|plants:' + plants : '') + (people ? '|people:' + people : '') + (pieces ? '|furnishings:' + pieces : '');
+        const drawn  = Na__Annotations__GetContentStamp();                       // <-- Drawn volumes too (v2.99.35). None, or hidden: exactly the fingerprint it always was
+        return Na__LeSnap__ModelFp + (plants ? '|plants:' + plants : '') + (people ? '|people:' + people : '') + (pieces ? '|furnishings:' + pieces : '') + (drawn ? '|annotations:' + drawn : '');
     }
     function Na__LeSnap__GetPipelineFingerprint(modelSourceId) {
         if (modelSourceId && !Na__PhaseLib__IsLive(modelSourceId)) {

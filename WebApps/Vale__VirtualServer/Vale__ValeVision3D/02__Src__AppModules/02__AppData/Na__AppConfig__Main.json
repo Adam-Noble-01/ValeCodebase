@@ -421,6 +421,7 @@
             "Vegetation__SceneData",
             "Entourage__SceneData",
             "Furnishings__SceneData",
+            "Annotations__SceneData",
             "SceneLighting__ProjectOverrides"
         ]
     },

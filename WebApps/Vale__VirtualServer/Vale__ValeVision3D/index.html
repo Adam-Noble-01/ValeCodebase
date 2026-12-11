@@ -806,6 +806,25 @@
                         <div id="naFurnishingsDevRows" hidden></div>
                     </div>
                 </li>
+                <!-- ---------------------------------------------------------------- -->
+
+                <!-- UI MENU | Annotations (v2.99.35: notes and drawn volumes; hidden until the door says there is something to show) -->
+                <!-- Show Annotations is for everyone, clients included. The panel on the left opens for staff when this unfolds. -->
+                <!-- @delegate: ./02__Src__AppModules/18__System__Annotations/10__Ui__Panels/Na__Annotations__MenuSection__.js -->
+                <!-- ---------------------------------------------------------------- -->
+                <li class="na-dropdown-menu__item" id="naAnnotationsMenuItem" style="display:none;" data-na-client-menu>
+                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naAnnotationsToggle">
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__ToolsMenu/Icon__ToolsMenu__Annotations__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Annotations</span>
+                        <span class="na-dropdown-menu__subarrow">▾</span>
+                    </button>
+                    <div class="na-dropdown-menu__panel" id="naAnnotationsPanel">
+                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
+                            <span class="na-dropdown-menu__panel-title">Show Annotations</span>
+                            <input type="checkbox" id="naAnnotationsShowToggle" class="na-dropdown-menu__checkbox" checked />
+                        </div>
+                    </div>
+                </li>
                 <!-- endregion ----------------------------------------------------------------- -->
 
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--send-email" id="naSendEmailMenuItem">
@@ -1762,6 +1781,7 @@
     import { Na__Vegetation__Initialize } from './02__Src__AppModules/24__System__Vegetation/Na__Vegetation__.js';
     import { Na__Entourage__Initialize } from './02__Src__AppModules/23__System__Entourage/Na__Entourage__.js';
     import { Na__Furnishings__Initialize } from './02__Src__AppModules/19__System__Furnishings/Na__Furnishings__.js';
+    import { Na__Annotations__Initialize } from './02__Src__AppModules/18__System__Annotations/Na__Annotations__.js';
     import { Na__NorthPick__Initialize } from './02__Src__AppModules/46__System__NorthDirection/Na__North__PickTool__.js';
     import { Na__ElevFog__Initialise } from './02__Src__AppModules/49__System__ElevationDepthFog/Na__ElevationDepthFog__RenderLayer__.js';
     // ------------------------------------------------------------
@@ -2803,6 +2823,15 @@
         resilience     : Na__Config__Resilience,
         getPipeline    : () => Na__AppFlow__PipelineRef.current,
         showToast      : Na__UiFeature__ShowToast
+    });
+    Na__Annotations__Initialize({                                               // <-- Only the door: notes and volumes load after the model, and the rest only when needed
+        scene       : Na__Scene__Main,
+        camera      : Na__Camera__Main,
+        renderer    : Na__Renderer__Main,
+        controls    : Na__Controls__Orbit,
+        modelRoot   : Na__ModelGroup__Root,
+        getPipeline : () => Na__AppFlow__PipelineRef.current,
+        showToast   : Na__UiFeature__ShowToast
     });
     Na__North__DevMenu__Initialize({ modelRoot : Na__ModelGroup__Root, showToast : Na__UiFeature__ShowToast });   // <-- Authoring only; a saved north is read without it
 

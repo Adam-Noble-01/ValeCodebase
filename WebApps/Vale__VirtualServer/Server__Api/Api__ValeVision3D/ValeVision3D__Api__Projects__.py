@@ -55,6 +55,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 11-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.35)
+# - A client link's read of the record also leaves out the annotations not ticked for clients
+#   (na_client_copy in ValeVision3D__Api__SceneAssets__Logic__): staff still get it as stored.
+#
 # 27-Nov-2026 - Version 1.3.2 (ValeVision3D v2.99.14)
 # - The Layout Editor routes take vv_shared.require_drawings: Management, or a named Layout Editor grant.
 #
@@ -104,6 +108,7 @@ from ValeShared__Auth__ import Na__Auth__CurrentUser, Na__Auth__Require
 from ValeShared__Library__ import (Na__Library__Conflict, Na__Library__ListProjects, Na__Library__Locked,
                                    Na__Library__ReadJson, Na__Library__WriteJson)
 from ValeVision3D__Api__SceneAssets__ import note_record_write as na_note_record_write
+from ValeVision3D__Api__SceneAssets__Logic__ import na_client_copy
 
 # endregion -------------------------------------------------------------------
 
@@ -184,14 +189,16 @@ def list_projects():
 
 @valevision_projects_api.get('/api/projects/<path:token>')
 def get_project(token):
-    """The project record, as stored (keys in the order they were written), never cached. The guard let this read in, so no sign-in means a client link: its copy goes without CLIENT_HIDDEN_KEYS."""
+    """The project record, as stored (keys in the order they were written), never cached. The guard let this read in, so no sign-in means a client link: its copy goes without CLIENT_HIDDEN_KEYS and without the annotations not ticked for clients."""
     folder, missing = _project_or_404(token)
     if missing:
         return missing
     path = vv_shared.project_record_path(folder)
     if not path.is_file():
         return jsonify({'error': f'Project not found: {token}'}), 404
-    return vv_shared.send_json_file(str(path), without=() if Na__Auth__CurrentUser() else CLIENT_HIDDEN_KEYS)
+    if Na__Auth__CurrentUser():
+        return vv_shared.send_json_file(str(path))
+    return vv_shared.send_json_file(str(path), without=CLIENT_HIDDEN_KEYS, trim=na_client_copy)   # <-- A client link: no production notes, and no annotation kept for staff
 
 
 @valevision_projects_api.get('/api/projects/<path:token>/location')

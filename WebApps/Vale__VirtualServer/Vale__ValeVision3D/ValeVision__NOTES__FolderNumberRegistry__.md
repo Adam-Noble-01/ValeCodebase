@@ -75,7 +75,7 @@ Folder cells hold back-quoted folder names or `-`. Section 3 has one row per Lay
 | 15 | `15__ModelLoader` | `15__ModelLoader` | `15__Feature__ShareKpiReport` | shared | Shared: same system, same name and number in both apps. WCP's 15__Feature__ShareKpiReport is ValeVision Gallery's own namespace (see section 2.3) |
 | 16 | - | - | - | TV-only | TV growth: unowned in K2, assigned to TrueVision by Q-REG (a) (D88; R1 A.2.7); VV never takes it |
 | 17 | - | - | - | TV-only | TV growth: unowned in K2, assigned to TrueVision by Q-REG (a) (D88; R1 A.2.7); VV never takes it |
-| 18 | - | - | - | TV-only | TV growth: unowned in K2, assigned to TrueVision by Q-REG (a) (D88; R1 A.2.7); VV never takes it |
+| 18 | - | `18__System__Annotations` | - | VV-reserved | VV-only `18__System__Annotations` (notes pinned to the model and drawn volumes, v2.99.35). Beside 19 and the band for systems that put objects in the 3D scene (rule 1): the 20s were full, and 18 was TrueVision growth, free |
 | 19 | - | `19__System__Furnishings` | - | VV-reserved | VV-only `19__System__Furnishings` (Adam's furniture, placed by drag and drop, v2.99.1). In the band for systems that put objects in the 3D scene, beside 22 to 24 (rule 1): the 20s were full, and 19 was TrueVision growth, free |
 | 20 | `20__System__MaterialsSystem` | `20__System__MaterialsSystem` | `20__Feature__Blockoutopedia` | shared | Shared: same system, same name and number in both apps. WCP's 20__Feature__Blockoutopedia is ValeVision Gallery's own namespace (see section 2.3) |
 | 21 | `21__System__PresentationMode` | `21__System__PresentationMode` | - | shared | Shared: same system, same name and number in both apps |
@@ -167,8 +167,8 @@ Totals: shared 35, TV-only 40, VV-reserved 21, legacy 2, burnt 1 (99 numbers). T
 | Shared now (same system, same name and number) | 01-07, 10, 11, 15, 20, 21, 25, 26, 30, 40, 42-46, 50, 51, 70, 72; and 41 with two engines (DIV-2) |
 | Shared, landing with its port | 27 (menu renderer only, W4-11), 47, 48, 49, 52, 53, 54, 55, 80 (VV facade body) |
 | TrueVision folders ValeVision never ports | 75, 76; 62 (TrueVision's and ValeVision Gallery's AppInstallability - see 62) |
-| TrueVision growth, free for a VV folder in its band since 04-Nov-2026 | 08, 09, 12-14, 16-18 (Q-REG (a)), 32-34, 37-39, 56-59, 66-68, 73, 74, 77-79, 81-89 |
-| ValeVision-reserved | 19, 22, 23, 24, 28, 29, 31, 36, 60, 61, 62 (nominal collision kept), 63, 64, 65, 69, 71; the band 92-99 (92 earmarked, 93 ClientLinks, 94-99 free) |
+| TrueVision growth, free for a VV folder in its band since 04-Nov-2026 | 08, 09, 12-14, 16, 17 (Q-REG (a)), 32-34, 37-39, 56-59, 66-68, 73, 74, 77-79, 81-89 |
+| ValeVision-reserved | 18, 19, 22, 23, 24, 28, 29, 31, 36, 60, 61, 62 (nominal collision kept), 63, 64, 65, 69, 71; the band 92-99 (92 earmarked, 93 ClientLinks, 94-99 free) |
 | ValeVision legacy, burnt once retired | 35, 91 |
 | Burnt | 90 |
 
@@ -260,6 +260,7 @@ TrueVision has 34 Layout Editor subfolders at the pin; ValeVision has 18 now (17
 | 04-Nov-2026 | The parity programme is retired, and a new folder takes a free number in the band for what it is (rules 1 to 3 and 5 rewritten). 36 `36__System__AppPages` (v2.76.0) and 65 `65__Feature__PhoneUi` (v2.81.0) registered as `VV-reserved` where they stand | Adam, asked directly | "Retired"; "Band numbers are fine" |
 | 04-Nov-2026 | 24 `24__System__Vegetation` registered as `VV-reserved`, under rule 1 (systems that put objects in the 3D scene are the 20s); it was TrueVision growth, free. App root: `53__Vegetation__AssetLibrary/` | Vegetation plan, Stage 1 | Adam: "Yes, start Stage 1"; the number under his "Band numbers are fine" |
 | 05-Nov-2026 | 22 `22__System__SceneAssets` registered as `VV-reserved`, under rule 1; it was TrueVision growth, free |
+| 11-Dec-2026 | 18 `18__System__Annotations` registered as `VV-reserved`, under rule 1 (beside 19; the 20s band for scene-object systems is full); it was TrueVision growth, free, and TrueVision has no folder 18. Nothing at the app root | Annotations, v2.99.35 | Adam: "Add a 3d annotations system similar to the system used in Vale Detail library" |
 | 25-Nov-2026 | 19 `19__System__Furnishings` registered as `VV-reserved`, under rule 1 (the 20s band for scene-object systems is full; 19 is beside it); it was TrueVision growth, free. App root: `55__Furnishings__AssetLibrary/`. Section 2.2 put right: 22 and 23 had stayed in the growth list after they were taken | Furnishings plan, section 5.1 | Adam's answers of 25-Nov-2026 ("1. Yes ..."), the number under his "Band numbers are fine" |
 | 02-Dec-2026 | 52 `52__System__Layout__PublishedDocuments` and LE/65 `65__Feature__DocumentPublishing` taken at TrueVision's numbers, and 53 put to use: TrueVision's publish system, filed on the Vale server (`<project>/ValeVision3D/UserData__UserGeneratedContent__Drawings/06__Layout__PublishedDocuments`). App assets: `01__AppAssets__ValeVision/UiIcons__MenuIcons__MeasureTools/` | Publishing, v2.99.25 | Adam: "for the viewer implement a baked system similar to how we did it in truevision ... do not reiunvent the wheel" |
 | 26-Nov-2026 | LE/91 `91__System__ViewportCache` registered as `VV-reserved`: the first ValeVision-only Layout Editor subfolder, in LE/91-99 as section 3 proposed. Server side: `<project>/ValeVision3D/ServerData__LayoutEditor__ViewportCache/` | Viewport cache, v2.99.10 | Adam: "Yes build it out ensure it builds out in my style of folder naming" |

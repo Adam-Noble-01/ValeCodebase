@@ -34,6 +34,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 11-Dec-2026 - Version 1.1.2 (ValeVision3D v2.99.35)
+// - An annotation's note ('note') and drawn volume ('volume') are worded Note and Volume.
+//
 // 25-Nov-2026 - Version 1.1.1 (ValeVision3D v2.99.1)
 // - A placed furniture piece ('piece') is worded Furniture, and its row selects it, as a person's does.
 //
@@ -63,7 +66,7 @@
     const Na__SceneChanges__HISTORY_ROWS = 40;
     const Na__SceneChanges__MONTHS      = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const Na__SceneChanges__ACTIONS     = { added : 'Added', changed : 'Changed', removed : 'Deleted', approved : 'Approved', 'put back' : 'Put back' };
-    const Na__SceneChanges__KINDS       = { figure : 'Person', plop : 'Plant', path : 'Path', palette : 'Palette', piece : 'Furniture' };
+    const Na__SceneChanges__KINDS       = { figure : 'Person', plop : 'Plant', path : 'Path', palette : 'Palette', piece : 'Furniture', note : 'Note', volume : 'Volume' };
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | What Is Asking for a Second Press

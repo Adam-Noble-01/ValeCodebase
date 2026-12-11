@@ -112,10 +112,30 @@ def Na__Testing__Under(page, x, y):
            'to_x': {'type': 'number'}, 'to_y': {'type': 'number'}, 'to_mm': NA_POINT,
            'steps': {'type': 'integer', 'description': 'Moves along the way. Default 8. A throttle only shows with several.'},
            'wheel_y': {'type': 'number', 'description': 'For wheel. Positive scrolls down.'},
+           'held_keys': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Keys held down while it moves and presses, then let go, such as ["Control"] or ["Shift"]: a modifier a tool reads from the pointer itself (MCP 1.3.3).'},
            'settle_ms': {'type': 'integer', 'description': 'Wait afterwards. Default 400.'},
            'window': Na__LiveApp.NA_WINDOW_SCHEMA},
           required=['action'])
 def Na__Tool__Mouse(arguments):
+    page = Na__LiveApp.Na__Browser__RequirePage(arguments.get('window'))
+    held = arguments.get('held_keys') or []
+    if isinstance(held, str):                                                  # <-- A client that does not know the parameter yet sends the list as text: never press it letter by letter (R is Reset View)
+        held = json.loads(held) if held.strip().startswith('[') else [held]
+    held = [str(key) for key in held]
+    wrong = [key for key in held if key not in ('Control', 'Shift', 'Alt', 'Meta')]
+    if wrong:
+        raise Na__ToolError('held_keys takes Control, Shift, Alt or Meta: not %s.' % ', '.join(wrong), 'Press any other key with vv3d_key.')
+    for key in held:
+        page.keyboard.down(key)
+    try:
+        return Na__Mouse__Act(arguments)
+    finally:
+        for key in reversed(held):                                             # <-- Let go even when the action was refused: a stuck Control spoils every later press
+            if not page.is_closed():
+                page.keyboard.up(key)
+
+
+def Na__Mouse__Act(arguments):
     page = Na__LiveApp.Na__Browser__RequirePage(arguments.get('window'))
     if page is not Na__LiveApp.NA_STATE['page'] and (arguments.get('at_mm') is not None or arguments.get('to_mm') is not None):
         raise Na__ToolError('A window the app opened shows no model: at_mm and to_mm mean nothing there.', 'Aim with x and y in the window\'s own client pixels (vv3d_ui_read with include_boxes and window).')

@@ -95,6 +95,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 11-Dec-2026 - ValeVision3D v2.99.35
+// - Annotations (18__System__Annotations): the record's Annotations__SceneData is dispatched with the
+//   people's, plants' and furnishings', with or without a key.
+//
 // 10-Dec-2026 - ValeVision3D v2.99.32
 // - Hands the door system the remaining loaded model categories
 //   (Na__DoorAnimation__CollectRoofVentCategories) so roof vents imported on
@@ -938,6 +942,11 @@
                 // @delegate: ../19__System__Furnishings/Na__Furnishings__.js
                 window.dispatchEvent(new CustomEvent('na-furnishings-scenedata-loaded', {
                     detail: { sceneData: projectData.Furnishings__SceneData || null }
+                }));
+                // LOAD PER-PROJECT ANNOTATIONS (v2.99.35): notes and drawn volumes. Told with or without a key.
+                // @delegate: ../18__System__Annotations/Na__Annotations__.js
+                window.dispatchEvent(new CustomEvent('na-annotations-scenedata-loaded', {
+                    detail: { sceneData: projectData.Annotations__SceneData || null }
                 }));
 
                 // LOAD DRAWINGS DATA (floor plans, elevations, sheets; absent block = empty skeleton)

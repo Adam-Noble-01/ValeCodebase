@@ -59,6 +59,12 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 11-Dec-2026 - Version 1.2.3 (ValeVision3D v2.99.35)
+# - Annotations in NA_SYSTEMS: notes pinned to the model ('note', Uids N0001 on) and drawn volumes
+#   ('volume', V0001 on) are saved, owned and put back as people, plants and furnishings are.
+# - na_client_copy: a client link's copy of the record goes without the notes and volumes not
+#   ticked for clients. Nothing for Entourage, Vegetation or Furnishings changed.
+#
 # 25-Nov-2026 - Version 1.2.2 (ValeVision3D v2.99.1)
 # - na_note: an added item always gets a fresh owner. A page or agent numbers a new item after the
 #   highest uid left, so a uid a removed item had comes round again, and the removed item's owner
@@ -137,6 +143,21 @@ NA_SYSTEMS = {
         'Assets': 'Furnishings__SceneData__Assets',
         'NamedAssets': [('Furnishings__SceneData__Items', 'Furnishings__Item__AssetId')],
         'StartKeys': {'Furnishings__SceneData__ShowByDefault': 'show', 'Furnishings__SceneData__DefaultTransparencyPercent': 'percent'},
+    },
+    # ANNOTATIONS (v2.99.35): notes pinned to the model and drawn volumes, two lists. Nothing is
+    # pinned from a library, so NamedAssets is empty and Assets stays an empty map.
+    'Annotations': {
+        'Key'   : 'Annotations__SceneData',
+        'Lists' : [
+            {'Kind': 'note',   'List': 'Annotations__SceneData__Notes',   'Uid': 'Annotations__Note__Uid',   'Prefix': 'N', 'Name': 'Annotations__Note__Text',
+             'ClientVisible': 'Annotations__Note__ClientVisible'},
+            {'Kind': 'volume', 'List': 'Annotations__SceneData__Volumes', 'Uid': 'Annotations__Volume__Uid', 'Prefix': 'V', 'Name': 'Annotations__Volume__Name',
+             'ClientVisible': 'Annotations__Volume__ClientVisible'},
+        ],
+        'Tools' : 'Annotations__SceneData__Tools',
+        'Assets': 'Annotations__SceneData__Assets',
+        'NamedAssets': [],
+        'StartKeys': {'Annotations__SceneData__ShowByDefault': 'show'},
     },
 }
 
@@ -247,6 +268,33 @@ def na_what(system, spec, record):
     if not isinstance(record, dict):
         return ''
     return str(record.get(spec['Name']) or '')[:80]
+
+
+def na_client_copy(record):
+    """A project record as a client link may read it: every item of a list that names a
+    ClientVisible key and has it false is left out. The record given is not changed, and a record
+    with nothing to leave out comes back as it is (the same object)."""
+    if not isinstance(record, dict):
+        return record
+    out = record
+    for settings in NA_SYSTEMS.values():
+        scene = record.get(settings['Key'])
+        if not isinstance(scene, dict):
+            continue
+        for spec in settings['Lists']:
+            flag = spec.get('ClientVisible')
+            rows = scene.get(spec['List'])
+            if not flag or not isinstance(rows, list):
+                continue
+            kept = [row for row in rows if not (isinstance(row, dict) and row.get(flag) is False)]
+            if len(kept) == len(rows):
+                continue
+            if out is record:
+                out = dict(record)
+            if out[settings['Key']] is scene:
+                out[settings['Key']] = dict(scene)
+            out[settings['Key']][spec['List']] = kept
+    return out
 
 # endregion -------------------------------------------------------------------
 

@@ -1,6 +1,79 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.36 - 11-Dec-2026 - Annotations: Snap to Vertex, Edge and Face, General Note, and Scenes Shown Clean
+
+### Adam: "We need to add different snap modes (vertex, edge, and face mode) and then the ability to toggle all on and off independently within that drawing menu so that we can snap to different things."
+
+### Adam: "changer "Vale Feeling Note" to "General Note""
+
+### Adam: "We need to update the advanced presentation scenes menu to have a toggle so you can select which scenes you do and don't see the annotations and drawn objects in. In the case of this first model, we're only going to want to show it on the first initial couple of scenes to highlight something, and then the rest. We want it to be fairly clean. so per project per scene control would be ideal"
+
+**Now:**
+- **Snap To, in Modelling Tools:** three buttons, Vertex, Edge and Face, each on or off on its own, kept per browser (a new browser starts with Vertex and Edge on, Face off; `Annotations__ModellingTools__SnapModes`). A vertex is tried before an edge before a face, and with nothing found the pick is on the 5 mm world grid as before. Control held still reaches for a vertex whatever is ticked, and further (18 px against 10).
+  - **Vertex:** a real corner of the model or of another volume. Green dot.
+  - **Edge:** the nearest point of a model edge or of another volume's edge, within 12 px. Along a level or upright edge the point stays on the 5 mm grid. Edges come from the mesh under the pointer; the diagonal two triangles of one flat face share is left out. Brown dot.
+  - **Face:** the pick is exactly on the face under the pointer (whole mm across it, on the grid along it). A pushed face, and a volume's depth, stop level with a face parallel to them; a base corner takes a face that stands up from the base. Blue dot.
+- **General Note:** the first note kind is General Note (key `GeneralNote`), the default for a new note. No saved note used the old key.
+- **Annotations per scene:** each 3D scene's Advanced section in the Presentation Mode Scenes panel has an `Annotations - show notes and drawn volumes in this scene` tick box, ticked by default. Unticked it writes `PresentationMode__Scene__HideAnnotations: true` (ticked omits the key), saves at once, and a folded row shows a `NO NOTES` chip. While that scene is the one on show, no note and no drawn volume is on screen, for clients and staff, at page load too. Staff see everything while the Annotations panel is open, to work on them. Show Annotations in Tools & Settings still turns them all off.
+- **MCP 1.3.4:** `vv3d_scenes_edit` takes `show_annotations` in `scene_options`; `vv3d_scenes_get` gives `annotationsHidden` on the row.
+- **Harvey (`64722__Harvey__MaxModel`):** the note and the nibs show on Interior 01 and Interior 02; the other eleven scenes are clean. On this PC's record (revision 41), not yet on the live server.
+
+**Changed:**
+- `18__System__Annotations`: `Na__Annotations__.js`, `SnapPick__`, `PushPullTool__`, `VolumeTool__`, `PointTools__`, `BoxPaint__`, `Runtime__`, `Panel__`, `Styles__.css` 0.0.1 -> 0.0.2; `Na__Annotations__AppConfig__.json` (the kind, the snap modes, reaches and dot colours); its README.
+- `21__System__PresentationMode/Na__PresentationMode__ProjectJson__SceneData.js` 1.4.1 -> 1.4.2 (`HIDE_ANNOTATIONS_KEY`, `HidesAnnotations`, `SceneHidesAnnotations`).
+- `21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneRowBuilders__.js` 1.5.1 -> 1.5.2 (`Na__PmRows__BuildAnnotationsRow`, the `NO NOTES` chip).
+- `96__Dev__McpServer__Python`: `Tools__Scenes__`, `Tools__Annotations__` (the default kind's name), `Server__Main__` (MCP 1.3.3 -> 1.3.4), `README__ValeVisionMcp__.md`.
+
+**Checked:** `vv3d_check.py changed` (clean, 338 module boot graph as before), the MCP self-test (91 checks, 0 failed), the pure-module test, and the headless sandbox on Harvey: the Snap To row shows with Vertex and Edge on; 295 picks across the view gave vertices, edges on the grid along them and grid picks with those two on, only grid picks with all three off, only face picks with Face alone, under 2 ms a pick; as a client, the note and nibs show on Interior 01 and 02 and are gone on Interior 03 and 04, and a page that opens on a clean scene opens clean; as an admin, the tick box saves at once, the scene on show follows, the chip shows, and the open panel shows everything.
+
+**Not checked:** a push and a three-click draw by hand with each snap on (the picks were measured, the tools were not driven); a real GPU; a phone; a SketchUp sync keeping the new scene key (it is written as the Opening scene key is).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.35 - 11-Dec-2026 - Annotations: Notes Pinned to the Model, Drawn Volumes and Push/Pull
+
+### Adam: "Add a 3d annotations system similar to the system used in Vale Detail library so Vale Feeling Notes etc that employees, managers, devs can add, edit and delete with a simlaar user tracking system to the entourage / vegetation systems etc"
+
+### Adam: "in the annotations system add a system allowing you to draw volumes in the same manner as my noble drawing tools sSketchuUp plugin and also a push pull tool, then add a system so you can colour the edges red or make the edges dotted lines and make the faces transparent etc and coloured"
+
+### Adam: "the volume tool use the same 3 click system and 5mm world grid that my drawing tools syustem uses and when the modeling tools devmenmu section is open the p key on keyboard allows ytou to push pull faces on the modelled elements. (made using the new system) holding control whilst pushing should allow for snapping to vertexes rtather than trhe world grid"
+
+### Adam: "when tool in use add a vcb and make the vcb use mm as units" and "add dimensions to the objects qwhen your push poulling so you can see the size of each volume"
+
+**What was wrong:**
+- There was nowhere in the 3D view to say something about the building, and no way to show a thing that is not in the model. On the Harvey interior a new opening needs a note about its support and two possible structural nibs, and the only route was a hand sketch over a screenshot.
+
+**Now:**
+- **A new system, `18__System__Annotations`:** notes pinned to the model and simple drawn volumes, per project, under the record key `Annotations__SceneData`. Tools & Settings > Annotations has Show Annotations for everyone; unfolding it opens the staff's panel on the left (Notes, Modelling Tools, In This Project, Changes).
+- **Notes:** Add Note, click the model, and a card stands on a leader from that point with its kind (Vale Feeling Note, Structural Note, Builder Note, Design Note, Internal Note; a config list), its words, and a "Clients see this" tick. Drag a card to where it reads best; Move Pin re-pins it. A note is an aid over the view and prints nowhere.
+- **Draw Volume:** three clicks as the Noble Drawing Tools box: a corner of the base, the opposite corner, the depth. Every pick lands on the 5 mm world grid; the base plane is the surface clicked, and Tab cycles it.
+- **Push/Pull:** the P key while the Modelling Tools section is open (or its button). Hover lights a face, a click takes hold, the pointer moves it, a second click leaves it. On the grid; **holding Control snaps the face level with a real corner of the model instead.**
+- **A measurements box (VCB), in mm,** at the foot of the view while a tool is in use: it shows the size as it changes and takes a typed one (`600,400` then Enter for a base, `1000` then Enter for a depth or a push).
+- **Sizes on the object:** width, depth and height on its edges while it is drawn, pushed or selected, and how far a pushed face has travelled.
+- **Style per volume:** edge colour, Solid, Dashed or Dotted, edge width, face colour and face opacity, with presets (Red Dotted is the default). A dash is in mm on the model and is held to so many line widths on screen, so a dotted edge close to the camera still reads as dotted.
+- **Who did what,** as people, plants and furnishings: the server's Scene Assets save (`NA_SYSTEMS['Annotations']`, Uids `N0001` and `V0001` on), an owner on every note and volume, and the Changes section's Remove My Changes and Who Did What. Employees, managers and admins add, edit and delete.
+- **What a client sees is decided on the server:** a client link's copy of the record is sent without any note or volume not ticked for clients (`na_client_copy`). Clients get Show Annotations and nothing else.
+- **Both engines, no drawings:** volumes are on layer 1, drawn by the scene render in PureEngine and MaxEngine with no black outline, cut by section planes, and hidden for every orthographic camera, so they are on no plan, section or elevation.
+- **MCP 1.3.3:** `vv3d_annotations_get`, `vv3d_annotations_edit` (notes and volumes added, changed, pushed or pulled and removed, by the page's own sums; sandbox by default, real data only with `confirm_real_data`) and `vv3d_annotations_live` (what the open page draws, and the panel). `vv3d_mouse` takes `held_keys`, so an agent can hold Control through a move or a click.
+- **Harvey (`64722__Harvey__MaxModel`):** the Structural Note "Support required for new opening considered and implemented by builder. Structural nibs may be required." pinned to the beam's soffit at mid span, and two red dotted nibs, each 300 x 300 on plan and floor to soffit (2260), one against each side wall under the 300 wall above. On this PC's record (revision 40), not yet on the live server.
+
+**Changed:**
+- New, all 0.0.1: `18__System__Annotations/` (20 files and its README; `README__Annotations__.md` lists them), `Icon__ToolsMenu__Annotations__.svg`, `Icon__ToolsMenu__ModellingTools__.svg`.
+- `index.html` (the menu item, the door's import and start).
+- `01__AppCore/Na__AppFlow__LoadingSequence.js` (the record's annotations dispatched with the other placed systems').
+- `02__AppData/Na__AppConfig__Main.json` (`Annotations__SceneData` in the editor-owned keys, so a SketchUp sync keeps it).
+- `02__AppData/Na__Hotkeys__3dModelTab__.json` (tool keys: P, Tab, Control held; three help rows).
+- `22__System__SceneAssets/Na__SceneAssets__ChangesPanel__.js` 1.1.1 -> 1.1.2 (Note and Volume worded).
+- `51__System__LayoutEditor/25__System__RenderStyles/Na__LayoutEditor__SnapshotRenderer__.js` 1.9.2 -> 1.9.3 (the annotations' stamp in the model's fingerprint).
+- API: `ValeVision3D__Api__SceneAssets__Logic__.py` 1.2.2 -> 1.2.3, `ValeVision3D__Api__Activity__.py` 1.3.2 -> 1.3.3, `ValeVision3D__Api__Core__.py` 1.4.2 -> 1.4.3 (`send_json_file` takes `trim`), `ValeVision3D__Api__Projects__.py` 1.3.2 -> 1.3.3.
+- `96__Dev__McpServer__Python`: new `Na__ValeVisionMcp__Tools__Annotations__.py` and `Na__ValeVisionMcp__AnnotationsSums__.mjs`; `Server__Main__` (MCP 1.3.2 -> 1.3.3), `Server__Core__`, `Tools__Testing__` (`held_keys`), `Selftest__` (five checks), `README__ValeVisionMcp__.md`.
+- `ValeVision__README__.md` (a section), `ValeVision__NOTES__FolderNumberRegistry__.md` (18 registered).
+
+**Checked:** `vv3d_check.py changed` (syntax and JSON clean, 0 undeclared names, every import resolves, 338 module boot graph); a Node test of the pure modules (grid, three clicks, push and pull, typed sizes); the MCP self-test (91 checks, 0 failed); and a headless sandbox click-through on Harvey: the panel opens for staff; Draw Volume by three clicks and by a typed `600,400`; the P key arms Push/Pull only with Modelling Tools open; a typed `1000` pushes exactly 1000; Control snaps a pushed face level with a model corner; Add Note, typing and Save through the real API; the Changes section names who added what; a note set to staff only is absent from the reply a client link gets; the page as a client draws the nibs and the note; both engines draw the volumes; as a manager, Solid, Dashed and Dotted, Delete, Undo and Redo.
+
+**Not checked:** a real GPU and Adam's own hands on the tools; a phone or tablet; Move Pin and the colour swatches; the Employee level on its own (run as an admin, a manager and a client); an exported image, video or a sheet's 3D picture with a volume in it.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.34 - 11-Dec-2026 - The Install Card Knows When the App Is Installed
 
 **Asked by Adam:** Adam, 11-Dec-2026, after Lantern Designer v0.10.24 gave its own manifest entry the id: "Yes, fix them" (the other Vale apps, whose install cards could not tell they were already installed).

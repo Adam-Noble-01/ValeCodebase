@@ -49,6 +49,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 11-Dec-2026 - Version 1.4.3 (ValeVision3D v2.99.35)
+# - send_json_file takes trim: a function the document passes through before it is sent, for a
+#   client link's copy of the record (annotations not ticked for clients). Without it, as before.
+#
 # 27-Nov-2026 - Version 1.4.2 (ValeVision3D v2.99.14)
 # - Layout Editor grants: named Employees in Server__UserAccountData's
 #   UserAccountData__Vv3dLayoutEditorAccess__.json use it too; drawings_grant_codes(), user_may_draw(),
@@ -490,8 +494,8 @@ def send_private_file(path):
     return response
 
 
-def send_json_file(file_path, without=()):
-    """A JSON file's bytes AS STORED, Last-Modified, no-store; a broken file is a 500 naming the line. without: top-level keys left out, the rest in their order."""
+def send_json_file(file_path, without=(), trim=None):
+    """A JSON file's bytes AS STORED, Last-Modified, no-store; a broken file is a 500 naming the line. without: top-level keys left out, the rest in their order. trim: a function the document passes through first (it returns the same object to change nothing)."""
     with open(file_path, 'rb') as fh:
         modified = os.fstat(fh.fileno()).st_mtime
         data     = fh.read()
@@ -501,8 +505,10 @@ def send_json_file(file_path, without=()):
         message = unreadable_message(os.path.basename(file_path), error)
         log(f' [ERROR] {message}')
         return jsonify({'error': message, 'unreadable': True}), 500
-    if without and isinstance(document, dict):
-        data = json_text({key: value for key, value in document.items() if key not in without}).encode('utf-8')
+    if (without or trim) and isinstance(document, dict):
+        trimmed = trim(document) if trim else document
+        if without or trimmed is not document:
+            data = json_text({key: value for key, value in trimmed.items() if key not in without}).encode('utf-8')
     response = Response(data, mimetype='application/json')
     response.last_modified = modified
     response.headers['Cache-Control'] = 'no-store'

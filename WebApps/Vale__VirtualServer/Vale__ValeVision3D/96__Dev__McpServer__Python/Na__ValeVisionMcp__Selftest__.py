@@ -123,6 +123,19 @@ def na_main():
     Na__Check('a real furnishings edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_furnishings_edit', {'project': project, 'target': 'real', 'dry_run': True}))
     Na__Check('a furnishings edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_annotations_edit', {'project': project, 'target': 'real', 'remove': ['V9999']}))   # <-- Annotations: MCP 1.3.3
+    Na__Check('a real annotations edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
+    refused, text = Na__Refused(client.tool('vv3d_annotations_edit', {'project': project, 'target': 'real', 'dry_run': True}))
+    Na__Check('an annotations edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
+    nib = {'corner_mm': [0, 0, 0], 'size_mm': [300, 2400, 300], 'preset': 'Red Dotted', 'name': 'Selftest nib'}
+    tried = json.loads(client.tool('vv3d_annotations_edit', {'project': project, 'target': 'real', 'dry_run': True, 'add_volumes': [nib],
+                                                             'add_notes': [{'kind': 'StructuralNote', 'text': 'Selftest', 'anchor_mm': [0, 2400, 0]}]})['result']['content'][0]['text'])
+    made = [row for row in tried['volumes'] if row['uid'] in tried['made']]
+    Na__Check('a dry run annotations edit draws a red dotted 300 mm nib on the grid and writes nothing',
+              tried['written'] is None and len(made) == 1 and made[0]['sizeMm'] == [300, 2400, 300] and made[0]['onGrid']
+              and made[0]['style']['Annotations__Style__EdgeLine'] == 'Dotted' and made[0]['style']['Annotations__Style__EdgeColour'] == '#d9281c', made)
+    refused, text = Na__Refused(client.tool('vv3d_annotations_edit', {'project': project, 'target': 'real', 'dry_run': True, 'add_volumes': [dict(nib, size_mm=[300, 2, 300])]}))
+    Na__Check('a volume thinner than the least size is refused', refused and 'thinner' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_promote_to_real', {'project': project}))
     Na__Check('a promote without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_scenes_edit', {'project': project, 'target': 'real', 'groups': [{'name': 'Selftest'}]}))   # <-- Scenes: MCP 1.3.0

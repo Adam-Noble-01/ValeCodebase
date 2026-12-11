@@ -78,6 +78,14 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 11-Dec-2026 - Version 1.5.2 (annotations per scene, v2.99.36)
+// - Annotations checkbox inside each 3D scene's Advanced section, after
+//   Opening scene, ticked by default. Unticked it writes
+//   PresentationMode__Scene__HideAnnotations = true, ticked it deletes the
+//   key, and either way it raises onMutate('flag', scene). Adam, 11-Dec-2026:
+//   "per project per scene control would be ideal".
+// - A folded row shows a NO NOTES chip on a scene that goes without them.
+//
 // 10-Dec-2026 - Version 1.5.1 (opening scene per project, v2.99.33)
 // - Opening scene checkbox inside each 3D scene's Advanced section, after
 //   Manual doors only (hidden on drawing scenes and layout-editor-only
@@ -172,7 +180,8 @@
         Na__PresentationMode__ProjectJson__ResolveThumbnailUrl,
         Na__PresentationMode__ProjectJson__LAYOUT_ONLY_KEY,
         Na__PresentationMode__ProjectJson__MANUAL_DOORS_ONLY_KEY,
-        Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY
+        Na__PresentationMode__ProjectJson__OPENING_SCENE_KEY,
+        Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY
     } from './Na__PresentationMode__ProjectJson__SceneData.js';
     // ------------------------------------------------------------
 
@@ -421,6 +430,54 @@
         const text = document.createElement('span');
         text.className   = 'na-pm-dev__checkbox-text';
         text.textContent = 'Layout editor only - hide from the viewer carousel';
+
+        checkbox.addEventListener('change', () => {
+            onChange(checkbox.checked === true);
+        });
+
+        label.appendChild(checkbox);
+        label.appendChild(text);
+        row.appendChild(label);
+        return row;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Build the Annotations Checkbox Row
+    // ------------------------------------------------------------
+    // ON BY DEFAULT, and on means the key is absent, so unticking this is the
+    // only thing that ever writes it.
+    //
+    // Adam, 11-Dec-2026: "a toggle so you can select which scenes you do and
+    // don't see the annotations and drawn objects in ... we're only going to
+    // want to show it on the first initial couple of scenes to highlight
+    // something, and then the rest. We want it to be fairly clean."
+    // Unticked, the project's notes and drawn volumes are not shown while this
+    // scene is the one on show, for clients and staff alike; staff still see
+    // them all while the Annotations panel is open, to work on them.
+    // Returns null for drawing scenes (floor plans and elevations): a drawing
+    // never shows them.
+    // ------------------------------------------------------------
+    function Na__PmRows__BuildAnnotationsRow(scene, onChange) {
+        if (scene.PresentationMode__Scene__FloorPlanId || scene.PresentationMode__Scene__ElevationId) return null;
+
+        const row = document.createElement('div');
+        row.className = 'na-pm-dev__row na-pm-dev__row--checkbox';
+
+        const label = document.createElement('label');
+        label.className = 'na-pm-dev__checkbox-label';
+        label.title     = 'Unticked, this scene is shown clean: the project\'s notes and drawn volumes (Tools & Settings > '
+                        + 'Annotations) are hidden while it is the scene on show. Staff still see them while the '
+                        + 'Annotations panel is open.';
+
+        const checkbox = document.createElement('input');
+        checkbox.type      = 'checkbox';
+        checkbox.className = 'na-pm-dev__checkbox';
+        checkbox.checked   = scene[Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY] !== true;
+
+        const text = document.createElement('span');
+        text.className   = 'na-pm-dev__checkbox-text';
+        text.textContent = 'Annotations - show notes and drawn volumes in this scene';
 
         checkbox.addEventListener('change', () => {
             onChange(checkbox.checked === true);
@@ -870,6 +927,15 @@
             titleBtn.appendChild(badge);
         }
 
+        // NO NOTES BADGE | A scene shown clean, readable on a folded row
+        if (scene[Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY] === true) {
+            const badge = document.createElement('span');
+            badge.className   = 'na-pm-dev__scene-badge';
+            badge.textContent = 'NO NOTES';
+            badge.title       = 'Annotations are hidden in this scene: no notes and no drawn volumes';
+            titleBtn.appendChild(badge);
+        }
+
         titleBtn.addEventListener('click', () => {
             if (typeof handlers.onFocusToggle === 'function') {
                 handlers.onFocusToggle(wrapper.classList.contains('is-open') ? null : sceneId);
@@ -1267,6 +1333,21 @@
             onMutate('opening', scene);
         });
         if (openingRow) advancedBody.appendChild(openingRow);
+
+        // ANNOTATIONS TOGGLE (3D scenes only)
+        // ------------------------------------------------------------
+        // Saved the instant it is toggled. The annotations system hears the
+        // scenes event the commit sends, so the scene on show follows at once.
+        // ------------------------------------------------------------
+        const annotationsRow = Na__PmRows__BuildAnnotationsRow(scene, (showsAnnotations) => {
+            if (showsAnnotations) {
+                delete scene[Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY]; // <-- Omit key when default
+            } else {
+                scene[Na__PresentationMode__ProjectJson__HIDE_ANNOTATIONS_KEY] = true;
+            }
+            onMutate('flag', scene);
+        });
+        if (annotationsRow) advancedBody.appendChild(annotationsRow);
 
         // LIGHTING SUBSECTION | This scene's own sun and fill light
         // ------------------------------------------------------------

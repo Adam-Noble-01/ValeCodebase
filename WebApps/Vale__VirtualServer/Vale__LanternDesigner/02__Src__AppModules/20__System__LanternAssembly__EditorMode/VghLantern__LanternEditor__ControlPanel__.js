@@ -959,12 +959,26 @@ const VghLantern__LanternEditor__ControlPanel = (function() {
         var lantern  =  VghLantern__ControlPanel__ActiveLantern();
         if (!lantern) return;
 
-        var key, descriptor, display, inputs, i;
+        var key, descriptor, display, inputs, i, selectedVal, isSelected;
 
         for (key in VghLantern__ControlPanel__DescriptorMap) {
             if (!Object.prototype.hasOwnProperty.call(VghLantern__ControlPanel__DescriptorMap, key)) continue;
 
             descriptor  =  VghLantern__ControlPanel__DescriptorMap[key];
+            if (descriptor.Type === Descriptors.VghLantern__ControlDescriptors__TypeCards) {
+                var cardVal  =  descriptor.DisplayValue ? descriptor.DisplayValue(lantern) : Descriptors.VghLantern__ControlDescriptors__ReadValue(lantern, descriptor);
+                selectedVal  =  String(cardVal === null || cardVal === undefined ? '' : cardVal);
+                inputs       =  root.querySelectorAll('[' + ATTR_CONTROL + '="' + key + '"][' + ATTR_ROLE + '="card"]');
+                for (i = 0; i < inputs.length; i++) {
+                    isSelected  =  (inputs[i].getAttribute(ATTR_VALUE) || '') === selectedVal;
+                    inputs[i].classList.toggle(CSS_CARD_SELECTED, isSelected);
+                    inputs[i].setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                    if (inputs[i].parentElement && inputs[i].parentElement.classList.contains(CSS_CARD_WRAP)) {
+                        inputs[i].parentElement.classList.toggle(CSS_CARD_WRAP + '--selected', isSelected);
+                    }
+                }
+                continue;
+            }
             if (descriptor.Type !== Descriptors.VghLantern__ControlDescriptors__TypeSlider) continue;
 
             display  =  VghLantern__ControlPanel__FormatNumber(

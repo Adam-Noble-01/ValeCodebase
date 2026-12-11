@@ -13,6 +13,11 @@
         "HomeScreenLabel"          : "Home Screen",
         "HomeScreenNote"           : "Returns to the landing card from any mode. The loaded project is left untouched, so leaving the landing screen again lands back on the same drawing.",
 
+        "InstallAppLabel"          : "Install App",
+        "InstallAppNote"           : "Shown in a browser tab only, never inside the installed app (11-Dec-2026, v0.10.24). Lantern Designer installs as its own app, not as part of ValeVision. Opens the shared Vale install card for this browser (Chrome and Edge: their own install box); where the browser cannot install apps, the illustrated install guide opens in a new tab.",
+        "InstalledMessage"         : "Lantern Designer is already installed. Open it from your apps, or with the Open in app button in the address bar.",
+        "InstallErrorMessage"      : "The install guide did not load. Reload the page and try again.",
+
         "DeveloperMenuLabel"       : "Developer Tools",
         "DeveloperMenuNote"        : "Shown to AppAdmin accounts only (the shared sign-in's adminOnly), as ValeVision 3D's Dev Tools are. Was the Developer role of the prototype's test accounts.",
         "DeveloperSketchUpLabel"   : "Download SketchUp File",

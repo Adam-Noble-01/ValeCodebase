@@ -53,7 +53,10 @@
      Open in the app: Na__OpenApps lists the apps that take links (key, name,
      protocol, manifest file name). A page offers to open itself in one when
      getInstalledRelatedApps lists that manifest (both apps' manifests name
-     both manifests in related_applications).
+     both manifests in related_applications). Chrome and Edge answer only for
+     a page inside that app's scope, and only for entries that carry the app's
+     manifest id: since ValeVision's scope became /project-gallery/
+     (11-Dec-2026), the offer can come only on ValeVision's own pages.
 
      ?install-preview=<kind or device>   show that card at once, never snoozed
        (screenshots and testing): windows, mac, android, ios, ios-other,
@@ -63,6 +66,14 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Version 1.4.1
+   - Notes only, no change in behaviour. ValeVision's manifest scope is now
+     /project-gallery/ instead of the whole site (Adam's decision, 11-Dec-2026):
+     with /, Chrome and Edge refused to install Lantern Designer, or any other
+     Vale app, and offered "Open in ValeVision" instead. Pages of the other
+     apps are now outside ValeVision's scope, so "Open in the ValeVision app"
+     no longer offers itself there.
+
    05-Nov-2026 - Version 1.4.0
    - data-app-show-after-ms: Disto Image Mapper has nothing to wait for, and Adam pressed its Install
      App button before the card had come ("it should appear without needing the press the install
@@ -131,7 +142,7 @@
     // ------------------------------------------------------------
 
 
-    // MODULE CONSTANTS | Apps That Take Links (manifest protocol_handlers; scope covers the whole site)
+    // MODULE CONSTANTS | Apps That Take Links (manifest protocol_handlers; offered only on pages in the app's scope)
     // ------------------------------------------------------------
     var Na__OpenApps = [
         { key: 'valevision', name: 'ValeVision', protocol: 'web+valevision', manifest: 'ValeVisionGallery__Pwa__Manifest__' }

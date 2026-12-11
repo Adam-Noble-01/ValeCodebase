@@ -359,8 +359,8 @@ function facePlane(skeleton, slopeKey) {
     }
     enabledCase('3 bays requested, 2900 x 2000', { w: 2900, d: 2000, bays: 3 }, { bays: 2, reason: 'CentralBarOnly' });
     enabledCase('1 bay requested, 2900 x 2000', { w: 2900, d: 2000, bays: 1 }, { bays: 2, reason: 'CentralBarOnly' });
-    enabledCase('4000 x 2500 Mode01 450 (no centre bar: 2 cannot centre, tie 1 or 3 takes 3)', { w: 4000, d: 2500 }, { bays: 3, reason: 'Centring', width: 1500 });
-    enabledCase('4000 x 2500 Mode01 450 3 bays', { w: 4000, d: 2500, bays: 3 }, {});
+    enabledCase('4000 x 2500 Mode01 450 (no centre bar: 2 cannot centre, in-sync 1 beats dis-spaced 3)', { w: 4000, d: 2500 }, { bays: 1, reason: 'Centring', width: 500 });
+    enabledCase('4000 x 2500 Mode01 450 3 bays (explicit override)', { w: 4000, d: 2500, bays: 3 }, { bays: 3, reason: '', width: 1500 });
     enabledCase('4000 x 2500 Mode02 450', { w: 4000, d: 2500, mode: 'Mode02' }, {});
     enabledCase('4000 x 2500 Mode02 450 3 bays', { w: 4000, d: 2500, mode: 'Mode02', bays: 3 }, {});
     {
@@ -1392,6 +1392,140 @@ function facePlane(skeleton, slopeKey) {
               typeof VP.VghLantern__RoofVentPlacement__LeafEnvelope === 'function' && VP.VghLantern__RoofVentPlacement__LeafEnvelope(null, {}, 0) === null
               && VP.VghLantern__RoofVentPlacement__LeafEnvelope(L, null, 0) === null);
         RVL.VghLantern__RoofVentRulesLoader__UseRecord(record, ventConfig, null);
+    }
+
+    // -- ARRANGEMENT PLANNER AND EDITOR BAY CYCLING (11-Dec-2026) ------------------------------
+    // Proves ChooseArrangement across Mode01 and Mode02: auto-add prefers even-spaced 2 Bays
+    // over awkward dis-spaced triples (Hawkins 4210x3070 @ 380, 4300x3070 @ 410, seed 3000x2000),
+    // cycling 1/2/3 Bays switches SetOutMode cleanly, explicit 3-bay override works with a hint,
+    // and ControlDescriptors + Section__Ventilation wire it end to end.
+    console.log('\nARRANGEMENT PLANNER AND EDITOR BAY CYCLING');
+    {
+        const editorCfg = readJson(path.join(MOD, '20__System__LanternAssembly__EditorMode/Na__LanternEditor__Config.json'));
+        const edBox = sandboxWith(existing(VENT_FILES.concat(FULL, FULL_LOADERS, [
+            '02__AppData/VghLantern__AppData__GlazeBarSetOutModes__.js',
+            '20__System__LanternAssembly__EditorMode/VghLantern__LanternEditor__Section__Ventilation__.js',
+            '20__System__LanternAssembly__EditorMode/VghLantern__LanternEditor__Section__GlazeBars__.js',
+            '20__System__LanternAssembly__EditorMode/VghLantern__LanternEditor__Section__FormAndSize__.js',
+            '20__System__LanternAssembly__EditorMode/VghLantern__LanternEditor__ControlDescriptors__.js'
+        ])));
+        edBox.VghLantern__AppCore__ConfigLoader = {
+            VghLantern__ConfigLoader__GetSection: (name) => name === 'LanternEditor' ? editorCfg.VghLantern__LanternEditor__Config : {},
+            VghLantern__ConfigLoader__RequireNumber: (s, k) => (s && typeof s[k] === 'number') ? s[k] : 0,
+            VghLantern__ConfigLoader__RequireString: (s, k) => (s && typeof s[k] === 'string') ? s[k] : '',
+            VghLantern__ConfigLoader__RequireBoolean: (s, k) => !!(s && s[k] === true),
+            VghLantern__ConfigLoader__RequireArray: (s, k) => (s && Array.isArray(s[k])) ? s[k] : []
+        };
+        await Promise.all(['GlazeBarSystemLoader', 'BaseFrameSystemLoader', 'RidgeSystemLoader', 'HipSystemLoader'].map(n =>
+            edBox['VghLantern__AppData__' + n]['VghLantern__' + n + '__LoadIndex']()));
+        edBox.VghLantern__AppData__RoofVentRulesLoader.VghLantern__RoofVentRulesLoader__UseRecord(record, ventConfig, null);
+
+        const VP   = edBox.VghLantern__Geometry__RoofVentPlacement;
+        const VS   = edBox.VghLantern__LanternEditor__Section__Ventilation;
+        const CD   = edBox.VghLantern__LanternEditor__ControlDescriptors;
+        const descOf = (lantern, key) => {
+            const all = VS.VghLantern__Section__Ventilation__Build(lantern)
+                .concat(edBox.VghLantern__LanternEditor__Section__GlazeBars.VghLantern__Section__GlazeBars__Build(lantern))
+                .concat(edBox.VghLantern__LanternEditor__Section__FormAndSize.VghLantern__Section__FormAndSize__Build(lantern));
+            const raw = all.find(d => d.Key === key);
+            return raw ? CD.VghLantern__ControlDescriptors__Normalise(raw) : null;
+        };
+
+        // 1. Hawkins 4300 x 3070 @ 410 (Mode01 default): adding Manual Winder auto-picks Mode02 + 2 Bays (clean!)
+        const hawkins = lanternOf({ w: 4300, d: 3070, s: 410, mode: 'Mode01', opener: 'none' });
+        const addRes  = CD.VghLantern__ControlDescriptors__WriteValue(hawkins, descOf(hawkins, 'ventOpener'), 'manual');
+        const addSolv = VS.VghLantern__Section__Ventilation__SolvePlacement(hawkins);
+        check('4300 x 3070 @ 410: adding Manual Winder auto-picks Mode02 + 2 Bays with zero dis-spaced bars',
+              addRes.DidChange && hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode02'
+              && hawkins.Lantern__Ventilation__Config.Lantern__Ventilation__Config__VentBays === 2
+              && addSolv.Enabled && addSolv.EffectiveBays === 2 && addSolv.DisSpacedBars === false && addSolv.EdgeBarShiftCount === 0,
+              `mode=${hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode} bays=${addSolv.EffectiveBays} disSpaced=${addSolv.DisSpacedBars}`);
+
+        // 2. Clicking 3 Bays overrides cleanly to Mode01 + 3 Bays and shows the even-spacing hint
+        const ovRes   = CD.VghLantern__ControlDescriptors__WriteValue(hawkins, descOf(hawkins, 'ventBays'), 3);
+        const ovSolv  = VS.VghLantern__Section__Ventilation__SolvePlacement(hawkins);
+        const ovHint  = CD.VghLantern__ControlDescriptors__StatusText(descOf(hawkins, 'ventBays'), hawkins);
+        check('4300 x 3070 @ 410: clicking 3 Bays toggles Mode01 + 3 Bays on and shows the 2 Bays even-spacing note',
+              ovRes.DidChange && hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode01'
+              && ovSolv.Enabled && ovSolv.EffectiveBays === 3 && ovSolv.DisSpacedBars === true
+              && ovHint.indexOf('Choose 2 Bays for even glaze bar spacing') >= 0,
+              `mode=${hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode} bays=${ovSolv.EffectiveBays} hint="${ovHint}"`);
+
+        // 3. Clicking 2 Bays cycles right back to Mode02 + 2 Bays and clears the note
+        const backRes  = CD.VghLantern__ControlDescriptors__WriteValue(hawkins, descOf(hawkins, 'ventBays'), 2);
+        const backSolv = VS.VghLantern__Section__Ventilation__SolvePlacement(hawkins);
+        const backHint = CD.VghLantern__ControlDescriptors__StatusText(descOf(hawkins, 'ventBays'), hawkins);
+        check('4300 x 3070 @ 410: clicking 2 Bays cycles back to Mode02 + 2 Bays and clears the status note',
+              backRes.DidChange && hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode02'
+              && backSolv.EffectiveBays === 2 && backSolv.DisSpacedBars === false && backHint === '',
+              `mode=${hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode} hint="${backHint}"`);
+
+        // 4. Clicking 1 Bay on Manual cycles to Mode01 + 1 Bay (410 mm, clean!); switching to ETR promotes to Mode02 + 2 Bays and disables 1 Bay
+        const oneRes  = CD.VghLantern__ControlDescriptors__WriteValue(hawkins, descOf(hawkins, 'ventBays'), 1);
+        const oneSolv = VS.VghLantern__Section__Ventilation__SolvePlacement(hawkins);
+        check('4300 x 3070 @ 410 Manual: clicking 1 Bay cycles cleanly to Mode01 + 1 Bay (410 mm, zero bar moves)',
+              oneRes.DidChange && hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode01'
+              && oneSolv.Enabled && oneSolv.EffectiveBays === 1 && oneSolv.DisSpacedBars === false,
+              `mode=${hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode} bays=${oneSolv.EffectiveBays}`);
+        const etrRes  = CD.VghLantern__ControlDescriptors__WriteValue(hawkins, descOf(hawkins, 'ventOpener'), 'etr');
+        const etrDis  = CD.VghLantern__ControlDescriptors__DisabledValues(descOf(hawkins, 'ventBays'), hawkins);
+        check('4300 x 3070 @ 410: switching Manual 1 Bay to ETR promotes to clean Mode02 + 2 Bays and disables 1 Bay',
+              etrRes.DidChange && hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode02'
+              && hawkins.Lantern__Ventilation__Config.Lantern__Ventilation__Config__VentBays === 2
+              && JSON.stringify(etrDis) === JSON.stringify(['1']),
+              `mode=${hawkins.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode} bays=${hawkins.Lantern__Ventilation__Config.Lantern__Ventilation__Config__VentBays} disabled=${JSON.stringify(etrDis)}`);
+
+        // 5. Saved legacy Mode01 + VentBays: 2 (forced to 3 on ETR): DisplayValue shows 3, clicking 2 Bays (same stored value!) aligns to Mode02
+        const legacy     = lanternOf({ w: 4300, d: 3070, s: 410, mode: 'Mode01', opener: 'etr', bays: 2 });
+        const bayDesc    = descOf(legacy, 'ventBays');
+        const shownBefore = bayDesc.DisplayValue(legacy);
+        const click2     = CD.VghLantern__ControlDescriptors__WriteValue(legacy, bayDesc, 2);
+        const click2Again = CD.VghLantern__ControlDescriptors__WriteValue(legacy, descOf(legacy, 'ventBays'), 2);
+        check('saved Mode01 + VentBays 2 (forced 3): DisplayValue shows 3; clicking 2 Bays switches to Mode02; clicking 2 Bays again is a no-op',
+              shownBefore === 3 && click2.DidChange === true
+              && legacy.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode02'
+              && click2Again.DidChange === false,
+              `shown=${shownBefore} click2=${click2.DidChange} mode=${legacy.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode} again=${click2Again.DidChange}`);
+
+        // 6. Seed lantern 3000 x 2000 @ 390 and Hawkins 4210 x 3070 @ 380 both auto-pick clean Mode02 + 2 Bays
+        for (const [lbl, cfg] of [
+            ['seed 3000 x 2000 @ 390', { w: 3000, d: 2000, s: 390, mode: 'Mode01', opener: 'etr' }],
+            ['Hawkins 4210 x 3070 @ 380', { w: 4210, d: 3070, s: 380, mode: 'Mode01', opener: 'manual' }]
+        ]) {
+            const p = VP.VghLantern__RoofVentPlacement__ChooseArrangement(lanternOf(cfg), null, { Intent: 'auto' }, rules);
+            check(`${lbl}: ChooseArrangement auto picks Mode02 + 2 Bays with zero dis-spaced bars`,
+                  p.Matched && p.SetOutMode === 'Mode02' && p.VentBays === 2 && p.DisSpacedBars === false,
+                  `mode=${p.SetOutMode} bays=${p.VentBays} disSpaced=${p.DisSpacedBars}`);
+        }
+
+        // 7. Two per side on 4400 x 2000 @ 390 (P=6) and 6000 x 2500 @ 450 3B (P=8) switch Mode01 -> Mode02 cleanly
+        const pair6 = VP.VghLantern__RoofVentPlacement__ChooseArrangement(lanternOf({ w: 4400, d: 2000, s: 390, mode: 'Mode01', opener: 'etr', bays: 2, perSide: 2 }), null, { Intent: 'perSide' }, rules);
+        check('4400 x 2000 @ 390 2 Per Side: aligns to Mode02 + 2 Bays with zero dis-spaced bars',
+              pair6.Matched && pair6.SetOutMode === 'Mode02' && pair6.VentBays === 2 && pair6.DisSpacedBars === false,
+              `mode=${pair6.SetOutMode} bays=${pair6.VentBays} disSpaced=${pair6.DisSpacedBars}`);
+        const pair8 = VP.VghLantern__RoofVentPlacement__ChooseArrangement(lanternOf({ w: 6000, d: 2500, s: 450, mode: 'Mode01', opener: 'etr', bays: 3, perSide: 2 }), null, { Intent: 'bays', RequestedBays: 3 }, rules);
+        check('6000 x 2500 @ 450 2 Per Side 3 Bays: aligns to Mode02 + 3 Bays with zero dis-spaced bars',
+              pair8.Matched && pair8.SetOutMode === 'Mode02' && pair8.VentBays === 3 && pair8.DisSpacedBars === false,
+              `mode=${pair8.SetOutMode} bays=${pair8.VentBays} disSpaced=${pair8.DisSpacedBars}`);
+
+        // 8. Resizing from P=4 (4700 x 3070 Mode01 2B) to P=3 (4300 x 3070) auto-flips to Mode02 2B; explicit 3B override survives a small tweak; manual SetOutMode is never overridden
+        const resizeL = lanternOf({ w: 4700, d: 3070, s: 410, mode: 'Mode01', opener: 'etr', bays: 2 });
+        CD.VghLantern__ControlDescriptors__WriteValue(resizeL, descOf(resizeL, 'widthMm'), 4300);
+        check('resizing 4700 -> 4300 with clean 2 Bays flips Mode01 -> Mode02 to stay even-spaced',
+              resizeL.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode02'
+              && resizeL.Lantern__Ventilation__Config.Lantern__Ventilation__Config__VentBays === 2
+              && !VS.VghLantern__Section__Ventilation__IsCurrentlyDisSpaced(resizeL));
+
+        const overrideL = lanternOf({ w: 4300, d: 3070, s: 410, mode: 'Mode01', opener: 'etr', bays: 3 });
+        CD.VghLantern__ControlDescriptors__WriteValue(overrideL, descOf(overrideL, 'widthMm'), 4260);
+        check('resizing 4300 -> 4260 with explicit 3-bay override keeps Mode01 + 3 Bays',
+              overrideL.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode01'
+              && overrideL.Lantern__Ventilation__Config.Lantern__Ventilation__Config__VentBays === 3);
+
+        const manualModeL = lanternOf({ w: 4300, d: 3070, s: 410, mode: 'Mode02', opener: 'etr', bays: 2 });
+        CD.VghLantern__ControlDescriptors__WriteValue(manualModeL, descOf(manualModeL, 'setOutMode'), 'Mode01');
+        check('manually clicking Bar Central (Mode01) in Glaze Bars is respected and never overridden',
+              manualModeL.Lantern__GlazingBars__Config.Lantern__GlazingBars__Config__SetOutMode === 'Mode01');
     }
 
     console.log(failures ? `\n${failures} CHECK(S) FAILED` : '\nALL CHECKS PASSED');

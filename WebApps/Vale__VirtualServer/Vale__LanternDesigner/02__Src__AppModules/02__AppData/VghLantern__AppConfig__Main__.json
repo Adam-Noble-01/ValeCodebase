@@ -2,7 +2,7 @@
     "VghLantern__Application__Config": {
         "VghLantern__Application__Config__Description": "Core application identity, version, and global paths for the VghLantern Roof Lantern Designer. This file is the single source of truth for app-wide settings; system specific settings live in each system folder and are merged over this file by AppCore ConfigLoader.",
         "VghLantern__Application__Config__AppName": "VghLantern Roof Lantern Designer",
-        "VghLantern__Application__Config__AppVersion": "0.10.20",
+        "VghLantern__Application__Config__AppVersion": "0.10.24",
         "VghLantern__Application__Config__PublicUrl": "https://app.valegardenhouses.com/lantern-designer/",
         "VghLantern__Application__Config__ApiBase": "api/",
         "VghLantern__Application__Config__ProjectDataHome": "Vale__Projects__MasterLibrary/ValeProjects__<year>/<project id>/LanternDesigner/VghLantern__ProjectFile__<project id>__.json",
@@ -193,5 +193,12 @@
         "VghLantern__UserMenu__AppDefaults__Config__PersistMenuPosition": true,
         "VghLantern__UserMenu__AppDefaults__Config__PersistMenuSectionState": true,
         "VghLantern__UserMenu__AppDefaults__Config__PersistViewState": true
+    },
+    "VghLantern__InstalledApp__Config": {
+        "VghLantern__InstalledApp__Config__Description": "Lantern Designer as its own installed app (11-Dec-2026, v0.10.24), read by 01__AppCore/VghLantern__AppCore__InstalledApp__.js. Launching the app again brings its open window to the front without reloading it (manifest launch_handler focus-existing). A launch that carries a link into the app, such as a terms QR link, is followed; while a design is open these words ask first, so a link never takes the design away unasked.",
+        "VghLantern__InstalledApp__Config__LinkLaunchTitle": "Open the Link?",
+        "VghLantern__InstalledApp__Config__LinkLaunchMessage": "A link to another Lantern Designer page was opened in this window. Leave this design and open the link?",
+        "VghLantern__InstalledApp__Config__LinkLaunchConfirmLabel": "Open the Link",
+        "VghLantern__InstalledApp__Config__LinkLaunchCancelLabel": "Stay on This Design"
     }
 }

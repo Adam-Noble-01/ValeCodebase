@@ -16,6 +16,9 @@
        * Home Screen - back to the landing card from any mode. The loaded project
          is left exactly as it was, so leaving the landing screen again lands
          back on the same drawing.
+       * Install App - in a browser tab only, never inside the installed app.
+         Lantern Designer installs as its own app (VghLantern__AppCore__InstalledApp
+         asks the shared Vale install card for this browser).
        * Developer Tools (AppAdmin only) - the SketchUp and CAD exports.
    - The shared menu filters adminOnly items before it draws them, so an account
      that is not an AppAdmin has no Developer Tools markup at all; the actions
@@ -36,6 +39,12 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Version 2.0.1 (Lantern Designer v0.10.24)
+   - Install App, after Home Screen, in a browser tab only. Adam, 11-Dec-2026:
+     the Lantern Designer is "its own seperate app from ValeVision 3D etc so
+     needs to be instalable as its own PWA app". Already installed: a toast
+     says so instead of an install card the browser cannot act on.
+
    15-Oct-2026 - Version 2.0.0 (the Vale app server)
    - Menu items for the shared Vale sign-in instead of a menu drawn here. Switch
      User is gone: Sign out does the same and re-opens the card. Developer Tools
@@ -60,6 +69,7 @@ const VghLantern__UserLogin__AccountMenu = (function() {
     // MODULE CONSTANTS | Menu Action Keys
     // ------------------------------------------------------------
     const ACTION_HOME_SCREEN  =  'home-screen';                               // <-- Back to the landing card, project untouched
+    const ACTION_INSTALL_APP  =  'install-app';                               // <-- Browser tab only: install Lantern Designer as its own app
     const ACTION_DEV_SKETCHUP =  'dev-sketchup-export';                       // <-- AppAdmin only: write the SketchUp build payload
     const ACTION_DEV_CAD      =  'dev-cad-export';                            // <-- AppAdmin only: write the layered DXF
     // ------------------------------------------------------------
@@ -113,18 +123,31 @@ const VghLantern__UserLogin__AccountMenu = (function() {
 
     // FUNCTION | The Items Lantern Designer Adds to the Shared Avatar Menu
     // ------------------------------------------------------------
+    // Built once, when the shared sign-in draws the menu. Install App is left
+    // out inside the installed app's own window, where there is nothing to
+    // install.
     function VghLantern__UserLogin__AccountMenu__MenuItems() {
         var developerSection  =  VghLantern__AccountMenu__ConfigString('DeveloperMenuLabel');
-        return [
+        var InstalledApp      =  window.VghLantern__AppCore__InstalledApp;
+        var items             =  [
             { id: ACTION_HOME_SCREEN, label: VghLantern__AccountMenu__ConfigString('HomeScreenLabel'),
-              onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_HOME_SCREEN); } },
+              onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_HOME_SCREEN); } }
+        ];
+
+        if (InstalledApp && !InstalledApp.VghLantern__InstalledApp__IsAppWindow()) {
+            items.push({ id: ACTION_INSTALL_APP, label: VghLantern__AccountMenu__ConfigString('InstallAppLabel'),
+              onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_INSTALL_APP); } });
+        }
+
+        items.push(
             { id: ACTION_DEV_SKETCHUP, label: VghLantern__AccountMenu__ConfigString('DeveloperSketchUpLabel'),
               adminOnly: true, section: developerSection,
               onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_DEV_SKETCHUP); } },
             { id: ACTION_DEV_CAD, label: VghLantern__AccountMenu__ConfigString('DeveloperCadLabel'),
               adminOnly: true, section: developerSection,
               onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_DEV_CAD); } }
-        ];
+        );
+        return items;
     }
     // ------------------------------------------------------------
 
@@ -134,6 +157,11 @@ const VghLantern__UserLogin__AccountMenu = (function() {
     function VghLantern__AccountMenu__RunAction(actionKey) {
         if (actionKey === ACTION_HOME_SCREEN) {
             VghLantern__AccountMenu__GoToHomeScreen();
+            return;
+        }
+
+        if (actionKey === ACTION_INSTALL_APP) {
+            VghLantern__AccountMenu__InstallApp();
             return;
         }
 
@@ -182,6 +210,32 @@ const VghLantern__UserLogin__AccountMenu = (function() {
             return;
         }
         CadWriter.VghLantern__CadDxfExport__FileWriter__ExportCurrentLantern();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Install Lantern Designer as Its Own App
+    // ------------------------------------------------------------
+    // The installed-app module decides what this browser can do: the shared
+    // install card, the guide in a new tab, or nothing because the app is
+    // already installed. Only the last two need a word from here: the card
+    // and the guide speak for themselves.
+    function VghLantern__AccountMenu__InstallApp() {
+        var InstalledApp  =  window.VghLantern__AppCore__InstalledApp;
+        var Toast         =  window.VghLantern__AppNotifications__Toast;
+        if (!InstalledApp) {
+            if (Toast) Toast.VghLantern__Toast__Show(VghLantern__AccountMenu__ConfigString('InstallErrorMessage'), 'error');
+            return;
+        }
+
+        InstalledApp.VghLantern__InstalledApp__OfferInstall().then(function(result) {
+            if (!Toast) return;
+            if (result === InstalledApp.RESULT_INSTALLED) {
+                Toast.VghLantern__Toast__Show(VghLantern__AccountMenu__ConfigString('InstalledMessage'), 'info');
+            } else if (result === InstalledApp.RESULT_UNAVAILABLE) {
+                Toast.VghLantern__Toast__Show(VghLantern__AccountMenu__ConfigString('InstallErrorMessage'), 'error');
+            }
+        });
     }
     // ------------------------------------------------------------
 

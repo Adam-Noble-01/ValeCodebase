@@ -171,6 +171,11 @@ const VghLantern__Env2d__DimensionEditor = (function() {
         var lantern  =  StateManager.VghLantern__StateManager__GetCurrentLantern();
         if (!lantern) return;
 
+        var VentSection        =  window.VghLantern__LanternEditor__Section__Ventilation;
+        var prevVentDisSpaced  =  VentSection && typeof VentSection.VghLantern__Section__Ventilation__IsCurrentlyDisSpaced === 'function'
+            ? VentSection.VghLantern__Section__Ventilation__IsCurrentlyDisSpaced(lantern)
+            : false;
+
         var skeleton  =  StateManager.VghLantern__StateManager__GetSolvedSkeleton();
         var result    =  Resolver.VghLantern__ConstraintResolver__ApplyDimension(
             session.DimensionKey, rawValue, lantern, skeleton);
@@ -179,6 +184,10 @@ const VghLantern__Env2d__DimensionEditor = (function() {
 
         // A rejected or unchanged edit must not dirty the project.
         if (!result.Applied) return;
+
+        if (VentSection && typeof VentSection.VghLantern__Section__Ventilation__AfterGeometryFieldWrite === 'function') {
+            VentSection.VghLantern__Section__Ventilation__AfterGeometryFieldWrite(lantern, prevVentDisSpaced);
+        }
 
         StateManager.VghLantern__StateManager__UpdateCurrentLantern(lantern);
     }

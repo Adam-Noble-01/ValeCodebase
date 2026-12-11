@@ -64,6 +64,12 @@
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Version 0.10.23 - MODEL_BUILD_TOKEN bumped to v12: the spire
+                 finial (50_2001) obsolete -30..+30 mm mounting spigot was
+                 removed and its geometry raised by 70 mm so its base seats
+                 flat at local Z 100 mm on top of the ridge end cap (matching
+                 the ball finial 50_1001). Every stored drawing with a spire
+                 finial renders again under the new token.
    09-Dec-2026 - Version 0.10.22 - MODEL_BUILD_TOKEN bumped to v11: every vent edge
                  sits on a bar (D37), the two hip apex cowls are made identical
                  (D39, up to 1.5 mm at every pitch, 22.5 included), and an ETR
@@ -165,7 +171,11 @@
     // drawing is posed shut by the runtime's rig, so 15 of its 16 push-chain
     // links (up to 94 mm behind the motor casing) are no longer drawn. And the
     // ridge lead is built as runs, cut over each vent (D38, landed before this).
-    const MODEL_BUILD_TOKEN  =  '2026-12-09-vent-edge-bars-cowls-v11';
+    // 11-Dec-2026 (v0.10.23): the spire finial (50_2001) obsolete -30..+30 mm
+    // spigot was removed and its body raised by 70 mm so it seats flat at local
+    // Z 100 mm on top of the ridge end cap (47_1011 / 47_1012), matching 50_1001.
+    // Every stored drawing of a spire lantern renders again.
+    const MODEL_BUILD_TOKEN  =  '2026-12-11-spire-finial-seating-v12';
     // ------------------------------------------------------------
 
 

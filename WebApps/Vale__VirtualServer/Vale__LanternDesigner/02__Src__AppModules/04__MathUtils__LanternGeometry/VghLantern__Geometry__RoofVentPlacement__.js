@@ -162,6 +162,9 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
     var KEY_SIDES        =  BLOCK + '__VentSides';
     var KEY_TRIM_OPTION  =  'Lantern__GlazingBars__Config__TrimOptionId';
     var KEY_TRANSOM      =  'Lantern__GlazingBars__Config__HorizontalTransomEnabled';
+    var KEY_BARS_BLOCK   =  'Lantern__GlazingBars__Config';
+    var KEY_SETOUT_MODE  =  'Lantern__GlazingBars__Config__SetOutMode';
+    var SETOUT_MODES     =  [ 'Mode01', 'Mode02' ];
     var KEY_OUT_FINISH   =  'Lantern__FinishAndGlazing__Config__FrameFinish';
     var KEY_IN_FINISH    =  'Lantern__FinishAndGlazing__Config__JoineryPaintFinish';
     // ------------------------------------------------------------
@@ -532,6 +535,22 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Does This Window Move or Add an Edge Glaze Bar?
+    // ------------------------------------------------------------
+    // Mirrors BuildVent's D37 bar check: an outer edge whose built station has
+    // no standard bar under it triggers MoveToVentEdge (Mode01) or AddAtVentEdge
+    // (Mode02), pulling the glaze bars out of uniform rhythm on that face.
+    function VghLantern__RoofVentPlacement__WindowDisSpacesBars(window_, ctx) {
+        var tol    =  ctx.Rules.Placement.StationToleranceMm;
+        var built  =  VghLantern__RoofVentPlacement__BuiltWindow(window_, ctx);
+        var left   =  built.StationsMm[0];
+        var right  =  built.StationsMm[built.StationsMm.length - 1];
+        return VghLantern__RoofVentPlacement__BarIndexAt(ctx.BarStations, left, tol) < 0
+            || VghLantern__RoofVentPlacement__BarIndexAt(ctx.BarStations, right, tol) < 0;
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Order Bay Counts: Requested First, Then Nearest, Tie Larger
     // ------------------------------------------------------------
     function VghLantern__RoofVentPlacement__BayOrder(allowed, requested) {
@@ -595,20 +614,39 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             }
         }
 
-        var order  =  VghLantern__RoofVentPlacement__BayOrder(ctx.Rules.BaysAllowed, ctx.RequestedBays);
-        var k, j;
+        var order          =  VghLantern__RoofVentPlacement__BayOrder(ctx.Rules.BaysAllowed, ctx.RequestedBays);
+        var cleanFallback  =  null;
+        var anyFallback    =  null;
+        var k, j, c;
         for (k = 0; k < order.length; k++) {
             for (j = 0; j < candidates.length; j++) {
-                if (candidates[j].Bays === order[k] && !candidates[j].Code) {
+                c  =  candidates[j];
+                if (c.Bays !== order[k] || c.Code) continue;
+                if (c.Bays === ctx.RequestedBays) {
                     return {
-                        Windows : [ candidates[j] ],
-                        Bays    : candidates[j].Bays,
-                        Reason  : candidates[j].Bays === ctx.RequestedBays ? '' : FORCED_CENTRING,
+                        Windows : [ c ],
+                        Bays    : c.Bays,
+                        Reason  : '',
                         Code    : '',
                         Tried   : candidates
                     };
                 }
+                if (!anyFallback) anyFallback  =  c;
+                if (!cleanFallback && !VghLantern__RoofVentPlacement__WindowDisSpacesBars(c, ctx)) {
+                    cleanFallback  =  c;
+                }
             }
+        }
+
+        var picked  =  cleanFallback || anyFallback;
+        if (picked) {
+            return {
+                Windows : [ picked ],
+                Bays    : picked.Bays,
+                Reason  : FORCED_CENTRING,
+                Code    : '',
+                Tried   : candidates
+            };
         }
 
         return { Windows : [], Bays : ctx.RequestedBays, Reason : '', Code : VghLantern__RoofVentPlacement__FailCode(candidates, order), Tried : candidates };
@@ -635,6 +673,9 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             return { Windows : [], Bays : ctx.RequestedBays, Reason : '', Code : ERR_PER_SIDE_NO_FIT, Tried : tried };
         }
 
+        var cleanFallback  =  null;
+        var anyFallback    =  null;
+        var pair, pairDisSpaced;
         for (k = 0; k < order.length; k++) {
             b         =  order[k];
             best      =  null;
@@ -657,15 +698,22 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             mj  =  VghLantern__RoofVentPlacement__BarIndexAt(G, -G[best.Start], tol);
             if (mi < 0 || mj < 0 || mj - mi !== b) continue;                  // <-- No exact mirror: the set-out is not symmetric
             mirror  =  VghLantern__RoofVentPlacement__Window(G, mi, b, ctx.Opener, ctx.Rules);
-
-            return {
+            pair    =  {
                 Windows : [ mirror, best ],                                   // <-- Lower long-axis coordinate first (IndexOnSide 1)
                 Bays    : b,
                 Reason  : b === ctx.RequestedBays ? '' : FORCED_CENTRING,
                 Code    : '',
                 Tried   : tried
             };
+            if (b === ctx.RequestedBays) return pair;
+
+            if (!anyFallback) anyFallback  =  pair;
+            pairDisSpaced  =  VghLantern__RoofVentPlacement__WindowDisSpacesBars(mirror, ctx)
+                           || VghLantern__RoofVentPlacement__WindowDisSpacesBars(best, ctx);
+            if (!cleanFallback && !pairDisSpaced) cleanFallback  =  pair;
         }
+
+        if (cleanFallback || anyFallback) return cleanFallback || anyFallback;
 
         return { Windows : [], Bays : ctx.RequestedBays, Reason : '', Code : ERR_PER_SIDE_NO_FIT, Tried : tried };
     }
@@ -895,6 +943,8 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             VentSidesStored  : block[KEY_SIDES] || '',
             VentsPerSide     : null,
             IntoEaves        : false,
+            DisSpacedBars    : false,
+            EdgeBarShiftCount : 0,
             Vents            : [],
             BarChanges       : [],
             Errors           : [],
@@ -1148,7 +1198,12 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
             result.Vents.push(b.Vent);
             result.BarChanges  =  result.BarChanges.concat(b.Changes);
         });
-        result.Enabled  =  result.Vents.length > 0;
+        var edgeBarShifts  =  result.BarChanges.filter(function(c) {
+            return c.Kind === CHANGE_MOVE || c.Kind === CHANGE_ADD;
+        }).length;
+        result.EdgeBarShiftCount  =  edgeBarShifts;
+        result.DisSpacedBars      =  edgeBarShifts > 0;
+        result.Enabled            =  result.Vents.length > 0;
         return result;
     }
     // ------------------------------------------------------------
@@ -1288,12 +1343,223 @@ var VghLantern__Geometry__RoofVentPlacement = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Arrangement Planner (Set-Out Mode and Bay Count)
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | Shallow Probe Copy With Overridden Set-Out Mode and Bays
+    // ------------------------------------------------------------
+    function VghLantern__RoofVentPlacement__ProbeLantern(lantern, setOutMode, bays) {
+        var copy      =  Object.assign({}, lantern);
+        var barsCfg   =  Object.assign({}, (lantern && lantern[KEY_BARS_BLOCK]) || {});
+        var ventCfg   =  Object.assign({}, (lantern && lantern[BLOCK]) || {});
+        barsCfg[KEY_SETOUT_MODE]  =  setOutMode;
+        ventCfg[KEY_BAYS]         =  bays;
+        copy[KEY_BARS_BLOCK]      =  barsCfg;
+        copy[BLOCK]               =  ventCfg;
+        return copy;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Preferred Bay Order: Default First, Then Remaining Ascending
+    // ------------------------------------------------------------
+    function VghLantern__RoofVentPlacement__AutoBayOrder(rules) {
+        var allowed  =  (rules && Array.isArray(rules.BaysAllowed)) ? rules.BaysAllowed.slice() : [];
+        allowed.sort(function(a, b) { return a - b; });
+        var preferred  =  rules && rules.Placement ? rules.Placement.DefaultVentBays : null;
+        var out        =  [];
+        var i;
+        if (typeof preferred === 'number' && allowed.indexOf(preferred) >= 0) out.push(preferred);
+        for (i = 0; i < allowed.length; i++) {
+            if (out.indexOf(allowed[i]) < 0) out.push(allowed[i]);
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Choose the Cleanest Set-Out Mode and Bay Count Across Mode01 and Mode02
+    // ------------------------------------------------------------
+    // Pure and Node-safe: evaluates every allowed bay count across both glaze bar
+    // set-out modes (Bar Central and Panel Central) without mutating the lantern.
+    // Because Mode01 and Mode02 have opposite ridge-centre parity, pairing the
+    // requested bay count with the matching set-out mode lets 1, 2 and 3 bay
+    // vents cycle cleanly and keeps glaze bars evenly spaced (DisSpacedBars false)
+    // wherever a clean arrangement exists, while still allowing an explicit user
+    // override (Intent 'bays') onto a dis-spaced arrangement when requested.
+    //
+    // options:
+    //   Intent            : 'auto' | 'bays' | 'perSide' | 'opener' | 'resize' | 'inspect'
+    //   RequestedBays     : number (optional; defaults to lantern's stored VentBays)
+    //   PreviousDisSpaced : boolean (for 'resize' and 'opener': true when the user
+    //                       already held an explicit dis-spaced override)
+    function VghLantern__RoofVentPlacement__ChooseArrangement(lantern, skeleton, options, rules) {
+        var opts         =  options || {};
+        var block        =  VghLantern__RoofVentPlacement__Block(lantern);
+        var barsBlock    =  (lantern && lantern[KEY_BARS_BLOCK]) || {};
+        var currentMode  =  barsBlock[KEY_SETOUT_MODE] === SETOUT_MODES[1] ? SETOUT_MODES[1] : SETOUT_MODES[0];
+        var otherMode    =  currentMode === SETOUT_MODES[0] ? SETOUT_MODES[1] : SETOUT_MODES[0];
+        var modeOrder    =  [ currentMode, otherMode ];
+
+        rules  =  VghLantern__RoofVentPlacement__ResolveRules(rules);
+
+        var storedBays  =  Number(opts.RequestedBays !== undefined ? opts.RequestedBays : block[KEY_BAYS]);
+        if (!rules || !lantern || !VghLantern__RoofVentPlacement__IsVentRequested(lantern)) {
+            return {
+                Matched       : false,
+                SetOutMode    : currentMode,
+                VentBays      : isFinite(storedBays) && storedBays > 0 ? storedBays : null,
+                DisSpacedBars : false,
+                Result        : null,
+                AvailableBays : [],
+                CleanBays     : [],
+                BestCleanBays : null,
+                ChangedMode   : false,
+                ChangedBays   : false
+            };
+        }
+
+        var reqBays  =  rules.BaysAllowed.indexOf(storedBays) >= 0 ? storedBays : rules.Placement.DefaultVentBays;
+
+        if (!skeleton && typeof window !== 'undefined' && window.VghLantern__Geometry__SkeletonSolver) {
+            skeleton  =  window.VghLantern__Geometry__SkeletonSolver.VghLantern__SkeletonSolver__Solve(lantern);
+        }
+        if (!skeleton || !skeleton.Meta || skeleton.Meta.RidgeLengthMm <= rules.Placement.PyramidRidgeLengthMm) {
+            return {
+                Matched       : false,
+                SetOutMode    : currentMode,
+                VentBays      : reqBays,
+                DisSpacedBars : false,
+                Result        : null,
+                AvailableBays : [],
+                CleanBays     : [],
+                BestCleanBays : null,
+                ChangedMode   : false,
+                ChangedBays   : false
+            };
+        }
+
+        // Solve LayoutBase once per set-out mode, then evaluate each allowed bay count.
+        var baseByMode  =  {};
+        var candidates  =  [];
+        var mi, bi, mode, bays, probe, solved;
+        for (mi = 0; mi < modeOrder.length; mi++) {
+            mode             =  modeOrder[mi];
+            probe            =  VghLantern__RoofVentPlacement__ProbeLantern(lantern, mode, reqBays);
+            baseByMode[mode] =  VghLantern__RoofVentPlacement__BarSet(skeleton, null, probe);
+            if (!baseByMode[mode]) continue;
+            for (bi = 0; bi < rules.BaysAllowed.length; bi++) {
+                bays    =  rules.BaysAllowed[bi];
+                probe   =  VghLantern__RoofVentPlacement__ProbeLantern(lantern, mode, bays);
+                solved  =  VghLantern__RoofVentPlacement__Solve(probe, skeleton, baseByMode[mode], rules);
+                candidates.push({
+                    Mode              : mode,
+                    Bays              : bays,
+                    Result            : solved,
+                    Enabled           : solved.Enabled === true,
+                    Exact             : solved.Enabled === true && solved.EffectiveBays === bays,
+                    DisSpacedBars     : solved.DisSpacedBars === true,
+                    EdgeBarShiftCount : solved.EdgeBarShiftCount || 0
+                });
+            }
+        }
+
+        var availableBays  =  [];
+        var cleanBays      =  [];
+        var allowedSorted  =  rules.BaysAllowed.slice().sort(function(a, b) { return a - b; });
+        var ci;
+        for (bi = 0; bi < allowedSorted.length; bi++) {
+            bays  =  allowedSorted[bi];
+            var anyExact    =  false;
+            var anyClean    =  false;
+            for (ci = 0; ci < candidates.length; ci++) {
+                if (candidates[ci].Bays !== bays || !candidates[ci].Exact) continue;
+                anyExact  =  true;
+                if (!candidates[ci].DisSpacedBars) anyClean  =  true;
+            }
+            if (anyExact) availableBays.push(bays);
+            if (anyClean) cleanBays.push(bays);
+        }
+
+        var bayPriority   =  VghLantern__RoofVentPlacement__AutoBayOrder(rules);
+        var bestCleanBays =  null;
+        for (bi = 0; bi < bayPriority.length; bi++) {
+            if (cleanBays.indexOf(bayPriority[bi]) >= 0) {
+                bestCleanBays  =  bayPriority[bi];
+                break;
+            }
+        }
+
+        function findCandidate(baysList, requireClean, preferModes) {
+            var bIdx, mIdx, cIdx, item;
+            for (bIdx = 0; bIdx < baysList.length; bIdx++) {
+                for (mIdx = 0; mIdx < preferModes.length; mIdx++) {
+                    for (cIdx = 0; cIdx < candidates.length; cIdx++) {
+                        item  =  candidates[cIdx];
+                        if (item.Bays !== baysList[bIdx] || item.Mode !== preferModes[mIdx] || !item.Exact) continue;
+                        if (requireClean && item.DisSpacedBars) continue;
+                        return item;
+                    }
+                }
+            }
+            return null;
+        }
+
+        var intent        =  String(opts.Intent || 'auto');
+        var prevDisSpaced =  opts.PreviousDisSpaced === true;
+        var chosen        =  null;
+
+        if (intent === 'bays') {
+            chosen  =  findCandidate([ reqBays ], true, modeOrder)
+                    || findCandidate([ reqBays ], false, modeOrder);
+        } else if (intent === 'perSide') {
+            chosen  =  findCandidate([ reqBays ], true, modeOrder)
+                    || findCandidate(bayPriority, true, modeOrder)
+                    || findCandidate([ reqBays ], false, modeOrder)
+                    || findCandidate(bayPriority, false, modeOrder);
+        } else if (intent === 'opener' || intent === 'resize') {
+            if (prevDisSpaced) {
+                chosen  =  findCandidate([ reqBays ], true, modeOrder)
+                        || findCandidate([ reqBays ], false, modeOrder)
+                        || findCandidate(bayPriority, true, modeOrder)
+                        || findCandidate(bayPriority, false, modeOrder);
+            } else {
+                chosen  =  findCandidate([ reqBays ], true, modeOrder)
+                        || findCandidate(bayPriority, true, modeOrder)
+                        || findCandidate([ reqBays ], false, modeOrder)
+                        || findCandidate(bayPriority, false, modeOrder);
+            }
+        } else if (intent !== 'inspect') {
+            chosen  =  findCandidate(bayPriority, true, modeOrder)
+                    || findCandidate(bayPriority, false, modeOrder);
+        }
+
+        return {
+            Matched       : !!chosen,
+            SetOutMode    : chosen ? chosen.Mode : currentMode,
+            VentBays      : chosen ? chosen.Bays : reqBays,
+            DisSpacedBars : chosen ? chosen.DisSpacedBars : false,
+            Result        : chosen ? chosen.Result : null,
+            AvailableBays : availableBays,
+            CleanBays     : cleanBays,
+            BestCleanBays : bestCleanBays,
+            ChangedMode   : !!chosen && chosen.Mode !== currentMode,
+            ChangedBays   : !!chosen && chosen.Bays !== reqBays
+        };
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Public API
 // -----------------------------------------------------------------------------
 
     return {
-        VghLantern__RoofVentPlacement__Solve           : VghLantern__RoofVentPlacement__Solve,
-        VghLantern__RoofVentPlacement__IsVentRequested : VghLantern__RoofVentPlacement__IsVentRequested,
+        VghLantern__RoofVentPlacement__Solve             : VghLantern__RoofVentPlacement__Solve,
+        VghLantern__RoofVentPlacement__ChooseArrangement : VghLantern__RoofVentPlacement__ChooseArrangement,
+        VghLantern__RoofVentPlacement__IsVentRequested   : VghLantern__RoofVentPlacement__IsVentRequested,
         VghLantern__RoofVentPlacement__S0              : VghLantern__RoofVentPlacement__S0,
         VghLantern__RoofVentPlacement__LeafEnvelope    : VghLantern__RoofVentPlacement__LeafEnvelope,
         VghLantern__RoofVentPlacement__ApplyMatrix     : VghLantern__RoofVentPlacement__ApplyMatrix,

@@ -74,11 +74,34 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     const FIELD_PER_SIDE     =  'Lantern__Ventilation__Config__VentsPerSide';
     const FIELD_SIDES        =  'Lantern__Ventilation__Config__VentSides';
     const FIELD_DL_VERSION   =  'Lantern__Ventilation__Config__DetailLibraryVersion';
+    const BARS_BLOCK         =  'Lantern__GlazingBars__Config';
+    const FIELD_SETOUT_MODE  =  'Lantern__GlazingBars__Config__SetOutMode';
     const OPENER_NONE        =  'none';
     const OPENER_ETR         =  'etr';                                      // <-- VghLantern__AppData__RoofVentOpenerDiagrams' keys
     const OPENER_MANUAL      =  'manual';
     const SIDE_BOTH          =  'both';
     const LONG_AXIS_X        =  'x';                                        // <-- Ridge runs Left to Right: the long slopes face Front and Back
+    const BAY_PILL_VALUES    =  [ 1, 2, 3 ];
+    // ------------------------------------------------------------
+
+
+    // MODULE CONSTANTS | Fields Whose Changes Re-Sync an Active Roof Vent
+    // ------------------------------------------------------------
+    // Size and target spacing edits can change ridge pane count or pane width
+    // so an active vent needs the opposite glaze bar set-out mode to stay even.
+    // SetOutMode itself is deliberately absent: clicking Bar Central or Panel
+    // Central in Glaze Bars is always a manual choice and is never overridden.
+    const GEOMETRY_SYNC_FIELDS  =  [
+        'Lantern__Form__Config__RoofForm',
+        'Lantern__Dimensions__Config__WidthMm',
+        'Lantern__Dimensions__Config__DepthMm',
+        'Lantern__Dimensions__Config__EavesDatumWidthMm',
+        'Lantern__Dimensions__Config__EavesDatumDepthMm',
+        'Lantern__Dimensions__Config__InternalUpstandWidthMm',
+        'Lantern__Dimensions__Config__InternalUpstandDepthMm',
+        'Lantern__BuildersUpstandAndBase__Config__UpstandThicknessMm',
+        'Lantern__GlazingBars__Config__TargetSpacingMm'
+    ];
     // ------------------------------------------------------------
 
 
@@ -102,6 +125,7 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     // the contract's longer solve name is kept as a second lookup.
     const PLACEMENT_GLOBAL        =  'VghLantern__Geometry__RoofVentPlacement';
     const PLACEMENT_SOLVE_NAMES   =  ['VghLantern__RoofVentPlacement__Solve', 'VghLantern__Geometry__RoofVentPlacement__Solve'];
+    const PLACEMENT_ARRANGE_NAME  =  'VghLantern__RoofVentPlacement__ChooseArrangement';
     const RULES_GLOBAL            =  'VghLantern__AppData__RoofVentRulesLoader';
     const RULES_GET_NAME          =  'VghLantern__RoofVentRulesLoader__GetRules';     // <-- null until loaded; the solve then reports VentRulesUnavailable
     const CONFIG_KEY              =  'VghLantern__LanternEditor__Config__Ventilation';
@@ -109,12 +133,13 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     // ------------------------------------------------------------
 
 
-    // MODULE STATE | Last Solve for the Panel
+    // MODULE STATE | Last Solve and Arrangement Inspect for the Panel
     // ------------------------------------------------------------
     // One panel render asks several controls about the same lantern; the
-    // answer is kept against the solved objects and the vent block's own
-    // text, so it is reused until either changes.
-    var VghLantern__Section__Ventilation__LastSolve  =  null;
+    // answer is kept against the solved objects, the vent block's own text and
+    // the loaded rules reference, so it is reused until any of them changes.
+    var VghLantern__Section__Ventilation__LastSolve        =  null;
+    var VghLantern__Section__Ventilation__LastArrangement  =  null;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -260,6 +285,16 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Find the Placement Arrangement Planner
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__ArrangementFn() {
+        var Placement  =  window[PLACEMENT_GLOBAL];
+        if (!Placement || typeof Placement[PLACEMENT_ARRANGE_NAME] !== 'function') return null;
+        return Placement[PLACEMENT_ARRANGE_NAME];
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Read the Detail Library Set-Out Rules
     // ------------------------------------------------------------
     function VghLantern__Section__Ventilation__Rules() {
@@ -337,11 +372,12 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
         if (!lantern) return null;
 
         var geometry   =  VghLantern__Section__Ventilation__Geometry(lantern);
+        var rules      =  VghLantern__Section__Ventilation__Rules();
         var signature  =  JSON.stringify(lantern[VENT_BLOCK] || {});
         var last       =  VghLantern__Section__Ventilation__LastSolve;
 
         if (last && last.Lantern === lantern && last.Skeleton === geometry.Skeleton
-                && last.BarSet === geometry.BarSet && last.Signature === signature) {
+                && last.BarSet === geometry.BarSet && last.Rules === rules && last.Signature === signature) {
             return last.Result;
         }
 
@@ -350,10 +386,49 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
             Lantern   : lantern,
             Skeleton  : geometry.Skeleton,
             BarSet    : geometry.BarSet,
+            Rules     : rules,
             Signature : signature,
             Result    : result
         };
         return result;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Inspect Available and Clean Bay Options Across Modes
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__PanelArrangement(lantern) {
+        if (!lantern) return null;
+
+        var arrangeFn  =  VghLantern__Section__Ventilation__ArrangementFn();
+        if (!arrangeFn) return null;
+
+        var geometry   =  VghLantern__Section__Ventilation__Geometry(lantern);
+        var rules      =  VghLantern__Section__Ventilation__Rules();
+        var signature  =  JSON.stringify(lantern[VENT_BLOCK] || {});
+        var last       =  VghLantern__Section__Ventilation__LastArrangement;
+
+        if (last && last.Lantern === lantern && last.Skeleton === geometry.Skeleton
+                && last.BarSet === geometry.BarSet && last.Rules === rules && last.Signature === signature) {
+            return last.Plan;
+        }
+
+        var plan  =  null;
+        try {
+            plan  =  arrangeFn(lantern, geometry.Skeleton, { Intent : 'inspect' }, rules);
+        } catch (e) {
+            console.warn('[VghLantern__Section__Ventilation] Roof vent arrangement inspect threw:', e);
+        }
+
+        VghLantern__Section__Ventilation__LastArrangement  =  {
+            Lantern   : lantern,
+            Skeleton  : geometry.Skeleton,
+            BarSet    : geometry.BarSet,
+            Rules     : rules,
+            Signature : signature,
+            Plan      : plan
+        };
+        return plan;
     }
     // ------------------------------------------------------------
 
@@ -454,26 +529,104 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | The Forced Bays Line Under Vent Bays, or ''
+    // HELPER FUNCTION | The Vent Bays Pill Value Shown
     // ------------------------------------------------------------
-    // JSON trumps JS, words too: the line's template lives only in the
+    // Always highlights the bay count actually on the roof when vents are active,
+    // so the pill never disagrees with a forced bay count on an older saved design.
+    function VghLantern__Section__Ventilation__DisplayBays(lantern) {
+        var result  =  VghLantern__Section__Ventilation__PanelSolve(lantern);
+        if (result && result.Enabled === true && typeof result.EffectiveBays === 'number') {
+            return result.EffectiveBays;
+        }
+        var block  =  (lantern && lantern[VENT_BLOCK]) || {};
+        return block[FIELD_BAYS];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Bay Pills Unavailable in Both Set-Out Modes
+    // ------------------------------------------------------------
+    // Greys out only bay counts that cannot fit in either Bar Central or Panel
+    // Central (for example 1 Bay ETR when one pane is under the ETR minimum).
+    function VghLantern__Section__Ventilation__UnavailableBayValues(lantern) {
+        var plan  =  VghLantern__Section__Ventilation__PanelArrangement(lantern);
+        if (!plan || !Array.isArray(plan.AvailableBays) || plan.AvailableBays.length === 0) return [];
+
+        var disabled  =  [];
+        for (var i = 0; i < BAY_PILL_VALUES.length; i++) {
+            if (plan.AvailableBays.indexOf(BAY_PILL_VALUES[i]) < 0) disabled.push(BAY_PILL_VALUES[i]);
+        }
+        return disabled;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Forced or Dis-Spaced Bays Line Under Vent Bays, or ''
+    // ------------------------------------------------------------
+    // JSON trumps JS, words too: the line's templates live only in the
     // Ventilation config. A typed fallback here had already drifted from it
     // (RELEASE 6, MANAGER 08-Dec-2026). A missing key is logged by the
     // ConfigLoader and the line names the key, so it reads as visibly wrong
     // rather than quietly reworded.
     function VghLantern__Section__Ventilation__ForcedBaysStatus(lantern) {
         var result  =  VghLantern__Section__Ventilation__PanelSolve(lantern);
-        if (!result || result.Enabled !== true || !result.BaysForcedReason) return '';
-        if (result.EffectiveBays === result.RequestedBays) return '';
+        if (!result || result.Enabled !== true) return '';
 
-        var cfg       =  VghLantern__Section__Ventilation__Config();
-        var reasons   =  cfg.ForcedBaysReasons || {};
-        var reason    =  reasons[result.BaysForcedReason] || result.BaysForcedReason;   // <-- An unknown reason shows its own code, never invented words
-        var template  =  VghLantern__Section__Ventilation__ConfigText(cfg, 'ForcedBaysTemplate');
-        if (template === '') return '[' + CONFIG_LABEL + ' -> ForcedBaysTemplate is missing]';
+        var cfg  =  VghLantern__Section__Ventilation__Config();
 
-        return template.replace('{bays}', VghLantern__Section__Ventilation__BaysWords(Number(result.EffectiveBays)))
-                       .replace('{reason}', reason);
+        if (result.BaysForcedReason && result.EffectiveBays !== result.RequestedBays) {
+            var reasons   =  cfg.ForcedBaysReasons || {};
+            var reason    =  reasons[result.BaysForcedReason] || result.BaysForcedReason;   // <-- An unknown reason shows its own code, never invented words
+            var template  =  VghLantern__Section__Ventilation__ConfigText(cfg, 'ForcedBaysTemplate');
+            if (template === '') return '[' + CONFIG_LABEL + ' -> ForcedBaysTemplate is missing]';
+
+            return template.replace('{bays}', VghLantern__Section__Ventilation__BaysWords(Number(result.EffectiveBays)))
+                           .replace('{reason}', reason);
+        }
+
+        if (result.DisSpacedBars === true) {
+            var plan  =  VghLantern__Section__Ventilation__PanelArrangement(lantern);
+            if (plan && typeof plan.BestCleanBays === 'number') {
+                var altTemplate  =  VghLantern__Section__Ventilation__ConfigText(cfg, 'DisSpacedWithCleanAltTemplate');
+                if (altTemplate === '') return '[' + CONFIG_LABEL + ' -> DisSpacedWithCleanAltTemplate is missing]';
+                return altTemplate.replace('{cleanBays}', VghLantern__Section__Ventilation__BaysWords(plan.BestCleanBays));
+            }
+            var onlyTemplate  =  VghLantern__Section__Ventilation__ConfigText(cfg, 'DisSpacedOnlyTemplate');
+            if (onlyTemplate === '') return '[' + CONFIG_LABEL + ' -> DisSpacedOnlyTemplate is missing]';
+            return onlyTemplate;
+        }
+
+        return '';
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Apply the Arrangement Planner's Set-Out Mode and Bays
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__ApplyArrangement(lantern, options) {
+        if (!lantern || !VghLantern__Section__Ventilation__HasVent(lantern)) return;
+
+        var arrangeFn  =  VghLantern__Section__Ventilation__ArrangementFn();
+        if (!arrangeFn) return;
+
+        var plan  =  null;
+        try {
+            plan  =  arrangeFn(lantern, null, options || {}, VghLantern__Section__Ventilation__Rules());
+        } catch (e) {
+            console.warn('[VghLantern__Section__Ventilation] Roof vent arrangement planner threw:', e);
+            return;
+        }
+        if (!plan || !plan.Matched) return;
+
+        var barsBlock  =  lantern[BARS_BLOCK];
+        if (barsBlock && plan.SetOutMode && barsBlock[FIELD_SETOUT_MODE] !== plan.SetOutMode) {
+            barsBlock[FIELD_SETOUT_MODE]  =  plan.SetOutMode;
+        }
+
+        var ventBlock  =  lantern[VENT_BLOCK];
+        if (ventBlock && typeof plan.VentBays === 'number' && ventBlock[FIELD_BAYS] !== plan.VentBays) {
+            ventBlock[FIELD_BAYS]  =  plan.VentBays;
+        }
     }
     // ------------------------------------------------------------
 
@@ -495,9 +648,11 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
     // FUNCTION | After the Roof Vent Card Is Written
     // ------------------------------------------------------------
     // From No Vent (or a legacy unchosen '') to a vent: the Vale standard set
-    // from config (R1). Back to No Vent: the Detail Library version recorded
-    // for the vent goes with it, since nothing is built from it any more.
-    // Between the two vents the bays and sides are left as chosen.
+    // from config (R1), then aligned to the cleanest set-out mode and bay count
+    // (preferring even-spaced 2 Bays over awkward dis-spaced triples).
+    // Back to No Vent: the Detail Library version recorded for the vent goes
+    // with it. Between the two vents: keeps the user's bays when still valid,
+    // or aligns cleanly if the new opener's minimum width requires it.
     function VghLantern__Section__Ventilation__AfterOpenerWrite(lantern, previousValue, nextValue) {
         var block  =  lantern ? lantern[VENT_BLOCK] : null;
         if (!block) return;
@@ -510,12 +665,78 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
             if (typeof standard.VentBays === 'number')     block[FIELD_BAYS]      =  standard.VentBays;
             if (typeof standard.VentsPerSide === 'number') block[FIELD_PER_SIDE]  =  standard.VentsPerSide;
             if (typeof standard.VentSides === 'string')    block[FIELD_SIDES]     =  standard.VentSides;
+            VghLantern__Section__Ventilation__ApplyArrangement(lantern, { Intent : 'auto' });
+        } else if (wasVent && isVent) {
+            var prevCopy   =  Object.assign({}, lantern);
+            var prevBlock  =  Object.assign({}, block);
+            prevBlock[FIELD_OPENER]  =  previousValue;
+            prevCopy[VENT_BLOCK]     =  prevBlock;
+            var prevSolved  =  VghLantern__Section__Ventilation__SolvePlacement(prevCopy, null, null);
+            var prevDisSpaced  =  !!(prevSolved && prevSolved.Enabled === true && prevSolved.DisSpacedBars === true);
+            VghLantern__Section__Ventilation__ApplyArrangement(lantern, { Intent : 'opener', PreviousDisSpaced : prevDisSpaced });
         }
 
         if (nextValue === OPENER_NONE && FIELD_DL_VERSION in block) {
             delete block[FIELD_DL_VERSION];
         }
 
+        VghLantern__Section__Ventilation__AfterVentWrite(lantern);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | After the Vent Bays Pill Is Written
+    // ------------------------------------------------------------
+    // Aligns Bar Central / Panel Central so 1 Bay, 2 Bays and 3 Bays can each
+    // cycle onto their matching ridge-centre parity, preferring even glaze bars
+    // and allowing explicit override onto a dis-spaced arrangement when asked.
+    function VghLantern__Section__Ventilation__AfterBaysWrite(lantern, previousValue, nextValue) {
+        VghLantern__Section__Ventilation__ApplyArrangement(lantern, {
+            Intent        : 'bays',
+            RequestedBays : Number(nextValue)
+        });
+        VghLantern__Section__Ventilation__AfterVentWrite(lantern);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | After the Vents Per Side Pill Is Written
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__AfterPerSideWrite(lantern) {
+        VghLantern__Section__Ventilation__ApplyArrangement(lantern, { Intent : 'perSide' });
+        VghLantern__Section__Ventilation__AfterVentWrite(lantern);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Does This Field Change Ridge Length or Glaze Bar Pitch?
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__IsGeometrySyncField(fieldName) {
+        return GEOMETRY_SYNC_FIELDS.indexOf(fieldName) >= 0;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Is the Active Vent Currently Dis-Spacing Any Glaze Bars?
+    // ------------------------------------------------------------
+    function VghLantern__Section__Ventilation__IsCurrentlyDisSpaced(lantern) {
+        if (!lantern || !VghLantern__Section__Ventilation__HasVent(lantern)) return false;
+        var solved  =  VghLantern__Section__Ventilation__SolvePlacement(lantern, null, null);
+        return !!(solved && solved.Enabled === true && solved.DisSpacedBars === true);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Re-Sync an Active Vent After a Size or Target Spacing Write
+    // ------------------------------------------------------------
+    // Keeps glaze bars even across ridge-pane parity transitions while resizing,
+    // while preserving an explicit dis-spaced override the user already chose.
+    function VghLantern__Section__Ventilation__AfterGeometryFieldWrite(lantern, previousDisSpaced) {
+        if (!lantern || !VghLantern__Section__Ventilation__HasVent(lantern)) return;
+        VghLantern__Section__Ventilation__ApplyArrangement(lantern, {
+            Intent            : 'resize',
+            PreviousDisSpaced : previousDisSpaced === true
+        });
         VghLantern__Section__Ventilation__AfterVentWrite(lantern);
     }
     // ------------------------------------------------------------
@@ -615,11 +836,14 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
                     { Value : 2, Label : '2 Bays', Disabled : false },
                     { Value : 3, Label : '3 Bays', Disabled : false }
                 ],
-                VisibleWhen   : VghLantern__Section__Ventilation__ShowsVentControls,
-                DisabledWhen  : VghLantern__Section__Ventilation__PyramidNote,
-                StatusWhen    : VghLantern__Section__Ventilation__ForcedBaysStatus,
-                CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
-                AfterWrite    : VghLantern__Section__Ventilation__AfterVentWrite
+                VisibleWhen        : VghLantern__Section__Ventilation__ShowsVentControls,
+                DisabledWhen       : VghLantern__Section__Ventilation__PyramidNote,
+                DisabledValuesWhen : VghLantern__Section__Ventilation__UnavailableBayValues,
+                DisplayValue       : VghLantern__Section__Ventilation__DisplayBays,
+                AllowSameValueWrite: true,
+                StatusWhen         : VghLantern__Section__Ventilation__ForcedBaysStatus,
+                CommitCheck        : VghLantern__Section__Ventilation__CheckCandidate,
+                AfterWrite         : VghLantern__Section__Ventilation__AfterBaysWrite
             },
             {
                 Key           : 'ventsPerSide',
@@ -635,7 +859,7 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
                 VisibleWhen   : VghLantern__Section__Ventilation__ShowsVentControls,
                 DisabledWhen  : VghLantern__Section__Ventilation__PyramidNote,
                 CommitCheck   : VghLantern__Section__Ventilation__CheckCandidate,
-                AfterWrite    : VghLantern__Section__Ventilation__AfterVentWrite
+                AfterWrite    : VghLantern__Section__Ventilation__AfterPerSideWrite
             },
             {
                 Key           : 'ventSides',                         // <-- LAST in the section (R3)
@@ -670,6 +894,9 @@ const VghLantern__LanternEditor__Section__Ventilation = (function() {
         VghLantern__Section__Ventilation__CheckCandidate              : VghLantern__Section__Ventilation__CheckCandidate,
         VghLantern__Section__Ventilation__NoteText                    : VghLantern__Section__Ventilation__NoteText,
         VghLantern__Section__Ventilation__SideUsed                    : VghLantern__Section__Ventilation__SideUsed,
+        VghLantern__Section__Ventilation__IsGeometrySyncField         : VghLantern__Section__Ventilation__IsGeometrySyncField,
+        VghLantern__Section__Ventilation__IsCurrentlyDisSpaced        : VghLantern__Section__Ventilation__IsCurrentlyDisSpaced,
+        VghLantern__Section__Ventilation__AfterGeometryFieldWrite     : VghLantern__Section__Ventilation__AfterGeometryFieldWrite,
         VghLantern__Section__Ventilation__RecordDetailLibraryVersion  : VghLantern__Section__Ventilation__RecordDetailLibraryVersion
     };
 

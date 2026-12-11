@@ -91,6 +91,9 @@
                 "Centring"         : "the nearest bay count that centres on the ridge"
             },
             "ForcedBaysNote"       : "Shown under Vent Bays when the placement solve uses a different bay count from the one chosen (R4, D5). {bays} becomes '1 Bay', '2 Bays' or '3 Bays'.",
+            "DisSpacedWithCleanAltTemplate" : "Outer glaze bars adjusted at the ridge blocks. Choose {cleanBays} for even glaze bar spacing.",
+            "DisSpacedOnlyTemplate"         : "Outer glaze bars adjusted at the ridge blocks to fit this ridge.",
+            "DisSpacedBaysNote"    : "Shown under Vent Bays when the active vent moves or adds an outer glaze bar at a ridge block (DisSpacedBars true). {cleanBays} becomes the cleanest even-spaced bay count such as '2 Bays' when one exists across Bar Central or Panel Central.",
             "RefusalWords"         : {
                 "VentTooNarrowAtRidgeBlocks" : "The vent would be too narrow once it stops at the ridge blocks ({BuiltWidthMm} mm; the {Opener} vent needs at least {SingleBayMinMm} mm). Make the lantern longer or choose No Vent.",
                 "VentEdgePaneTooNarrow"      : "This vent needs a glaze bar at its edge by the ridge block, which would leave a pane of glass only {PaneWidthMm} mm wide; a pane needs at least {MinPaneWidthMm} mm. Choose a wider glaze bar spacing or No Vent.",

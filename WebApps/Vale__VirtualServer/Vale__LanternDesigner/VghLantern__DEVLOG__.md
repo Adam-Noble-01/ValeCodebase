@@ -3,6 +3,148 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.24 - 11-Dec-2026
+### FEATURE | Its own installed app: no more "Open in ValeVision", Install App in the menu, launches into the open window
+
+Adam, 11-Dec-2026: "Make the lantern designer install as its own proper PWA App, it keeps trying to open the main vale
+app which is incorrect. Its its own seperate app from ValeVision 3D etc so needs to be instalable as its own PWA appm
+and have full Pwa app suport." He then chose to shrink ValeVision's app to its own pages, and to keep the V icon for
+now. Numbered after the v0.10.23 entry below, written the same day in another session.
+
+---
+
+#### WHAT CHANGED
+
+- **Root cause (outside this app):** the installed ValeVision app (ValeVision Gallery's manifest) had `scope` `/`, the
+  whole site, with `handle_links` `preferred`. Chrome and Edge never offer to install an app whose start page lies
+  inside an installed app's scope (Chromium's `CheckNewWebAppConflictsWithExistingInstallation`, then the banner's
+  "already installed"), on computers and on Android alike, and offer "Open in ValeVision" instead. Anyone with
+  ValeVision installed could never install Lantern Designer. Lantern Designer's own manifest was already an app of its
+  own (`id` `/lantern-designer/`).
+- **The fix, Adam's decision:** ValeVision's `scope` is now `/project-gallery/` (ValeVision Gallery 1.7.4). Lantern
+  Designer, and every other Vale app under its own route, can now be installed as an app of its own.
+- **Manifest (`VghLantern__Pwa__Manifest__.webmanifest`):**
+  - `start_url` and `scope` written in full as `/lantern-designer/` (they were `./`, the same place);
+  - `related_applications` names this manifest with its `id`: Chrome and Edge on a computer answer
+    `getInstalledRelatedApps` only for entries that carry the id, so the install card and Install App can now tell
+    that the app is already installed;
+  - `launch_handler` `focus-existing` (was `navigate-existing`, which reloaded the open window on every launch);
+  - `display_override` removed: its first choice, `window-controls-overlay`, had no title bar support in the header.
+- **New module `01__AppCore/VghLantern__AppCore__InstalledApp__.js` 0.0.1:**
+  - launches: a plain launch only focuses the open window; a launch that carries a link (a query or a hash, such as a
+    terms QR link) is followed, and while a design is open it asks first ("Open the Link?", words in
+    `VghLantern__InstalledApp__Config` in the main config);
+  - `IsAppWindow()` and `OfferInstall()` for the menu.
+- **Install App in the avatar menu** (after Home Screen, in a browser tab only): the shared install card for this
+  browser, the illustrated guide in a new tab where the browser cannot install apps (Firefox on a PC), or a toast when
+  the app is already installed. `VghLantern__UserLogin__AccountMenu__.js` 2.0.1, words in `Na__UserLogin__Config.json`.
+- **Service worker (`2026-12-11-1`):** reads only its own cache when offline (it read every Vale app's caches through
+  `caches.match`), keeps the app page, the manifest and both icons from install, and opens the kept app page for an
+  offline launch or a link with a query.
+- The shared `Shared__AppInstall` script 1.4.1: notes only, no change in behaviour.
+
+---
+
+#### CHECKED
+
+- Every changed script passes `node --check`; every changed JSON file and manifest parses.
+- A test bench running the real module and menu in a stand-in browser: 24 of 24 pass (a plain launch only focuses; the
+  launch that opened the window is ignored, even after the address is rewritten; a link with no design open is
+  followed; with a design open it asks first; other sites are ignored; every Install App path; the menu in a tab and in
+  the app window; both toasts; no config words missing).
+- My own testing server on port 8039: smoke CLEAN (634 requests, 0 failures, all 4 account levels 200, nothing missing
+  from the deploy map).
+- The real page, once, in headless Edge 158: the module and `launchQueue` present, Install App after Home Screen, the
+  worker scoped to `/lantern-designer/` with only `vghlantern-shell-2026-12-11-1`. Edge parses the manifest (id, start
+  and scope `/lantern-designer/`) with no manifest or installability errors, and ValeVision's with scope
+  `/project-gallery/`. Console: only the signed-out 401 and the testing server's missing deploy stamp.
+- **Not checked:** the before and after with ValeVision installed. Chrome and Edge 158 do not expose their test
+  install command (the DevTools PWA domain) in these builds, so an installed ValeVision could not be set up headless.
+  The refusal is proven from Chromium's source; to be confirmed on the live site after the push.
+
+---
+
+#### FILES
+
+- `VghLantern__Pwa__Manifest__.webmanifest`, `VghLantern__Pwa__ServiceWorker__.js`, `index.html` (the new module's tag),
+  `VghLantern__README__.md`
+- `02__Src__AppModules\01__AppCore\VghLantern__AppCore__InstalledApp__.js` (new)
+- `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (AppVersion 0.10.24,
+  `VghLantern__InstalledApp__Config`)
+- `02__Src__AppModules\08__System__UserLogin\` : `VghLantern__UserLogin__AccountMenu__.js`, `Na__UserLogin__Config.json`
+- Outside this app: `Vale__ValeVisionGallery\ValeVisionGallery__Pwa__Manifest__.webmanifest` (scope, Gallery 1.7.4)
+  and `AppAssets__CommonApplicationAssets\Shared__AppInstall\ValeShared__AppInstall__.js` (notes, 1.4.1)
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.23 - 11-Dec-2026
+### FIX | Roof vent bay arrangement and glaze bar set-out sync; spire finial ridge seating
+
+Adam, 11-Dec-2026: "when in that sitation prefer 2 bays width but allow for cycle so user can pick which arrangement
+but auto try and add the best type for the glazebar spacing to avoid these awkward small triples, triples should always
+aim to not create dis-spaced glazebars (out of sync) but iof required can be overidden asnd toggled on" and "The spire
+finial does not sit on the ridge cap,m so move it up to suit."
+
+---
+
+#### WHAT CHANGED
+
+- **Root cause of the out-of-sync bars and non-responsive bay pills:** `Mode01` (Bar Central) and `Mode02` (Panel
+  Central) have opposite ridge-centre parity. On any odd ridge pane count (`P = 3`, such as 4300 x 3070 at 410 mm,
+  4210 x 3070 at 380 mm, or the 3000 x 2000 seed), `Mode01` cannot centre 2 bays, so it forced a 3-bay vent touching
+  both ridge end blocks and pulled both outer glaze bars inward by 64.8 mm; pressing between 2 Bays and 3 Bays stayed
+  in `Mode01` and forced 3 Bays every time. In `Mode02` on the exact same pitch, a 2-bay vent centres cleanly strictly
+  inside the ridge blocks with zero bars moved.
+- **Pure arrangement planner (`VghLantern__RoofVentPlacement__ChooseArrangement`):** added to
+  `VghLantern__Geometry__RoofVentPlacement__.js`, alongside `DisSpacedBars` and `EdgeBarShiftCount` on the `Solve`
+  result. When falling back on a fixed set-out mode, `ChooseSingle` and `ChooseTwo` now prefer in-sync windows over
+  dis-spaced ones while always honouring an explicit requested bay count. Across both set-out modes, `ChooseArrangement`
+  prefers even-spaced 2 Bays when adding a vent, switches `SetOutMode` when cycling 1, 2 or 3 Bays or changing Vents Per
+  Side so every valid bay count works, and keeps active vents aligned during size or target spacing edits without
+  overriding explicit manual `Bar Set Out` clicks in Glaze Bars.
+- **Ventilation controls and hints:** `ventBays` now shows the effective bay count (`DisplayValue`), greys out only bay
+  counts impossible in both modes (`DisabledValuesWhen`), accepts re-clicks on an already stored value
+  (`AllowSameValueWrite`) so older saved `Mode01` designs with forced bays snap cleanly to `Mode02` when 2 Bays is
+  pressed, and shows a config-driven note (`DisSpacedWithCleanAltTemplate` / `DisSpacedOnlyTemplate` in
+  `Na__LanternEditor__Config.json`) whenever an active vent adjusts outer glaze bars at the ridge blocks.
+  `VghLantern__Env2d__DimensionEditor__.js` and `ControlPanel__RefreshValuesInPlace` stay in sync with resize updates.
+- **Spire finial (`50_2001__Finial__Spire__.json`):** removed the obsolete -30 mm to +30 mm cylindrical mounting spigot
+  (25 faces in 3D, 3 lines in each 2D elevation), closed the base disc (`F1753`) into a watertight manifold solid, and
+  raised the 3D mesh and Front/Right 2D elevations by 70 mm so the base seats flat at local Z 100 mm on top of the ridge
+  end caps (`47_1011` and `47_1012`), matching the ball finial (`50_1001`). Regenerated
+  `VghLantern__ComponentDataIndex__.json` and bumped `MODEL_BUILD_TOKEN` in `VghLantern__ProjectedEdges__LineworkStore__.mjs`
+  to `2026-12-11-spire-finial-seating-v12`.
+
+---
+
+#### CHECKED
+
+- All 14 `VghLantern__DevCheck__*.cjs` scripts pass (0 failures), including new `ChooseArrangement`, bay cycling,
+  override hint, resize sync and legacy-save checks in `VghLantern__DevCheck__RoofVentPlacement__.cjs` and 3D + 2D
+  seating assertions for `50_2001` in `VghLantern__DevCheck__RidgeEndCapAndFinial__.cjs`.
+- Local testing server smoke crawl on port 8039: CLEAN (633 requests, 0 load failures, all 4 account levels 200).
+- Live headless browser verification on 4300 x 3070 at 410 mm: adding Manual Winder lands on `Mode02` + 2 Bays with
+  uniform 410 mm glaze bars; clicking 3 Bays toggles `Mode01` + 3 Bays with the 2 Bays even-spacing note; clicking 2 Bays
+  and 1 Bay cycles cleanly; switching to ETR promotes to `Mode02` + 2 Bays and disables 1 Bay; close-up 3D and 2D
+  confirm the spire finial base sits flush on the ridge end cap at Z 100 mm.
+
+---
+
+#### FILES
+
+- `02__Src__AppModules\04__MathUtils__LanternGeometry\VghLantern__Geometry__RoofVentPlacement__.js`
+- `02__Src__AppModules\05__Env2d__SvgRenderPipeline\VghLantern__Env2d__DimensionEditor__.js`
+- `02__Src__AppModules\20__System__LanternAssembly__EditorMode\` : `Na__LanternEditor__Config.json`,
+  `VghLantern__LanternEditor__ControlDescriptors__.js`, `VghLantern__LanternEditor__ControlPanel__.js`,
+  `VghLantern__LanternEditor__Section__Ventilation__.js`
+- `02__Src__AppModules\27__System__ProjectedEdges2d\VghLantern__ProjectedEdges__LineworkStore__.mjs`
+- `05__Data__LanternComponentLibrary\` : `50_1000__Roof__Finials\50_2001__Finial__Spire__.json`,
+  `VghLantern__ComponentDataIndex__.json` (regenerated)
+- `60__Dev__WebBuildUtils\` : `VghLantern__DevCheck__RoofVentPlacement__.cjs`,
+  `VghLantern__DevCheck__RidgeEndCapAndFinial__.cjs`
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.20 - 08-Dec-2026
 ### FEATURE | SketchUp export: roof vents from the Detail Library, one group per vent, and the Importer 1.7.1
 

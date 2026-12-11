@@ -521,6 +521,7 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
             CommitCheck   : (typeof descriptor.CommitCheck === 'function') ? descriptor.CommitCheck : null,
             AfterWrite    : (typeof descriptor.AfterWrite === 'function') ? descriptor.AfterWrite : null,
             DisplayValue  : (typeof descriptor.DisplayValue === 'function') ? descriptor.DisplayValue : null,
+            AllowSameValueWrite : descriptor.AllowSameValueWrite === true,
             Children      : []
         };
 
@@ -761,9 +762,24 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
             return { DidChange : false, Value : block[descriptor.Field] };
         }
 
-        if (block[descriptor.Field] === nextValue) {
+        var sameValue  =  block[descriptor.Field] === nextValue;
+        if (sameValue && !descriptor.AllowSameValueWrite) {
             return { DidChange : false, Value : nextValue };
         }
+
+        // Snapshot before an AllowSameValueWrite so clicking a pill that is already
+        // stored (for example, 2 Bays on a Mode01 lantern where placement forced 3)
+        // runs AfterWrite to align SetOutMode, yet still returns DidChange false if
+        // nothing on the lantern actually changed.
+        var beforeSnapshot     =  sameValue ? JSON.stringify(lantern) : '';
+        var VentSection        =  window.VghLantern__LanternEditor__Section__Ventilation;
+        var syncsVent          =  !sameValue && VentSection
+                               && typeof VentSection.VghLantern__Section__Ventilation__IsGeometrySyncField === 'function'
+                               && VentSection.VghLantern__Section__Ventilation__IsGeometrySyncField(descriptor.Field);
+        var prevVentDisSpaced  =  syncsVent
+                               && typeof VentSection.VghLantern__Section__Ventilation__IsCurrentlyDisSpaced === 'function'
+                               ? VentSection.VghLantern__Section__Ventilation__IsCurrentlyDisSpaced(lantern)
+                               : false;
 
         var previousValue  =  block[descriptor.Field];
         block[descriptor.Field]  =  nextValue;
@@ -790,9 +806,19 @@ const VghLantern__LanternEditor__ControlDescriptors = (function() {
             PlanSizeBasis.VghLantern__PlanSizeBasis__AfterFieldWrite(lantern, descriptor.Field, previousValue);
         }
 
+        // Keep an active roof vent aligned with the cleanest glaze bar set-out when
+        // dimensions or bar spacing change, without overriding manual SetOutMode clicks.
+        if (syncsVent && typeof VentSection.VghLantern__Section__Ventilation__AfterGeometryFieldWrite === 'function') {
+            VentSection.VghLantern__Section__Ventilation__AfterGeometryFieldWrite(lantern, prevVentDisSpaced);
+        }
+
         // A section's own follow-on to its write (the roof vent standard set).
         // Inside WriteValue, so a CommitCheck copy sees exactly what will be stored.
         if (descriptor.AfterWrite) descriptor.AfterWrite(lantern, previousValue, nextValue);
+
+        if (sameValue && JSON.stringify(lantern) === beforeSnapshot) {
+            return { DidChange : false, Value : nextValue };
+        }
 
         return { DidChange : true, Value : nextValue };
     }

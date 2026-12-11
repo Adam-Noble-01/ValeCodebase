@@ -6,10 +6,9 @@
     "categories": ["productivity", "business", "utilities"],
     "lang": "en-GB",
     "dir": "ltr",
-    "start_url": "./",
-    "scope": "./",
+    "start_url": "/lantern-designer/",
+    "scope": "/lantern-designer/",
     "display": "standalone",
-    "display_override": ["window-controls-overlay", "standalone", "minimal-ui", "browser"],
     "orientation": "any",
     "theme_color": "#172b3a",
     "background_color": "#172b3a",
@@ -20,9 +19,9 @@
         { "src": "01__AppAssets__VghLantern/Na__VghLanternApp__Icon__512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
     ],
     "related_applications": [
-        { "platform": "webapp", "url": "https://app.valegardenhouses.com/lantern-designer/VghLantern__Pwa__Manifest__.webmanifest" }
+        { "platform": "webapp", "url": "https://app.valegardenhouses.com/lantern-designer/VghLantern__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/lantern-designer/" }
     ],
-    "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+    "launch_handler": { "client_mode": ["focus-existing", "auto"] },
     "handle_links": "preferred",
     "prefer_related_applications": false
 }

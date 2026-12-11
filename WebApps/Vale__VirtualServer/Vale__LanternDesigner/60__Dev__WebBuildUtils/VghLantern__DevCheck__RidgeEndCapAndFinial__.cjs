@@ -195,9 +195,24 @@ const ridgeSkeleton = (axis, half, level) => ({
     const finial = readJson(path.join(LIB, '50_1000__Roof__Finials/50_1001__Finial__Ball__SmallVariantBallFinial__.json'));
     const finialBox = finial['Na__Asset__Mesh3D']['Na__Geometry__BoundingBox'];
 
-    check('the finial base sits exactly on the cap top face',
+    check('the ball finial base sits exactly on the cap top face',
         near(finialBox['Na__Geometry__MinZ_mm'], capBox['Na__Geometry__MaxZ_mm']),
-        `(finial from ${finialBox['Na__Geometry__MinZ_mm']}mm, cap top ${capBox['Na__Geometry__MaxZ_mm']}mm)`);
+        `(ball finial from ${finialBox['Na__Geometry__MinZ_mm']}mm, cap top ${capBox['Na__Geometry__MaxZ_mm']}mm)`);
+
+    const spire      = readJson(path.join(LIB, '50_1000__Roof__Finials/50_2001__Finial__Spire__.json'));
+    const spireBox   = spire['Na__Asset__Mesh3D']['Na__Geometry__BoundingBox'];
+    const spireFront = spire['Na__Asset__Elevation2D__Front']['Na__Geometry__BoundingBox'];
+    const spireRight = spire['Na__Asset__Elevation2D__Right']['Na__Geometry__BoundingBox'];
+
+    check('the spire finial 3D base sits exactly on the cap top face',
+        near(spireBox['Na__Geometry__MinZ_mm'], capBox['Na__Geometry__MaxZ_mm']),
+        `(spire 3D from ${spireBox['Na__Geometry__MinZ_mm']}mm to ${spireBox['Na__Geometry__MaxZ_mm']}mm, cap top ${capBox['Na__Geometry__MaxZ_mm']}mm)`);
+    check('the spire finial 2D elevations sit on the cap top face',
+        near(spireFront['Na__Geometry__MinY_mm'], capBox['Na__Geometry__MaxZ_mm'])
+        && near(spireRight['Na__Geometry__MinY_mm'], capBox['Na__Geometry__MaxZ_mm'])
+        && near(spireFront['Na__Geometry__MaxY_mm'], spireBox['Na__Geometry__MaxZ_mm'])
+        && near(spireRight['Na__Geometry__MaxY_mm'], spireBox['Na__Geometry__MaxZ_mm']),
+        `(front ${spireFront['Na__Geometry__MinY_mm']}..${spireFront['Na__Geometry__MaxY_mm']}mm, right ${spireRight['Na__Geometry__MinY_mm']}..${spireRight['Na__Geometry__MaxY_mm']}mm)`);
 
     const apexBox = apexAsset['Na__Asset__Mesh3D']['Na__Geometry__BoundingBox'];
     check('the pyramid variant shares the seating band',

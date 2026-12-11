@@ -1,5 +1,29 @@
 # ValeVision Gallery: DEVLOG
 
+## Version 1.7.4, 11-Dec-2026: The Installed App Covers ValeVision's Own Pages Only
+
+**Asked by Adam:** "Make the lantern designer install as its own proper PWA App, it keeps trying to open the main vale
+app which is incorrect." He then chose to shrink ValeVision's app to its own pages (11-Dec-2026), reversing the
+whole-site scope of version 1.1.0.
+
+**Changes:**
+- The manifest's `scope` is `/project-gallery/` (it was `/`, the whole site). With `/`, every Vale app's pages lay
+  inside the installed ValeVision app, and Chrome and Edge never offer to install an app whose start page is inside an
+  installed app's scope: they offered "Open in ValeVision" instead. Lantern Designer, ValeVision 3D, AURA, Theia and
+  the Detail Library can now be installed as apps of their own.
+- `id` stays `/`, so installed copies carry on as the same app and pick up the new scope at a later launch (Chrome and
+  Edge look at the manifest again at most once a day). If one does not, uninstall ValeVision and install it again once.
+- What changes for people with ValeVision installed:
+  - opening a project in ValeVision 3D or AURA from ValeVision still works in the same window, but the browser now
+    shows its bar for a page outside the app, with the address (the grey bar version 1.1.0 had removed);
+  - on Android, links to the other Vale apps no longer open in the ValeVision app;
+  - "Open in the ValeVision app" (the shared install card, 1.4.1) can only offer itself on ValeVision's own pages.
+- No code or service worker change: the worker was already scoped to this route.
+- Files: `ValeVisionGallery__Pwa__Manifest__.webmanifest`.
+- Checked: headless Edge 158, on the Lantern Designer testing server, parses the manifest as id `/`, start
+  `/project-gallery/` and scope `/project-gallery/`, with no manifest or installability errors. Not checked: an
+  installed ValeVision taking up the new scope (to be seen on the live site after the push).
+
 ## Version 1.7.3, 09-Dec-2026: Designer Productivity Chart in the KPI Report
 
 **Asked by Adam:** "in the KPI Section do a similar char for designers so i can guage who is the most prolific

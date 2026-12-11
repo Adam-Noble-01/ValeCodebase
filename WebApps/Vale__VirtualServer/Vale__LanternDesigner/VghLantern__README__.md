@@ -14,7 +14,7 @@ ValeVision and ValeVision 3D.
 | Sign-in | the shared Vale sign-in: `Server__Api\Api__Shared` and `AppAssets__CommonApplicationAssets\Shared__UserLogin` |
 | Per-user settings | `Server__UserAccountData\UserData__UserAppConfigs\LanternDesigner\UserConfig__<USR code>__LanternDesigner__.json` |
 | Component and profile libraries | `05__Data__LanternComponentLibrary`, `06__Data__LanternProfileLibrary`, `VghLantern__AssetRegistry__.json` (rebuilt with the utilities in `60__Dev__WebBuildUtils`) |
-| Install, updates, activity | `VghLantern__Pwa__Manifest__.webmanifest` and `VghLantern__Pwa__ServiceWorker__.js` (scope `/lantern-designer/`), and the shared `Shared__AppInstall`, `Shared__AppUpdate` and `Shared__ActivityLog` scripts in `index.html` |
+| Install, updates, activity | Its own installed app (11-Dec-2026): `VghLantern__Pwa__Manifest__.webmanifest` (id, start and scope `/lantern-designer/`, launches `focus-existing`), `VghLantern__Pwa__ServiceWorker__.js` (its own caches only) and `01__AppCore/VghLantern__AppCore__InstalledApp__.js` (launches into the open window, Install App in the avatar menu); the shared `Shared__AppInstall`, `Shared__AppUpdate` and `Shared__ActivityLog` scripts in `index.html` |
 
 - **The Master Library is the single source of truth** (Adam, 15-Oct-2026). A project may have a ValeVision model and
   no lanterns, lanterns and no model, or both. A design's key is its library project id (`Metadata__LibraryId`, e.g.

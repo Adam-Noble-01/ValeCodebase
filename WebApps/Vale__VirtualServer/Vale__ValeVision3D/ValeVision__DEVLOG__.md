@@ -3,6 +3,8 @@
 # ---------------------------------------------------------
 ## ValeVision3D v2.99.36 - 11-Dec-2026 - Annotations: Snap to Vertex, Edge and Face, General Note, and Scenes Shown Clean
 
+**Live (Adam: "Yes, push it"), 11-Dec-2026 17:43 UTC:** valevision3d (14 files replaced, nothing deleted) and the Harvey record (projects stamp 20261211-174311, the record only). The v2.99.35 page files and the API were on the server already, the API files since 16:28 UTC with `vale@ValeVision3D` restarted at 16:47 UTC, so it runs them; checked through Cloudflare: the page 200, the API health ok, four files byte-identical to the PC by SHA-256 (index.html among them), and on the server the record carries the note, both nibs and eleven clean scenes. Not looked at signed in on the live site.
+
 ### Adam: "We need to add different snap modes (vertex, edge, and face mode) and then the ability to toggle all on and off independently within that drawing menu so that we can snap to different things."
 
 ### Adam: "changer "Vale Feeling Note" to "General Note""

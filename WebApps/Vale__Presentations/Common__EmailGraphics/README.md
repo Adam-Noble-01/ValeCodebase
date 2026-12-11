@@ -15,3 +15,6 @@ Keep the two folders the same. Never change or delete a file an email has alread
 | `Icon__LayoutEditor__Image__144px__.png` | A picture frame | ValeVision Gallery, or pictures in general | `Vale__VirtualServer\Vale__ValeVision3D\01__AppAssets__ValeVision\UiIcons__MenuIcons__LayoutEditor\Icon__LayoutEditor__Image__.svg` |
 
 Made with the vgh-internal-emails skill: `python scripts\email_images.py icon <svg> --out <this folder>\<name>__144px__.png`.
+
+| `Icon__ToolsMenu__Annotations__144px__.png` | `Vale__ValeVision3D/01__AppAssets__ValeVision/UiIcons__MenuIcons__ToolsMenu/Icon__ToolsMenu__Annotations__.svg` |
+| `Icon__ToolsMenu__ShareLink__144px__.png` | `Vale__ValeVision3D/01__AppAssets__ValeVision/UiIcons__MenuIcons__ToolsMenu/Icon__ToolsMenu__ShareLink__.svg` |

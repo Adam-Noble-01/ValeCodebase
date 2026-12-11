@@ -777,7 +777,7 @@
         ]
     },
     "Navmode__OrbitMaxDistanceMm": 35000,
-    "_rev": 29,
+    "_rev": 52,
     "FogPlane__Config": {
         "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
         "FogPlane__Config__Enabled": true,
@@ -812,45 +812,44 @@
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_2.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
-                        "Camera__DefaultPos__PosX": 10425,
-                        "Camera__DefaultPos__PosY": 1478,
-                        "Camera__DefaultPos__PosZ": -15202
+                        "Camera__DefaultPos__PosX": 10976,
+                        "Camera__DefaultPos__PosY": 1292,
+                        "Camera__DefaultPos__PosZ": -14271
                     },
                     "Camera__DefaultRotation": {
-                        "Camera__DefaultRotation__RotX": 0,
-                        "Camera__DefaultRotation__RotY": -2.482,
-                        "Camera__DefaultRotation__RotZ": 0
+                        "Camera__DefaultRotation__RotX": -3.1228,
+                        "Camera__DefaultRotation__RotY": -0.5281,
+                        "Camera__DefaultRotation__RotZ": -3.1321
                     },
                     "Camera__DefaultMisc": {
                         "Camera__DefaultMisc__Fov": 62
                     }
                 },
                 "PresentationMode__Scene__OrbitHelperCubePosition": {
-                    "OrbitHelperCube__Position__Description": "Scene orbit target position derived from SketchUp camera.target. Values are integer millimetres; convert to 3D units in code.",
-                    "OrbitHelperCube__Position__PosX": 13293,
-                    "OrbitHelperCube__Position__PosY": 1478,
-                    "OrbitHelperCube__Position__PosZ": -11504
+                    "OrbitHelperCube__Position__Description": "Scene orbit target position. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 13495,
+                    "OrbitHelperCube__Position__PosY": 1211,
+                    "OrbitHelperCube__Position__PosZ": -9953
                 },
                 "PresentationMode__Scene__ModelLayerVisibility": {
                     "ValeVision__MainBuildingModel__Existing": true,
-                    "ValeVision__LandscapeEnvironment": true,
-                    "ValeVision__MainBuildingModel__Proposed": true,
-                    "ValeVision__01__OrbitHelperCube": false,
-                    "ValeVision__SiteBoundaries": true,
-                    "ValeVision__MainBuildingModel__ProposedWalls": true,
-                    "ValeVision__MainBuildingModel__ProposedFloors": true,
-                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
-                    "ValeVision__MainBuildingModel__ProposedWindows": true,
                     "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__Linetype__DoorSwings": false,
                     "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
                     "ValeVision__MainBuildingModel__ProposedFurniture": true,
                     "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
-                    "ValeVision__MainBuildingModel__ExistingDoors": true,
-                    "ValeVision__Linetype__DoorSwings": false
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true
                 },
                 "PresentationMode__Scene__GroupId": "Group_002",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921189688,
-                "PresentationMode__Scene__NavigationMode": "fly"
+                "PresentationMode__Scene__ThumbnailVersion": 1797011531744,
+                "PresentationMode__Scene__NavigationMode": "fly",
+                "PresentationMode__Scene__OpeningScene": true,
+                "PresentationMode__Scene__ManualDoorsOnly": true,
+                "PresentationMode__Scene__LensMm": 20
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_3",
@@ -896,7 +895,7 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_002",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921189925,
+                "PresentationMode__Scene__ThumbnailVersion": 1797000729771,
                 "PresentationMode__Scene__NavigationMode": "fly"
             },
             {
@@ -943,8 +942,10 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_002",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921190008,
-                "PresentationMode__Scene__NavigationMode": "fly"
+                "PresentationMode__Scene__ThumbnailVersion": 1797000729927,
+                "PresentationMode__Scene__NavigationMode": "fly",
+                "PresentationMode__Scene__ManualDoorsOnly": true,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_5",
@@ -990,8 +991,9 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_002",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921190267,
-                "PresentationMode__Scene__NavigationMode": "fly"
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730001,
+                "PresentationMode__Scene__NavigationMode": "fly",
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_6",
@@ -1037,8 +1039,88 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_002",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921190345,
-                "PresentationMode__Scene__NavigationMode": "fly"
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730175,
+                "PresentationMode__Scene__NavigationMode": "fly",
+                "PresentationMode__Scene__ManualDoorsOnly": true,
+                "PresentationMode__Scene__HideAnnotations": true
+            },
+            {
+                "PresentationMode__Scene__Id": "su_scene_7",
+                "PresentationMode__Scene__Name": "Roof Lantern",
+                "PresentationMode__Scene__Order": 6,
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_7.webp",
+                "PresentationMode__Scene__CameraPosition": {
+                    "Camera__DefaultPos": {
+                        "Camera__DefaultPos__PosX": 11005,
+                        "Camera__DefaultPos__PosY": 1293,
+                        "Camera__DefaultPos__PosZ": -13242
+                    },
+                    "Camera__DefaultRotation": {
+                        "Camera__DefaultRotation__RotX": 2.3107,
+                        "Camera__DefaultRotation__RotY": -0.6795,
+                        "Camera__DefaultRotation__RotZ": 2.5387
+                    },
+                    "Camera__DefaultMisc": {
+                        "Camera__DefaultMisc__Fov": 64
+                    }
+                },
+                "PresentationMode__Scene__OrbitHelperCubePosition": {
+                    "OrbitHelperCube__Position__Description": "Scene orbit target position. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 14147,
+                    "OrbitHelperCube__Position__PosY": 4165,
+                    "OrbitHelperCube__Position__PosZ": -10620
+                },
+                "PresentationMode__Scene__ModelLayerVisibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__MainBuildingModel__ProposedDoors": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__Linetype__DoorSwings": false,
+                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
+                    "ValeVision__MainBuildingModel__ProposedFloors": true,
+                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
+                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
+                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
+                    "ValeVision__MainBuildingModel__ProposedWalls": true,
+                    "ValeVision__MainBuildingModel__ProposedWindows": true
+                },
+                "PresentationMode__Scene__GroupId": "Group_002",
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730343,
+                "PresentationMode__Scene__NavigationMode": "fly",
+                "PresentationMode__Scene__LensMm": 19,
+                "PresentationMode__Scene__HideAnnotations": true
+            },
+            {
+                "PresentationMode__Scene__Id": "Scene_014",
+                "PresentationMode__Scene__Name": "Structural Notes",
+                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/Scene_014.webp",
+                "PresentationMode__Scene__LensMm": 19,
+                "PresentationMode__Scene__TransitionTimeToNextSceneMs": 1800,
+                "PresentationMode__Scene__TransitionEasing": "easeInOutCubic",
+                "PresentationMode__Scene__CameraPosition": {
+                    "Camera__DefaultPos": {
+                        "Camera__DefaultPos__PosX": 12518,
+                        "Camera__DefaultPos__PosY": 1221,
+                        "Camera__DefaultPos__PosZ": -11690
+                    },
+                    "Camera__DefaultRotation": {
+                        "Camera__DefaultRotation__RotX": -0.0058,
+                        "Camera__DefaultRotation__RotY": -0.0054,
+                        "Camera__DefaultRotation__RotZ": 0
+                    },
+                    "Camera__DefaultMisc": {
+                        "Camera__DefaultMisc__Fov": 65.4705
+                    }
+                },
+                "PresentationMode__Scene__OrbitHelperCubePosition": {
+                    "OrbitHelperCube__Position__Description": "Scene orbit target position. Values are integer millimetres; convert to 3D units in code.",
+                    "OrbitHelperCube__Position__PosX": 12545,
+                    "OrbitHelperCube__Position__PosY": 1192,
+                    "OrbitHelperCube__Position__PosZ": -16690
+                },
+                "PresentationMode__Scene__NavigationMode": "fly",
+                "PresentationMode__Scene__GroupId": "Group_002",
+                "PresentationMode__Scene__ThumbnailVersion": 1797011609955,
+                "PresentationMode__Scene__Order": 7
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_1",
@@ -1084,58 +1166,13 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921189202
-            },
-            {
-                "PresentationMode__Scene__Id": "su_scene_7",
-                "PresentationMode__Scene__Name": "Roof Lantern",
-                "PresentationMode__Scene__Order": 2,
-                "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_7.webp",
-                "PresentationMode__Scene__CameraPosition": {
-                    "Camera__DefaultPos": {
-                        "Camera__DefaultPos__PosX": 11005,
-                        "Camera__DefaultPos__PosY": 1293,
-                        "Camera__DefaultPos__PosZ": -13242
-                    },
-                    "Camera__DefaultRotation": {
-                        "Camera__DefaultRotation__RotX": 0.5212,
-                        "Camera__DefaultRotation__RotY": -2.278,
-                        "Camera__DefaultRotation__RotZ": 0
-                    },
-                    "Camera__DefaultMisc": {
-                        "Camera__DefaultMisc__Fov": 64
-                    }
-                },
-                "PresentationMode__Scene__OrbitHelperCubePosition": {
-                    "OrbitHelperCube__Position__Description": "Scene orbit target position derived from SketchUp camera.target. Values are integer millimetres; convert to 3D units in code.",
-                    "OrbitHelperCube__Position__PosX": 13168,
-                    "OrbitHelperCube__Position__PosY": 2927,
-                    "OrbitHelperCube__Position__PosZ": -11393
-                },
-                "PresentationMode__Scene__ModelLayerVisibility": {
-                    "ValeVision__MainBuildingModel__Existing": true,
-                    "ValeVision__LandscapeEnvironment": true,
-                    "ValeVision__MainBuildingModel__Proposed": true,
-                    "ValeVision__01__OrbitHelperCube": false,
-                    "ValeVision__SiteBoundaries": true,
-                    "ValeVision__MainBuildingModel__ProposedWalls": true,
-                    "ValeVision__MainBuildingModel__ProposedFloors": true,
-                    "ValeVision__MainBuildingModel__ProposedRoofs": true,
-                    "ValeVision__MainBuildingModel__ProposedWindows": true,
-                    "ValeVision__MainBuildingModel__ProposedDoors": true,
-                    "ValeVision__MainBuildingModel__ProposedFixtures": true,
-                    "ValeVision__MainBuildingModel__ProposedFurniture": true,
-                    "ValeVision__MainBuildingModel__ProposedInteriorDecor": true,
-                    "ValeVision__MainBuildingModel__ExistingDoors": true,
-                    "ValeVision__Linetype__DoorSwings": false
-                },
-                "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921190458
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730394,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_8",
                 "PresentationMode__Scene__Name": "Full Context 02",
-                "PresentationMode__Scene__Order": 3,
+                "PresentationMode__Scene__Order": 2,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_8.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -1176,12 +1213,13 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921190744
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730462,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_9",
                 "PresentationMode__Scene__Name": "Full Context 03",
-                "PresentationMode__Scene__Order": 4,
+                "PresentationMode__Scene__Order": 3,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_9.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -1222,12 +1260,13 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921191039
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730531,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_10",
                 "PresentationMode__Scene__Name": "Close-up 01",
-                "PresentationMode__Scene__Order": 5,
+                "PresentationMode__Scene__Order": 4,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_10.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -1268,12 +1307,13 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921191310
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730595,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_11",
                 "PresentationMode__Scene__Name": "Close-up 02",
-                "PresentationMode__Scene__Order": 6,
+                "PresentationMode__Scene__Order": 5,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_11.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -1314,12 +1354,13 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921191596
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730663,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_12",
                 "PresentationMode__Scene__Name": "Main Doors",
-                "PresentationMode__Scene__Order": 7,
+                "PresentationMode__Scene__Order": 6,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_12.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -1360,12 +1401,13 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921191879
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730731,
+                "PresentationMode__Scene__HideAnnotations": true
             },
             {
                 "PresentationMode__Scene__Id": "su_scene_13",
                 "PresentationMode__Scene__Name": "Bird's-eye View",
-                "PresentationMode__Scene__Order": 8,
+                "PresentationMode__Scene__Order": 7,
                 "PresentationMode__Scene__ThumbnailUrl": "PresentationMode/Thumbnails/su_scene_13.webp",
                 "PresentationMode__Scene__CameraPosition": {
                     "Camera__DefaultPos": {
@@ -1406,7 +1448,8 @@
                     "ValeVision__Linetype__DoorSwings": false
                 },
                 "PresentationMode__Scene__GroupId": "Group_001",
-                "PresentationMode__Scene__ThumbnailVersion": 1796921192163
+                "PresentationMode__Scene__ThumbnailVersion": 1797000730798,
+                "PresentationMode__Scene__HideAnnotations": true
             }
         ],
         "PresentationMode__SavedCameraScenes__Groups": [
@@ -1763,6 +1806,111 @@
                     0,
                     -17250
                 ]
+            }
+        ]
+    },
+    "Annotations__SceneData": {
+        "Annotations__SceneData__SchemaVersion": 1,
+        "Annotations__SceneData__Enabled": true,
+        "Annotations__SceneData__ShowByDefault": true,
+        "Annotations__SceneData__Assets": {},
+        "Annotations__SceneData__Notes": [
+            {
+                "Annotations__Note__Uid": "N0001",
+                "Annotations__Note__Kind": "StructuralNote",
+                "Annotations__Note__Title": "",
+                "Annotations__Note__Text": "Support required for new opening considered and implemented by Builder.",
+                "Annotations__Note__AnchorMm": [
+                    12620,
+                    2260,
+                    -14375
+                ],
+                "Annotations__Note__LabelMm": [
+                    12323,
+                    1785,
+                    -14199
+                ],
+                "Annotations__Note__ClientVisible": true
+            },
+            {
+                "Annotations__Note__Uid": "N0002",
+                "Annotations__Note__Kind": "StructuralNote",
+                "Annotations__Note__Title": "",
+                "Annotations__Note__Text": "Structural nib may be required subject to structural assessment by others. Compliance By Builder.",
+                "Annotations__Note__AnchorMm": [
+                    14595,
+                    1179,
+                    -14466
+                ],
+                "Annotations__Note__LabelMm": [
+                    13764,
+                    1468,
+                    -14055
+                ],
+                "Annotations__Note__ClientVisible": true
+            },
+            {
+                "Annotations__Note__Uid": "N0003",
+                "Annotations__Note__Kind": "StructuralNote",
+                "Annotations__Note__Title": "",
+                "Annotations__Note__Text": "Structural nib may be required subject to structural assessment by others. Compliance By Builder.",
+                "Annotations__Note__AnchorMm": [
+                    10650,
+                    1283,
+                    -14407
+                ],
+                "Annotations__Note__LabelMm": [
+                    11127,
+                    1523,
+                    -14414
+                ],
+                "Annotations__Note__ClientVisible": true
+            }
+        ],
+        "Annotations__SceneData__Volumes": [
+            {
+                "Annotations__Volume__Uid": "V0001",
+                "Annotations__Volume__Name": "Structural nib - Left",
+                "Annotations__Volume__MinMm": [
+                    14595,
+                    0,
+                    -14575
+                ],
+                "Annotations__Volume__MaxMm": [
+                    14895,
+                    2260,
+                    -14195
+                ],
+                "Annotations__Volume__ClientVisible": true,
+                "Annotations__Volume__Style": {
+                    "Annotations__Style__EdgeColour": "#d9281c",
+                    "Annotations__Style__EdgeLine": "Dotted",
+                    "Annotations__Style__EdgeWidthPx": 2,
+                    "Annotations__Style__FaceColour": "#d9281c",
+                    "Annotations__Style__FaceOpacityPercent": 12
+                }
+            },
+            {
+                "Annotations__Volume__Uid": "V0002",
+                "Annotations__Volume__Name": "Structural nib - Right",
+                "Annotations__Volume__MinMm": [
+                    10350,
+                    0,
+                    -14575
+                ],
+                "Annotations__Volume__MaxMm": [
+                    10650,
+                    2260,
+                    -14195
+                ],
+                "Annotations__Volume__ClientVisible": true,
+                "Annotations__Volume__Style": {
+                    "Annotations__Style__EdgeColour": "#d9281c",
+                    "Annotations__Style__EdgeLine": "Dotted",
+                    "Annotations__Style__EdgeWidthPx": 2,
+                    "Annotations__Style__FaceColour": "#d9281c",
+                    "Annotations__Style__FaceOpacityPercent": 12
+                }
             }
         ]
     }

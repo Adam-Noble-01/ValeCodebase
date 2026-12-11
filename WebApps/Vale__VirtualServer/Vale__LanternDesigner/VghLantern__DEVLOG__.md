@@ -3,6 +3,51 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.26 - 11-Dec-2026
+### FIX | ValeVision covers the whole site again, so Install App says so instead of sending people to ValeVision
+
+Adam, 11-Dec-2026, on ValeVision 3D opened from the ValeVision app, now under the browser's grey address bar: "i want
+this bar gone", "undo specifically whatever the hell you did to valeVision3D". ValeVision Gallery 1.7.6 puts the
+ValeVision app's scope back to the whole site (1.7.4 had narrowed it to `/project-gallery/` for this app's sake).
+
+---
+
+#### WHAT CHANGED
+
+- **The cost, said plainly:** on a computer with ValeVision installed, Chrome and Edge again offer "Open ValeVision
+  app" here and will not install Lantern Designer as an app of its own (Chromium's install check: no install while
+  the start page is in scope of an installed app). Both cannot hold while every Vale app shares one address.
+- **`VghLantern__AppCore__InstalledApp__.js` 0.0.3, Install App:** while ValeVision is listed as covering this page,
+  it first reads ValeVision's live manifest (no cache). When its scope covers this page, opening ValeVision would
+  change nothing, so one info toast says the browser will not install Lantern Designer as a separate app and that it
+  works as normal in the browser; a new result, `covered`, and the menu adds no toast. When the manifest cannot be
+  read, the same is said. The v0.10.25 errand (open ValeVision, watch, reload) is kept for an installed copy whose
+  scope is wider than the live one.
+- **Config** `VghLantern__InstalledApp__Config`: `CoveringAppManifestUrl`, `CoveredMessage`, `CoveredToastMs` (12000).
+- **Service worker:** version token `2026-12-11-3` only.
+
+#### CHECKED
+
+- `node --check` on the module; config JSON parses (24 keys in the block, AppVersion 0.10.26); style scan clean; line
+  endings unchanged in every file.
+- Stand-in browser bench (the real module and the real account menu): **57 of 57**, the 44 of v0.10.25 plus 13 new:
+  whole-site ValeVision gives `covered` with one 12 s info toast and no dialog, tab, card or watch; the manifest is
+  read from ValeVision's address with `cache: 'no-store'`; a live scope of this app's own folder also covers it;
+  offline, an HTTP error or no fetch give `covered`; a manifest without a scope covers only its start folder; a live
+  scope narrower than the installed copy still gives the update errand; Lantern Designer installed beside a
+  whole-site ValeVision gives `installed` without reading the manifest; nothing covering gives the card; the menu
+  adds no toast to `covered`.
+- Not checked: a real installed ValeVision (Chrome and Edge cannot install an app under automation).
+
+#### FILES
+
+- `02__Src__AppModules/01__AppCore/VghLantern__AppCore__InstalledApp__.js`
+- `02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json`
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `VghLantern__README__.md`, `VghLantern__DEVLOG__.md`
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.25 - 11-Dec-2026
 ### FEATURE | Install App spots an out-of-date ValeVision, opens it to bring it up to date, then offers a reload
 

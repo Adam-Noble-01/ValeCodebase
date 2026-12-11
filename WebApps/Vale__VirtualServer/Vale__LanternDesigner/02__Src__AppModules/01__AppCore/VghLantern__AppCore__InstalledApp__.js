@@ -29,11 +29,15 @@
      says so when the app is already installed, and opens the illustrated
      guide in a new tab where no card can help. It resolves to one of the
      RESULT_ codes below, which the menu turns into a toast.
-   - While an out-of-date ValeVision on this computer still covers this page,
-     Install App first offers to open ValeVision, watches until the browser
-     has brought it up to date, then offers to reload this page. When
-     ValeVision was brought up to date after this page loaded, Install App
-     offers the reload straight away (WHY UPDATE VALEVISION FIRST, below).
+   - While an installed ValeVision covers this page, Install App reads
+     ValeVision's live manifest. When ValeVision covers the whole site by
+     design, it says that the browser will not install Lantern Designer on its
+     own (WHY READ VALEVISION'S LIVE MANIFEST, below). When only an
+     out-of-date copy covers it, Install App first offers to open ValeVision,
+     watches until the browser has brought it up to date, then offers to
+     reload this page. When ValeVision was brought up to date after this page
+     loaded, Install App offers the reload straight away (WHY UPDATE
+     VALEVISION FIRST, below).
 
    -----------------------------------------------------------------------------
 
@@ -57,10 +61,12 @@
    WHY UPDATE VALEVISION FIRST:
    Chrome and Edge never offer to install an app whose pages lie inside an
    installed app's scope: they offer "Open ValeVision app" instead.
-   ValeVision's scope was the whole site until 11-Dec-2026 (now
-   /project-gallery/), and each computer's installed copy keeps the old scope
-   until one of ValeVision's own pages loads there and stays a few seconds; a
-   Lantern Designer page never triggers that. The manifest names ValeVision in
+   ValeVision's scope is the whole site: it was /project-gallery/ for a few
+   hours on 11-Dec-2026, then went back to the whole site because ValeVision 3D
+   opened from ValeVision showed the browser's address bar. Each computer's
+   installed copy keeps the scope it last saw until one of ValeVision's own
+   pages loads there and stays a few seconds; a Lantern Designer page never
+   triggers that. The manifest names ValeVision in
    related_applications with its id, so getInstalledRelatedApps lists it here
    exactly while its installed copy still covers this page, and stops listing
    it once the browser has brought that copy up to date. The browser decides
@@ -70,9 +76,24 @@
    (data-app-manifest), so it never takes ValeVision's entry for Lantern
    Designer installed, nor offers to open this page in ValeVision.
 
+   WHY READ VALEVISION'S LIVE MANIFEST:
+   The list says only that ValeVision covers this page, not whether opening
+   ValeVision would change that. ValeVision's live manifest does: when its
+   scope covers this page, the browser will never install Lantern Designer on
+   its own beside it, so Install App says so instead of sending the user to
+   ValeVision for nothing. If the manifest cannot be read (offline), the same
+   is said: it is the safe answer.
+
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Version 0.0.3 (Lantern Designer v0.10.26)
+   - ValeVision covers the whole site again, so Install App reads
+     ValeVision's live manifest first: when it covers this page, an info toast
+     says the browser will not install Lantern Designer on its own (new
+     RESULT_COVERED). The update errand is kept for an out-of-date copy only.
+     Adam, 11-Dec-2026, on the address bar over ValeVision 3D: "i want this bar
+     gone".
    11-Dec-2026 - Version 0.0.2 (Lantern Designer v0.10.25)
    - Install App spots an out-of-date ValeVision that still covers this page,
      offers to open it, watches until it is up to date, then offers a reload;
@@ -109,6 +130,7 @@ const VghLantern__AppCore__InstalledApp = (function() {
     const RESULT_INSTALLED     =  'installed';                                // <-- Already installed (this window, or in this browser)
     const RESULT_UPDATE_FIRST  =  'update-first';                             // <-- An out-of-date ValeVision covers this page: asked to update it first
     const RESULT_RELOAD_FIRST  =  'reload-first';                             // <-- ValeVision was updated after this page loaded: asked to reload first
+    const RESULT_COVERED       =  'covered';                                  // <-- ValeVision covers this page by design: said so, nothing to install
     const RESULT_UNAVAILABLE   =  'unavailable';                              // <-- The shared install script is not loaded
     // ------------------------------------------------------------
 
@@ -219,6 +241,31 @@ const VghLantern__AppCore__InstalledApp = (function() {
         var coveringId  =  VghLantern__InstalledApp__ConfigString('CoveringAppId');
         if (!coveringId) return false;
         return list.some(function(app) { return String(app.id || '') === coveringId; });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Does ValeVision's Live Manifest Cover This Page?
+    // ------------------------------------------------------------
+    // Resolves true when it does, or when it cannot be read (WHY READ
+    // VALEVISION'S LIVE MANIFEST). A manifest without a scope covers its
+    // start_url's folder, as the manifest standard says.
+    function VghLantern__InstalledApp__LiveScopeCoversPage() {
+        var manifestPath  =  VghLantern__InstalledApp__ConfigString('CoveringAppManifestUrl');
+        if (!manifestPath || typeof window.fetch !== 'function') return Promise.resolve(true);
+
+        var manifestUrl;
+        try { manifestUrl = new URL(manifestPath, window.location.href).href; } catch (e) { return Promise.resolve(true); }
+
+        return window.fetch(manifestUrl, { cache: 'no-store', credentials: 'same-origin' }).then(function(response) {
+            if (!response.ok) return true;
+            return response.json().then(function(manifest) {
+                var scopePath  =  manifest && manifest.scope
+                    ? new URL(manifest.scope, manifestUrl).pathname
+                    : new URL('.', new URL((manifest && manifest.start_url) || '.', manifestUrl)).pathname;
+                return new URL(window.location.href).pathname.indexOf(scopePath) === 0;
+            });
+        }).then(null, function() { return true; });
     }
     // ------------------------------------------------------------
 
@@ -417,8 +464,16 @@ const VghLantern__AppCore__InstalledApp = (function() {
             var atLoad  =  lists[0];
             var now     =  lists[1];
             if (VghLantern__InstalledApp__ListHasOwnApp(now)) return RESULT_INSTALLED;              // <-- Chrome and Edge make no install offer for an app already here
-            if (VghLantern__InstalledApp__ListHasCoveringApp(now)) {
-                if (VghLantern__InstalledApp__AskToUpdateCoveringApp()) return RESULT_UPDATE_FIRST;  // <-- No install offer either while ValeVision covers this page
+            if (VghLantern__InstalledApp__ListHasCoveringApp(now)) {                                  // <-- No install offer either while ValeVision covers this page
+                return VghLantern__InstalledApp__LiveScopeCoversPage().then(function(byDesign) {
+                    if (byDesign) {                                                                   // <-- Opening ValeVision would change nothing: say so
+                        VghLantern__InstalledApp__ShowToast('CoveredMessage', 'info',
+                            VghLantern__InstalledApp__ConfigNumber('CoveredToastMs'));
+                        return RESULT_COVERED;
+                    }
+                    if (VghLantern__InstalledApp__AskToUpdateCoveringApp()) return RESULT_UPDATE_FIRST;
+                    return Install.Show() ? RESULT_SHOWN : RESULT_UNAVAILABLE;
+                });
             } else if (VghLantern__InstalledApp__ListHasCoveringApp(atLoad)) {
                 if (VghLantern__InstalledApp__ShowCoveringAppUpdated()) return RESULT_RELOAD_FIRST;  // <-- Up to date since this page loaded: the browser decides at load
             }
@@ -436,6 +491,7 @@ const VghLantern__AppCore__InstalledApp = (function() {
         RESULT_INSTALLED                            : RESULT_INSTALLED,
         RESULT_UPDATE_FIRST                         : RESULT_UPDATE_FIRST,
         RESULT_RELOAD_FIRST                         : RESULT_RELOAD_FIRST,
+        RESULT_COVERED                              : RESULT_COVERED,
         RESULT_UNAVAILABLE                          : RESULT_UNAVAILABLE,
         VghLantern__InstalledApp__IsAppWindow       : VghLantern__InstalledApp__IsAppWindow,
         VghLantern__InstalledApp__OfferInstall      : VghLantern__InstalledApp__OfferInstall,

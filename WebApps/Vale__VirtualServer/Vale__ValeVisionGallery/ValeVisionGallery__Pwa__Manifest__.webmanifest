@@ -4,7 +4,7 @@
     "short_name": "ValeVision",
     "description": "ValeVision: whitecard and blockout massing model images for Vale Garden Houses projects.",
     "start_url": "./",
-    "scope": "/project-gallery/",
+    "scope": "/",
     "display": "standalone",
     "background_color": "#f5f5f5",
     "theme_color": "#172b3a",

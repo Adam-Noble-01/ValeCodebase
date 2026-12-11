@@ -1,5 +1,21 @@
 # ValeVision Gallery: DEVLOG
 
+## Version 1.7.6, 11-Dec-2026: The Installed App Covers the Whole Site Again (1.7.4 Undone)
+
+**Asked by Adam:** Adam, 11-Dec-2026, on ValeVision 3D opened from the ValeVision app, now under the browser's grey
+address bar: "i want this bar gone", "undo specifically whatever the hell you did to valeVision3D".
+
+- **The manifest's `scope` is `/` again**, as from 1.1.0 to 1.7.3. Version 1.7.4 had narrowed it to `/project-gallery/`
+  so that Lantern Designer could be installed as its own app, which left ValeVision 3D and AURA outside the ValeVision
+  app and brought the browser's bar back over them. `id` stays `/`.
+- **What it costs:** on a computer with ValeVision installed, the browser again offers "Open ValeVision app" on the
+  other Vale apps' pages (Lantern Designer, Detail Library and the rest) and will not install them as apps of their
+  own. Both cannot hold while every app shares the one address `app.valegardenhouses.com`.
+- **When it arrives:** an installed ValeVision takes up the new scope once one of its own pages has been open a few
+  seconds (a scope change is not held to the once-a-day limit Chromium keeps for names and icons). Reinstalling
+  ValeVision also does it.
+- **Files:** `ValeVisionGallery__Pwa__Manifest__.webmanifest` only.
+
 ## Version 1.7.5, 11-Dec-2026: The Install Card Knows When the App Is Installed
 
 **Asked by Adam:** Adam, 11-Dec-2026, after Lantern Designer v0.10.24 gave its own manifest entry the id: "Yes, fix them" (the other Vale apps, whose install cards could not tell they were already installed).

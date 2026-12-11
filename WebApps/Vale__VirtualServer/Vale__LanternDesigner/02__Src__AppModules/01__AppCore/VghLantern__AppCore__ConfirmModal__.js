@@ -29,6 +29,11 @@
    - Alert() (08-Dec-2026, v0.10.16) is the one-button form: a notice with
      nothing to decide, only an OK. First used when a roof vent change is
      refused because the vent will not fit (the change is simply not made).
+   - IsOpen() (11-Dec-2026, v0.10.25) says whether the shared overlay is on
+     screen, whoever opened it (this module, Delete Project or the component
+     detail view all use it). A notice that arrives later, such as Install
+     App's "ValeVision Is Up to Date", checks first, so it never replaces a
+     question the user is still answering.
 
    ============================================================================= */
 
@@ -85,6 +90,15 @@ const VghLantern__AppCore__ConfirmModal = (function() {
     function VghLantern__ConfirmModal__Hide() {
         var root  =  document.getElementById(MODAL_ROOT_ID);
         if (root) root.classList.remove(MODAL_VISIBLE_CLASS);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Is the Shared Modal on Screen?
+    // ------------------------------------------------------------
+    function VghLantern__ConfirmModal__IsOpen() {
+        var root  =  document.getElementById(MODAL_ROOT_ID);
+        return !!(root && root.classList.contains(MODAL_VISIBLE_CLASS));
     }
     // ------------------------------------------------------------
 
@@ -235,6 +249,7 @@ const VghLantern__AppCore__ConfirmModal = (function() {
         VghLantern__ConfirmModal__Alert  : VghLantern__ConfirmModal__Alert,
         VghLantern__ConfirmModal__Show   : VghLantern__ConfirmModal__Show,
         VghLantern__ConfirmModal__Prompt : VghLantern__ConfirmModal__Prompt,
+        VghLantern__ConfirmModal__IsOpen : VghLantern__ConfirmModal__IsOpen,
         VghLantern__ConfirmModal__Hide   : VghLantern__ConfirmModal__Hide
     };
 

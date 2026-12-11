@@ -3,6 +3,81 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.25 - 11-Dec-2026
+### FEATURE | Install App spots an out-of-date ValeVision, opens it to bring it up to date, then offers a reload
+
+Adam, 11-Dec-2026, on Edge's "Open ValeVision app" flyout over the live v0.10.24 page: "Your updates did not work".
+The server was right: his computer's installed ValeVision still held its old scope, the whole site, and keeps it until
+one of ValeVision's own pages loads there and stays a few seconds. Asked whether Install App should spot this for
+staff and open ValeVision to bring it up to date: "Yes, build it".
+
+---
+
+#### WHAT CHANGED
+
+- **Manifest:** `related_applications` names ValeVision as well, with its id `https://app.valegardenhouses.com/`.
+  Chrome and Edge list an installed app on a page only while that app's installed scope covers the page (Chromium's
+  `QueryInstalledWebAppsByManifestId`: installed, then `IsUrlInAppScope` against the stored scope). So an out-of-date
+  ValeVision is listed here, and stops being listed once the browser has brought it up to date.
+- **`VghLantern__AppCore__InstalledApp__.js` 0.0.2, Install App:**
+  - while an out-of-date ValeVision covers the page, "Update ValeVision First" asks to open ValeVision in a new tab
+    (Open ValeVision, or Not Now). An info toast then says to leave it open for ten seconds, and the page checks
+    every 2 s;
+  - once ValeVision is no longer listed, "ValeVision Is Up to Date" offers Reload Now or Later. The browser decides
+    at load whether a page can be installed, so only a reload lets it offer Lantern Designer's own install. If
+    another dialog is open at that moment, a 12 s toast says it instead, never replacing that question;
+  - still listed after 3 minutes: a warning toast to open ValeVision again;
+  - ValeVision brought up to date after this page loaded (listed at load, not now): the reload question at once;
+  - ValeVision is matched by its manifest id, never its url, which is the manifest an older copy was installed from;
+  - two new results, `update-first` and `reload-first`: the dialog speaks, so the menu (unchanged) shows no toast.
+- **Words and timings** in `VghLantern__InstalledApp__Config`: 16 new keys (ValeVision's id and page, the two
+  questions, four toasts, check every 2000 ms, give up after 180000 ms, the toast 12000 ms). The timings are first
+  settings, to adjust once staff have used it.
+- **`VghLantern__AppCore__ConfirmModal__.js`:** `IsOpen()`, whether the shared dialog is on screen, whoever opened it.
+- **Shared install card 1.4.2 (`AppAssets__CommonApplicationAssets`, every app):** a new opt-in setting,
+  `data-app-manifest`, set on this app's script tag. Without it, ValeVision's new entry would have made the card offer
+  "Open in the ValeVision app" on this page (handing the page to ValeVision's window) and count Lantern Designer as
+  installed. With it, only this app's own entry counts as installed, no card comes while another app covers the page,
+  and the page offers to open itself only in its own app. Every app without the setting is unchanged.
+- **Service worker `2026-12-11-2`:** version token only.
+
+---
+
+#### CHECKED
+
+- Every changed script passes `node --check`; every changed JSON file and manifest parses; no arrow functions,
+  template literals, dashes or non-ASCII in the changed Lantern files.
+- The test bench (the real module and menu in a stand-in browser): 44 of 44 pass. New: the question and its words;
+  nothing opens before Open ValeVision; ValeVision's page in a new tab; the 2 s watch; the warning after 3 minutes;
+  the reload question once up to date; Reload Now reloads; another open dialog kept, a toast instead; asking twice
+  keeps one watch; up to date since load asks to reload at once; no dialog module falls back to the card; the menu
+  shows no toast for either; no config words missing.
+- A new bench runs the real shared install card in a stand-in Edge on Windows: 9 of 9 pass, ValeVision 3D's three
+  cases unchanged. Against the committed card 1.4.1 it fails exactly the two Lantern cases: the bug the setting
+  prevents.
+- My own testing server on port 8039: smoke CLEAN (634 requests, 0 failures, all 4 account levels 200, nothing
+  missing from the deploy map).
+- The real page, once, in headless Edge 158: version 0.10.25, worker cache `vghlantern-shell-2026-12-11-2`, the new
+  results and `IsOpen()` present, the card's `data-app-manifest` set, the manifest parsed with both related ids and
+  no manifest or installability errors. Console: only the signed-out 401 and the testing server's missing deploy
+  stamp.
+- **Not checked:** the flow with a real installed, out-of-date ValeVision. Chrome and Edge 158 still have no DevTools
+  install command (tried again on the page and the browser session), so it rests on Chromium's source, and on a
+  test on a computer whose installed ValeVision has not been opened since 11-Dec-2026.
+
+---
+
+#### FILES
+
+- `VghLantern__Pwa__Manifest__.webmanifest`, `VghLantern__Pwa__ServiceWorker__.js`, `index.html` (the card's
+  `data-app-manifest`), `VghLantern__README__.md`
+- `02__Src__AppModules\01__AppCore\` : `VghLantern__AppCore__InstalledApp__.js` (0.0.2),
+  `VghLantern__AppCore__ConfirmModal__.js` (`IsOpen`)
+- `02__Src__AppModules\02__AppData\VghLantern__AppConfig__Main__.json` (AppVersion 0.10.25, 16 keys)
+- Outside this app: `AppAssets__CommonApplicationAssets\Shared__AppInstall\ValeShared__AppInstall__.js` (1.4.2)
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.24 - 11-Dec-2026
 ### FEATURE | Its own installed app: no more "Open in ValeVision", Install App in the menu, launches into the open window
 

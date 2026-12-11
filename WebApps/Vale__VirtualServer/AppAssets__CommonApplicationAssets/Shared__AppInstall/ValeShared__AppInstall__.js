@@ -44,6 +44,13 @@
                                   install offer (the default: 4 s, and up to 12 s for the offer). The app's
                                   manifest must name itself in related_applications: that is how a copy
                                   already installed is recognised
+     data-app-manifest="VghLantern__Pwa__Manifest__"   optional: the app's own manifest file name, for
+                                  an app whose manifest names another app in related_applications as well
+                                  (Lantern Designer names ValeVision, to spot an out-of-date ValeVision
+                                  that still covers its pages). Only the app's own entry then counts as
+                                  installed. Another app's entry means that app's installed copy still
+                                  covers this page, so the browser cannot install this app here yet: no
+                                  card comes. The page offers to open itself only in its own app
 
      ValeAppInstall.Show()        show the card now (a menu item), ignoring snoozes
      ValeAppInstall.HelpUrl()     the guide for this app and device
@@ -66,6 +73,16 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Version 1.4.2
+   - data-app-manifest (Lantern Designer v0.10.25). Lantern Designer's manifest
+     now names ValeVision as well, so its Install App can spot a ValeVision on
+     this computer whose installed copy still covers the whole site (Adam,
+     11-Dec-2026, after Edge kept offering "Open ValeVision app" on the Lantern:
+     "Your updates did not work", then "Yes, build it"). With the attribute,
+     ValeVision's entry is never taken for Lantern Designer installed, no card
+     comes while ValeVision covers the page, and the page never offers to open
+     itself in the ValeVision app. Every app without the attribute is unchanged.
+
    11-Dec-2026 - Version 1.4.1
    - Notes only, no change in behaviour. ValeVision's manifest scope is now
      /project-gallery/ instead of the whole site (Adam's decision, 11-Dec-2026):
@@ -130,7 +147,7 @@
 
     // MODULE VARIABLES | Session
     // ------------------------------------------------------------
-    var Na__Opts         = null;                                               // <-- { key, name, icon }
+    var Na__Opts         = null;                                               // <-- { key, name, icon, avoid, showAfterMs, manifest }
     var Na__Platform     = null;
     var Na__Deferred     = null;                                               // <-- beforeinstallprompt event (single use)
     var Na__Preview      = '';
@@ -499,6 +516,7 @@
         if (Na__Preview || Na__Platform.kind !== 'native' || !desktop || !navigator.getInstalledRelatedApps) return Promise.resolve(null);
         return navigator.getInstalledRelatedApps().then(function(list) {
             return Na__OpenApps.find(function(a) {
+                if (Na__Opts.manifest && a.manifest !== Na__Opts.manifest) return false;   // <-- data-app-manifest: its own app only, never another's
                 return (list || []).some(function(r) { return String(r.url || '').indexOf(a.manifest) >= 0; });
             }) || null;
         }, function() { return null; });
@@ -549,15 +567,22 @@
         if (p.kind !== 'native') { Na__ShowCard(p.kind); return; }
         if (Na__Deferred) { Na__ShowCard('native'); return; }
         if (Na__Opts.showAfterMs < 0 && Date.now() - Na__Started < Na__WaitNativeMs) { window.setTimeout(Na__TryShow, 1500); return; }
-        Na__RelatedInstalled().then(function(installed) {                       // <-- No offer: installed already, or a manual install
-            if (installed) Na__MarkInstalled();
-            else if (!Na__Root && !Na__Snoozed()) Na__ShowCard('native');          // <-- Install stays the main button; it waits for the offer
+        Na__RelatedInstalled().then(function(found) {                           // <-- No offer: installed already, a manual install, or another app covers the page
+            if (found === 'installed') Na__MarkInstalled();
+            else if (!found && !Na__Root && !Na__Snoozed()) Na__ShowCard('native');   // <-- Install stays the main button; it waits for the offer
         });
     }
 
+    // 'installed'; 'covered' (data-app-manifest only: another app's entry, which Chrome and
+    // Edge list only while that app's installed scope covers this page); or '' for neither
     function Na__RelatedInstalled() {
-        if (!navigator.getInstalledRelatedApps) return Promise.resolve(false);
-        return navigator.getInstalledRelatedApps().then(function(list) { return !!(list && list.length); }, function() { return false; });
+        if (!navigator.getInstalledRelatedApps) return Promise.resolve('');
+        return navigator.getInstalledRelatedApps().then(function(list) {
+            var apps = list || [];
+            if (!Na__Opts.manifest) return apps.length ? 'installed' : '';
+            var own = apps.some(function(r) { return String(r.url || '').indexOf(Na__Opts.manifest) >= 0; });
+            return own ? 'installed' : (apps.length ? 'covered' : '');
+        }, function() { return ''; });
     }
     // ------------------------------------------------------------
 
@@ -568,7 +593,8 @@
         if (Na__Opts || !opts || !opts.key) return;
         var showAfter = parseInt(opts.showAfterMs, 10);
         Na__Opts = { key: String(opts.key), name: opts.name || 'the app', icon: opts.icon || '', avoid: opts.avoid || '',
-                     showAfterMs: showAfter >= 0 ? showAfter : -1 };                  // <-- -1: the usual timing
+                     showAfterMs: showAfter >= 0 ? showAfter : -1,                  // <-- -1: the usual timing
+                     manifest: opts.manifest ? String(opts.manifest) : '' };         // <-- '': every related app counts as this one (the usual)
         var match = /[?&]install-preview=([a-z-]+)/.exec(window.location.search);
         Na__Preview = match ? match[1] : '';
         Na__Platform = (Na__Preview && Na__PreviewPlatform(Na__Preview)) || Na__Detect();
@@ -616,7 +642,8 @@
 
     if (Na__Script && Na__Script.dataset && Na__Script.dataset.appKey) {        // <-- Self-start from the script tag
         Na__Init({ key: Na__Script.dataset.appKey, name: Na__Script.dataset.appName, icon: Na__Script.dataset.appIcon,
-                   avoid: Na__Script.dataset.appAvoid, showAfterMs: Na__Script.dataset.appShowAfterMs });
+                   avoid: Na__Script.dataset.appAvoid, showAfterMs: Na__Script.dataset.appShowAfterMs,
+                   manifest: Na__Script.dataset.appManifest });
     }
     // ------------------------------------------------------------
 

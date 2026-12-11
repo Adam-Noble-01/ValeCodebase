@@ -29,6 +29,11 @@
      says so when the app is already installed, and opens the illustrated
      guide in a new tab where no card can help. It resolves to one of the
      RESULT_ codes below, which the menu turns into a toast.
+   - While an out-of-date ValeVision on this computer still covers this page,
+     Install App first offers to open ValeVision, watches until the browser
+     has brought it up to date, then offers to reload this page. When
+     ValeVision was brought up to date after this page loaded, Install App
+     offers the reload straight away (WHY UPDATE VALEVISION FIRST, below).
 
    -----------------------------------------------------------------------------
 
@@ -49,9 +54,32 @@
    apart by its URL: the address the document was loaded at (the navigation
    timing entry), which history.replaceState cannot change.
 
+   WHY UPDATE VALEVISION FIRST:
+   Chrome and Edge never offer to install an app whose pages lie inside an
+   installed app's scope: they offer "Open ValeVision app" instead.
+   ValeVision's scope was the whole site until 11-Dec-2026 (now
+   /project-gallery/), and each computer's installed copy keeps the old scope
+   until one of ValeVision's own pages loads there and stays a few seconds; a
+   Lantern Designer page never triggers that. The manifest names ValeVision in
+   related_applications with its id, so getInstalledRelatedApps lists it here
+   exactly while its installed copy still covers this page, and stops listing
+   it once the browser has brought that copy up to date. The browser decides
+   whether this page can be installed when the page loads, so the list at load
+   is kept as well: covered then and not now means only a reload is needed.
+   The shared install card is told the app's own manifest
+   (data-app-manifest), so it never takes ValeVision's entry for Lantern
+   Designer installed, nor offers to open this page in ValeVision.
+
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Version 0.0.2 (Lantern Designer v0.10.25)
+   - Install App spots an out-of-date ValeVision that still covers this page,
+     offers to open it, watches until it is up to date, then offers a reload;
+     it offers the reload at once when ValeVision was brought up to date after
+     this page loaded. Adam, 11-Dec-2026, after Edge kept offering "Open
+     ValeVision app" on the Lantern: "Your updates did not work", then "Yes,
+     build it".
    11-Dec-2026 - Version 0.0.1 (Lantern Designer v0.10.24)
    - First version. Adam, 11-Dec-2026: "Make the lantern designer install as
      its own proper PWA App, it keeps trying to open the main vale app".
@@ -76,10 +104,12 @@ const VghLantern__AppCore__InstalledApp = (function() {
 
     // MODULE CONSTANTS | What OfferInstall() Did
     // ------------------------------------------------------------
-    const RESULT_SHOWN        =  'shown';                                     // <-- The install card is on screen
-    const RESULT_GUIDE        =  'guide';                                     // <-- No card for this browser: the guide opened in a new tab
-    const RESULT_INSTALLED    =  'installed';                                 // <-- Already installed (this window, or in this browser)
-    const RESULT_UNAVAILABLE  =  'unavailable';                               // <-- The shared install script is not loaded
+    const RESULT_SHOWN         =  'shown';                                    // <-- The install card is on screen
+    const RESULT_GUIDE         =  'guide';                                    // <-- No card for this browser: the guide opened in a new tab
+    const RESULT_INSTALLED     =  'installed';                                // <-- Already installed (this window, or in this browser)
+    const RESULT_UPDATE_FIRST  =  'update-first';                             // <-- An out-of-date ValeVision covers this page: asked to update it first
+    const RESULT_RELOAD_FIRST  =  'reload-first';                             // <-- ValeVision was updated after this page loaded: asked to reload first
+    const RESULT_UNAVAILABLE   =  'unavailable';                              // <-- The shared install script is not loaded
     // ------------------------------------------------------------
 
 
@@ -118,33 +148,77 @@ const VghLantern__AppCore__InstalledApp = (function() {
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Read One String From This Module's Config Block
+    // HELPER FUNCTION | This Module's Config Block
     // ------------------------------------------------------------
-    // key is the last stage only: 'LinkLaunchTitle' reads
-    // VghLantern__InstalledApp__Config__LinkLaunchTitle.
-    function VghLantern__InstalledApp__ConfigString(key) {
+    function VghLantern__InstalledApp__ConfigSection() {
         var StateManager  =  window.VghLantern__AppCore__StateManager;
-        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
         var appConfig     =  StateManager ? StateManager.VghLantern__StateManager__GetAppConfig() : null;
-        return ConfigLoader.VghLantern__ConfigLoader__RequireString(
-            (appConfig && appConfig[CONFIG_KEY]) || {}, CONFIG_KEY + '__' + key, CONFIG_LABEL);
+        return (appConfig && appConfig[CONFIG_KEY]) || {};
     }
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Is This App Installed in This Browser? (a tab asking)
+    // HELPER FUNCTION | Read One String or Number From This Module's Config Block
+    // ------------------------------------------------------------
+    // key is the last stage only: 'LinkLaunchTitle' reads
+    // VghLantern__InstalledApp__Config__LinkLaunchTitle.
+    function VghLantern__InstalledApp__ConfigString(key) {
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        return ConfigLoader.VghLantern__ConfigLoader__RequireString(
+            VghLantern__InstalledApp__ConfigSection(), CONFIG_KEY + '__' + key, CONFIG_LABEL);
+    }
+
+    function VghLantern__InstalledApp__ConfigNumber(key) {
+        var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
+        return ConfigLoader.VghLantern__ConfigLoader__RequireNumber(
+            VghLantern__InstalledApp__ConfigSection(), CONFIG_KEY + '__' + key, CONFIG_LABEL);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Toast in This Module's Words
+    // ------------------------------------------------------------
+    function VghLantern__InstalledApp__ShowToast(key, variant, lifetimeMs) {
+        var Toast  =  window.VghLantern__AppNotifications__Toast;
+        if (Toast) Toast.VghLantern__Toast__Show(VghLantern__InstalledApp__ConfigString(key), variant, lifetimeMs);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | The Installed Apps This Page Can See (Chrome and Edge)
     // ------------------------------------------------------------
     // Chrome and Edge answer only for related_applications entries that carry
-    // the app's manifest id, and only for a page inside the app's scope: the
-    // manifest names itself with its id for exactly this. Elsewhere the answer
-    // is simply false, and the install card takes over.
-    function VghLantern__InstalledApp__IsInstalledHere() {
-        if (!navigator.getInstalledRelatedApps) return Promise.resolve(false);
+    // the app's manifest id, and only for an app whose installed scope covers
+    // this page. The manifest names two: Lantern Designer itself, and
+    // ValeVision (WHY UPDATE VALEVISION FIRST). Elsewhere the list is empty.
+    function VghLantern__InstalledApp__ReadRelatedApps() {
+        if (!navigator.getInstalledRelatedApps) return Promise.resolve([]);
         return navigator.getInstalledRelatedApps().then(function(list) {
-            return (list || []).some(function(app) {
-                return String(app.url || '').indexOf(OWN_MANIFEST_FILE) >= 0;
-            });
-        }, function() { return false; });
+            return list || [];
+        }, function() { return []; });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Is Lantern Designer Itself in the List?
+    // ------------------------------------------------------------
+    function VghLantern__InstalledApp__ListHasOwnApp(list) {
+        return list.some(function(app) {
+            return String(app.url || '').indexOf(OWN_MANIFEST_FILE) >= 0;
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Does an Installed ValeVision Cover This Page?
+    // ------------------------------------------------------------
+    // Matched by its manifest id: the url in the answer is the manifest the
+    // copy was installed from, which an older copy may hold under another path.
+    function VghLantern__InstalledApp__ListHasCoveringApp(list) {
+        if (!list.length) return false;
+        var coveringId  =  VghLantern__InstalledApp__ConfigString('CoveringAppId');
+        if (!coveringId) return false;
+        return list.some(function(app) { return String(app.id || '') === coveringId; });
     }
     // ------------------------------------------------------------
 
@@ -155,9 +229,12 @@ const VghLantern__AppCore__InstalledApp = (function() {
 // REGION | Module State
 // -----------------------------------------------------------------------------
 
-    // MODULE VARIABLES | Load Address
+    // MODULE VARIABLES | Load Address, the List at Load, and the Watch on ValeVision
     // ------------------------------------------------------------
     var VghLantern__InstalledApp__LoadedHref  =  VghLantern__InstalledApp__ReadLoadedHref();
+    var VghLantern__InstalledApp__ListAtLoad  =  VghLantern__InstalledApp__IsAppWindow()
+        ? Promise.resolve([]) : VghLantern__InstalledApp__ReadRelatedApps();  // <-- What the browser saw when it decided installability
+    var VghLantern__InstalledApp__WatchTimer  =  0;                           // <-- The next check while ValeVision is brought up to date
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -217,6 +294,93 @@ const VghLantern__AppCore__InstalledApp = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Bring an Out-of-Date ValeVision Up to Date (WHY UPDATE VALEVISION FIRST)
+// -----------------------------------------------------------------------------
+
+    // FUNCTION | Offer to Open ValeVision So the Browser Brings It Up to Date
+    // ------------------------------------------------------------
+    // Returns false when there is no dialog to ask with: the install card
+    // then takes over as before.
+    function VghLantern__InstalledApp__AskToUpdateCoveringApp() {
+        var ConfirmModal  =  window.VghLantern__AppCore__ConfirmModal;
+        if (!ConfirmModal) return false;
+
+        ConfirmModal.VghLantern__ConfirmModal__Show({
+            Title        : VghLantern__InstalledApp__ConfigString('UpdateFirstTitle'),
+            Message      : VghLantern__InstalledApp__ConfigString('UpdateFirstMessage'),
+            ConfirmLabel : VghLantern__InstalledApp__ConfigString('UpdateFirstConfirmLabel'),
+            CancelLabel  : VghLantern__InstalledApp__ConfigString('UpdateFirstCancelLabel'),
+            OnConfirm    : function() {                                       // <-- Runs inside the click, so the browser allows the new tab
+                window.open(VghLantern__InstalledApp__ConfigString('CoveringAppUrl'), '_blank', 'noopener');
+                VghLantern__InstalledApp__ShowToast('UpdateWaitingMessage', 'info');
+                VghLantern__InstalledApp__WatchCoveringApp();
+            }
+        });
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Watch Until ValeVision No Longer Covers This Page
+    // ------------------------------------------------------------
+    // The browser rewrites the installed copy while one of ValeVision's pages
+    // is open, in a few seconds. From then on the list comes back without it.
+    // Asking again restarts the watch rather than running two.
+    function VghLantern__InstalledApp__WatchCoveringApp() {
+        var everyMs   =  VghLantern__InstalledApp__ConfigNumber('UpdateCheckEveryMs');
+        var giveUpAt  =  Date.now() + VghLantern__InstalledApp__ConfigNumber('UpdateGiveUpAfterMs');
+        if (VghLantern__InstalledApp__WatchTimer) window.clearTimeout(VghLantern__InstalledApp__WatchTimer);
+        VghLantern__InstalledApp__WatchTimer  =  0;
+        if (!(everyMs > 0)) return;                                           // <-- RequireNumber has already named the missing key
+
+        function check() {
+            VghLantern__InstalledApp__ReadRelatedApps().then(function(list) {
+                VghLantern__InstalledApp__WatchTimer  =  0;
+                if (!VghLantern__InstalledApp__ListHasCoveringApp(list)) {
+                    VghLantern__InstalledApp__ShowCoveringAppUpdated();
+                    return;
+                }
+                if (Date.now() >= giveUpAt) {
+                    VghLantern__InstalledApp__ShowToast('UpdateTimeoutMessage', 'warning');
+                    return;
+                }
+                VghLantern__InstalledApp__WatchTimer  =  window.setTimeout(check, everyMs);
+            });
+        }
+        VghLantern__InstalledApp__WatchTimer  =  window.setTimeout(check, everyMs);
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | ValeVision Is Up to Date: Offer the Reload
+    // ------------------------------------------------------------
+    // The browser decided at load that this page could not be installed, so
+    // only a reload lets it offer Lantern Designer's own install. A dialog
+    // the user is answering is never replaced: a longer toast says it instead.
+    // Reload or Later is the user's choice, as with the app's update bar.
+    function VghLantern__InstalledApp__ShowCoveringAppUpdated() {
+        var ConfirmModal  =  window.VghLantern__AppCore__ConfirmModal;
+        if (!ConfirmModal || ConfirmModal.VghLantern__ConfirmModal__IsOpen()) {
+            VghLantern__InstalledApp__ShowToast('UpdatedToastMessage', 'success',
+                VghLantern__InstalledApp__ConfigNumber('UpdatedToastMs'));
+            return true;
+        }
+
+        ConfirmModal.VghLantern__ConfirmModal__Show({
+            Title        : VghLantern__InstalledApp__ConfigString('UpdatedTitle'),
+            Message      : VghLantern__InstalledApp__ConfigString('UpdatedMessage'),
+            ConfirmLabel : VghLantern__InstalledApp__ConfigString('UpdatedConfirmLabel'),
+            CancelLabel  : VghLantern__InstalledApp__ConfigString('UpdatedCancelLabel'),
+            OnConfirm    : function() { window.location.reload(); }
+        });
+        return true;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Public API
 // -----------------------------------------------------------------------------
 
@@ -233,9 +397,8 @@ const VghLantern__AppCore__InstalledApp = (function() {
 
     // FUNCTION | Offer to Install the App (the avatar menu's Install App)
     // ------------------------------------------------------------
-    // Resolves to RESULT_SHOWN, RESULT_GUIDE, RESULT_INSTALLED or
-    // RESULT_UNAVAILABLE. Called from a menu click, so the browser allows the
-    // guide's new tab.
+    // Resolves to one of the RESULT_ codes. Called from a menu click, so the
+    // browser allows the guide's new tab.
     function VghLantern__InstalledApp__OfferInstall() {
         if (VghLantern__InstalledApp__IsAppWindow()) return Promise.resolve(RESULT_INSTALLED);
 
@@ -250,8 +413,15 @@ const VghLantern__AppCore__InstalledApp = (function() {
 
         if (kind !== 'native') return Promise.resolve(Install.Show() ? RESULT_SHOWN : RESULT_UNAVAILABLE);
 
-        return VghLantern__InstalledApp__IsInstalledHere().then(function(installed) {
-            if (installed) return RESULT_INSTALLED;                           // <-- Chrome and Edge make no install offer for an app already here
+        return Promise.all([VghLantern__InstalledApp__ListAtLoad, VghLantern__InstalledApp__ReadRelatedApps()]).then(function(lists) {
+            var atLoad  =  lists[0];
+            var now     =  lists[1];
+            if (VghLantern__InstalledApp__ListHasOwnApp(now)) return RESULT_INSTALLED;              // <-- Chrome and Edge make no install offer for an app already here
+            if (VghLantern__InstalledApp__ListHasCoveringApp(now)) {
+                if (VghLantern__InstalledApp__AskToUpdateCoveringApp()) return RESULT_UPDATE_FIRST;  // <-- No install offer either while ValeVision covers this page
+            } else if (VghLantern__InstalledApp__ListHasCoveringApp(atLoad)) {
+                if (VghLantern__InstalledApp__ShowCoveringAppUpdated()) return RESULT_RELOAD_FIRST;  // <-- Up to date since this page loaded: the browser decides at load
+            }
             return Install.Show() ? RESULT_SHOWN : RESULT_UNAVAILABLE;
         });
     }
@@ -264,6 +434,8 @@ const VghLantern__AppCore__InstalledApp = (function() {
         RESULT_SHOWN                                : RESULT_SHOWN,
         RESULT_GUIDE                                : RESULT_GUIDE,
         RESULT_INSTALLED                            : RESULT_INSTALLED,
+        RESULT_UPDATE_FIRST                         : RESULT_UPDATE_FIRST,
+        RESULT_RELOAD_FIRST                         : RESULT_RELOAD_FIRST,
         RESULT_UNAVAILABLE                          : RESULT_UNAVAILABLE,
         VghLantern__InstalledApp__IsAppWindow       : VghLantern__InstalledApp__IsAppWindow,
         VghLantern__InstalledApp__OfferInstall      : VghLantern__InstalledApp__OfferInstall,

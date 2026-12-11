@@ -2,7 +2,7 @@
     "VghLantern__Application__Config": {
         "VghLantern__Application__Config__Description": "Core application identity, version, and global paths for the VghLantern Roof Lantern Designer. This file is the single source of truth for app-wide settings; system specific settings live in each system folder and are merged over this file by AppCore ConfigLoader.",
         "VghLantern__Application__Config__AppName": "VghLantern Roof Lantern Designer",
-        "VghLantern__Application__Config__AppVersion": "0.10.24",
+        "VghLantern__Application__Config__AppVersion": "0.10.25",
         "VghLantern__Application__Config__PublicUrl": "https://app.valegardenhouses.com/lantern-designer/",
         "VghLantern__Application__Config__ApiBase": "api/",
         "VghLantern__Application__Config__ProjectDataHome": "Vale__Projects__MasterLibrary/ValeProjects__<year>/<project id>/LanternDesigner/VghLantern__ProjectFile__<project id>__.json",
@@ -195,10 +195,26 @@
         "VghLantern__UserMenu__AppDefaults__Config__PersistViewState": true
     },
     "VghLantern__InstalledApp__Config": {
-        "VghLantern__InstalledApp__Config__Description": "Lantern Designer as its own installed app (11-Dec-2026, v0.10.24), read by 01__AppCore/VghLantern__AppCore__InstalledApp__.js. Launching the app again brings its open window to the front without reloading it (manifest launch_handler focus-existing). A launch that carries a link into the app, such as a terms QR link, is followed; while a design is open these words ask first, so a link never takes the design away unasked.",
+        "VghLantern__InstalledApp__Config__Description": "Lantern Designer as its own installed app (11-Dec-2026, v0.10.24), read by 01__AppCore/VghLantern__AppCore__InstalledApp__.js. Launching the app again brings its open window to the front without reloading it (manifest launch_handler focus-existing). A launch that carries a link into the app, such as a terms QR link, is followed; while a design is open these words ask first, so a link never takes the design away unasked. Install App (v0.10.25): while an older installed ValeVision still covers this page (its manifest id is CoveringAppId), the browser cannot install Lantern Designer, so Install App asks to open ValeVision (CoveringAppUrl), checks every UpdateCheckEveryMs until the browser has brought it up to date, gives up after UpdateGiveUpAfterMs, then offers a reload; the three timings are first settings, to adjust once staff have used it.",
         "VghLantern__InstalledApp__Config__LinkLaunchTitle": "Open the Link?",
         "VghLantern__InstalledApp__Config__LinkLaunchMessage": "A link to another Lantern Designer page was opened in this window. Leave this design and open the link?",
         "VghLantern__InstalledApp__Config__LinkLaunchConfirmLabel": "Open the Link",
-        "VghLantern__InstalledApp__Config__LinkLaunchCancelLabel": "Stay on This Design"
+        "VghLantern__InstalledApp__Config__LinkLaunchCancelLabel": "Stay on This Design",
+        "VghLantern__InstalledApp__Config__CoveringAppId": "https://app.valegardenhouses.com/",
+        "VghLantern__InstalledApp__Config__CoveringAppUrl": "/project-gallery/",
+        "VghLantern__InstalledApp__Config__UpdateFirstTitle": "Update ValeVision First",
+        "VghLantern__InstalledApp__Config__UpdateFirstMessage": "This computer has an older copy of the ValeVision app, which still claims Lantern Designer's address. While it does, the browser offers to open ValeVision instead of installing Lantern Designer. Open ValeVision in a new tab and leave it open for ten seconds: the browser brings it up to date by itself, and this page will tell you when it is done.",
+        "VghLantern__InstalledApp__Config__UpdateFirstConfirmLabel": "Open ValeVision",
+        "VghLantern__InstalledApp__Config__UpdateFirstCancelLabel": "Not Now",
+        "VghLantern__InstalledApp__Config__UpdateWaitingMessage": "ValeVision is opening in a new tab. Leave it open for ten seconds, then come back to this tab.",
+        "VghLantern__InstalledApp__Config__UpdateCheckEveryMs": 2000,
+        "VghLantern__InstalledApp__Config__UpdateGiveUpAfterMs": 180000,
+        "VghLantern__InstalledApp__Config__UpdateTimeoutMessage": "ValeVision has not been brought up to date yet. Open ValeVision again and leave it open for ten seconds, then choose Install App again.",
+        "VghLantern__InstalledApp__Config__UpdatedTitle": "ValeVision Is Up to Date",
+        "VghLantern__InstalledApp__Config__UpdatedMessage": "The browser can now install Lantern Designer as its own app. Reload this page, then choose Install App again. You can close the ValeVision tab.",
+        "VghLantern__InstalledApp__Config__UpdatedConfirmLabel": "Reload Now",
+        "VghLantern__InstalledApp__Config__UpdatedCancelLabel": "Later",
+        "VghLantern__InstalledApp__Config__UpdatedToastMessage": "ValeVision is up to date. Reload this page, then choose Install App again to install Lantern Designer.",
+        "VghLantern__InstalledApp__Config__UpdatedToastMs": 12000
     }
 }

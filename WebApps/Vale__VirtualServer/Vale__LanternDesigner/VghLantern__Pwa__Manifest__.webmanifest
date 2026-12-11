@@ -19,7 +19,8 @@
         { "src": "01__AppAssets__VghLantern/Na__VghLanternApp__Icon__512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
     ],
     "related_applications": [
-        { "platform": "webapp", "url": "https://app.valegardenhouses.com/lantern-designer/VghLantern__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/lantern-designer/" }
+        { "platform": "webapp", "url": "https://app.valegardenhouses.com/lantern-designer/VghLantern__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/lantern-designer/" },
+        { "platform": "webapp", "url": "https://app.valegardenhouses.com/project-gallery/ValeVisionGallery__Pwa__Manifest__.webmanifest", "id": "https://app.valegardenhouses.com/" }
     ],
     "launch_handler": { "client_mode": ["focus-existing", "auto"] },
     "handle_links": "preferred",

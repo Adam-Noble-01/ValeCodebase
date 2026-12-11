@@ -41,6 +41,8 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   11-Dec-2026 - Lantern Designer v0.10.25
+   - Version token only: Install App's out-of-date ValeVision check.
    11-Dec-2026 - Lantern Designer v0.10.24
    - Reads only its own cache when offline (was caches.match: every app's caches).
    - Keeps the app page, the manifest and both icons from install; an offline
@@ -48,7 +50,7 @@
 
    ============================================================================= */
 
-var VGHLANTERN_SW_VERSION = '2026-12-11-1';
+var VGHLANTERN_SW_VERSION = '2026-12-11-2';
 var VGHLANTERN_SW_SHELL   = 'vghlantern-shell-' + VGHLANTERN_SW_VERSION;
 var VGHLANTERN_SW_LAUNCH  = [                                                  // <-- Kept from install: the installed app always opens
     './',

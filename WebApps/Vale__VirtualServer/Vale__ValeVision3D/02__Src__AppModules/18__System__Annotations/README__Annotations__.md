@@ -70,4 +70,5 @@ Outside this folder, for this system only: `96__Dev__McpServer__Python/Na__ValeV
 - **The tool keys live in the hotkey JSON only.** `Na__AppUtils__ModelTabKeys__.js` is shared with TrueVision and was left alone.
 - **On show is three things:** the Show Annotations tick, the scene on show, and whether the staff panel is open. Ask `Na__AnnRun__IsOnShow`, never the tick alone.
 - **An edge is found from triangles.** The side two triangles of one flat face share is a diagonal and is left out (`Na__AnnSnap__RealSides`); a face and its back sharing a side is still a real edge.
+- **Volumes always draw in front of the model (v2.99.37):** no depth test on faces or edges, drawn last. Never give them one back: a line lying in a wall is lost in it.
 - **Notes never print, and show through walls.** Both are open questions for Adam, not oversights.

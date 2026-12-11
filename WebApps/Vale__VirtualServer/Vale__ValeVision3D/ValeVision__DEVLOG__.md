@@ -1,6 +1,21 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.37 - 11-Dec-2026 - Annotations: Drawn Volumes Always in Front of the Model
+
+### Adam: "Always give these masses, when they're inserted, Z-priority over the background model, so the Whitecard model is always rendered at a lower layer than the red lines. Or just anything that's done on this modelling system within ValeVision needs to render in front, because, can you see here, the red lines are getting absorbed by the wall."
+
+**What was wrong:** a volume was tested against the model's depth like any other object, so an edge lying in a wall's face, or behind a wall, a cornice or a skirting, was lost in it. On Harvey the nibs stand against the side walls and half their red lines went.
+
+**Now:** a volume's faces and its edges are drawn last with no depth test (`depthTest: false`, `depthWrite: false`, the edges in the see-through queue so their draw order holds). Every line of every volume shows whatever stands in front of it, furniture included, in both engines' shared layer.
+
+**Changed:** `18__System__Annotations/03__System__SceneLayer/Na__Annotations__SceneLayer__.js` 0.0.2 -> 0.0.3; its README.
+
+**Checked:** `vv3d_check.py changed` (clean, 338 module boot graph as before); the headless sandbox on Harvey as a client, PureEngine: all twelve edges of both nibs show, those behind the walls and the sofa included.
+
+**Not checked:** MaxEngine (the same materials on the same layer); a real GPU; an exported image.
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.36 - 11-Dec-2026 - Annotations: Snap to Vertex, Edge and Face, General Note, and Scenes Shown Clean
 
 **Live (Adam: "Yes, push it"), 11-Dec-2026 17:43 UTC:** valevision3d (14 files replaced, nothing deleted) and the Harvey record (projects stamp 20261211-174311, the record only). The v2.99.35 page files and the API were on the server already, the API files since 16:28 UTC with `vale@ValeVision3D` restarted at 16:47 UTC, so it runs them; checked through Cloudflare: the page 200, the API health ok, four files byte-identical to the PC by SHA-256 (index.html among them), and on the server the record carries the note, both nibs and eleven clean scenes. Not looked at signed in on the live site.

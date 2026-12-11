@@ -38,6 +38,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 11-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.37)
+// - A volume's faces and edges are drawn with no depth test, last, so the model never hides them
+//   (Adam, 11-Dec-2026: "the red lines are getting absorbed by the wall").
+//
 // 11-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.36)
 // - A dash is held to so many line widths on the screen (tameDashes), so a dotted edge close
 //   to the camera still reads as dotted.
@@ -180,17 +184,21 @@
             transparent : true,
             opacity     : 0.12,
             depthWrite  : false,                                               // <-- See-through: what is behind still draws
+            depthTest   : false,                                               // <-- Always in front of the model: a wall never hides a volume
             side        : THREE.DoubleSide,
             fog         : false
         }));
         faces.renderOrder = Na__AnnLayer__RENDER_FACE;
 
         const edges = new LineSegments2(new LineSegmentsGeometry(), new LineMaterial({
-            color      : 0xd9281c,
-            linewidth  : 2,
-            worldUnits : false,                                                // <-- A width in pixels
-            dashed     : false,
-            dashScale  : 1
+            color       : 0xd9281c,
+            linewidth   : 2,
+            worldUnits  : false,                                               // <-- A width in pixels
+            dashed      : false,
+            dashScale   : 1,
+            transparent : true,                                                // <-- Drawn with the see-through things, so its draw order holds
+            depthWrite  : false,
+            depthTest   : false                                                // <-- Always in front of the model: a wall never takes a line
         }));
         edges.renderOrder = Na__AnnLayer__RENDER_EDGE;
 

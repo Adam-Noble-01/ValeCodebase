@@ -18,6 +18,11 @@
  * - A note's colour is its kind's, handed over as --na-ann-colour on the card.
  *
  * DEVELOPMENT LOG:
+ * 14-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.38)
+ * - The measurements box is drawn above the scene carousel (z-index 1005). At 40 the
+ *   carousel's cards (1004, over the same strip at the foot of the view) hid it. Made first
+ *   in TrueVision3D v2.190.21.
+ *
  * 11-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.36)
  * - The Snap To row.
  *
@@ -178,7 +183,7 @@
         position                           : fixed;
         left                               : 50%;
         bottom                             : 18px;
-        z-index                            : 40;
+        z-index                            : 1005;                              /* <-- Above the scene carousel (1004), which covers the same strip */
         display                            : flex;
         align-items                        : center;
         gap                                : 10px;

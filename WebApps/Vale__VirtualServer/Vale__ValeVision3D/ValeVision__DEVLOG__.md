@@ -1,6 +1,23 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.38 - 14-Dec-2026 - Annotations: the Measurements Box Shows Above the Scene Carousel
+
+### Adam: "Yes, fix ValeVision"
+
+Asked whether to carry across a fix made while porting Annotations to TrueVision 3D (v2.190.21, 14-Dec-2026).
+
+**What was wrong:** the measurements box (`.na-ann-vcb`: z-index 40, 18 px from the foot of the view) sat under the scene carousel (z-index 1004, 26 px from the foot), so while drawing or pushing a volume the carousel's cards covered the box and its sizes could not be read.
+
+**Now:** the box is drawn at z-index 1005, over the carousel's cards, as in TrueVision 3D. Nothing else moves.
+
+**Changed:** `18__System__Annotations/10__Ui__Panels/Na__Annotations__Styles__.css` 0.0.2 -> 0.0.3. The service worker is network-first, so its token stays.
+
+**Checked:** `vv3d_check.py changed` (clean, 338 module boot graph as before); the headless sandbox on Harvey as an AppAdmin with Draw Volume armed: the box reads in full over the carousel's cards (this PC holds no models, so there was no building and no card pictures).
+
+**Not checked:** a tablet; a real GPU; the live site (not pushed).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.37 - 11-Dec-2026 - Annotations: Drawn Volumes Always in Front of the Model
 
 **Live (Adam: "Yes, push it"), 11-Dec-2026 17:50 UTC:** valevision3d (stamp 20261211-175021, the scene layer file only, nothing deleted); checked through Cloudflare: the live file is byte-identical to the PC by SHA-256. Not looked at signed in on the live site.

@@ -40,6 +40,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 14-Dec-2026 - ValeVision3D v2.99.40
+// - The layer is handed Vegetation__FineLines__Config for lighter ornamental grass linework.
+//
 // 27-Nov-2026 - ValeVision3D v2.99.12
 // - The layer is handed Vegetation__Drawings__Config: how its lines draw on a sheet,
 //   and the content stamp carries it, so sheet pictures made before are drawn again.
@@ -425,6 +428,7 @@
                 resolution        : new THREE.Vector2(viewSize.width, viewSize.height),
                 frameBudget       : config.Vegetation__FrameBudget__Config,
                 drawings          : (Na__VegRun__State.drawings = config.Vegetation__Drawings__Config || null),   // <-- Kept for the stamp too
+                fineLines         : config.Vegetation__FineLines__Config || null,
                 seeThroughPercent : config.Vegetation__Transparency__Config.Vegetation__Transparency__SeeThroughFromPercent,
                 host              : {
                     addRenderHook    : (hook) => Na__SceneHooks__Add(context.scene, hook),

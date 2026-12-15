@@ -44,6 +44,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 14-Dec-2026 - Version 1.1.2 (v2.99.41)
+// - Enabled firstHitOnly on mode-transition raycaster to leverage MeshBVH
+//   raycastFirst acceleration when bounds trees are present.
+//
 // 30-Nov-2026 - Version 1.1.1 (v2.99.18)
 // - Replaced fixed cylinder snap and partial OrbitHelperCube compensation with
 //   bidirectional 3D raycast dolly-zoom, indoor backward wall-clamp, Walk/Fly
@@ -153,6 +157,7 @@
     let Na__ModeTransition__PendingHandoffOrbitState = null;
 
     const Na__ModeTransition__Raycaster              = new THREE.Raycaster();
+    Na__ModeTransition__Raycaster.firstHitOnly       = true;
     Na__ModeTransition__Raycaster.layers.enable(1);
     const Na__ModeTransition__UpVector               = new THREE.Vector3(0, 1, 0);
     // ------------------------------------------------------------

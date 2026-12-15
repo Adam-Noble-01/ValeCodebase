@@ -23,6 +23,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 14-Dec-2026 - Version 1.0.1 (v2.99.41)
+// - Feed curved touch target input directly to SystemLogic so frame-rate-independent
+//   acceleration continues smoothly even while a held finger rests stationary.
+//
 // 09-Jun-2026 - Version 1.0.0
 // - Ported from TrueVision3D Na__Navmode__FlyMode__TouchScreenControls.js.
 // - Re-headered for ValeVision3D namespace.
@@ -57,7 +61,6 @@
     const Na__FlyModeTouch__PINCH_VERTICAL_SCALE           = 0.02;       // <-- Pinch distance to vertical input scaling
     const Na__FlyModeTouch__ACCELERATION_EXPONENT          = 1.5;        // <-- Acceleration curve exponent for horizontal motion
     const Na__FlyModeTouch__MAX_MOVEMENT_INPUT             = 1.0;        // <-- Maximum normalised input magnitude
-    const Na__FlyModeTouch__SMOOTHING_FACTOR               = 0.15;       // <-- Input smoothing (0 = instant, 1 = no change)
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -113,14 +116,6 @@
         const magnitude = Math.abs(rawValue);
         const curved    = Math.pow(magnitude, Na__FlyModeTouch__ACCELERATION_EXPONENT);
         return sign * Math.min(curved, Na__FlyModeTouch__MAX_MOVEMENT_INPUT);
-    }
-    // ------------------------------------------------------------
-
-
-    // HELPER FUNCTION | Smooth Input Value Toward Target
-    // ------------------------------------------------------------
-    function Na__FlyModeTouch__SmoothValue(current, target) {
-        return current + (target - current) * Na__FlyModeTouch__SMOOTHING_FACTOR;
     }
     // ------------------------------------------------------------
 
@@ -262,8 +257,8 @@
         const targetForward = Na__FlyModeTouch__ApplyAcceleration(rawForward);
         const targetStrafe  = Na__FlyModeTouch__ApplyAcceleration(rawStrafe);
 
-        Na__FlyModeTouch__SmoothedForward = Na__FlyModeTouch__SmoothValue(Na__FlyModeTouch__SmoothedForward, targetForward);
-        Na__FlyModeTouch__SmoothedStrafe  = Na__FlyModeTouch__SmoothValue(Na__FlyModeTouch__SmoothedStrafe, targetStrafe);
+        Na__FlyModeTouch__SmoothedForward = targetForward;
+        Na__FlyModeTouch__SmoothedStrafe  = targetStrafe;
 
         Na__FlyModeTouch__PushMovementInputs();
     }
@@ -299,10 +294,7 @@
             const rawVertical    = pinchDeltaPx * Na__FlyModeTouch__PINCH_VERTICAL_SCALE * Na__FlyModeTouch__MOVEMENT_SCALE;
             const targetVertical = Na__FlyModeTouch__ApplyAcceleration(rawVertical);
 
-            Na__FlyModeTouch__SmoothedVertical = Na__FlyModeTouch__SmoothValue(
-                Na__FlyModeTouch__SmoothedVertical,
-                targetVertical
-            );
+            Na__FlyModeTouch__SmoothedVertical = targetVertical;
 
             Na__FlyModeTouch__PushMovementInputs();
             Na__FlyModeTouch__PinchStartDistance = currentDistance;

@@ -29,6 +29,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 14-Dec-2026 - Version 1.2.0 (v2.99.41)
+// - Added lazy three-mesh-bvh acceleration, cached world-AABB broadphase,
+//   dynamic ancestor/material visibility filtering, layer-1 glass inclusion,
+//   ghostable foliage/decor/entourage filtering, reusable scratch vectors,
+//   downward ground height and slope clamps, parallel shoulder feelers,
+//   world-space wall-slide normals with corner verification, smooth stair eye
+//   interpolation, asymmetric soft-start acceleration, and 20% slower default
+//   walk touring speed. Ported in lockstep from TrueVision3D v2.190.30.
+//
 // 30-Nov-2026 - Version 1.1.1 (v2.99.18)
 // - Separated walkable GroundMeshes from CollisionMeshes (excluding Furniture,
 //   Furnishings, Decor, Fixtures, Vegetation, Entourage, Planting, People, and
@@ -62,9 +71,10 @@
 // REGION | Module Imports
 // -----------------------------------------------------------------------------
 
-    // MODULE VARIABLES | Three.js Core Imports
+    // MODULE VARIABLES | Three.js Core and BVH Acceleration Imports
     // ------------------------------------------------------------
     import * as THREE from 'three';
+    import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | ValeVision3D Engine Imports
@@ -79,14 +89,17 @@
 // REGION | Module Constants and Configuration (Defaults - Overridden by AppConfig)
 // -----------------------------------------------------------------------------
 
-    // MODULE CONSTANTS | Walk Mode Default Configuration (Millimetres)
+    // MODULE CONSTANTS | Walk Mode Default Configuration (Millimetres + Scalars)
     // ------------------------------------------------------------
     let Na__WalkMode__Config__EyeHeightMm                  = 1620;       // <-- Eye height above ground (mm)
     let Na__WalkMode__Config__CapsuleHeightMm              = 1800;       // <-- Full capsule height (mm)
     let Na__WalkMode__Config__CapsuleRadiusMm              = 280;        // <-- Capsule radius (mm)
     let Na__WalkMode__Config__HorizontalFovDeg             = 50;         // <-- Walk mode camera vertical FOV (degrees)
-    let Na__WalkMode__Config__MovementSpeedMmPerSec        = 3500;       // <-- Walk speed (mm per second)
+    let Na__WalkMode__Config__MovementSpeedMmPerSec        = 2800;       // <-- Walk speed (mm per second, 20% slower touring)
     let Na__WalkMode__Config__SprintMultiplier             = 1.8;        // <-- Sprint speed multiplier
+    let Na__WalkMode__Config__AccelerationFactor           = 4.0;        // <-- Gentle ramp-up rate for fine indoor taps
+    let Na__WalkMode__Config__DecelerationFactor           = 16.0;       // <-- Crisp braking rate when input is released
+    let Na__WalkMode__Config__StepUpSmoothingFactor        = 18.0;       // <-- Eye-height smoothing rate across stair risers
     let Na__WalkMode__Config__GravityMmPerSecSq            = 9810;       // <-- Gravity acceleration (mm/s^2)
     let Na__WalkMode__Config__MaxStepHeightMm              = 350;        // <-- Max climbable step height (mm)
     let Na__WalkMode__Config__MouseSensitivity             = 0.002;      // <-- Mouse look sensitivity
@@ -104,11 +117,18 @@
     let Na__WalkMode__Units__MaxStepHeight                 = 0;          // <-- Step height in Three.js units
     // ------------------------------------------------------------
 
-    // MODULE CONSTANTS | Raycaster Configuration
+    // MODULE CONSTANTS | Raycaster and Throttle Response Configuration
     // ------------------------------------------------------------
-    const Na__WalkMode__RAYCAST_DOWN_OFFSET                = 0.05;       // <-- Small offset above capsule bottom for downward ray
+    const Na__WalkMode__RAYCAST_DOWN_OFFSET                = 0.05;       // <-- Small offset above step threshold for downward ray
+    const Na__WalkMode__MIN_FLOOR_NORMAL_Y                 = 0.45;       // <-- Minimum |normal.y| (~63 deg max slope) to count as walkable floor
+    const Na__WalkMode__WHISKER_TAN_RATIO                  = 0.70;       // <-- Lateral tangent (~35 deg) of angled waist whisker feelers
+    const Na__WalkMode__DYNAMIC_DOOR_BOX_PAD               = 1.50;       // <-- World-AABB padding (units) around swinging door assemblies
+    const Na__WalkMode__BVH_MIN_TRIANGLES                  = 48;         // <-- Minimum triangle count before building a lazy MeshBVH
     const Na__WalkMode__PITCH_CLAMP_RAD                    = 1.483;      // <-- ~85 degrees pitch clamp (radians)
     const Na__WalkMode__TERMINAL_VELOCITY                  = 50;         // <-- Max fall speed in units/sec
+    const Na__WalkMode__VELOCITY_EPSILON                   = 1e-6;       // <-- Threshold to treat active throttle as zero
+    const Na__WalkMode__STOP_EPSILON                       = 1e-3;       // <-- Residual cut-off on release so stillness settles promptly
+    const Na__WalkMode__THROTTLE_MIN_SLOPE                 = 0.20;       // <-- Initial quadratic throttle slope for micro-nudges
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -130,11 +150,14 @@
     // MODULE VARIABLES | Capsule Physics State
     // ------------------------------------------------------------
     const Na__WalkMode__CapsulePosition                    = new THREE.Vector3(0, 0, 0);  // <-- Capsule base position (feet)
+    let Na__WalkMode__SmoothedFootY                        = 0;          // <-- Eased foot height for smooth stair step-up eye motion
     let Na__WalkMode__VelocityY                            = 0;          // <-- Vertical velocity (units/sec)
     let Na__WalkMode__IsGrounded                           = false;      // <-- Currently touching ground
     let Na__WalkMode__CameraYaw                            = 0;          // <-- Horizontal rotation (radians)
     let Na__WalkMode__CameraPitch                          = 0;          // <-- Vertical rotation (radians)
     let Na__WalkMode__FallbackGroundY                      = 0;          // <-- Origin ground datum for outside finite site plinths
+    let Na__WalkMode__SmoothedForwardInput                 = 0;          // <-- Eased forward throttle [-1, 1]
+    let Na__WalkMode__SmoothedStrafeInput                  = 0;          // <-- Eased strafe throttle [-1, 1]
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | Saved Orbit State (Restored on Deactivate)
@@ -148,14 +171,44 @@
     };
     // ------------------------------------------------------------
 
-    // MODULE VARIABLES | Collision Data
+    // MODULE VARIABLES | Collision Data and Broadphase Entries
     // ------------------------------------------------------------
     let Na__WalkMode__CollisionMeshes                      = [];         // <-- Solid meshes for horizontal collision
     let Na__WalkMode__GroundMeshes                         = [];         // <-- Architectural floor/ground meshes for downward snap
+    let Na__WalkMode__CollisionEntries                     = [];         // <-- Cached broadphase entries: [{ mesh, box, hasBox }]
+    let Na__WalkMode__GroundEntries                        = [];         // <-- Cached ground broadphase entries: [{ mesh, box, hasBox }]
     let Na__WalkMode__GroundProbeOffsetsX                  = null;       // <-- Cached cross-probe X offsets
     let Na__WalkMode__GroundProbeOffsetsZ                  = null;       // <-- Cached cross-probe Z offsets
+    let Na__WalkMode__BvhHookInstalled                     = false;      // <-- Ensures THREE.Mesh.prototype.raycast is hooked once
     const Na__WalkMode__Raycaster                          = new THREE.Raycaster();
+    if (Na__WalkMode__Raycaster.layers && typeof Na__WalkMode__Raycaster.layers.enable === 'function') {
+        Na__WalkMode__Raycaster.layers.enable(1);                        // <-- Include layer-1 architectural glass panes in walk collision
+    }
     const Na__WalkMode__RayDirection__Down                 = new THREE.Vector3(0, -1, 0);
+    // ------------------------------------------------------------
+
+    // MODULE VARIABLES | Reusable Scratch Objects (Avoid Per-Frame Allocation in Hot Paths)
+    // ------------------------------------------------------------
+    const Na__WalkMode__Scratch__RayOrigin                 = new THREE.Vector3();
+    const Na__WalkMode__Scratch__MoveDelta                 = new THREE.Vector3();
+    const Na__WalkMode__Scratch__MoveDirection             = new THREE.Vector3();
+    const Na__WalkMode__Scratch__RightPerp                 = new THREE.Vector3();
+    const Na__WalkMode__Scratch__HitNormal                 = new THREE.Vector3();
+    const Na__WalkMode__Scratch__FloorNormal               = new THREE.Vector3();
+    const Na__WalkMode__Scratch__SlideVelocity             = new THREE.Vector3();
+    const Na__WalkMode__Scratch__SlideDirection            = new THREE.Vector3();
+    const Na__WalkMode__Scratch__ResolvedPosition          = new THREE.Vector3();
+    const Na__WalkMode__Scratch__Forward                   = new THREE.Vector3();
+    const Na__WalkMode__Scratch__Right                     = new THREE.Vector3();
+    const Na__WalkMode__Scratch__MoveVector                = new THREE.Vector3();
+    const Na__WalkMode__Scratch__PreviousPosition          = new THREE.Vector3();
+    const Na__WalkMode__Scratch__ProposedPosition          = new THREE.Vector3();
+    const Na__WalkMode__Scratch__UpAxis                    = new THREE.Vector3(0, 1, 0);
+    const Na__WalkMode__Scratch__Euler                     = new THREE.Euler();
+    const Na__WalkMode__Scratch__NormalMatrix              = typeof THREE.Matrix3 === 'function' ? new THREE.Matrix3() : null;
+    const Na__WalkMode__Scratch__InstanceMatrix            = typeof THREE.Matrix4 === 'function' ? new THREE.Matrix4() : null;
+    const Na__WalkMode__Scratch__Candidates                = [];
+    const Na__WalkMode__Scratch__HorizCandidates           = [];
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | Input State (Set by Desktop/Touch Controls)
@@ -207,6 +260,15 @@
         if (Number.isFinite(walkModeConfig.Navmode__WalkMode__SprintMultiplier)) {
             Na__WalkMode__Config__SprintMultiplier = walkModeConfig.Navmode__WalkMode__SprintMultiplier;
         }
+        if (Number.isFinite(walkModeConfig.Navmode__WalkMode__AccelerationFactor) && walkModeConfig.Navmode__WalkMode__AccelerationFactor > 0) {
+            Na__WalkMode__Config__AccelerationFactor = walkModeConfig.Navmode__WalkMode__AccelerationFactor;
+        }
+        if (Number.isFinite(walkModeConfig.Navmode__WalkMode__DecelerationFactor) && walkModeConfig.Navmode__WalkMode__DecelerationFactor > 0) {
+            Na__WalkMode__Config__DecelerationFactor = walkModeConfig.Navmode__WalkMode__DecelerationFactor;
+        }
+        if (Number.isFinite(walkModeConfig.Navmode__WalkMode__StepUpSmoothingFactor) && walkModeConfig.Navmode__WalkMode__StepUpSmoothingFactor > 0) {
+            Na__WalkMode__Config__StepUpSmoothingFactor = walkModeConfig.Navmode__WalkMode__StepUpSmoothingFactor;
+        }
         if (Number.isFinite(walkModeConfig.Navmode__WalkMode__GravityMmPerSecSq)) {
             Na__WalkMode__Config__GravityMmPerSecSq = walkModeConfig.Navmode__WalkMode__GravityMmPerSecSq;
         }
@@ -251,6 +313,7 @@
 
         Na__WalkMode__ApplyConfig(walkModeConfig);
         Na__WalkMode__ConvertConfigToUnits();
+        Na__WalkMode__InstallBvhHook();
 
         Na__WalkMode__Initialized = true;
         console.log('[WalkMode] Walk mode system initialized');
@@ -272,6 +335,16 @@
         'Linetype__'           // <-- Linetype linework: 2D drawing annotation
     ];
 
+    // Soft foliage, small interior ornaments, and scale figures: never block walking
+    const Na__WalkMode__GhostablePropKeywords = [
+        'Decor',               // <-- Rugs, cushions, vases, tableware
+        'Vegetation',          // <-- Trees, shrubs, plant pots, 2D vegetation cards
+        'Planting',            // <-- Landscape planting groups
+        'Entourage',           // <-- Scale figures
+        'People',              // <-- Scale figures
+        'Vehicles'             // <-- Site vehicles
+    ];
+
     const Na__WalkMode__NonFloorSurfaceKeywords = [
         'Furniture',           // <-- Sofas, chairs, tables, beds (block horizontal walk, never stand on top)
         'Furnishings',         // <-- Placed ValeVision furnishings library items
@@ -281,19 +354,75 @@
         'Planting',            // <-- Landscape planting groups
         'Entourage',           // <-- Scale figures
         'People',              // <-- Scale figures
-        'Vehicles'             // <-- Cars and site vehicles
+        'Vehicles',            // <-- Cars and site vehicles
+        'Roofs',               // <-- Pitched roofs, tiles, ridges
+        'Windows',             // <-- Window sills, mullions, transoms, glazing
+        'SiteBoundaries'       // <-- Fences and boundary walls
+    ];
+
+    const Na__WalkMode__DynamicInteractiveKeywords = [
+        'ADR',
+        'MOD',
+        'ROT',
+        'Door'
+    ];
+
+    const Na__WalkMode__MovableSubtreeKeywords = [
+        'Furnishings'
     ];
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Check Whether a Mesh Belongs to Non-Floor Props/Furniture
+    // HELPER FUNCTION | Hook acceleratedRaycast Onto THREE.Mesh Once
     // ------------------------------------------------------------
-    function Na__WalkMode__IsNonFloorProp(object) {
+    function Na__WalkMode__InstallBvhHook() {
+        if (Na__WalkMode__BvhHookInstalled) return;
+        if (typeof acceleratedRaycast === 'function' && THREE && THREE.Mesh && THREE.Mesh.prototype) {
+            THREE.Mesh.prototype.raycast = acceleratedRaycast;
+            Na__WalkMode__BvhHookInstalled = true;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Lazily Build MeshBVH on First Nearby Candidate Encounter
+    // ------------------------------------------------------------
+    function Na__WalkMode__EnsureMeshBvh(mesh) {
+        if (typeof MeshBVH !== 'function' || !mesh || !mesh.geometry) return;
+        const geometry = mesh.geometry;
+        if (geometry.boundsTree) return;
+        if (geometry.userData && geometry.userData.na_walkBvhSkipped === true) return;
+
+        if (!geometry.attributes || !geometry.attributes.position || (geometry.groups && geometry.groups.length > 1)) {
+            if (geometry.userData) geometry.userData.na_walkBvhSkipped = true;
+            return;
+        }
+
+        const triCount = geometry.index
+            ? (geometry.index.count / 3)
+            : (geometry.attributes.position.count / 3);
+        if (triCount < Na__WalkMode__BVH_MIN_TRIANGLES) {
+            if (geometry.userData) geometry.userData.na_walkBvhSkipped = true;
+            return;
+        }
+
+        try {
+            geometry.boundsTree = new MeshBVH(geometry);
+        } catch {
+            if (geometry.userData) geometry.userData.na_walkBvhSkipped = true;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Test Ancestor Chain Against a Keyword List
+    // ------------------------------------------------------------
+    function Na__WalkMode__HasAncestorKeyword(object, keywords) {
         let current = object;
         while (current) {
             if (typeof current.name === 'string' && current.name.length > 0) {
-                for (const keyword of Na__WalkMode__NonFloorSurfaceKeywords) {
-                    if (current.name.includes(keyword)) return true;
+                for (let i = 0; i < keywords.length; i++) {
+                    if (current.name.includes(keywords[i])) return true;
                 }
             }
             current = current.parent;
@@ -303,19 +432,120 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Check Whether a Mesh Is Exempt from Collision
+    // HELPER FUNCTION | Check Whether a Mesh Is Soft Foliage, Decor, or Billboard
     // ------------------------------------------------------------
-    function Na__WalkMode__IsCollisionExempt(object) {
+    function Na__WalkMode__IsGhostableProp(object) {
         let current = object;
         while (current) {
+            if (current.userData && (current.userData.type === 'CameraFollowBillboard' || current.userData.cameraFollow === true)) {
+                return true;
+            }
             if (typeof current.name === 'string' && current.name.length > 0) {
-                for (const keyword of Na__WalkMode__CollisionExemptKeywords) {
-                    if (current.name.includes(keyword)) return true;
+                for (let i = 0; i < Na__WalkMode__GhostablePropKeywords.length; i++) {
+                    if (current.name.includes(Na__WalkMode__GhostablePropKeywords[i])) return true;
                 }
             }
             current = current.parent;
         }
         return false;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Check Whether a Mesh Sits Inside a Dynamic Door Subtree
+    // ------------------------------------------------------------
+    function Na__WalkMode__IsDynamicSubtree(object) {
+        let current = object;
+        while (current) {
+            if (current.userData && (current.userData.na_interactive === true || current.userData.Na__DoorAssembly === true)) {
+                return true;
+            }
+            if (typeof current.name === 'string' && current.name.length > 0) {
+                for (let i = 0; i < Na__WalkMode__DynamicInteractiveKeywords.length; i++) {
+                    if (current.name.includes(Na__WalkMode__DynamicInteractiveKeywords[i])) return true;
+                }
+            }
+            current = current.parent;
+        }
+        return false;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Check Whether a Mesh Belongs to Non-Floor Props/Furniture
+    // ------------------------------------------------------------
+    function Na__WalkMode__IsNonFloorProp(object) {
+        return Na__WalkMode__HasAncestorKeyword(object, Na__WalkMode__NonFloorSurfaceKeywords);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Check Whether a Mesh Is Exempt from Collision
+    // ------------------------------------------------------------
+    function Na__WalkMode__IsCollisionExempt(object) {
+        return Na__WalkMode__HasAncestorKeyword(object, Na__WalkMode__CollisionExemptKeywords);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Check Live Ancestor Chain and Material Visibility
+    // ------------------------------------------------------------
+    function Na__WalkMode__IsMeshCurrentlyCollidable(mesh) {
+        let node = mesh;
+        while (node) {
+            if (node.visible === false) return false;
+            node = node.parent;
+        }
+        const mat = mesh.material;
+        if (Array.isArray(mat)) {
+            if (mat.length > 0 && mat.every((m) => m && m.visible === false)) return false;
+        } else if (mat && mat.visible === false) {
+            return false;
+        }
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Gather Visible Broadphase Candidates Overlapping a World Box
+    // ------------------------------------------------------------
+    function Na__WalkMode__GatherBoxCandidates(entries, minX, minY, minZ, maxX, maxY, maxZ, outArray) {
+        outArray.length = 0;
+        for (let i = 0, len = entries.length; i < len; i++) {
+            const entry = entries[i];
+            if (entry.hasBox) {
+                const b = entry.box;
+                if (maxX < b.min.x || minX > b.max.x) continue;
+                if (maxZ < b.min.z || minZ > b.max.z) continue;
+                if (maxY < b.min.y || minY > b.max.y) continue;
+            }
+            const mesh = entry.mesh;
+            if (!Na__WalkMode__IsMeshCurrentlyCollidable(mesh)) continue;
+            Na__WalkMode__EnsureMeshBvh(mesh);
+            outArray.push(mesh);
+        }
+        return outArray;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Extract World-Space Face Normal From a Raycast Hit
+    // ------------------------------------------------------------
+    function Na__WalkMode__ExtractWorldNormal(hit, outNormal) {
+        if (!hit || !hit.face || !hit.face.normal) return null;
+        outNormal.copy(hit.face.normal);
+        const obj = hit.object;
+        if (obj && obj.matrixWorld && Na__WalkMode__Scratch__NormalMatrix && typeof outNormal.applyMatrix3 === 'function') {
+            if (obj.isInstancedMesh && typeof hit.instanceId === 'number' && typeof obj.getMatrixAt === 'function' && Na__WalkMode__Scratch__InstanceMatrix) {
+                obj.getMatrixAt(hit.instanceId, Na__WalkMode__Scratch__InstanceMatrix);
+                Na__WalkMode__Scratch__InstanceMatrix.premultiply(obj.matrixWorld);
+                Na__WalkMode__Scratch__NormalMatrix.getNormalMatrix(Na__WalkMode__Scratch__InstanceMatrix);
+            } else {
+                Na__WalkMode__Scratch__NormalMatrix.getNormalMatrix(obj.matrixWorld);
+            }
+            outNormal.applyMatrix3(Na__WalkMode__Scratch__NormalMatrix).normalize();
+        }
+        return outNormal;
     }
     // ------------------------------------------------------------
 
@@ -336,29 +566,64 @@
     // FUNCTION | Set Collision Meshes from Loaded Model Groups
     // ------------------------------------------------------------
     function Na__WalkMode__SetCollisionMeshes(modelGroupRoot) {
-        Na__WalkMode__CollisionMeshes = [];
-        Na__WalkMode__GroundMeshes    = [];
+        Na__WalkMode__CollisionMeshes  = [];
+        Na__WalkMode__GroundMeshes     = [];
+        Na__WalkMode__CollisionEntries = [];
+        Na__WalkMode__GroundEntries    = [];
 
         if (!modelGroupRoot) return;
+
+        Na__WalkMode__InstallBvhHook();
+        if (typeof modelGroupRoot.updateMatrixWorld === 'function') {
+            modelGroupRoot.updateMatrixWorld(true);
+        }
 
         let rejectedFatLine     = 0;
         let rejectedLineworkGrp = 0;
         let rejectedExempt      = 0;
+        let rejectedGhostProps  = 0;
 
         modelGroupRoot.traverse((child) => {
             if (!child.isMesh) return;
             if (child.isLine2 || child.isLineSegments2) { rejectedFatLine++; return; }
             if (Na__WalkMode__IsInsideLineworkGroup(child)) { rejectedLineworkGrp++; return; }
             if (Na__WalkMode__IsCollisionExempt(child)) { rejectedExempt++; return; }
+            if (Na__WalkMode__IsGhostableProp(child)) { rejectedGhostProps++; return; }
 
+            const box = new THREE.Box3();
+            let hasBox = false;
+            const isMovableFurnishing = Na__WalkMode__HasAncestorKeyword(child, Na__WalkMode__MovableSubtreeKeywords);
+            if (!isMovableFurnishing) {
+                try {
+                    box.setFromObject(child);
+                    hasBox = !box.isEmpty() && Number.isFinite(box.min.x);
+                } catch {
+                    hasBox = false;
+                }
+            }
+
+            if (hasBox && Na__WalkMode__IsDynamicSubtree(child)) {
+                box.min.x -= Na__WalkMode__DYNAMIC_DOOR_BOX_PAD;
+                box.min.y -= 0.10;
+                box.min.z -= Na__WalkMode__DYNAMIC_DOOR_BOX_PAD;
+                box.max.x += Na__WalkMode__DYNAMIC_DOOR_BOX_PAD;
+                box.max.y += 0.10;
+                box.max.z += Na__WalkMode__DYNAMIC_DOOR_BOX_PAD;
+            }
+
+            const entry = { mesh : child, box : box, hasBox : hasBox };
             Na__WalkMode__CollisionMeshes.push(child);
+            Na__WalkMode__CollisionEntries.push(entry);
+
             if (!Na__WalkMode__IsNonFloorProp(child)) {
                 Na__WalkMode__GroundMeshes.push(child);
+                Na__WalkMode__GroundEntries.push(entry);
             }
         });
 
-        if (Na__WalkMode__GroundMeshes.length === 0 && Na__WalkMode__CollisionMeshes.length > 0) {
-            Na__WalkMode__GroundMeshes = Na__WalkMode__CollisionMeshes;
+        if (Na__WalkMode__GroundEntries.length === 0 && Na__WalkMode__CollisionEntries.length > 0) {
+            Na__WalkMode__GroundMeshes  = Na__WalkMode__CollisionMeshes.slice();
+            Na__WalkMode__GroundEntries = Na__WalkMode__CollisionEntries.slice();
         }
 
         // Probe ground near model origin for safe fallback outside finite site plinths
@@ -368,8 +633,8 @@
             : 0;
 
         console.log(
-            `[WalkMode] Collision meshes set: ${Na__WalkMode__CollisionMeshes.length} meshes `
-            + `(rejected: ${rejectedFatLine} fat-lines, ${rejectedLineworkGrp} linework-grouped, ${rejectedExempt} exempt)`
+            `[WalkMode] Collision meshes set: ${Na__WalkMode__CollisionMeshes.length} obstacle / ${Na__WalkMode__GroundMeshes.length} ground `
+            + `(rejected: ${rejectedFatLine} fat-lines, ${rejectedLineworkGrp} linework-grouped, ${rejectedExempt} exempt, ${rejectedGhostProps} soft-props)`
         );
     }
     // ------------------------------------------------------------
@@ -384,19 +649,40 @@
     // HELPER FUNCTION | Raycast Downward to Find Ground Height
     // ------------------------------------------------------------
     function Na__WalkMode__RaycastGround(positionX, positionZ, startHeight) {
-        const groundTargets = Na__WalkMode__GroundMeshes.length > 0
-            ? Na__WalkMode__GroundMeshes
-            : Na__WalkMode__CollisionMeshes;
-        if (groundTargets.length === 0) return null;
+        const groundEntries = Na__WalkMode__GroundEntries.length > 0
+            ? Na__WalkMode__GroundEntries
+            : Na__WalkMode__CollisionEntries;
+        if (groundEntries.length === 0) return null;
 
-        const rayOrigin = new THREE.Vector3(positionX, startHeight, positionZ);
-        Na__WalkMode__Raycaster.set(rayOrigin, Na__WalkMode__RayDirection__Down);
-        Na__WalkMode__Raycaster.far = Math.max(50, Math.abs(startHeight) + 50);
+        const rayFar = Math.max(50, Math.abs(startHeight) + 50);
+        const candidates = Na__WalkMode__GatherBoxCandidates(
+            groundEntries,
+            positionX - 0.05,
+            startHeight - rayFar,
+            positionZ - 0.05,
+            positionX + 0.05,
+            startHeight + 0.05,
+            positionZ + 0.05,
+            Na__WalkMode__Scratch__Candidates
+        );
+        if (candidates.length === 0) return null;
 
-        const intersections = Na__WalkMode__Raycaster.intersectObjects(groundTargets, false);
+        Na__WalkMode__Scratch__RayOrigin.set(positionX, startHeight, positionZ);
+        Na__WalkMode__Raycaster.set(Na__WalkMode__Scratch__RayOrigin, Na__WalkMode__RayDirection__Down);
+        Na__WalkMode__Raycaster.far = rayFar;
+        Na__WalkMode__Raycaster.firstHitOnly = false;
 
-        if (intersections.length > 0) {
-            return intersections[0].point.y;
+        const intersections = Na__WalkMode__Raycaster.intersectObjects(candidates, false);
+
+        for (let i = 0; i < intersections.length; i++) {
+            const hit = intersections[i];
+            if (hit.object && hit.object.geometry && hit.face) {
+                const worldNormal = Na__WalkMode__ExtractWorldNormal(hit, Na__WalkMode__Scratch__FloorNormal);
+                if (worldNormal && Math.abs(worldNormal.y) < Na__WalkMode__MIN_FLOOR_NORMAL_Y) {
+                    continue;
+                }
+            }
+            return hit.point.y;
         }
 
         return null;
@@ -404,7 +690,7 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Multi-Ray Ground Detection (Cross Pattern for Stability)
+    // HELPER FUNCTION | Multi-Ray Ground Detection (Cross Pattern for Ledge Stability)
     // ------------------------------------------------------------
     function Na__WalkMode__DetectGroundHeight(capsuleX, capsuleZ, currentFootY, centerOnly = false) {
         if (Na__WalkMode__GroundProbeOffsetsX === null) {
@@ -413,18 +699,23 @@
             Na__WalkMode__GroundProbeOffsetsZ = [ 0,  0,  0,  r, -r ];
         }
 
-        const rayStartY = currentFootY + Na__WalkMode__Units__CapsuleHeight + Na__WalkMode__RAYCAST_DOWN_OFFSET;
-        const centerY   = Na__WalkMode__RaycastGround(capsuleX, capsuleZ, rayStartY);
+        const rayStartY = centerOnly
+            ? (currentFootY + Math.min(Math.max(Na__WalkMode__Units__EyeHeight, 1.0), 1.65))
+            : (currentFootY + Na__WalkMode__Units__MaxStepHeight + Na__WalkMode__RAYCAST_DOWN_OFFSET);
 
-        if (centerOnly && centerY !== null) {
-            return centerY;
+        const centerY = Na__WalkMode__RaycastGround(capsuleX, capsuleZ, rayStartY);
+
+        if (centerY !== null) {
+            if (centerOnly || centerY >= currentFootY - Na__WalkMode__RAYCAST_DOWN_OFFSET) {
+                return centerY;
+            }
         }
 
         const offsetsX       = Na__WalkMode__GroundProbeOffsetsX;
         const offsetsZ       = Na__WalkMode__GroundProbeOffsetsZ;
         const maxPeripheralY = (centerY !== null)
             ? centerY + Na__WalkMode__Units__MaxStepHeight
-            : Infinity;
+            : (currentFootY + Na__WalkMode__Units__MaxStepHeight + Na__WalkMode__RAYCAST_DOWN_OFFSET);
         let bestGroundY      = centerY;
 
         for (let i = 1; i < 5; i++) {
@@ -451,11 +742,14 @@
             return;
         }
 
-        // Skip 5-ray ground checks when standing completely still on solid ground
+        const isHorizontallyIdle = Na__WalkMode__InputForward === 0
+            && Na__WalkMode__InputStrafe === 0
+            && Math.abs(Na__WalkMode__SmoothedForwardInput) <= Na__WalkMode__STOP_EPSILON
+            && Math.abs(Na__WalkMode__SmoothedStrafeInput) <= Na__WalkMode__STOP_EPSILON;
+
         if (Na__WalkMode__IsGrounded
             && Na__WalkMode__VelocityY === 0
-            && Na__WalkMode__InputForward === 0
-            && Na__WalkMode__InputStrafe === 0) {
+            && isHorizontallyIdle) {
             return;
         }
 
@@ -468,11 +762,16 @@
 
         if (groundY !== null) {
             const feetAboveGround = Na__WalkMode__CapsulePosition.y - groundY;
+            const maxSnapDown     = Na__WalkMode__IsGrounded
+                ? Math.min(Na__WalkMode__Units__MaxStepHeight * 0.65, 0.26)
+                : Na__WalkMode__RAYCAST_DOWN_OFFSET;
 
-            if (feetAboveGround <= Na__WalkMode__RAYCAST_DOWN_OFFSET && Na__WalkMode__VelocityY <= 0) {
+            if (feetAboveGround >= -Na__WalkMode__Units__MaxStepHeight
+                && feetAboveGround <= maxSnapDown
+                && Na__WalkMode__VelocityY <= 0) {
                 Na__WalkMode__CapsulePosition.y = groundY;
-                Na__WalkMode__VelocityY = 0;
-                Na__WalkMode__IsGrounded = true;
+                Na__WalkMode__VelocityY         = 0;
+                Na__WalkMode__IsGrounded        = true;
                 return;
             }
         }
@@ -483,8 +782,8 @@
 
         if (groundY !== null && Na__WalkMode__CapsulePosition.y < groundY) {
             Na__WalkMode__CapsulePosition.y = groundY;
-            Na__WalkMode__VelocityY = 0;
-            Na__WalkMode__IsGrounded = true;
+            Na__WalkMode__VelocityY         = 0;
+            Na__WalkMode__IsGrounded        = true;
         } else {
             Na__WalkMode__IsGrounded = false;
         }
@@ -500,13 +799,32 @@
 
     // HELPER FUNCTION | Raycast Horizontal Collision at Given Height
     // ------------------------------------------------------------
-    function Na__WalkMode__RaycastHorizontal(origin, direction, maxDistance) {
-        if (Na__WalkMode__CollisionMeshes.length === 0) return null;
+    function Na__WalkMode__RaycastHorizontal(origin, direction, maxDistance, prefilteredCandidates = null) {
+        if (Na__WalkMode__CollisionEntries.length === 0) return null;
+
+        let candidates = prefilteredCandidates;
+        if (!candidates) {
+            const endX = origin.x + direction.x * maxDistance;
+            const endY = origin.y + direction.y * maxDistance;
+            const endZ = origin.z + direction.z * maxDistance;
+            candidates = Na__WalkMode__GatherBoxCandidates(
+                Na__WalkMode__CollisionEntries,
+                Math.min(origin.x, endX) - 0.05,
+                Math.min(origin.y, endY) - 0.05,
+                Math.min(origin.z, endZ) - 0.05,
+                Math.max(origin.x, endX) + 0.05,
+                Math.max(origin.y, endY) + 0.05,
+                Math.max(origin.z, endZ) + 0.05,
+                Na__WalkMode__Scratch__Candidates
+            );
+        }
+        if (candidates.length === 0) return null;
 
         Na__WalkMode__Raycaster.set(origin, direction);
         Na__WalkMode__Raycaster.far = maxDistance;
+        Na__WalkMode__Raycaster.firstHitOnly = true;
 
-        const intersections = Na__WalkMode__Raycaster.intersectObjects(Na__WalkMode__CollisionMeshes, false);
+        const intersections = Na__WalkMode__Raycaster.intersectObjects(candidates, false);
 
         if (intersections.length > 0) {
             return intersections[0];
@@ -517,96 +835,324 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Resolve Horizontal Collisions with Stair Stepping
+    // HELPER FUNCTION | Verify Whether a Low Obstacle Hit Is a Climbable Architectural Step
+    // ------------------------------------------------------------
+    function Na__WalkMode__TryResolveStepUp(lowHit, startX, startZ, targetX, targetZ, dir, footY, capsuleRadius, capsuleHeight, horizCandidates) {
+        const maxStep       = Na__WalkMode__Units__MaxStepHeight;
+        const stepProbeTopY = footY + maxStep + 0.12;
+
+        let treadY = Na__WalkMode__RaycastGround(targetX, targetZ, stepProbeTopY);
+        if (treadY === null || treadY <= footY + 0.008 || (treadY - footY) > maxStep) {
+            const lookDist1 = lowHit.distance + 0.06;
+            treadY = Na__WalkMode__RaycastGround(
+                startX + dir.x * lookDist1,
+                startZ + dir.z * lookDist1,
+                stepProbeTopY
+            );
+        }
+        if (treadY === null || treadY <= footY + 0.008 || (treadY - footY) > maxStep) {
+            const lookDist2 = lowHit.distance + 0.16;
+            treadY = Na__WalkMode__RaycastGround(
+                startX + dir.x * lookDist2,
+                startZ + dir.z * lookDist2,
+                stepProbeTopY
+            );
+        }
+
+        if (treadY === null || treadY <= footY + 0.008 || (treadY - footY) > maxStep) {
+            return null;
+        }
+
+        const rayOrigin    = Na__WalkMode__Scratch__RayOrigin;
+        const steppedMidY  = treadY + Math.max(capsuleHeight * 0.5, maxStep + 0.25);
+        const steppedHeadY = treadY + capsuleHeight * 0.9;
+
+        rayOrigin.set(targetX, steppedMidY, targetZ);
+        const midClearHit = Na__WalkMode__RaycastHorizontal(rayOrigin, dir, capsuleRadius, horizCandidates);
+        if (midClearHit && midClearHit.distance < capsuleRadius) return null;
+
+        rayOrigin.set(targetX, steppedHeadY, targetZ);
+        const headClearHit = Na__WalkMode__RaycastHorizontal(rayOrigin, dir, capsuleRadius, horizCandidates);
+        if (headClearHit && headClearHit.distance < capsuleRadius) return null;
+
+        const groundAtTarget = Na__WalkMode__RaycastGround(targetX, targetZ, stepProbeTopY);
+        if (groundAtTarget !== null
+            && groundAtTarget > footY + 0.008
+            && (groundAtTarget - footY) <= maxStep) {
+            return groundAtTarget;
+        }
+
+        return footY;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Attempt Verified Horizontal Wall Slide Against a Candidate XZ Normal
+    // ------------------------------------------------------------
+    function Na__WalkMode__TrySlideWithNormal(
+        candidateNormal,
+        moveDelta,
+        moveDirection,
+        previousPosition,
+        proposedY,
+        footY,
+        ankleHeight,
+        shinHeight,
+        waistHeight,
+        headHeight,
+        capsuleRadius,
+        capsuleHeight,
+        horizCandidates
+    ) {
+        candidateNormal.y = 0;
+        const normalLen = candidateNormal.length();
+        if (normalLen <= 1e-5) return null;
+
+        candidateNormal.multiplyScalar(1 / normalLen);
+        if (candidateNormal.dot(moveDirection) > 0) {
+            candidateNormal.negate();
+        }
+
+        const intoWall      = moveDelta.dot(candidateNormal);
+        const slideVelocity = Na__WalkMode__Scratch__SlideVelocity.copy(moveDelta);
+        if (intoWall < 0) {
+            slideVelocity.addScaledVector(candidateNormal, -intoWall);
+        }
+
+        const slideDist = Math.hypot(slideVelocity.x, slideVelocity.z);
+        if (slideDist <= 0.0001) return null;
+
+        const slideDir     = Na__WalkMode__Scratch__SlideDirection.set(slideVelocity.x, 0, slideVelocity.z).normalize();
+        const slideRayDist = slideDist + capsuleRadius;
+        const rayOrigin    = Na__WalkMode__Scratch__RayOrigin;
+
+        rayOrigin.set(previousPosition.x, waistHeight, previousPosition.z);
+        const slideWaistHit = Na__WalkMode__RaycastHorizontal(rayOrigin, slideDir, slideRayDist, horizCandidates);
+        rayOrigin.set(previousPosition.x, headHeight, previousPosition.z);
+        const slideHeadHit  = Na__WalkMode__RaycastHorizontal(rayOrigin, slideDir, slideRayDist, horizCandidates);
+
+        let allowedSlide = slideDist;
+        if (slideWaistHit && slideWaistHit.distance < slideRayDist) {
+            allowedSlide = Math.min(allowedSlide, Math.max(0, slideWaistHit.distance - capsuleRadius));
+        }
+        if (slideHeadHit && slideHeadHit.distance < slideRayDist) {
+            allowedSlide = Math.min(allowedSlide, Math.max(0, slideHeadHit.distance - capsuleRadius));
+        }
+        if (allowedSlide <= 0.0001) return null;
+
+        const slideTargetX    = previousPosition.x + slideDir.x * allowedSlide;
+        const slideTargetZ    = previousPosition.z + slideDir.z * allowedSlide;
+        const lowSlideRayDist = allowedSlide + capsuleRadius;
+
+        rayOrigin.set(previousPosition.x, ankleHeight, previousPosition.z);
+        let slideLowHit = Na__WalkMode__RaycastHorizontal(rayOrigin, slideDir, lowSlideRayDist, horizCandidates);
+        if (!slideLowHit) {
+            rayOrigin.set(previousPosition.x, shinHeight, previousPosition.z);
+            slideLowHit = Na__WalkMode__RaycastHorizontal(rayOrigin, slideDir, lowSlideRayDist, horizCandidates);
+        }
+
+        if (!slideLowHit || slideLowHit.distance >= lowSlideRayDist) {
+            return Na__WalkMode__Scratch__ResolvedPosition.set(slideTargetX, proposedY, slideTargetZ);
+        }
+
+        const slideStepFootY = Na__WalkMode__TryResolveStepUp(
+            slideLowHit,
+            previousPosition.x,
+            previousPosition.z,
+            slideTargetX,
+            slideTargetZ,
+            slideDir,
+            footY,
+            capsuleRadius,
+            capsuleHeight,
+            horizCandidates
+        );
+        if (slideStepFootY !== null) {
+            Na__WalkMode__CapsulePosition.y = slideStepFootY;
+            return Na__WalkMode__Scratch__ResolvedPosition.set(slideTargetX, slideStepFootY, slideTargetZ);
+        }
+
+        const clampedLowSlide = Math.max(0, slideLowHit.distance - capsuleRadius);
+        if (clampedLowSlide > 0.0001) {
+            return Na__WalkMode__Scratch__ResolvedPosition.set(
+                previousPosition.x + slideDir.x * clampedLowSlide,
+                proposedY,
+                previousPosition.z + slideDir.z * clampedLowSlide
+            );
+        }
+
+        return null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Resolve Horizontal Collisions with Stair Stepping and Verified Wall Slide
     // ------------------------------------------------------------
     function Na__WalkMode__ResolveHorizontalCollisions(proposedPosition, previousPosition) {
-        const moveDelta    = new THREE.Vector3().subVectors(proposedPosition, previousPosition);
+        const moveDelta = Na__WalkMode__Scratch__MoveDelta.subVectors(proposedPosition, previousPosition);
         moveDelta.y = 0;
         const moveDistance = moveDelta.length();
 
         if (moveDistance < 0.0001) return proposedPosition;
+        if (Na__WalkMode__CollisionEntries.length === 0) return proposedPosition;
 
-        const moveDirection = moveDelta.clone().normalize();
+        const moveDirection = Na__WalkMode__Scratch__MoveDirection.copy(moveDelta).normalize();
         const capsuleRadius = Na__WalkMode__Units__CapsuleRadius;
+        const capsuleHeight = Na__WalkMode__Units__CapsuleHeight;
+        const maxStep       = Na__WalkMode__Units__MaxStepHeight;
         const rayDistance   = moveDistance + capsuleRadius;
+        const footY         = Na__WalkMode__CapsulePosition.y;
 
-        const ankleHeight = Na__WalkMode__CapsulePosition.y + 0.05;
-        const waistHeight = Na__WalkMode__CapsulePosition.y + Na__WalkMode__Units__CapsuleHeight * 0.5;
-        const headHeight  = Na__WalkMode__CapsulePosition.y + Na__WalkMode__Units__CapsuleHeight * 0.9;
+        const reachPad = rayDistance + capsuleRadius + 0.20;
+        const horizCandidates = Na__WalkMode__GatherBoxCandidates(
+            Na__WalkMode__CollisionEntries,
+            Math.min(previousPosition.x, proposedPosition.x) - reachPad,
+            footY - 0.05,
+            Math.min(previousPosition.z, proposedPosition.z) - reachPad,
+            Math.max(previousPosition.x, proposedPosition.x) + reachPad,
+            footY + capsuleHeight + maxStep + 0.15,
+            Math.max(previousPosition.z, proposedPosition.z) + reachPad,
+            Na__WalkMode__Scratch__HorizCandidates
+        );
 
-        const rayHeights = [ankleHeight, waistHeight, headHeight];
-        let blocked = false;
-        let lowestHitHeight = Infinity;
-        let hitNormal = null;
+        if (horizCandidates.length === 0) return proposedPosition;
 
-        for (const rayHeight of rayHeights) {
-            const rayOrigin = new THREE.Vector3(previousPosition.x, rayHeight, previousPosition.z);
-            const hit = Na__WalkMode__RaycastHorizontal(rayOrigin, moveDirection, rayDistance);
+        const ankleHeight = footY + 0.06;
+        const shinHeight  = footY + Math.min(0.22, maxStep * 0.6);
+        const waistHeight = footY + Math.max(capsuleHeight * 0.5, maxStep + 0.25);
+        const headHeight  = footY + capsuleHeight * 0.9;
 
+        const rayOrigin           = Na__WalkMode__Scratch__RayOrigin;
+        let lowBlockingHit        = null;
+        let closestLowClearance   = Infinity;
+        let upperBlockingHit      = null;
+        let closestUpperClearance = Infinity;
+
+        for (let i = 0; i < 2; i++) {
+            const rayHeight = (i === 0) ? ankleHeight : shinHeight;
+            rayOrigin.set(previousPosition.x, rayHeight, previousPosition.z);
+            const hit = Na__WalkMode__RaycastHorizontal(rayOrigin, moveDirection, rayDistance, horizCandidates);
             if (hit && hit.distance < rayDistance) {
-                blocked = true;
-                if (rayHeight < lowestHitHeight) {
-                    lowestHitHeight = rayHeight;
-                    hitNormal = hit.face ? hit.face.normal.clone() : null;
+                const clearance = hit.distance - capsuleRadius;
+                if (clearance < closestLowClearance) {
+                    closestLowClearance = clearance;
+                    lowBlockingHit      = hit;
                 }
             }
         }
 
-        if (!blocked) return proposedPosition;
+        for (let i = 0; i < 2; i++) {
+            const rayHeight = (i === 0) ? waistHeight : headHeight;
+            rayOrigin.set(previousPosition.x, rayHeight, previousPosition.z);
+            const hit = Na__WalkMode__RaycastHorizontal(rayOrigin, moveDirection, rayDistance, horizCandidates);
+            if (hit && hit.distance < rayDistance) {
+                const clearance = hit.distance - capsuleRadius;
+                if (clearance < closestUpperClearance) {
+                    closestUpperClearance = clearance;
+                    upperBlockingHit      = hit;
+                }
+            }
+        }
 
-        const ankleOrigin = new THREE.Vector3(previousPosition.x, ankleHeight, previousPosition.z);
-        const ankleHit    = Na__WalkMode__RaycastHorizontal(ankleOrigin, moveDirection, rayDistance);
+        const rightPerp  = Na__WalkMode__Scratch__RightPerp.set(-moveDirection.z, 0, moveDirection.x);
+        const whiskerDir = Na__WalkMode__Scratch__SlideDirection;
 
-        if (ankleHit && ankleHit.distance < rayDistance) {
-            const obstacleY  = ankleHit.point.y;
-            const stepHeight = obstacleY - Na__WalkMode__CapsulePosition.y;
-
-            if (stepHeight > 0 && stepHeight <= Na__WalkMode__Units__MaxStepHeight) {
-                const stepCheckOrigin = new THREE.Vector3(
-                    proposedPosition.x,
-                    Na__WalkMode__CapsulePosition.y + Na__WalkMode__Units__MaxStepHeight + Na__WalkMode__Units__CapsuleHeight,
-                    proposedPosition.z
-                );
-                const stepGroundY = Na__WalkMode__RaycastGround(
-                    proposedPosition.x,
-                    proposedPosition.z,
-                    stepCheckOrigin.y
-                );
-
-                if (stepGroundY !== null && (stepGroundY - Na__WalkMode__CapsulePosition.y) <= Na__WalkMode__Units__MaxStepHeight) {
-                    const headCheckOrigin = new THREE.Vector3(
-                        proposedPosition.x,
-                        stepGroundY + Na__WalkMode__Units__CapsuleHeight * 0.9,
-                        proposedPosition.z
-                    );
-                    const headHit = Na__WalkMode__RaycastHorizontal(headCheckOrigin, moveDirection, capsuleRadius);
-
-                    if (!headHit) {
-                        proposedPosition.y = stepGroundY;
-                        Na__WalkMode__CapsulePosition.y = stepGroundY;
-                        return proposedPosition;
+        for (let side = -1; side <= 1; side += 2) {
+            whiskerDir.set(
+                moveDirection.x + rightPerp.x * (Na__WalkMode__WHISKER_TAN_RATIO * side),
+                0,
+                moveDirection.z + rightPerp.z * (Na__WalkMode__WHISKER_TAN_RATIO * side)
+            ).normalize();
+            rayOrigin.set(previousPosition.x, waistHeight, previousPosition.z);
+            const hit = Na__WalkMode__RaycastHorizontal(rayOrigin, whiskerDir, rayDistance, horizCandidates);
+            if (hit && hit.distance < rayDistance) {
+                const hitNormal = Na__WalkMode__ExtractWorldNormal(hit, Na__WalkMode__Scratch__HitNormal);
+                if (hitNormal) {
+                    hitNormal.y = 0;
+                    if (hitNormal.lengthSq() > 1e-8) {
+                        hitNormal.normalize();
+                        if (hitNormal.dot(whiskerDir) > 0) hitNormal.negate();
+                        if (moveDirection.dot(hitNormal) >= -0.02) {
+                            continue;
+                        }
                     }
                 }
+                const clearance = hit.distance - capsuleRadius;
+                if (clearance < closestUpperClearance) {
+                    closestUpperClearance = clearance;
+                    upperBlockingHit      = hit;
+                }
             }
         }
 
-        if (hitNormal) {
-            const worldNormal = hitNormal.normalize();
-            worldNormal.y = 0;
-            worldNormal.normalize();
+        if (!lowBlockingHit && !upperBlockingHit) return proposedPosition;
 
-            const slideVelocity = moveDelta.clone().sub(
-                worldNormal.multiplyScalar(moveDelta.dot(worldNormal))
+        if (lowBlockingHit && !upperBlockingHit) {
+            const steppedFootY = Na__WalkMode__TryResolveStepUp(
+                lowBlockingHit,
+                previousPosition.x,
+                previousPosition.z,
+                proposedPosition.x,
+                proposedPosition.z,
+                moveDirection,
+                footY,
+                capsuleRadius,
+                capsuleHeight,
+                horizCandidates
             );
-
-            return new THREE.Vector3(
-                previousPosition.x + slideVelocity.x,
-                proposedPosition.y,
-                previousPosition.z + slideVelocity.z
-            );
+            if (steppedFootY !== null) {
+                proposedPosition.y              = steppedFootY;
+                Na__WalkMode__CapsulePosition.y = steppedFootY;
+                return proposedPosition;
+            }
         }
 
-        return new THREE.Vector3(previousPosition.x, proposedPosition.y, previousPosition.z);
+        const primaryWallHit = upperBlockingHit || lowBlockingHit;
+        const worldNormal    = Na__WalkMode__ExtractWorldNormal(primaryWallHit, Na__WalkMode__Scratch__HitNormal);
+        if (worldNormal) {
+            const slidByFace = Na__WalkMode__TrySlideWithNormal(
+                worldNormal,
+                moveDelta,
+                moveDirection,
+                previousPosition,
+                proposedPosition.y,
+                footY,
+                ankleHeight,
+                shinHeight,
+                waistHeight,
+                headHeight,
+                capsuleRadius,
+                capsuleHeight,
+                horizCandidates
+            );
+            if (slidByFace) return slidByFace;
+        }
+
+        if (primaryWallHit && primaryWallHit.point) {
+            const radialNormal = Na__WalkMode__Scratch__HitNormal.set(
+                previousPosition.x - primaryWallHit.point.x,
+                0,
+                previousPosition.z - primaryWallHit.point.z
+            );
+            const slidByRadial = Na__WalkMode__TrySlideWithNormal(
+                radialNormal,
+                moveDelta,
+                moveDirection,
+                previousPosition,
+                proposedPosition.y,
+                footY,
+                ankleHeight,
+                shinHeight,
+                waistHeight,
+                headHeight,
+                capsuleRadius,
+                capsuleHeight,
+                horizCandidates
+            );
+            if (slidByRadial) return slidByRadial;
+        }
+
+        return Na__WalkMode__Scratch__ResolvedPosition.set(previousPosition.x, proposedPosition.y, previousPosition.z);
     }
     // ------------------------------------------------------------
 
@@ -634,6 +1180,34 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Smooth Foot Height Towards Physics Capsule Base
+    // ------------------------------------------------------------
+    function Na__WalkMode__UpdateSmoothedFootHeight(deltaSec) {
+        const targetY   = Na__WalkMode__CapsulePosition.y;
+        const footDelta = targetY - Na__WalkMode__SmoothedFootY;
+
+        if (Math.abs(footDelta) <= 1e-5) {
+            Na__WalkMode__SmoothedFootY = targetY;
+            return;
+        }
+
+        const maxSmoothRange = Na__WalkMode__Units__MaxStepHeight + 0.06;
+        const shouldSmooth   = (footDelta > 0 && footDelta <= maxSmoothRange)
+            || (footDelta < 0 && Na__WalkMode__IsGrounded && -footDelta <= maxSmoothRange);
+
+        if (shouldSmooth && deltaSec > 0) {
+            const t = 1 - Math.exp(-Na__WalkMode__Config__StepUpSmoothingFactor * deltaSec);
+            Na__WalkMode__SmoothedFootY += footDelta * t;
+            if (Math.abs(targetY - Na__WalkMode__SmoothedFootY) < 0.0005) {
+                Na__WalkMode__SmoothedFootY = targetY;
+            }
+        } else {
+            Na__WalkMode__SmoothedFootY = targetY;
+        }
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Update Camera Position and Rotation from Capsule State
     // ------------------------------------------------------------
     function Na__WalkMode__UpdateCameraFromCapsule() {
@@ -641,12 +1215,12 @@
 
         Na__WalkMode__Camera.position.set(
             Na__WalkMode__CapsulePosition.x,
-            Na__WalkMode__CapsulePosition.y + Na__WalkMode__Units__EyeHeight,
+            Na__WalkMode__SmoothedFootY + Na__WalkMode__Units__EyeHeight,
             Na__WalkMode__CapsulePosition.z
         );
 
-        const euler = new THREE.Euler(Na__WalkMode__CameraPitch, Na__WalkMode__CameraYaw, 0, 'YXZ');
-        Na__WalkMode__Camera.quaternion.setFromEuler(euler);
+        Na__WalkMode__Scratch__Euler.set(Na__WalkMode__CameraPitch, Na__WalkMode__CameraYaw, 0, 'YXZ');
+        Na__WalkMode__Camera.quaternion.setFromEuler(Na__WalkMode__Scratch__Euler);
     }
     // ------------------------------------------------------------
 
@@ -657,29 +1231,88 @@
 // REGION | Movement Processing
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Asymmetric Exponential Throttle Step (Gentle Start, Crisp Stop)
+    // ------------------------------------------------------------
+    function Na__WalkMode__StepThrottle(current, target, accelFactor, decelFactor, deltaSec) {
+        const isBraking = Math.abs(target) < Na__WalkMode__VELOCITY_EPSILON
+            || (current !== 0 && current * target < 0)
+            || Math.abs(target) < Math.abs(current);
+        const rate = isBraking ? decelFactor : accelFactor;
+        const t    = 1 - Math.exp(-rate * deltaSec);
+        const next = current + (target - current) * t;
+        if (Math.abs(target) < Na__WalkMode__VELOCITY_EPSILON && Math.abs(next) < Na__WalkMode__STOP_EPSILON) {
+            return 0;
+        }
+        return next;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Soft-Start Quadratic Throttle Response Curve
+    // ------------------------------------------------------------
+    function Na__WalkMode__ApplyThrottleCurve(smoothed) {
+        const absVal = Math.abs(smoothed);
+        if (absVal <= Na__WalkMode__VELOCITY_EPSILON) return 0;
+        return smoothed * (Na__WalkMode__THROTTLE_MIN_SLOPE + (1 - Na__WalkMode__THROTTLE_MIN_SLOPE) * absVal);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Process Movement Input and Apply Physics
     // ------------------------------------------------------------
     function Na__WalkMode__ProcessMovement(deltaSec) {
-        if (Na__WalkMode__InputForward === 0 && Na__WalkMode__InputStrafe === 0) return;
+        const accelFactor = Na__WalkMode__Config__AccelerationFactor;
+        const decelFactor = Na__WalkMode__Config__DecelerationFactor;
 
-        const forward = new THREE.Vector3(0, 0, -1);
-        forward.applyAxisAngle(new THREE.Vector3(0, 1, 0), Na__WalkMode__CameraYaw);
+        Na__WalkMode__SmoothedForwardInput = Na__WalkMode__StepThrottle(
+            Na__WalkMode__SmoothedForwardInput,
+            Na__WalkMode__InputForward,
+            accelFactor,
+            decelFactor,
+            deltaSec
+        );
+        Na__WalkMode__SmoothedStrafeInput = Na__WalkMode__StepThrottle(
+            Na__WalkMode__SmoothedStrafeInput,
+            Na__WalkMode__InputStrafe,
+            accelFactor,
+            decelFactor,
+            deltaSec
+        );
 
-        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        let effForward = Na__WalkMode__ApplyThrottleCurve(Na__WalkMode__SmoothedForwardInput);
+        let effStrafe  = Na__WalkMode__ApplyThrottleCurve(Na__WalkMode__SmoothedStrafeInput);
+
+        if (Math.abs(effForward) <= Na__WalkMode__VELOCITY_EPSILON && Math.abs(effStrafe) <= Na__WalkMode__VELOCITY_EPSILON) {
+            return;
+        }
+
+        const horizMag = Math.hypot(effForward, effStrafe);
+        if (horizMag > 1.0) {
+            effForward /= horizMag;
+            effStrafe  /= horizMag;
+        }
+
+        const forward = Na__WalkMode__Scratch__Forward.set(0, 0, -1)
+            .applyAxisAngle(Na__WalkMode__Scratch__UpAxis, Na__WalkMode__CameraYaw);
+
+        const right = Na__WalkMode__Scratch__Right.copy(forward)
+            .cross(Na__WalkMode__Scratch__UpAxis)
+            .normalize();
 
         let speed = Na__WalkMode__Units__MovementSpeedPerSec;
         if (Na__WalkMode__InputSprint) {
             speed *= Na__WalkMode__Config__SprintMultiplier;
         }
 
-        const moveVector = new THREE.Vector3();
-        moveVector.add(forward.clone().multiplyScalar(Na__WalkMode__InputForward * speed * deltaSec));
-        moveVector.add(right.clone().multiplyScalar(Na__WalkMode__InputStrafe * speed * deltaSec));
+        const moveVector = Na__WalkMode__Scratch__MoveVector.set(0, 0, 0);
+        moveVector.x = forward.x * effForward * speed * deltaSec
+                     + right.x   * effStrafe  * speed * deltaSec;
+        moveVector.z = forward.z * effForward * speed * deltaSec
+                     + right.z   * effStrafe  * speed * deltaSec;
 
-        if (moveVector.length() > 0) {
-            const previousPosition = Na__WalkMode__CapsulePosition.clone();
-
-            const proposedPosition = new THREE.Vector3(
+        if (moveVector.x !== 0 || moveVector.z !== 0) {
+            const previousPosition = Na__WalkMode__Scratch__PreviousPosition.copy(Na__WalkMode__CapsulePosition);
+            const proposedPosition = Na__WalkMode__Scratch__ProposedPosition.set(
                 Na__WalkMode__CapsulePosition.x + moveVector.x,
                 Na__WalkMode__CapsulePosition.y,
                 Na__WalkMode__CapsulePosition.z + moveVector.z
@@ -752,14 +1385,17 @@
             Math.min(Na__WalkMode__PITCH_CLAMP_RAD, euler.x)
         );
 
-        Na__WalkMode__VelocityY  = 0;
-        Na__WalkMode__IsGrounded = (groundY !== null);
+        Na__WalkMode__VelocityY            = 0;
+        Na__WalkMode__IsGrounded           = (groundY !== null);
+        Na__WalkMode__SmoothedFootY        = Na__WalkMode__CapsulePosition.y;
 
-        Na__WalkMode__InputForward    = 0;
-        Na__WalkMode__InputStrafe     = 0;
-        Na__WalkMode__InputSprint     = false;
-        Na__WalkMode__InputYawDelta   = 0;
-        Na__WalkMode__InputPitchDelta = 0;
+        Na__WalkMode__InputForward         = 0;
+        Na__WalkMode__InputStrafe          = 0;
+        Na__WalkMode__InputSprint          = false;
+        Na__WalkMode__InputYawDelta        = 0;
+        Na__WalkMode__InputPitchDelta      = 0;
+        Na__WalkMode__SmoothedForwardInput = 0;
+        Na__WalkMode__SmoothedStrafeInput  = 0;
 
         Na__WalkMode__UpdateCameraFromCapsule();
 
@@ -803,12 +1439,14 @@
             orbitControls.update();
         }
 
-        Na__WalkMode__InputForward    = 0;
-        Na__WalkMode__InputStrafe     = 0;
-        Na__WalkMode__InputSprint     = false;
-        Na__WalkMode__InputYawDelta   = 0;
-        Na__WalkMode__InputPitchDelta = 0;
-        Na__WalkMode__VelocityY       = 0;
+        Na__WalkMode__InputForward         = 0;
+        Na__WalkMode__InputStrafe          = 0;
+        Na__WalkMode__InputSprint          = false;
+        Na__WalkMode__InputYawDelta        = 0;
+        Na__WalkMode__InputPitchDelta      = 0;
+        Na__WalkMode__SmoothedForwardInput = 0;
+        Na__WalkMode__SmoothedStrafeInput  = 0;
+        Na__WalkMode__VelocityY            = 0;
 
         Na__WalkMode__Active = false;
         console.log('[WalkMode] Walk mode deactivated, orbit restored');
@@ -824,12 +1462,14 @@
 
         const savedCopy = Na__WalkMode__GetSavedOrbitState();
 
-        Na__WalkMode__InputForward    = 0;
-        Na__WalkMode__InputStrafe     = 0;
-        Na__WalkMode__InputSprint     = false;
-        Na__WalkMode__InputYawDelta   = 0;
-        Na__WalkMode__InputPitchDelta = 0;
-        Na__WalkMode__VelocityY       = 0;
+        Na__WalkMode__InputForward         = 0;
+        Na__WalkMode__InputStrafe          = 0;
+        Na__WalkMode__InputSprint          = false;
+        Na__WalkMode__InputYawDelta        = 0;
+        Na__WalkMode__InputPitchDelta      = 0;
+        Na__WalkMode__SmoothedForwardInput = 0;
+        Na__WalkMode__SmoothedStrafeInput  = 0;
+        Na__WalkMode__VelocityY            = 0;
 
         Na__WalkMode__Active = false;
         return savedCopy;
@@ -901,9 +1541,12 @@
             Math.min(Na__WalkMode__PITCH_CLAMP_RAD, euler.x)
         );
 
-        Na__WalkMode__VelocityY       = 0;
-        Na__WalkMode__InputYawDelta   = 0;
-        Na__WalkMode__InputPitchDelta = 0;
+        Na__WalkMode__VelocityY            = 0;
+        Na__WalkMode__SmoothedFootY        = Na__WalkMode__CapsulePosition.y;
+        Na__WalkMode__InputYawDelta        = 0;
+        Na__WalkMode__InputPitchDelta      = 0;
+        Na__WalkMode__SmoothedForwardInput = 0;
+        Na__WalkMode__SmoothedStrafeInput  = 0;
 
         Na__WalkMode__UpdateCameraFromCapsule();
         return true;
@@ -927,6 +1570,7 @@
         Na__WalkMode__ApplyCameraLook();
         Na__WalkMode__ProcessMovement(deltaSec);
         Na__WalkMode__ApplyGravity(deltaSec);
+        Na__WalkMode__UpdateSmoothedFootHeight(deltaSec);
         Na__WalkMode__UpdateCameraFromCapsule();
     }
     // ------------------------------------------------------------
@@ -997,6 +1641,9 @@
             horizontalFovDeg         : Na__WalkMode__Config__HorizontalFovDeg,
             movementSpeedMmPerSec    : Na__WalkMode__Config__MovementSpeedMmPerSec,
             sprintMultiplier         : Na__WalkMode__Config__SprintMultiplier,
+            accelerationFactor       : Na__WalkMode__Config__AccelerationFactor,
+            decelerationFactor       : Na__WalkMode__Config__DecelerationFactor,
+            stepUpSmoothingFactor    : Na__WalkMode__Config__StepUpSmoothingFactor,
             maxStepHeightMm          : Na__WalkMode__Config__MaxStepHeightMm,
             mouseSensitivity         : Na__WalkMode__Config__MouseSensitivity,
             doorProximityThresholdMm : Na__WalkMode__Config__DoorProximityThresholdMm,
@@ -1062,6 +1709,7 @@
             Na__WalkMode__CapsulePosition.y = groundY;
             Na__WalkMode__IsGrounded = true;
         }
+        Na__WalkMode__SmoothedFootY = Na__WalkMode__CapsulePosition.y;
 
         Na__WalkMode__UpdateCameraFromCapsule();
     }

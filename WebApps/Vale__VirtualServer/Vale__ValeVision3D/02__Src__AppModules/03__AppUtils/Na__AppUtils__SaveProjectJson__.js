@@ -27,6 +27,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.0.1 (ValeVision3D v2.99.65)
+// - The save carries the window's live identity (Na__AppUtils__LiveIdentity__), so this window does
+//   not hear its own save as someone else's in the project's live events.
+//
 // 06-Oct-2026 - Version 1.0.0
 // - Replaces the R2-first two-phase save (Na__AppUtils__R2SaveProjectJson__ 1.2.0).
 //
@@ -40,6 +44,7 @@
     // MODULE IMPORTS | The API's Address
     // ------------------------------------------------------------
     import { Na__AppUtils__ApiUrl } from './Na__AppUtils__ProjectLoader.js';
+    import { Na__LiveId__Headers } from './Na__AppUtils__LiveIdentity__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -70,7 +75,7 @@
         const response = await fetch(Na__AppUtils__ProjectRecordUrl(projectCode), {
             method      : 'POST',
             credentials : 'same-origin',
-            headers     : { 'Content-Type' : 'application/json' },
+            headers     : Object.assign({ 'Content-Type' : 'application/json' }, Na__LiveId__Headers()),   // <-- Which window saves (live collaboration)
             body        : JSON.stringify(projectData)
         });
         const answer = await response.json().catch(() => ({}));

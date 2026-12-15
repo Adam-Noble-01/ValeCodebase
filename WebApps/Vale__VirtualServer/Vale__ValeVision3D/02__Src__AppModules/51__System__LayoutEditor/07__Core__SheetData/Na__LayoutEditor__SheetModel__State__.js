@@ -58,6 +58,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.2.1 (ValeVision3D v2.99.65)
+// - Dispatch takes extra: what a live adopt says of itself ({ remote, actor, adopted, keepDirty,
+//   merged }) rides on the announcement (live collaboration, from TrueVision3D v2.190.23).
+//
 // 21-Sep-2026 - Version 1.2.0
 // - Revision: a count that goes up with every announcement (Dispatch), read
 //   live by the Sheets unit. GetSheets keeps what it has normalised until the
@@ -155,11 +159,11 @@
     // to read the sheets (GetSheets) gets them normalised afresh, and every
     // read after that, until the next announcement, gets them as they are.
     // ------------------------------------------------------------
-    function Na__LeModel__Dispatch(reason, sheetId, itemId, restore) {
+    function Na__LeModel__Dispatch(reason, sheetId, itemId, restore, extra) {
         Na__LeModel__Revision += 1;
-        window.dispatchEvent(new CustomEvent(Na__LeModel__CHANGED_EVENT, {
-            detail : { reason : reason || 'change', sheetId : sheetId || Na__LeModel__ActiveSheetId, itemId : itemId || null, restore : restore || null }
-        }));
+        const detail = { reason : reason || 'change', sheetId : sheetId || Na__LeModel__ActiveSheetId, itemId : itemId || null, restore : restore || null };
+        if (extra && typeof extra === 'object') Object.keys(extra).forEach((name) => { if (!(name in detail)) detail[name] = extra[name]; });   // <-- A live adopt says so: { remote, actor, adopted, keepDirty, merged }
+        window.dispatchEvent(new CustomEvent(Na__LeModel__CHANGED_EVENT, { detail : detail }));
     }
     // ------------------------------------------------------------
 

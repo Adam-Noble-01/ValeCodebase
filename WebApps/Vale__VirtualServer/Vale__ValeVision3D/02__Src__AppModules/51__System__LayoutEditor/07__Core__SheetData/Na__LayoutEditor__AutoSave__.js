@@ -90,6 +90,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.5.1 (ValeVision3D v2.99.65)
+// - A live adopt (the model's loaded with remote: live collaboration, from TrueVision3D
+//   v2.190.23) is not a project load: no draft is put back and nothing is asked; the draft is
+//   written again when this window still holds unsaved sheet edits (keepDirty).
+//
 // 22-Sep-2026 - Version 1.5.0
 // - A DRAFT IS JUDGED BEFORE IT GOES BACK. Every draft now records what it
 //   grew from (base: the drawings' identity from Na__DrawData__GetBase - the
@@ -505,6 +510,11 @@
     function Na__LeAuto__OnModelChanged(event) {
         const detail = event.detail || {};
         const reason = detail.reason || '';
+        if (reason === 'loaded' && detail.remote === true) {                    // <-- A live adopt (live collaboration): nothing put back, nothing asked
+            Na__LeAuto__DropDraftWrite();
+            if (detail.keepDirty === true) Na__LeAuto__ScheduleDraft();
+            return;
+        }
         if (reason === 'loaded') { Na__LeAuto__DropDraftWrite(); void Na__LeAuto__RestoreDraft(); return; }   // <-- A write still queued from the last project must not overwrite this one's draft
         if (Na__LeAuto__IGNORED.indexOf(reason) >= 0) return;
         Na__LeAuto__ScheduleDraft();

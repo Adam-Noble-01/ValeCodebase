@@ -34,6 +34,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.43)
+// - Export Na__VegTools__ForwardKey so keys pressed inside a popped-out asset
+//   window (Escape, Delete, Enter, Backspace) reach the armed tool cleanly.
+//
+// 15-Dec-2026 - Version 1.1.0 (ValeVision3D v2.99.45)
+// - Optional middle-mouse drag (wantsMiddlePress / onMiddlePress), wheel (onWheel) and keyup
+//   (onKeyUp) hooks in capture phase, plus Windows middle-click autoscroll suppression, so the
+//   Brush Tool can adjust size (Shift + MMB) and falloff (Ctrl + Shift + MMB) without orbiting.
+//
 // 04-Nov-2026 - Version 1.0.0 (ValeVision3D v2.85.0)
 // - Initial build: Stage 5 of ValeVision__PLAN__VegetationSystem__.md.
 //
@@ -81,6 +90,7 @@
         arming          : false,
         pressing        : false,
         taken           : false,
+        middleTaken     : false,
         downX           : 0,
         downY           : 0,
         priorCursor     : '',
@@ -104,6 +114,46 @@
     // ------------------------------------------------------------
 
 
+    // HANDLER | Suppress Browser Middle-Click Autoscroll When a Tool Claims Shift + MMB
+    // ------------------------------------------------------------
+    function Na__VegTools__OnMouseDown(event) {
+        const tool = Na__VegTools__State.tool;
+        if (!tool || event.button !== 1 || !Na__VegTools__ViewIsUp()) return;
+        if (tool.wantsMiddlePress && tool.wantsMiddlePress(event) === true) {
+            event.preventDefault();
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HANDLER | Suppress Middle-Click Auxclick After a Tool Gesture
+    // ------------------------------------------------------------
+    function Na__VegTools__OnAuxClick(event) {
+        const state = Na__VegTools__State;
+        const tool  = state.tool;
+        if (!tool || event.button !== 1) return;
+        if (state.middleTaken || (tool.wantsMiddlePress && tool.wantsMiddlePress(event) === true)) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HANDLER | A Wheel Tick While a Tool Is Armed (Capture Phase, Before Orbit Zoom)
+    // ------------------------------------------------------------
+    function Na__VegTools__OnWheel(event) {
+        const tool = Na__VegTools__State.tool;
+        if (!tool || !tool.onWheel || !Na__VegTools__ViewIsUp()) return;
+        if (tool.onWheel(event) === true) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+        }
+    }
+    // ------------------------------------------------------------
+
+
     // HANDLER | A Press on the Model
     // ------------------------------------------------------------
     // In the capture phase, so a tool that takes it has stood the orbit down first.
@@ -112,11 +162,37 @@
         const state = Na__VegTools__State;
         const tool  = state.tool;
         if (!tool || !Na__VegTools__ViewIsUp()) return;
+
+        if (event.button === 1 && tool.onMiddlePress) {
+            if (tool.onMiddlePress(event) === true) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                state.pressing    = true;
+                state.taken       = true;
+                state.middleTaken = true;
+                state.downX       = event.clientX;
+                state.downY       = event.clientY;
+                const controls = state.context.controls;
+                if (controls) {
+                    state.controlsWereOn = controls.enabled;
+                    controls.enabled = false;
+                }
+                state.context.renderer.domElement.style.cursor = 'ew-resize';
+                window.addEventListener('pointermove', Na__VegTools__OnDragMove);
+                window.addEventListener('pointerup', Na__VegTools__OnDragUp);
+                window.addEventListener('pointercancel', Na__VegTools__OnDragUp);
+                window.addEventListener('blur', Na__VegTools__OnDragUp);
+            }
+            return;
+        }
+
         if (event.button !== 0) return;
-        state.pressing = true;
-        state.downX    = event.clientX;
-        state.downY    = event.clientY;
-        state.taken    = false;
+        state.pressing    = true;
+        state.downX       = event.clientX;
+        state.downY       = event.clientY;
+        state.taken       = false;
+        state.middleTaken = false;
 
         if (tool.onPress && tool.onPress(event) === true) {
             state.taken = true;
@@ -127,6 +203,7 @@
             }
             window.addEventListener('pointermove', Na__VegTools__OnDragMove);
             window.addEventListener('pointerup', Na__VegTools__OnDragUp);
+            window.addEventListener('pointercancel', Na__VegTools__OnDragUp);
         }
     }
     // ------------------------------------------------------------
@@ -166,8 +243,13 @@
         const state = Na__VegTools__State;
         window.removeEventListener('pointermove', Na__VegTools__OnDragMove);
         window.removeEventListener('pointerup', Na__VegTools__OnDragUp);
-        state.pressing = false;
-        state.taken    = false;
+        window.removeEventListener('pointercancel', Na__VegTools__OnDragUp);
+        window.removeEventListener('blur', Na__VegTools__OnDragUp);
+        state.pressing    = false;
+        state.taken       = false;
+        state.middleTaken = false;
+        const canvas = state.context && state.context.renderer && state.context.renderer.domElement;
+        if (canvas && state.tool && state.tool.cursor) canvas.style.cursor = state.tool.cursor;
         const controls = state.context && state.context.controls;
         if (controls) controls.enabled = state.controlsWereOn;
     }
@@ -191,6 +273,15 @@
             event.preventDefault();
             event.stopPropagation();
         }
+    }
+    // ------------------------------------------------------------
+
+    // HANDLER | A Key Release, While a Tool Is Armed
+    // ------------------------------------------------------------
+    function Na__VegTools__OnKeyUp(event) {
+        const tool = Na__VegTools__State.tool;
+        if (!tool || !tool.onKeyUp || !Na__VegTools__ViewIsUp()) return;
+        tool.onKeyUp(event);
     }
     // ------------------------------------------------------------
 
@@ -228,10 +319,14 @@
         const canvas = state.context.renderer.domElement;
         state.priorCursor = canvas.style.cursor;
         if (tool.cursor) canvas.style.cursor = tool.cursor;
+        canvas.addEventListener('mousedown', Na__VegTools__OnMouseDown, true);
+        canvas.addEventListener('auxclick', Na__VegTools__OnAuxClick, true);
+        canvas.addEventListener('wheel', Na__VegTools__OnWheel, { passive : false, capture : true });
         canvas.addEventListener('pointerdown', Na__VegTools__OnPointerDown, true);
         canvas.addEventListener('pointermove', Na__VegTools__OnPointerMove);
         canvas.addEventListener('pointerup', Na__VegTools__OnPointerUp);
         window.addEventListener('keydown', Na__VegTools__OnKeyDown, true);
+        window.addEventListener('keyup', Na__VegTools__OnKeyUp, true);
         Na__DoorAnim__SetClickHold(Na__VegTools__HOLD, true);
 
         const controls = state.context.controls;
@@ -257,10 +352,14 @@
 
         const canvas = state.context.renderer.domElement;
         canvas.style.cursor = state.priorCursor;
+        canvas.removeEventListener('mousedown', Na__VegTools__OnMouseDown, true);
+        canvas.removeEventListener('auxclick', Na__VegTools__OnAuxClick, true);
+        canvas.removeEventListener('wheel', Na__VegTools__OnWheel, { passive : false, capture : true });
         canvas.removeEventListener('pointerdown', Na__VegTools__OnPointerDown, true);
         canvas.removeEventListener('pointermove', Na__VegTools__OnPointerMove);
         canvas.removeEventListener('pointerup', Na__VegTools__OnPointerUp);
         window.removeEventListener('keydown', Na__VegTools__OnKeyDown, true);
+        window.removeEventListener('keyup', Na__VegTools__OnKeyUp, true);
         Na__DoorAnim__SetClickHold(Na__VegTools__HOLD, false);
 
         const controls = state.context.controls;
@@ -302,6 +401,14 @@
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Forward a Key Event from a Pop-Out Window to the Armed Tool
+    // ------------------------------------------------------------
+    function Na__VegTools__ForwardKey(event) {
+        Na__VegTools__OnKeyDown(event);
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -317,7 +424,8 @@
         Na__VegTools__Disarm,
         Na__VegTools__SetFallback,
         Na__VegTools__Current,
-        Na__VegTools__Repaint
+        Na__VegTools__Repaint,
+        Na__VegTools__ForwardKey
     };
     // ------------------------------------------------------------
 

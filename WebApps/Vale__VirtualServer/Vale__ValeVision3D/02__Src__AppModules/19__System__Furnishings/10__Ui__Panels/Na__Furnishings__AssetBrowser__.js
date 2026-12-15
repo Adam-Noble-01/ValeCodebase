@@ -35,6 +35,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 0.1.0 (ValeVision3D v2.99.51)
+// - Switched to shared progressive loading (Na__SceneAssets__ProgressiveFeed__.js)
+//   and L1/L2 temporary browser caching (Na__SceneAssets__BrowserCache__.js):
+//   loads the first 10 furnishing cards immediately, builds out remaining cards
+//   progressively in background chunks, and caches thumbnail blobs in IndexedDB
+//   until a new model, app version or library index loads.
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__Entourage__AssetBrowser__.js.
 //
@@ -80,6 +87,14 @@
     } from '../../22__System__SceneAssets/Na__SceneAssets__ChangesPanel__.js';
     import { Na__SceneHub__Create } from '../../22__System__SceneAssets/Na__SceneAssets__Hub__.js';
     import { Na__SceneInfo__Tip } from '../../22__System__SceneAssets/Na__SceneAssets__InfoTip__.js';
+    import {
+        Na__SceneCache__EnsureScope,
+        Na__SceneCache__SyncLibrary,
+        Na__SceneCache__LibrarySignature,
+        Na__SceneCache__GetImageUrlSync,
+        Na__SceneCache__GetImageUrl
+    } from '../../22__System__SceneAssets/Na__SceneAssets__BrowserCache__.js';
+    import { Na__SceneFeed__CreateController } from '../../22__System__SceneAssets/Na__SceneAssets__ProgressiveFeed__.js';
     import { Na__FurnRun__GetSceneData, Na__FurnRun__GetContext, Na__FurnRun__SyncItems } from '../03__System__SceneLayer/Na__Furnishings__Runtime__.js';
     import { Na__FurnLayer__CentreWorld } from '../03__System__SceneLayer/Na__Furnishings__SceneLayer__.js';
     import { Na__RenderLoop__RequestRender } from '../../05__RenderPipeline/Na__RenderLoop__Invalidation.js';
@@ -129,8 +144,9 @@
 
     // MODULE CONSTANTS | The Panel, and the Tab That Shows Every Category
     // ------------------------------------------------------------
-    const Na__FurnCards__PANEL_ID = 'naFurnishingsAssetsPanel';
-    const Na__FurnCards__ALL      = 'All';
+    const Na__FurnCards__PANEL_ID  = 'naFurnishingsAssetsPanel';
+    const Na__FurnCards__CACHE_KEY = 'furnishings';
+    const Na__FurnCards__ALL       = 'All';
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | What the Open Panel Holds
@@ -145,6 +161,7 @@
         categories : [],                                                       // <-- The index's, in the register's order
         assets     : [],                                                       // <-- Placeable rows of the index
         cardEls    : new Map(),
+        feed       : Na__SceneFeed__CreateController(),                        // <-- Progressive first-10 + background grid builder
         listEl     : null,
         hintEl     : null,
         onlyMine   : false,
@@ -211,11 +228,22 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Cache Key for One Furnishing's Thumbnail Image
+    // ------------------------------------------------------------
+    function Na__FurnCards__ThumbKey(assetId) {
+        const sceneData = Na__FurnRun__GetSceneData();
+        const pin = (sceneData && sceneData.Furnishings__SceneData__Assets[assetId]) || Na__FurnLib__PinFromRow(Na__FurnCards__RowOf(assetId));
+        return assetId + '@' + ((pin && pin.Furnishings__Pin__Version) || '0') + '@' + ((pin && pin.Furnishings__Pin__ThumbnailFile) || '');
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | A Picture Element for a Card, or the Name Alone When There Is None
     // ------------------------------------------------------------
-    function Na__FurnCards__Picture(assetId, className) {
-        const url = Na__FurnCards__ImageOf(assetId);
-        const frame = Na__FurnShell__El('div', className || 'na-furn-card__picture');
+    function Na__FurnCards__Picture(assetId, className, preloadedUrl) {
+        const rawUrl = Na__FurnCards__ImageOf(assetId);
+        const url    = preloadedUrl || Na__SceneCache__GetImageUrlSync(Na__FurnCards__CACHE_KEY, Na__FurnCards__ThumbKey(assetId)) || rawUrl;
+        const frame  = Na__FurnShell__El('div', className || 'na-furn-card__picture');
         if (!url) {
             frame.classList.add('na-furn-card__picture--none');
             return frame;
@@ -313,13 +341,17 @@
 
     // SUB FUNCTION | The Cards the Tab and the Search Leave, Grouped by Category
     // ------------------------------------------------------------
+    // Loads the first 10 furnishing cards immediately (caching their thumbnail
+    // blobs in L1/L2), then continues building out the remaining cards in chunks.
+    // ------------------------------------------------------------
     function Na__FurnCards__DrawMatches(holder) {
         const state = Na__FurnCards__State;
+        state.feed.cancel();
         holder.textContent = '';
         state.cardEls.clear();
         if (state.assets.length === 0) {
             holder.appendChild(Na__FurnShell__El('p', 'na-veg-panel__hint', 'No furnishings in the library yet. They arrive as pieces are ported from the core library.'));
-            return;
+            return null;
         }
         const needle = state.search.trim().toLowerCase();
         const rows = Na__FurnCards__RowsIn(state.category).filter((row) => {
@@ -328,26 +360,57 @@
         });
         if (rows.length === 0) {
             holder.appendChild(Na__FurnShell__El('p', 'na-veg-panel__hint', 'No pieces match.'));
-            return;
+            return null;
         }
+
+        // Flatten in category register order so progressive chunks preserve exact grouping
+        const ordered = [];
         state.categories.forEach((category) => {
-            const inThis = rows.filter((row) => Na__FurnCards__CategoryOf(row.Asset__Id) === category.Category__Key);
-            if (inThis.length === 0) return;
-            holder.appendChild(Na__FurnShell__El('div', 'na-veg-panel__section', category.Category__Label));
-            const grid = Na__FurnShell__El('div', 'na-furn-cards');
-            holder.appendChild(grid);
-            inThis.forEach((row) => {
+            rows.forEach((row) => {
+                if (Na__FurnCards__CategoryOf(row.Asset__Id) === category.Category__Key) {
+                    ordered.push({ category, row });
+                }
+            });
+        });
+
+        const ownerWin = (holder.ownerDocument && holder.ownerDocument.defaultView) || window;
+        let lastCategoryKey = '';
+        let grid = null;
+
+        return state.feed.start({
+            items       : ordered,
+            ownerWindow : ownerWin,
+            prepareItem : async (entry) => {
+                const rawUrl = Na__FurnCards__ImageOf(entry.row.Asset__Id);
+                if (!rawUrl) return { imageUrl : '' };
+                const cachedUrl = await Na__SceneCache__GetImageUrl(
+                    Na__FurnCards__CACHE_KEY,
+                    Na__FurnCards__ThumbKey(entry.row.Asset__Id),
+                    rawUrl
+                );
+                return { imageUrl : cachedUrl || rawUrl };
+            },
+            mountItem : (entry, prepared) => {
+                if (!holder.isConnected) return;
+                const category = entry.category;
+                const row      = entry.row;
+                if (category.Category__Key !== lastCategoryKey) {
+                    holder.appendChild(Na__FurnShell__El('div', 'na-veg-panel__section', category.Category__Label));
+                    grid = Na__FurnShell__El('div', 'na-furn-cards');
+                    holder.appendChild(grid);
+                    lastCategoryKey = category.Category__Key;
+                }
                 const card = Na__FurnShell__El('div', 'na-veg-card na-furn-card' + (Na__FurnTool__ArmedId() === row.Asset__Id ? ' na-veg-card--armed' : ''));
                 card.setAttribute('role', 'button');
                 card.dataset.assetId = row.Asset__Id;
                 card.title = row.Asset__Name + ' (' + row.Asset__Id + ')';
-                card.appendChild(Na__FurnCards__Picture(row.Asset__Id));
+                card.appendChild(Na__FurnCards__Picture(row.Asset__Id, null, prepared ? prepared.imageUrl : ''));
                 card.appendChild(Na__FurnShell__El('div', 'na-veg-card__name', row.Asset__Name));
                 card.appendChild(Na__FurnShell__El('div', 'na-veg-card__meta', Na__FurnCards__SizeLine(row)));
                 Na__FurnCards__WireCard(card, row.Asset__Id);
                 state.cardEls.set(row.Asset__Id, card);
                 grid.appendChild(card);
-            });
+            }
         });
     }
     // ------------------------------------------------------------
@@ -727,6 +790,7 @@
                     Na__FurnTool__Select('');                                  // <-- Back to the cards is letting go of what was selected
                     const stop = Na__FurnCards__ListSection('assets', Na__FurnCards__DrawCards)(body);
                     return () => {
+                        state.feed.cancel();
                         const armed = Na__FurnTool__ArmedId();
                         if (armed) Na__FurnTool__ArmCard(armed);               // <-- The card again disarms it: a card left armed would still drop pieces
                         state.cardEls.clear();
@@ -785,6 +849,7 @@
     // ------------------------------------------------------------
     function Na__FurnCards__OnClose() {
         const state = Na__FurnCards__State;
+        state.feed.cancel();
         if (state.hub) {
             const hub = state.hub;
             state.hub = null;
@@ -818,18 +883,23 @@
     // SUB FUNCTION | Build It Now
     // ------------------------------------------------------------
     async function Na__FurnCards__BuildNow(context, tab) {
-        await Na__FurnShell__Prepare(context);
         const state = Na__FurnCards__State;
         state.context = context;
         let index = { categories : [], assets : [] };
-        try {
-            index = await Na__FurnLib__LoadIndex();
-        } catch (error) {
-            Na__FurnShell__Toast('The furnishings library could not be read: ' + (error && error.message) + '.', true);
-        }
+        await Promise.all([
+            Na__FurnShell__Prepare(context),
+            Na__SceneCache__EnsureScope(context),
+            Na__FurnLib__LoadIndex().then((loaded) => { index = loaded; }).catch((error) => {
+                Na__FurnShell__Toast('The furnishings library could not be read: ' + (error && error.message) + '.', true);
+            })
+        ]);
         state.categories = index.categories;
         state.assets = index.assets.filter((row) => (row.Asset__Status || 'Active') === 'Active' && !!Na__FurnLib__PinFromRow(row));
         state.category = Na__FurnCards__OpeningCategory();
+        await Na__SceneCache__SyncLibrary(
+            Na__FurnCards__CACHE_KEY,
+            Na__SceneCache__LibrarySignature(state.assets, state.categories.map((c) => c.Category__Key))
+        );
         await Na__FurnCards__CheckNewer();
         Na__SceneChanges__AddStyles();
 

@@ -244,6 +244,16 @@
             const wanted = run.Na__VegRun__GetSceneData() ? run.Na__VegRun__WantedPlants() : [];   // <-- With nothing planted yet the layer has not been made
             const counts = {};
             wanted.forEach((plop) => { counts[plop.Vegetation__Plop__AssetId] = (counts[plop.Vegetation__Plop__AssetId] || 0) + 1; });
+            const rawBrush = current.Vegetation__SceneData__Tools && current.Vegetation__SceneData__Tools.Vegetation__Tools__Brush;
+            const brush = rawBrush ? {
+                paletteUid            : rawBrush.Vegetation__Brush__PaletteUid || '',
+                plantScale            : rawBrush.Vegetation__Brush__PlantScale > 0 ? rawBrush.Vegetation__Brush__PlantScale : 1,
+                radiusMm              : Math.round(rawBrush.Vegetation__Brush__RadiusMm || 0),
+                diameterMm            : Math.round((rawBrush.Vegetation__Brush__RadiusMm || 0) * 2),
+                falloffPercent        : Math.max(0, Math.min(100, Math.round(Number(rawBrush.Vegetation__Brush__FalloffPercent) || 0))),
+                densityPerSquareM     : Number(rawBrush.Vegetation__Brush__DensityPerSquareM || 0),
+                minSpacingMm          : Math.round(rawBrush.Vegetation__Brush__MinSpacingMm || 0)
+            } : null;
             return {
                 enabled                    : current.Vegetation__SceneData__Enabled === true,
                 shown                      : run.Na__VegRun__IsShown(),
@@ -251,6 +261,7 @@
                 transparencyPercentInRecord: current.Vegetation__SceneData__DefaultTransparencyPercent,
                 plantsWanted               : wanted.length,
                 plantsByAsset              : counts,
+                brush                      : brush,
                 unsavedChanges             : data.Na__VegData__IsDirty(),
                 stats                      : run.Na__VegRun__GetStats()
             };
@@ -258,11 +269,40 @@
 
         async setVegetation(change) {
             const run = await load(RUNTIME);
+            const data = await load(SCENEDATA);
             if (change.shown !== undefined) run.Na__VegRun__SetShown(change.shown === true);
             if (change.transparency_percent !== undefined) {
                 run.Na__VegRun__SetTransparency(change.transparency_percent);
                 const slider = document.getElementById('naVegetationTransparencySlider');
                 if (slider) slider.value = String(change.transparency_percent);
+            }
+            const current = data.Na__VegData__Current();
+            const brush = current && current.Vegetation__SceneData__Tools && current.Vegetation__SceneData__Tools.Vegetation__Tools__Brush;
+            let brushChanged = false;
+            if (brush) {
+                if (change.brush_radius_mm !== undefined) {
+                    brush.Vegetation__Brush__RadiusMm = Math.max(200, Math.min(4000, Math.round(Number(change.brush_radius_mm))));
+                    brushChanged = true;
+                }
+                if (change.brush_falloff_percent !== undefined) {
+                    brush.Vegetation__Brush__FalloffPercent = Math.max(0, Math.min(100, Math.round(Number(change.brush_falloff_percent))));
+                    brushChanged = true;
+                }
+                if (change.brush_density_per_square_m !== undefined) {
+                    brush.Vegetation__Brush__DensityPerSquareM = Math.max(0.1, Math.min(20, Number(change.brush_density_per_square_m)));
+                    brushChanged = true;
+                }
+                if (change.brush_plant_scale !== undefined) {
+                    brush.Vegetation__Brush__PlantScale = Math.max(0.1, Math.min(3.0, Number(change.brush_plant_scale)));
+                    brushChanged = true;
+                }
+                if (change.brush_min_spacing_mm !== undefined) {
+                    brush.Vegetation__Brush__MinSpacingMm = Math.max(100, Math.min(3000, Math.round(Number(change.brush_min_spacing_mm))));
+                    brushChanged = true;
+                }
+            }
+            if (brushChanged) {
+                window.dispatchEvent(new CustomEvent('na-vegetation-object-replaced'));
             }
             await requestRender();
             return this.vegetation();

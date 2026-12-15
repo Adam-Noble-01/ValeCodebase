@@ -65,12 +65,14 @@ import Na__ValeVisionMcp__Tools__Series__                                # noqa:
 import Na__ValeVisionMcp__Tools__Linework__                              # noqa: E402,F401
 import Na__ValeVisionMcp__Tools__Drawings__                              # noqa: E402,F401  (Layout Editor, plans, elevations: 1.2.2; sheet edits, cut fills, the ground cut: 1.2.3; the elevation finish: 1.2.4)
 import Na__ValeVisionMcp__Tools__Scenes__                                # noqa: E402,F401  (scene groups, per-scene options, 3D plans and sections, scene cards: 1.3.1; opening_scene: 1.3.2)
+import Na__ValeVisionMcp__Tools__LiveCollab__                            # noqa: E402,F401  (the agent's name and chip notes, live events, the watcher, the live server as its own account: 1.3.5)
+import Na__ValeVisionMcp__Tools__ValeDraftsman__                         # noqa: E402,F401  (a Vale standard drawing from any model: survey, views, sheet, base dimensions, notes, the A3 visual: 1.3.6)
 
-NA_SERVER_VERSION = '1.3.4'
+NA_SERVER_VERSION = '1.3.6'
 NA_SERVER_INFO = {'name': 'valevision3d', 'title': 'ValeVision 3D MCP', 'version': NA_SERVER_VERSION,
                   'description': 'Open, look at, change and publish ValeVision 3D projects.'}
 NA_INSTRUCTIONS = (
-    'ValeVision 3D, Vale Garden Houses\' project viewer. Start with vv3d_status. Lengths are integer mm in three.js axes, Y up. A project is its library folder name, such as 64616__Garnett.\n'
+    'ValeVision 3D, Vale Garden Houses\' project viewer. Start with vv3d_status, giving agent_name (your session title): pages you open then name you on every save, so people in the project see your chip and your work as it lands. Lengths are integer mm in three.js axes, Y up. A project is its library folder name, such as 64616__Garnett.\n'
     'Two places a record can be. sandbox: this server\'s own copy on its testing server, fake users, anything may be tried. real: the PC\'s mirror, which a push sends to the live server.\n'
     'To look: vv3d_sandbox_start, vv3d_sandbox_load_project, vv3d_open, vv3d_view, vv3d_screenshot. Software rendering takes a while: a project opens in about a minute.\n'
     'To change planting: vv3d_vegetation_get reads it as the app will draw it, vv3d_vegetation_edit changes it. Try it on the sandbox, reopen and look, then make it real.\n'
@@ -80,7 +82,10 @@ NA_INSTRUCTIONS = (
     'To test as a person would: vv3d_click and vv3d_mouse press for real, vv3d_touch uses a real finger (open with phone true for the touch controls), vv3d_ui_read says what is on screen and what is clipped, vv3d_level_walk says what every level gets. vv3d_scene_changes says who placed what and what waits for an admin.\n'
     'Building: vv3d_check after an edit, vv3d_consumers before changing a name another program may read, vv3d_reload_tools after writing a tool.\n'
     'To publish, only when the person has asked: vv3d_server_collect_project first (someone may have saved on the live server), the change with confirm_real_data, then vv3d_server_push_project with dry_run false.\n'
-    'Never sign in on real data, never touch ports 8020, 8030, 8031 or 8032, and no tool here deletes on the server or forces a push. A gateway refusal is final for now: tell the person, do not retry. '
+    'A Vale standard drawing from any model, in this order: vv3d_draft_survey (measures the model and says how the sheet will be laid out), vv3d_draft_views, vv3d_draft_sheet, vv3d_draft_dimension, vv3d_draft_annotate, then vv3d_draft_visual for the A3 visual page; vv3d_sheet_picture shows the paper after each. Load the vgh-valevision3d skill\'s Vale Draftsman notes (22a to 22f) first. The Corrett job (64610) is never drawn with these tools: it has a fixed run, the skill\'s vale_draftsman_pack.py (SKILL.md, top section).\n'
+    'Working beside people: vv3d_presence says what you are doing and where (the drawing tools say it themselves), vv3d_live_events who changed what, vv3d_watcher_open a second window that follows you. '
+    'The live server is reached as the agent\'s own Vale account only: a person signs it in once in a window of their own (vv3d_live_signin), then vv3d_open with target live and confirm_real_data, when they have asked for live work. Every save there is real at once.\n'
+    'Never type or read a password, never sign in as a person, never touch ports 8020, 8030, 8031 or 8032, and no tool here deletes on the server or forces a push. A gateway refusal is final for now: tell the person, do not retry. '
     'Load the vgh-valevision3d skill for how the app works, and vgh-app-server for anything these tools refuse.'
 )
 

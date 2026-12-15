@@ -37,6 +37,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 15-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.65)
+# - A placed-assets write into the record is announced to the project's open tabs
+#   (ValeVision3D__Api__LiveEvents__), so a window drawing on the project hears who changed what.
+#
 # 11-Nov-2026 - Version 1.1.0 (ValeVision3D v2.96.0)
 # - Staff saves and their own put back go straight into the record; a save publishes what was
 #   left waiting, and says how many (published).
@@ -50,6 +54,7 @@ from flask import Blueprint, g, jsonify, request
 
 import ValeVision3D__Api__Core__ as vv_shared
 import ValeVision3D__Api__SceneAssets__Logic__ as na_assets
+from ValeVision3D__Api__LiveEvents__ import na_live_announce_project
 from ValeShared__Auth__ import Na__Auth__CurrentUser, Na__Auth__Level, Na__Auth__Ranks, Na__Auth__Require
 from ValeShared__Library__ import Na__Library__Locked, Na__Library__ReadJson, Na__Library__WriteJson
 
@@ -116,6 +121,7 @@ def write_record_key(folder, record_path, record, system, approved, who):
     merged = dict(record)
     merged[key] = approved
     Na__Library__WriteJson(record_path, merged, user_code=who['code'], project_folder=folder)
+    na_live_announce_project(folder, [key], vv_shared.drawings_fingerprint(merged))   # <-- The project's open tabs hear of it
 
 
 def named_activity(action, text, folder, detail):

@@ -37,6 +37,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.51)
+// - Na__Feature__BreadcrumbNav__RegisterLeaveGuard: lets editors (starting with
+//   Vegetation) prompt with an in-app modal before Project Gallery or Project
+//   breadcrumb links navigate away from the 3D Model View with unsaved changes.
+//
 // 09-Oct-2026 - Version 1.1.0 (ValeVision3D v2.76.0)
 // - SetPage: Model View becomes a link back from a page, and the page is named
 //   after it (the Drawing Editor).
@@ -93,10 +98,12 @@
 // REGION | Module State
 // -----------------------------------------------------------------------------
 
-    // MODULE VARIABLES | What the Model View Link Does on a Page
+    // MODULE VARIABLES | What the Model View Link Does on a Page, and Leave Guards
     // ------------------------------------------------------------
-    let Na__BreadcrumbNav__OnModel   = null;                              // <-- The app pages' Back, while a page is up
-    let Na__BreadcrumbNav__LinkWired = false;
+    let   Na__BreadcrumbNav__OnModel      = null;                         // <-- The app pages' Back, while a page is up
+    let   Na__BreadcrumbNav__LinkWired    = false;
+    const Na__BreadcrumbNav__LeaveGuards  = new Set();                    // <-- Async guards returning false to cancel navigation
+    let   Na__BreadcrumbNav__GuardBusy    = false;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -156,6 +163,62 @@
 // REGION | Initialization
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Run Every Registered Leave Guard Before Navigating Away
+    // ------------------------------------------------------------
+    async function Na__BreadcrumbNav__ConfirmLeave(href, linkId) {
+        if (Na__BreadcrumbNav__LeaveGuards.size === 0) return true;
+        if (Na__BreadcrumbNav__GuardBusy) return false;
+        Na__BreadcrumbNav__GuardBusy = true;
+        try {
+            for (const guard of Array.from(Na__BreadcrumbNav__LeaveGuards)) {
+                const allow = await guard({ href, linkId });
+                if (allow === false) return false;
+            }
+            return true;
+        } catch (error) {
+            console.warn('[ValeVision3D BreadcrumbNav] A leave guard failed:', error);
+            return false;
+        } finally {
+            Na__BreadcrumbNav__GuardBusy = false;
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Wire Leave-Guard Interception on a Breadcrumb Link
+    // ------------------------------------------------------------
+    // Plain left-clicks consult registered leave guards (e.g. unsaved
+    // vegetation); Ctrl, Cmd, Shift, Alt or middle-clicks stay native.
+    // ------------------------------------------------------------
+    function Na__BreadcrumbNav__WireLeaveLink(linkEl) {
+        if (!linkEl) return;
+        linkEl.addEventListener('click', (event) => {
+            if (Na__BreadcrumbNav__LeaveGuards.size === 0) return;
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const href = linkEl.href;
+            if (!href || href.endsWith('#')) return;
+            event.preventDefault();
+            Na__BreadcrumbNav__ConfirmLeave(href, linkEl.id).then((allow) => {
+                if (allow) window.location.assign(href);
+            });
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Register a Leave Guard for Breadcrumb Navigation Away From the Model
+    // ------------------------------------------------------------
+    // guard: async ({ href, linkId }) => boolean (false cancels navigation).
+    // Returns an unregister function.
+    // ------------------------------------------------------------
+    function Na__Feature__BreadcrumbNav__RegisterLeaveGuard(guard) {
+        if (typeof guard !== 'function') return () => {};
+        Na__BreadcrumbNav__LeaveGuards.add(guard);
+        return () => { Na__BreadcrumbNav__LeaveGuards.delete(guard); };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Initialize the Breadcrumb Navigation Menu
     // ------------------------------------------------------------
     function Na__Feature__BreadcrumbNav__Initialize() {
@@ -169,8 +232,11 @@
         // SEED CRUMBS FROM THE URL PARAM | Instant labels, no fetch needed
         const parsed     = Na__BreadcrumbNav__ParseProjectParam(projectParam);
         const galleryEl  = document.getElementById(Na__BreadcrumbNav__GalleryLinkId);
+        const projectEl  = document.getElementById(Na__BreadcrumbNav__ProjectLinkId);
         if (galleryEl) galleryEl.href = Na__BreadcrumbNav__BuildGalleryUrl(null);
         Na__BreadcrumbNav__SetProjectCrumb(parsed.name, parsed.code);
+        Na__BreadcrumbNav__WireLeaveLink(galleryEl);
+        Na__BreadcrumbNav__WireLeaveLink(projectEl);
 
         nav.hidden = false;                                                  // <-- Reveal the collapsed chevron
 
@@ -249,7 +315,8 @@
     // ------------------------------------------------------------
     export {
         Na__Feature__BreadcrumbNav__Initialize,
-        Na__Feature__BreadcrumbNav__SetPage
+        Na__Feature__BreadcrumbNav__SetPage,
+        Na__Feature__BreadcrumbNav__RegisterLeaveGuard
     };
     // ------------------------------------------------------------
 

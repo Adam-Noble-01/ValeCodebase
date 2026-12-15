@@ -36,8 +36,8 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_status` | Start here: app version, last deploy, testing server, browser, gateway |
 | `vv3d_project_list`, `vv3d_project_get` | The library, and a record's keys, sizes and scenes; a value only when named |
 | `vv3d_vegetation_library` | Every plant that can be planted, with what it measures |
-| `vv3d_vegetation_get` | The planting as the app will draw it: per path, how many of what, measuring what. `include_plants` for each plant |
-| `vv3d_vegetation_edit` | Transparency, palettes, paths, new paths, the Linear Tool's defaults. `dry_run` writes nothing. Sandbox by default |
+| `vv3d_vegetation_get` | The planting as the app will draw it: Brush Tool settings (radius, diameter, falloff, core radius, density, expected plants per stamp), per path counts and measurements. `include_plants` for each plant |
+| `vv3d_vegetation_edit` | Transparency, palettes, Brush Tool settings (`brush`), paths, new paths, the Linear Tool's defaults. `dry_run` writes nothing. Sandbox by default |
 | `vv3d_entourage_library` | Every figure that can be placed, with what it measures and the SketchUp component it came from |
 | `vv3d_entourage_import_skp` | Read flat figure components through the running SketchUp into `54__Entourage__AssetLibrary`, then index and validate. The open model is left as it was |
 | `vv3d_entourage_get`, `vv3d_entourage_edit` | A project's people as the app will draw them; switch on, place, move, scale, swap, remove, line rules. `dry_run` writes nothing. Sandbox by default |
@@ -54,10 +54,10 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_view` | A saved scene by name, or a camera in integer mm |
 | `vv3d_screenshot` | A picture, the app's panels hidden unless `hide_ui` is false. `selector` or `clip` takes just that part |
 | `vv3d_page_state` | The plants on the page; what is open: Tools & Settings sections unfolded, the Vegetation and Entourage panels with their open section, and the tool on the model; the overlay's lists, script errors and failed requests |
-| `vv3d_vegetation_preview` | Show or Transparency on the page, saving nothing |
+| `vv3d_vegetation_preview` | Show, Transparency or live Brush Tool parameters (`brush_radius_mm`, `brush_falloff_percent`, etc.) on the page, saving nothing |
 | `vv3d_probe_surface` | The real surface at plan spots: height and object. How a bed's edges are found |
 | `vv3d_eval` | JavaScript in the sandbox page, for anything else |
-| `vv3d_mouse`, `vv3d_key` | A real pointer and keyboard. Aim by client pixels or a spot in the model. Move, click, right-click, press, release, drag, wheel, each saying what the pointer ended up over |
+| `vv3d_mouse`, `vv3d_key` | A real pointer and keyboard. Aim by client pixels or a spot in the model. Move, click, right-click, press, release, drag (with `button`: `left`, `middle`, `right` and `held_keys`), wheel, each saying what the pointer ended up over |
 | `vv3d_touch` | A real finger, through the browser's own touch input: `tap`, `double_tap`, `long_press`, `drag`, `two_finger_drag`, `pinch`, saying which pointer types the canvas met. Open with `phone: true` for the touch controls; a page that already has touch keeps it (MCP 1.2.5) |
 | `vv3d_click` | Clicks like a person: refuses, naming what is on top, when something covers it |
 | `vv3d_ui_read` | What is really on screen: its words and state, what is clipped or runs past its panel, and any panel scrolling sideways |
@@ -91,8 +91,24 @@ Agents never sign in on real data. The real record is written with the API's own
 | `vv3d_server_collect_project` | Bring a project's newer files down |
 | `vv3d_server_push_project`, `vv3d_server_push_app` | `dry_run` by default. Refuse a delete, and a server copy newer than the PC's |
 | `vv3d_live_check` | The public site, signed out, no ssh |
+| `vv3d_presence` | Live collaboration (MCP 1.3.5): a note on the agent's chip in every other window on the project, and where the work is (`focus {sheet, scene, view, step, steps, title}`), so a window with Follow on goes there. The drawing tools write their own notes |
+| `vv3d_live_events` | Who changed what on the project since a point, and who is at work on it now |
+| `vv3d_watcher_open`, `vv3d_watcher_close` | A second sandbox window, as another fake user, with Follow on: it goes to each scene and sheet the agent works on and takes in every save without a reload. `headed: true` is a real Edge window for people to watch |
+| `vv3d_live_signin` | The agent's way onto the live server as a Vale account of its own. `start` opens a real window where a PERSON signs in; `finish` keeps that session on this PC, protected by Windows for this user; `status`, `forget`. The agent never types or reads a password |
+| `vv3d_open` with `target: "live"` | Opens the live site as the agent's own account, once `vv3d_live_signin` holds a session. Every save there is real, at once, and shows in every other open window with the agent's chip |
+| `vv3d_draft_survey` | The Vale Draftsman (MCP 1.3.6), step 1: measures the model in the front's own frame (the front and why, the building, the house, the base, doors, roofs, which sides can be drawn) and says the paper, scale and place of every view. Writes nothing |
+| `vv3d_draft_views` | Step 2: Layout Mode on, then the front and side elevations (ground cut, a plane just in front of the building), the floor plan and the roof plan, each scene Layout editor only |
+| `vv3d_draft_sheet` | Step 3: the sheet to Vale's layout (front elevation top left, the plan under it, the roof plan at half scale in its circle, the other elevations on the right), every viewport placed, the elevations finished (note 15d), the plan's cut walls filled, the title block's `fields`. Run again, it brings the sheet back to the rule |
+| `vv3d_draft_dimension` | Step 4: the two base dimensions on the plan, measured from the model: `4,622MM (BASE)`. `base_frame_mm` gives the base where a whitecard's cut takes in a terrace |
+| `vv3d_draft_annotate` | Step 5: notes in capitals, each with a leader to a model category (`part`) or a point, laid clear of the building, the dimensions and each other. Answers each note's `clashMm2` |
+| `vv3d_draft_visual` | Step 6: an A3 page with one 3D view, centred with clear paper round it: the picture is measured, zoomed and shifted, with a fade where the house runs off a side |
+| `vv3d_sheet_picture` | A picture of a sheet's paper alone, or a `region_mm` of it, large enough to check: the whole window is captured and the paper cut out (a clipped capture splits a large viewport picture in two) |
 
 ## The Usual Jobs
+
+**A Vale standard drawing from any model, and its A3 visual:** the six `vv3d_draft_*` tools in the order above, a `vv3d_sheet_picture` after each. The method, the layout standard, how to dimension and how to annotate are the `vgh-valevision3d` skill's Vale Draftsman notes (22a to 22f): read 22a first. `Na__ValeVisionMcp__Demo__ValeDraftsman__.py` runs the whole job at a watchable pace in a second window (note 22f).
+
+**Work where people can watch** (sandbox): `vv3d_status` with `agent_name`, `vv3d_open`, `vv3d_watcher_open`. On the live server the watcher is anyone's own browser with `&vvFollow=1` on the address.
 
 **Change a project's planting, and publish it** (only when the person has asked for it):
 
@@ -184,5 +200,9 @@ Agents never sign in on real data. The real record is written with the API's own
 | `Na__ValeVisionMcp__VegetationSums__.mjs` | The app's plant sums, in Node |
 | `Na__ValeVisionMcp__EntourageSums__.mjs` | The app's figure sums, in Node |
 | `Na__ValeVisionMcp__Selftest__.py` | The protocol and the refusals |
+| `Na__ValeVisionMcp__Tools__LiveCollab__.py` | Live collaboration: the agent's presence, the project's event feed, the watching window, the agent's session on the live server (MCP 1.3.5) |
+| `Na__ValeVisionMcp__Tools__ValeDraftsman__.py` | The Vale Draftsman: survey, views, sheet, base dimensions, notes, the A3 visual, sheet pictures (MCP 1.3.6) |
+| `Na__ValeVisionMcp__PageDraftsman__.js` | What the Draftsman runs on the page: `window.Na__VvMcpDraft` (the model's survey, a sheet's items, a picture's ink box, the paper's place in the window). Asks the Layout Editor's loader first |
+| `Na__ValeVisionMcp__Demo__ValeDraftsman__.py` | The Draftsman's tools run at a watchable pace on the testing server, with a caption for each step: the directors' demonstration. No client details in it: they come from `--spec` |
 
 A new tool is one `@Na__Tool` function in the file for its subject, or a new `Na__ValeVisionMcp__Tools__*.py`, and then `vv3d_reload_tools`. Add a new file to the imports in `Server__Main` too, so the next start has it. Its description is what an agent reads to choose it, so say what it does and what it refuses.

@@ -29,9 +29,15 @@ NA_TARGET_SCHEMA = {'type': 'string', 'enum': ['real', 'sandbox'],
 # -----------------------------------------------------------------------------
 
 @Na__Tool('vv3d_status', 'Where everything stands',
-          'Start here. The app version on this PC, the version the live server last took, this server\'s testing server and browser, and whether the gateway to the server is ready. Opens no ssh.',
+          'Start here, giving agent_name (your session title). The app version on this PC, the version the live server last took, this server\'s testing server and browser, '
+          'whether the gateway to the server is ready, and who this agent is. With a name, every page opened afterwards names the agent on its saves, so everyone else in '
+          'the project sees its chip and its work as it lands (live collaboration). Opens no ssh.',
+          {'agent_name': {'type': 'string', 'description': 'Your session title, such as WORKER__Corrett__ValeDraftsman: letters, digits, dots, dashes and underscores, at most 60.'}},
           read_only=True)
-def Na__Tool__Status(_arguments):
+def Na__Tool__Status(arguments):
+    import Na__ValeVisionMcp__Tools__LiveCollab__ as Na__LiveCollab             # <-- Here, not at the top: that file is read after this one on a reload
+    if arguments.get('agent_name'):
+        Na__LiveCollab.Na__Agent__SetName(arguments['agent_name'])
     code, text, _report = Na__Core.Na__Engine__Run(['check'], timeout_s=30)
     status, body = Na__Core.Na__Live__Peek('/ValeApps__DeployStamp__.json')
     stamp = None
@@ -46,6 +52,7 @@ def Na__Tool__Status(_arguments):
         'gateway': {'ready': code == 0, 'report': text[:600]},
         'sandbox': Na__LiveApp.Na__Sandbox__Describe(),
         'browser': Na__LiveApp.Na__Browser__Describe(),
+        'agent': Na__LiveCollab.Na__Agent__Describe(),
         'ways': 'Try a change: vv3d_sandbox_start, vv3d_sandbox_load_project, vv3d_vegetation_edit on target sandbox, vv3d_open, vv3d_view, vv3d_screenshot. '
                 'Make it real: vv3d_server_collect_project, vv3d_vegetation_edit or vv3d_promote_to_real with confirm_real_data, vv3d_server_push_project.'
     })

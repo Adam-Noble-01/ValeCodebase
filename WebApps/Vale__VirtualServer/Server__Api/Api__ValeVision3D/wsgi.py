@@ -34,6 +34,12 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 15-Dec-2026 - ValeVision3D v2.99.65
+# - Registers the live events routes (ValeVision3D__Api__LiveEvents__.py): who changed a project, and who is at work in it.
+#
+# 15-Dec-2026 - ValeVision3D v2.99.49
+# - Registers the global vegetation palettes routes (ValeVision3D__Api__VegetationPalettes__.py).
+#
 # 26-Nov-2026 - ValeVision3D v2.99.10
 # - Registers the Layout Editor viewport cache routes (ValeVision3D__Api__ViewportCache__.py).
 #
@@ -76,6 +82,7 @@ from ValeShared__Activity__ import Na__Activity__Blueprint                      
 from ValeVision3D__Api__Activity__ import Na__Vv3dActivity__Install               # noqa: E402
 from ValeVision3D__Api__ClientLinks__ import Na__Vv3dClientLinks__Install, valevision_client_links_api   # noqa: E402
 from ValeVision3D__Api__Email__ import valevision_email_api                       # noqa: E402
+from ValeVision3D__Api__LiveEvents__ import valevision_live_events_api            # noqa: E402
 from ValeVision3D__Api__PageLayouts__ import valevision_page_layouts_api          # noqa: E402
 from ValeVision3D__Api__Projects__ import valevision_projects_api                 # noqa: E402
 from ValeVision3D__Api__Published__ import valevision_published_api               # noqa: E402
@@ -84,6 +91,7 @@ from ValeVision3D__Api__Scrapbook__ import valevision_scrapbook_api             
 from ValeVision3D__Api__SheetImages__ import valevision_sheet_images_api          # noqa: E402
 from ValeVision3D__Api__Statements__ import valevision_statements_api             # noqa: E402
 from ValeVision3D__Api__UserConfig__ import valevision_user_config_api            # noqa: E402
+from ValeVision3D__Api__VegetationPalettes__ import valevision_vegetation_palettes_api   # noqa: E402
 from ValeVision3D__Api__ViewportCache__ import valevision_viewport_cache_api      # noqa: E402
 
 
@@ -99,8 +107,9 @@ def create_app() -> Flask:
     Na__Vv3dActivity__Install(app)                                                # <-- Who saved what: the shared activity ledger
     Na__Vv3dClientLinks__Install(app)                                             # <-- Every read: a sign-in, or a live client link for its project
     for bp in (valevision_projects_api, valevision_published_api, valevision_scrapbook_api, valevision_sheet_images_api,
-               valevision_statements_api, valevision_user_config_api, valevision_email_api, valevision_page_layouts_api,
-               valevision_client_links_api, valevision_scene_assets_api, valevision_viewport_cache_api):
+               valevision_statements_api, valevision_user_config_api, valevision_vegetation_palettes_api, valevision_email_api,
+               valevision_page_layouts_api, valevision_client_links_api, valevision_scene_assets_api, valevision_viewport_cache_api,
+               valevision_live_events_api):
         app.register_blueprint(bp)
 
     @app.errorhandler(404)

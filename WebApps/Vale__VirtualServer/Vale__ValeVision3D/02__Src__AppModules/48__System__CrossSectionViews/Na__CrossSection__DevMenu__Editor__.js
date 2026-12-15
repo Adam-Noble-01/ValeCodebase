@@ -53,6 +53,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 0.2.0 (ValeVision3D v2.99.58)
+// - Hosted container support ({ container, isOpen }) for the combined Cross
+//   Sections pop-out window (Na__UiFeature__CrossSections__Controls__.js).
+//
 // 20-Sep-2026 - Version 0.1.0
 // - Placeholder panel: the menu entry, the shared head, the note, and the list
 //   of sections already drawn as elevations.
@@ -97,7 +101,9 @@
 
     // MODULE VARIABLES | The Panel
     // ------------------------------------------------------------
-    let Na__XSecDev__Panel = null;
+    let Na__XSecDev__Panel       = null;
+    let Na__XSecDev__IsOpenFn    = null;
+    let Na__XSecDev__Initialized = false;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -162,29 +168,44 @@
 
     // FUNCTION | Initialize the Localhost-Only Cross Sections Placeholder
     // ------------------------------------------------------------
-    // Mirrors the other drawing panels: the wrapper is revealed, the toggle
-    // opens the panel, and the panel rebuilds on every open.
+    // context (optional): { container, isOpen } when hosted inside the combined
+    // Cross Sections pop-out window.
     // ------------------------------------------------------------
-    function Na__CrossSection__DevMenu__Initialize() {
-        const menuItem = document.getElementById(Na__XSecDev__ITEM_ID);
-        const toggle   = document.getElementById(Na__XSecDev__TOGGLE_ID);
-        const panel    = document.getElementById(Na__XSecDev__PANEL_ID);
-        if (!menuItem || !toggle || !panel) return false;                        // <-- Markup absent: nothing to mount into
+    function Na__CrossSection__DevMenu__Initialize(context) {
+        if (Na__XSecDev__Initialized) return { render : Na__XSecDev__Render };
 
-        Na__XSecDev__Panel     = panel;
-        menuItem.style.display = '';                                             // <-- Reveal alongside the other dev tools
+        const opts     = (context && typeof context === 'object') ? context : {};
+        const hosted   = Boolean(opts.container);
+        const menuItem = hosted ? null : document.getElementById(Na__XSecDev__ITEM_ID);
+        const toggle   = hosted ? null : document.getElementById(Na__XSecDev__TOGGLE_ID);
+        const panel    = hosted ? opts.container : document.getElementById(Na__XSecDev__PANEL_ID);
+        if (!panel || (!hosted && (!menuItem || !toggle))) return false;         // <-- Markup absent: nothing to mount into
 
-        toggle.addEventListener('click', () => {
-            const isOpen = panel.classList.contains('is-open');
-            panel.classList.toggle('is-open', !isOpen);
-            toggle.setAttribute('aria-expanded', String(!isOpen));
-            if (!isOpen) Na__XSecDev__Render();
-        });
+        Na__XSecDev__Panel       = panel;
+        Na__XSecDev__IsOpenFn    = typeof opts.isOpen === 'function' ? opts.isOpen : null;
+        Na__XSecDev__Initialized = true;
+
+        const isOpen = () => (typeof Na__XSecDev__IsOpenFn === 'function'
+            ? Na__XSecDev__IsOpenFn() === true
+            : panel.classList.contains('is-open'));
+
+        if (!hosted) {
+            menuItem.style.display = '';                                         // <-- Reveal alongside the other dev tools
+
+            toggle.addEventListener('click', () => {
+                const open = panel.classList.contains('is-open');
+                panel.classList.toggle('is-open', !open);
+                toggle.setAttribute('aria-expanded', String(!open));
+                if (!open) Na__XSecDev__Render();
+            });
+        } else {
+            Na__XSecDev__Render();
+        }
 
         window.addEventListener(Na__DrawData__CHANGED_EVENT, () => {
-            if (panel.classList.contains('is-open')) Na__XSecDev__Render();      // <-- A section was added, renamed or deleted in Elevations
+            if (isOpen()) Na__XSecDev__Render();                                 // <-- A section was added, renamed or deleted in Elevations
         });
-        return true;
+        return { render : Na__XSecDev__Render };
     }
     // ------------------------------------------------------------
 

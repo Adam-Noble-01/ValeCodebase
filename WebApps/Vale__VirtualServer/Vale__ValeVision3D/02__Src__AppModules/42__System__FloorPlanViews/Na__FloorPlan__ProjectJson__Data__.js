@@ -64,6 +64,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.65)
+// - Exports NormalisePlan: live collaboration (73) compares two copies of a plan through it.
+//
 // 20-Sep-2026 - Version 1.1.0
 // - The building storey a plan is a plan of: FloorPlan__StoreyLevel, with
 //   GetStoreyLevel (chosen, or guessed from the name and the cut height and
@@ -805,7 +808,8 @@
         Na__FpData__GetClientDimensionsEnabled,
         Na__FpData__SetClientDimensionsEnabled,
         Na__FpData__GetAnnotations,
-        Na__FpData__SetAnnotations
+        Na__FpData__SetAnnotations,
+        Na__FpData__NormalisePlan                                            // <-- Live collaboration compares plans through it (73)
     };
     // ------------------------------------------------------------
 

@@ -16,9 +16,13 @@
 #   vv3d_eval script written afresh each time. Each tool here runs one function of
 #   Na__ValeVisionMcp__PageDrawings__.js in the open page, which calls the app's own exports in
 #   the order its panels call them, so the records come out exactly as a click makes them.
-# - WRITES ON THE SANDBOX ONLY. vv3d_open opens nothing but this server's sandbox, and the saves
-#   are the app's own (Na__LeModel__Save, Na__DrawData__Save), so they land in the sandbox's copy.
-#   vv3d_promote_to_real makes the keys real when the person asks; vv3d_drawings only reads.
+# - WRITES WHERE THE PAGE IS. The saves are the app's own (Na__LeModel__Save, Na__DrawData__Save).
+#   On a sandbox page (the default) they land in the sandbox's copy, and vv3d_promote_to_real
+#   makes the keys real when the person asks. On a live page (vv3d_open target live, MCP 1.3.5,
+#   the agent's own account, confirm_real_data) they are real at once. vv3d_drawings only reads.
+# - THE AGENT SAYS WHAT IT IS DOING (MCP 1.3.5). Each call that makes something posts the agent's
+#   presence before and after, so every other window on the project shows the chip with a note, and
+#   a window with Follow on goes to the sheet or scene just made.
 # - PLANS AND ELEVATIONS NEED THE MODEL. They are framed from the loaded model, as the Dev menu
 #   frames them. Their new scenes are Layout editor only unless layout_only is false, so a
 #   drawing set never changes what a client's carousel shows.
@@ -49,9 +53,68 @@ def Na__Draw__Page(project=None):
     opened = Na__LiveApp.NA_STATE['open'] or {}
     if project and Na__Core.Na__Project__Find(project).name != opened.get('project'):
         raise Na__ToolError('The open page holds %s, not %s.' % (opened.get('project'), project), 'vv3d_open the project first.')
-    if opened.get('as') not in ('AppAdmin', None):
-        raise Na__ToolError('The open page is signed in as %s, and only an app admin authors drawings.' % opened.get('as'), 'vv3d_open the project as AppAdmin (the default).')
+    if opened.get('as') not in ('AppAdmin', 'Management', None):               # <-- Managers draw too (v2.99.11); an Employee needs a grant the sandbox does not make
+        raise Na__ToolError('The open page is signed in as %s, and only a manager or an app admin authors drawings.' % opened.get('as'), 'vv3d_open the project as AppAdmin (the default) or Management.')
     return page
+
+
+NA_DRAW_NOTES = {'layoutMode': 'Switching Layout Mode on', 'sheetCreate': 'Setting up the sheet', 'viewportAdd': 'Placing a view on the sheet',
+                 'markupAdd': 'Adding notes and dimensions', 'planCreate': 'Making the floor plan', 'elevationCreate': 'Making the elevations',
+                 'elevationEdit': 'Setting the elevation\'s ground cut', 'elevationFinish': 'Drawing the elevation\'s ground line and fades',
+                 'sheetEdit': 'Adjusting the sheet', 'cutFills': 'Filling the cut walls', 'sheetShow': 'Opening the sheet'}
+
+
+def Na__Draw__Say(page, function, spec, answer):
+    """The agent's own note for a drawing call (MCP 1.3.5): before it (answer None) what is being made, after it where the result is, so a
+    window with Follow on goes there. Reading says nothing, and nothing here can fail a drawing."""
+    note = NA_DRAW_NOTES.get(function)
+    if not note:
+        return None
+    try:
+        import Na__ValeVisionMcp__Tools__LiveCollab__ as Na__LiveCollab
+        spec = spec or {}
+        focus = {}
+        if function == 'sheetCreate':
+            note = 'Setting up sheet %s' % spec.get('name')
+            sheet = ((answer or {}).get('sheet') or {}).get('id')
+            if sheet:
+                focus = {'sheet': sheet, 'view': 'sheet'}
+        elif function in ('viewportAdd', 'markupAdd', 'sheetEdit', 'elevationFinish', 'cutFills'):
+            focus = {'sheet': spec.get('sheet'), 'view': 'sheet'}
+            if function == 'viewportAdd':
+                note = 'Placing %s on the sheet' % (spec.get('name') or spec.get('drawing') or spec.get('scene') or 'a view')
+            elif function == 'markupAdd':
+                kinds = [item.get('kind') for item in spec.get('items') or []]
+                words = [('%d dimension%s' % (kinds.count('dimension'), '' if kinds.count('dimension') == 1 else 's')) if 'dimension' in kinds else None,
+                         ('%d note%s' % (kinds.count('leader') + kinds.count('text'), '' if kinds.count('leader') + kinds.count('text') == 1 else 's')) if ('leader' in kinds or 'text' in kinds) else None]
+                words = [word for word in words if word]
+                if words:
+                    note = 'Adding ' + ' and '.join(words)
+        elif function == 'planCreate':
+            names = [row.get('name') for row in spec.get('plans') or [] if row.get('name')]
+            if names:
+                note = 'Making the plan: %s' % ', '.join(names)
+            rows = (answer or {}).get('plans') or []
+            if rows and rows[-1].get('sceneId'):
+                focus = {'scene': rows[-1]['sceneId'], 'view': 'scene'}
+        elif function == 'elevationCreate':
+            names = [row.get('name') for row in spec.get('elevations') or [] if row.get('name')]
+            if names:
+                note = 'Making the elevation: %s' % ', '.join(names)
+            rows = (answer or {}).get('elevations') or []
+            if rows and rows[-1].get('sceneId'):
+                focus = {'scene': rows[-1]['sceneId'], 'view': 'scene'}
+        elif function == 'elevationEdit' and (answer or {}).get('sceneId'):
+            focus = {'scene': answer['sceneId'], 'view': 'scene'}
+        elif function == 'sheetShow':                                          # <-- Where the agent looks is where a follower should be
+            if spec.get('leave'):
+                note = 'Back to the 3D model'
+                focus = {'view': '3d'} if answer is not None else {}
+            elif answer is not None and (answer.get('sheet') or spec.get('sheet')):
+                focus = {'sheet': answer.get('sheet') or spec.get('sheet'), 'view': 'sheet'}
+        return Na__LiveCollab.Na__Presence__Auto(page, note, focus)
+    except Exception:                                                          # <-- A note must never cost a drawing
+        return None
 
 
 def Na__Draw__Call(function, spec, project=None):
@@ -60,6 +123,7 @@ def Na__Draw__Call(function, spec, project=None):
     errors = Na__LiveApp.NA_STATE['errors']
     mark = len(errors)
     Na__LiveApp.Na__Browser__Helpers(page)                                      # <-- window.Na__VvMcp, for the tools that look afterwards
+    Na__Draw__Say(page, function, spec, None)                                   # <-- The agent's chip in every other window: what is being made
     try:
         page.evaluate(NA_DRAW_JS.read_text(encoding='utf-8') + '\ntrue;')
         answer = page.evaluate('async ([name, spec]) => await window.Na__VvMcpDraw[name](spec)', [function, spec])
@@ -68,6 +132,7 @@ def Na__Draw__Call(function, spec, project=None):
     page.wait_for_timeout(400)
     answer = answer if isinstance(answer, dict) else {'value': answer}
     answer['scriptProblems'] = [row for row in errors[mark:] if 'favicon' not in row and 'DeployStamp' not in row][:10]
+    Na__Draw__Say(page, function, spec, answer)                                 # <-- And where it now is: a following window goes there
     return answer
 
 
@@ -254,6 +319,7 @@ def Na__Tool__SheetCreate(arguments):
            'model_layers': {'type': 'object', 'description': 'Categories to hide in this viewport only: {"ValeVision__LandscapeEnvironment": false}.'},
            'image_zoom': {'type': 'number', 'description': 'A 3D picture\'s zoom (1 is the whole scene in the frame).'},
            'image_offset_mm': {'type': 'object', 'description': 'A 3D picture\'s offset in paper mm: {x, y}.', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'}}},
+           'rotation_deg': {'type': 'number', 'description': 'Turns the whole viewport clockwise about the middle of its frame: 90 is a quarter turn, 0 puts it level again.'},
            'show_scale_label': {'type': 'boolean'}, 'show_frame': {'type': 'boolean'}, 'locked': {'type': 'boolean'},
            'unlinked': {'type': 'boolean', 'description': 'Allow a placeholder for a drawing with no scene yet: it draws once the drawing is linked.'},
            'centre': {'type': 'boolean', 'description': 'Centre the frame on the drawing. Default true for a new 2D viewport without pan_mm.'},
@@ -266,7 +332,7 @@ def Na__Tool__ViewportAdd(arguments):
     spec = {'sheet': arguments['sheet'], 'ifExists': arguments.get('if_exists') or 'reuse'}
     for key, target in (('drawing', 'drawing'), ('scene', 'scene'), ('scale', 'scale'), ('name', 'name'), ('styles', 'styles'), ('composite_weights', 'compositeWeights'),
                         ('model_layers', 'modelLayers'), ('show_scale_label', 'showScaleLabel'), ('show_frame', 'showFrame'), ('locked', 'locked'),
-                        ('unlinked', 'unlinked'), ('centre', 'centre'), ('image_zoom', 'imageZoom')):
+                        ('unlinked', 'unlinked'), ('centre', 'centre'), ('image_zoom', 'imageZoom'), ('rotation_deg', 'rotationDeg')):
         if arguments.get(key) is not None:
             spec[target] = arguments[key]
     if arguments.get('frame_mm'):
@@ -292,7 +358,8 @@ def Na__Tool__ViewportAdd(arguments):
           'Writes sheet markup in paper mm (from the sheet\'s top left, y down) as the editor\'s own tools write it, then saves. Each item has a kind: '
           'text {at, text, size_mm, align, font_weight, colour, rotation_deg}; leader {tip, anchor, text, text_size_mm, type (text or bubble), line_pt, '
           'line_colour, text_colour, endpoint_filled}; dimension {start, end, viewport (attaches it: measured at that viewport\'s scale), offset_mm, '
-          'orientation (aligned, horizontal, vertical), override_text, text_size_mm, round_up}; shape {points, closed, holes, stroke_pt, stroke_colour, '
+          'orientation (aligned, horizontal, vertical), override_text, units_suffix (what follows the figure: the app\'s own is " mm"), terminator (tick, arrow, dot), '
+          'text_size_mm, round_up}; shape {points, closed, holes, stroke_pt, stroke_colour, '
           'fill_colour, fill_opacity, stroked, dash, gradient {Gradient__StartColour, Gradient__StartOpacity, Gradient__EndColour, Gradient__EndOpacity, '
           'Gradient__BlendPct, Gradient__AngleDeg} as the Gradient tool writes it (an elevation\'s fade: vv3d_elevation_finish makes the whole finish)}; circle {centre, radius_mm, stroke_pt, stroke_colour, fill_colour} as the Circle tool draws one; mask '
           '{rect_mm {x, y, width, height}, centre, radius_mm}: a paper-coloured frame with a round hole, which hides what lies under it outside the circle '

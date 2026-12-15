@@ -1,5 +1,5 @@
 {
-    "Na__Hotkeys__Description" : "The 3D Model tab's hotkeys, and nothing else: one of the app's three hotkey files, one per kind of tab - this one, the drawing tabs' (Na__Hotkeys__DrawingTabs__.json, 51__System__LayoutEditor/03__Core__Config) and the document tabs' (Na__Hotkeys__DocumentTabs__.json, 51__System__LayoutEditor/31__System__DocumentKeys) - of which only the one for the tab on screen is live (Na__AppUtils__KeyScope__). Every key the 3D Model tab answers is here, in three live lists: Na__ValeVision__HotkeysDictionary, the one-press shortcuts, read by Na__AppUtils__ValeVision__HotkeyHandler__ and listed by the help panel (a row with no callback is a help row: the app pages' Alt + Backspace / Alt + arrows are read from their rows by Na__AppPages__Navigation__, and a row naming Na__Hotkey__ToolKey shows that tool key's keys); Na__ValeVision__HeldKeysDictionary, the keys held to move in Orbit, Walk and Fly; and Na__ValeVision__ToolKeysDictionary, the keys a tool, panel or plan markup editor answers while it is up, both read by Na__AppUtils__ModelTabKeys__. Dialog and slider keys stay in their modules and are listed in Na__Hotkeys__Ui__Reference for reference only.",
+    "Na__Hotkeys__Description"           : "The 3D Model tab's hotkeys, and nothing else: one of the app's three hotkey files, one per kind of tab - this one, the drawing tabs' (Na__Hotkeys__DrawingTabs__.json, 51__System__LayoutEditor/03__Core__Config) and the document tabs' (Na__Hotkeys__DocumentTabs__.json, 51__System__LayoutEditor/31__System__DocumentKeys) - of which only the one for the tab on screen is live (Na__AppUtils__KeyScope__). Every key the 3D Model tab answers is here, in three live lists: Na__ValeVision__HotkeysDictionary, the one-press shortcuts, read by Na__AppUtils__ValeVision__HotkeyHandler__ and listed by the help panel (a row with no callback is a help row: the app pages' Alt + Backspace / Alt + arrows are read from their rows by Na__AppPages__Navigation__, and a row naming Na__Hotkey__ToolKey shows that tool key's keys); Na__ValeVision__HeldKeysDictionary, the keys held to move in Orbit, Walk and Fly; and Na__ValeVision__ToolKeysDictionary, the keys a tool, panel or plan markup editor answers while it is up, both read by Na__AppUtils__ModelTabKeys__. Dialog and slider keys stay in their modules and are listed in Na__Hotkeys__Ui__Reference for reference only.",
 
     "Na__ValeVision__HotkeysDictionary": [
 
@@ -933,7 +933,7 @@
 
     ],
 
-    "Na__Hotkeys__Ui__Reference" : {
+    "Na__Hotkeys__Ui__Reference"         : {
 
         "Na__Hotkeys__Ui__Reference__Description" : "Dialog, menu and slider keys. They stay in their own modules by Adam's choice (02-Dec-2026) and are listed here for reference only: editing them here changes nothing.",
         "Na__Hotkeys__Ui__CloseOverlay"           : "Escape (the help panel, the instructions, the scene group list, the install and fullscreen prompts, a Dev menu dialog)",
@@ -953,10 +953,11 @@
 
     },
 
-    "Na__Hotkeys__Pointer__Reference" : {
+    "Na__Hotkeys__Pointer__Reference"    : {
 
-        "Na__Hotkeys__Pointer__Reference__Description" : "Modifiers held through a drag, read off the pointer as it moves. They stay in their modules and are listed here for reference only.",
-        "Na__Hotkeys__Pointer__KeyframeDrag"           : "Video Studio waypoint drag: Ctrl locks it to an axis, Shift moves it up and down, Ctrl + Shift turns it"
+        "Na__Hotkeys__Pointer__Reference__Description"  : "Modifiers held through a drag, read off the pointer as it moves. They stay in their modules and are listed here for reference only.",
+        "Na__Hotkeys__Pointer__KeyframeDrag"            : "Video Studio waypoint drag: Ctrl locks it to an axis, Shift moves it up and down, Ctrl + Shift turns it",
+        "Na__Hotkeys__Pointer__VegetationBrushAdjust"   : "Vegetation Brush Tool: Shift + middle mouse drag or scroll adjusts brush area; Ctrl + Shift + middle mouse drag or scroll adjusts falloff"
 
     }
 }

@@ -21,6 +21,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Also deletes the ValeVision3D__SceneAssets__TempCache IndexedDB
+//   temporary asset browser cache on manual Purge App Cache.
+//
 // 06-Oct-2026 - The purge clears this app's own service worker and caches (the borrowed Gallery
 //   registrar is gone with the move to app.valegardenhouses.com).
 //
@@ -85,6 +88,14 @@
             if (window.caches) {                                                 // <-- Its caches, and nothing of another app's
                 const keys = await caches.keys();
                 await Promise.all(keys.filter((key) => key.indexOf('valevision3d-') === 0).map((key) => caches.delete(key)));
+            }
+            if (typeof indexedDB !== 'undefined' && indexedDB && typeof indexedDB.deleteDatabase === 'function') {
+                await new Promise((resolve) => {
+                    const req = indexedDB.deleteDatabase('ValeVision3D__SceneAssets__TempCache');
+                    req.onsuccess = () => resolve();
+                    req.onerror   = () => resolve();
+                    req.onblocked = () => resolve();
+                });
             }
         } catch (error) {
             console.warn('[ValeVision3D] Purge App Cache: part of the cache could not be cleared.', error);

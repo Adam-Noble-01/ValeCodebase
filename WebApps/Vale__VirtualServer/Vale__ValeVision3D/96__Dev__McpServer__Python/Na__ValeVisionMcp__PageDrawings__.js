@@ -128,6 +128,7 @@
                 id : v.Viewport__Id, kind : v.Viewport__Kind, name : v.Viewport__Name, drawingId : v.Viewport__DrawingId, sceneId : v.Viewport__SceneId,
                 scale : v.Viewport__ScaleDenominator, frameMm : v.Viewport__FrameMm, panMm : v.Viewport__PanMm, styles : v.Viewport__Styles,
                 imageZoom : v.Viewport__ImageZoom || 1, imageOffsetMm : v.Viewport__ImageOffsetMm || null, showFrame : v.Viewport__ShowFrame !== false,
+                rotationDeg : v.Viewport__RotationDeg || 0,
                 showScaleLabel : v.Viewport__ShowScaleLabel, compositeWeights : v.Viewport__CompositeWeights || null, locked : v.Viewport__Locked === true,
                 snapshot : v.Viewport__SnapshotAsset ? (v.Viewport__SnapshotAsset.Asset__Path || null) : null
             })),
@@ -197,6 +198,21 @@
         const id = scene.PresentationMode__Scene__Id;
         if (on === true && scene[LAYOUT_ONLY] !== true) { scene[LAYOUT_ONLY] = true; actions.push('scene ' + id + ' layout editor only'); }
         if (on === false && scene[LAYOUT_ONLY] === true) { delete scene[LAYOUT_ONLY]; actions.push('scene ' + id + ' back in the carousel'); }
+    }
+
+    // GROUPS AS THEY WERE | the app switches a drawing's carousel group on when it makes the scene. A scene kept for sheets only is
+    // no card, so that group would stand empty ("No scenes in this group yet") in every carousel, a client's too (L318; found on the
+    // Vale Draftsman's first run for Adam, 15-Dec-2026). Taken before the scene is made, called once it is known to be for sheets only.
+    function groupsAsTheyWere(M, config) {
+        const were = M.sg.Na__PresentationMode__SceneGroups__GetGroups(config).map((g) => [g, g.PresentationMode__Group__Enabled]);
+        return (scene, actions) => {
+            if (!scene || scene[LAYOUT_ONLY] !== true) return;
+            were.forEach(([g, was]) => {
+                if (g.PresentationMode__Group__Enabled === was) return;
+                g.PresentationMode__Group__Enabled = was;
+                actions.push('group ' + g.PresentationMode__Group__Id + ' left ' + (was ? 'on' : 'off') + ': its scene is for sheets only');
+            });
+        };
     }
 
     // CIRCLE POINTS | as the Circle tool writes them (Na__LeVecCircle__Write)
@@ -372,6 +388,7 @@
             });
             if (finite(spec.imageZoom)) patch.imageZoom = spec.imageZoom;
             if (spec.imageOffsetMm && finite(spec.imageOffsetMm.X) && finite(spec.imageOffsetMm.Y)) patch.imageOffset = { X : spec.imageOffsetMm.X, Y : spec.imageOffsetMm.Y };
+            if (finite(spec.rotationDeg)) patch.rotationDeg = spec.rotationDeg;         // <-- Degrees clockwise about the middle of the frame: the whole viewport turns on the paper
             if (Object.keys(patch).length) M.le.Na__LeModel__UpdateViewport(sheet, viewport.Viewport__Id, patch);
             let centred = null;
             if (kind === '2d' && spec.centre !== false && (created || spec.centre === true) && !spec.panMm) {
@@ -429,6 +446,7 @@
                         viewportId : viewport ? viewport.Viewport__Id : null, offsetMm : item.offsetMm, textSizeMm : item.textSizeMm, colour : item.colour,
                         terminator : item.terminator, orientation : item.orientation, overrideText : item.overrideText, precision : item.precision,
                         atScale : (typeof item.atScale === 'boolean') ? item.atScale : (viewport ? true : undefined), roundUp : item.roundUp === true,
+                        unitsSuffix : item.unitsSuffix, tickLengthMm : item.tickLengthMm, startExtensionMm : item.startExtensionMm, endExtensionMm : item.endExtensionMm,
                         linePt : item.linePt, layerId : item.layerId });
                     if (!d) throw new Error(label + ': the app made no dimension');
                     made.push({ kind : 'dimension', id : d.Dimension__Id, label : item.label || null, viewportId : d.Dimension__ViewportId || null });
@@ -684,7 +702,9 @@
             });
             Object.keys(spec.fields || {}).forEach((key) => { M.le.Na__LeModel__SetField(sheet, key, spec.fields[key]); done.push('field ' + key); });
             const kinds = { Leader_ : ['leader', M.le.Na__LeModel__DeleteLeader], Dimension_ : ['dimension', M.le.Na__LeModel__DeleteDimension],
-                            Annotation_ : ['annotation', M.le.Na__LeModel__DeleteAnnotation], Shape_ : ['shape', M.le.Na__LeModel__DeleteShape] };
+                            Dim_ : ['dimension', M.le.Na__LeModel__DeleteDimension],   // <-- The ids the app gives: Dim_001 and Text_001 (MCP 1.3.6; before it a dimension or a text could not be deleted)
+                            Annotation_ : ['annotation', M.le.Na__LeModel__DeleteAnnotation], Text_ : ['annotation', M.le.Na__LeModel__DeleteAnnotation],
+                            Shape_ : ['shape', M.le.Na__LeModel__DeleteShape] };
             const kindOf = (id) => Object.keys(kinds).find((prefix) => typeof id === 'string' && id.indexOf(prefix) === 0);
             (Array.isArray(spec.delete) ? spec.delete : []).forEach((id) => {
                 const prefix = kindOf(id);
@@ -1008,10 +1028,12 @@
                     if (want.name && want.id && want.name !== plan.FloorPlan__Name) { plan.FloorPlan__Name = want.name; actions.push('renamed'); }
                 }
                 const hadScene = !!plan.FloorPlan__SceneId && !!(config[SCENES] || []).find((s) => s.PresentationMode__Scene__Id === plan.FloorPlan__SceneId);
+                const groupsBack = groupsAsTheyWere(M, config);
                 const scene = M.fplink.Na__FpLink__CreateSceneForPlan(config, plan, bounds, model.camera.fov);   // <-- An existing scene is kept, its card name followed
                 if (!hadScene && scene) actions.push('scene ' + scene.PresentationMode__Scene__Id + ' made');
                 else if (hadScene && actions.length) { M.fplink.Na__FpLink__SyncSceneCamera(config, plan, bounds, model.camera.fov); actions.push('scene camera re-framed'); }
                 setLayoutOnly(scene, (typeof want.layoutOnly === 'boolean') ? want.layoutOnly : (isNew || !hadScene ? true : undefined), actions);
+                groupsBack(scene, actions);
                 rows.push({ actions : actions.length ? actions : ['already there'], plan : brief(plan), sceneId : scene ? scene.PresentationMode__Scene__Id : null,
                             groupId : scene ? scene.PresentationMode__Scene__GroupId || null : null, layoutOnly : !!(scene && scene[LAYOUT_ONLY] === true) });
             }
@@ -1068,9 +1090,11 @@
                     actions.push('plane ' + clearanceMm + ' mm in front of the building');
                 }
                 const hadScene = !!elevation.Elevation__SceneId && !!(config[SCENES] || []).find((s) => s.PresentationMode__Scene__Id === elevation.Elevation__SceneId);
+                const groupsBack = groupsAsTheyWere(M, config);
                 const scene = M.ellink.Na__ElevLink__CreateSceneForElevation(config, elevation, M.elframe.Na__ElevFrame__MeasureModel(model.root, model.camera, elevation), model.camera.fov);
                 if (!hadScene && scene) actions.push('scene ' + scene.PresentationMode__Scene__Id + ' made');
                 setLayoutOnly(scene, (typeof want.layoutOnly === 'boolean') ? want.layoutOnly : (isNew || !hadScene ? true : undefined), actions);
+                groupsBack(scene, actions);
                 const axes = M.el.Na__ElevData__GetAxes(elevation);
                 rows.push({ actions : actions.length ? actions : ['already there'], elevation : brief(elevation), sceneId : scene ? scene.PresentationMode__Scene__Id : null,
                             groupId : scene ? scene.PresentationMode__Scene__GroupId || null : null, layoutOnly : !!(scene && scene[LAYOUT_ONLY] === true),

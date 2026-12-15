@@ -63,6 +63,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.7.1 (ValeVision3D v2.99.65)
+// - A live adopt (the model's loaded with remote and adopted: live collaboration, from
+//   TrueVision3D v2.190.23) clears the steps of the sheets it changed and of sheets that are
+//   gone, and no others: an undo there would put back what the agent saved.
+//
 // 21-Sep-2026 - Version 1.7.0
 // - 'areas' counts as a step: a floor area's name, the group it is filed
 //   under, and the sheet's own list of groups. An unlisted reason is not
@@ -264,6 +269,16 @@
                     step.json = JSON.stringify(snapshot);
                 });
             });
+            return;
+        }
+        if (reason === 'loaded' && detail.remote === true && Array.isArray(detail.adopted)) {   // <-- A live adopt: only the sheets it changed lose their steps
+            const adopted = detail.adopted.map(String);
+            [ ...Na__LeHist__Entries.keys() ].forEach((id) => {
+                if (adopted.indexOf(String(id)) >= 0 || !Na__LeModel__GetSheetById(id)) Na__LeHist__Entries.delete(id);
+            });
+            const active = Na__LeModel__GetActiveSheet();
+            Na__LeHist__Track(active);
+            Na__LeHist__Dispatch(active ? active.Sheet__Id : null);
             return;
         }
         if (reason === 'loaded') { Na__LeHist__Entries.clear(); Na__LeHist__Track(Na__LeModel__GetActiveSheet()); Na__LeHist__Dispatch(null); return; }

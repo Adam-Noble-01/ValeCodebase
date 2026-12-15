@@ -1,32 +1,49 @@
 // =============================================================================
-// VALEVISION3D - VEGETATION - THE VEGETATION LINEWORK PANEL
+// VALEVISION3D - VEGETATION - VISUAL SETTINGS TAB (SHADOWS AND LINEWORK)
 // =============================================================================
 //
 // FILE       : Na__Vegetation__LineworkPanel__.js
 // NAMESPACE  : Na__VegLine
 // MODULE     : System - Vegetation
 // AUTHOR     : Adam Noble - Noble Architecture
-// PURPOSE    : The demo's Line Rules panel, in the app, for devs: every value saves in
-//              this project's own object
+// PURPOSE    : The Visual Settings tab inside the dedicated Vegetation window:
+//              Vegetation Shadows (ambient occlusion bypass toggle), Drawings
+//              (live plans and elevations toggle), Line Rules, Advanced Line Rules
+//              and live view statistics
 // CREATED    : 04-Nov-2026
 //
 // DESCRIPTION:
 // - Adam, 04-Nov-2026: "also add that lvegetation linework panel from the demo into a
 //   section for devs too and save all parameters to a new json object with nested keys
 //   eetc in my style per file that we enable the vegeation on".
-// - THE KEYS ARE THE RECORD'S. Each slider names the key it writes, and its default is that
-//   key in the config, so a value is one grep from where it is saved.
+// - Adam, 15-Dec-2026: moved out of Tools & Settings into the dedicated Vegetation
+//   window under the top-bar Visual Settings tab, adding the Vegetation Shadows toggle
+//   (off by default so vegetation bypasses ambient occlusion).
+// - THE KEYS ARE THE RECORD'S. Each control names the key it writes, and its default is
+//   that key in the config, so a value is one grep from where it is saved.
 // - THREE KINDS OF SLIDER. Weights and what is drawn from the balls apply as they move. The
 //   two that change the balls themselves (Scallop size, Small bumps) rebuild every plant,
 //   so they apply when the slider is let go.
 //
 // INTEGRATION:
-// - Opened from Tools & Settings > Vegetation (Na__Vegetation__MenuSection__.js).
+// - Mounted as the 'visual' tab inside the Vegetation window (Na__Vegetation__AssetBrowser__.js).
 // - @delegate: ../03__System__SceneLayer/Na__Vegetation__Runtime__.js
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.3.0 (ValeVision3D v2.99.64)
+// - Moved the admin-only Drawings card (Show on live plans and elevations,
+//   #naVegetationLiveDrawingsToggle) out of Tools & Settings > Vegetation into this
+//   Visual Settings tab, wired into Undo/Redo and live redraws.
+//
+// 15-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.60)
+// - Moved into the dedicated Vegetation window under the Visual Settings tab via
+//   Na__VegLine__Mount(context, body), grouped into clean white cards: Shadows &
+//   Ambient Occlusion (Vegetation Shadows toggle, off by default, available to all
+//   staff), Line Rules + Reset and Advanced Line Rules (app admins), and This View
+//   live statistics. Na__VegLine__Toggle remains as a wrapper opening the tab.
+//
 // 14-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.40, TrueVision3D v2.190.26)
 // - Line segment stat includes fine grass segments (stats.fine).
 //
@@ -44,15 +61,12 @@
 // REGION | Module Imports
 // -----------------------------------------------------------------------------
 
-    // MODULE IMPORTS | Shell, Runtime and Data
+    // MODULE IMPORTS | Shell, Runtime, Data and Gate
     // ------------------------------------------------------------
     import {
         Na__VegShell__El,
         Na__VegShell__Button,
         Na__VegShell__Slider,
-        Na__VegShell__Open,
-        Na__VegShell__Close,
-        Na__VegShell__IsOpen,
         Na__VegShell__MarkChanged,
         Na__VegShell__BeforeChange,
         Na__VegShell__Config,
@@ -60,10 +74,14 @@
     } from './Na__Vegetation__PanelShell__.js';
     import {
         Na__VegRun__ApplyLineRules,
+        Na__VegRun__SetShadows,
+        Na__VegRun__SetShown,
+        Na__VegRun__IsShown,
         Na__VegRun__GetSceneData,
         Na__VegRun__GetStats
     } from '../03__System__SceneLayer/Na__Vegetation__Runtime__.js';
     import { Na__VegData__DefaultsFromConfig } from '../02__Core__Data/Na__Vegetation__SceneData__.js';
+    import { Na__DevGate__IsAuthoringEnabled } from '../../03__AppUtils/Na__AppUtils__DevGate__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -73,9 +91,8 @@
 // REGION | Module Constants
 // -----------------------------------------------------------------------------
 
-    // MODULE CONSTANTS | The Panel and Its Sliders
+    // MODULE CONSTANTS | Visual Settings Sliders and Stats Pace
     // ------------------------------------------------------------
-    const Na__VegLine__PANEL_ID = 'naVegetationLineworkPanel';
     const Na__VegLine__STATS_MS = 500;
     const Na__VegLine__SLIDERS = [
         { Key : 'Vegetation__LineRules__LineWeightPx',      Label : 'Line weight',  Min : 0.4, Max : 2.0, Step : 0.05, Live : true },
@@ -201,10 +218,11 @@
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Stop What the Panel Was Doing
+    // HELPER FUNCTION | Stop Timers and Listeners When Tab Unmounts
     // ------------------------------------------------------------
-    function Na__VegLine__OnClose() {
+    function Na__VegLine__Unmount() {
         window.clearInterval(Na__VegLine__State.statsTimer);
+        Na__VegLine__State.statsTimer = 0;
         window.removeEventListener('na-vegetation-object-replaced', Na__VegLine__ReadBack);
         Na__VegLine__State.statsEl  = null;
         Na__VegLine__State.controls = [];
@@ -212,33 +230,117 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Open the Panel, or Close It If It Is Open
+    // FUNCTION | Mount the Visual Settings Tab Into the Vegetation Window
     // ------------------------------------------------------------
-    async function Na__VegLine__Toggle(context) {
+    async function Na__VegLine__Mount(context, body) {
         await Na__VegShell__Prepare(context);
-        if (Na__VegShell__IsOpen(Na__VegLine__PANEL_ID)) {
-            Na__VegShell__Close(Na__VegLine__PANEL_ID);
-            return;
+        Na__VegLine__Unmount();
+        if (!body) return Na__VegLine__Unmount;
+        body.textContent = '';
+
+        const sceneData = () => Na__VegRun__GetSceneData();
+        const rules     = () => sceneData().Vegetation__SceneData__LineRules;
+        const advanced  = () => rules().Vegetation__LineRules__Advanced;
+
+        // CARD 1 | Shadows & Ambient Occlusion (available to all staff)
+        const shadowCard = Na__VegShell__El('section', 'na-scene-card-group');
+        shadowCard.appendChild(Na__VegShell__El('div', 'na-scene-card-group__title', 'Shadows & Ambient Occlusion'));
+
+        const shadowRow = Na__VegShell__El('label', 'na-veg-toggle-row');
+        shadowRow.title = 'When off (default), vegetation bypasses ambient occlusion. Turn on to let foliage cast soft ambient occlusion shadows.';
+        shadowRow.appendChild(Na__VegShell__El('span', 'na-veg-toggle-row__label', 'Vegetation Shadows'));
+        const shadowInput = Na__VegShell__El('input', 'na-veg-tick__input');
+        shadowInput.type    = 'checkbox';
+        shadowInput.id      = 'naVegetationShadowsToggle';
+        shadowInput.checked = sceneData().Vegetation__SceneData__Shadows === true;
+        shadowInput.addEventListener('change', () => {
+            Na__VegShell__BeforeChange('visual-shadows');
+            sceneData().Vegetation__SceneData__Shadows = shadowInput.checked;
+            Na__VegShell__MarkChanged();
+            Na__VegRun__SetShadows(shadowInput.checked);
+        });
+        shadowRow.appendChild(shadowInput);
+        shadowCard.appendChild(shadowRow);
+        shadowCard.appendChild(Na__VegShell__El(
+            'p',
+            'na-veg-panel__hint na-veg-panel__hint--tight',
+            'Off by default so vegetation bypasses ambient occlusion. Turn on to let foliage cast soft ambient occlusion shadows.'
+        ));
+        Na__VegLine__State.controls.push({
+            setValue : (value) => { shadowInput.checked = value === true; },
+            read     : () => sceneData().Vegetation__SceneData__Shadows === true
+        });
+        body.appendChild(shadowCard);
+
+        // CARD 2, 3 + 4 | Drawings, Line Rules & Advanced Line Rules (app admins only; matches server StartKeys)
+        if (Na__DevGate__IsAuthoringEnabled()) {
+            const drawingsCard = Na__VegShell__El('section', 'na-scene-card-group');
+            drawingsCard.appendChild(Na__VegShell__El('div', 'na-scene-card-group__title', 'Drawings'));
+
+            const liveRow = Na__VegShell__El('label', 'na-veg-toggle-row');
+            liveRow.title = 'Off by default. Turn on to show vegetation on live plans and elevations in the 3D view. Drawing sheets keep their own viewport tick.';
+            liveRow.appendChild(Na__VegShell__El('span', 'na-veg-toggle-row__label', 'Show on live plans and elevations'));
+            const liveTick = Na__VegShell__El('input', 'na-veg-tick__input');
+            liveTick.type    = 'checkbox';
+            liveTick.id      = 'naVegetationLiveDrawingsToggle';
+            liveTick.checked = sceneData().Vegetation__SceneData__ShowOnLiveDrawings === true;
+            liveTick.addEventListener('change', () => {
+                Na__VegShell__BeforeChange('visual-live-drawings');
+                sceneData().Vegetation__SceneData__ShowOnLiveDrawings = liveTick.checked;
+                Na__VegShell__MarkChanged();
+                Na__VegRun__SetShown(Na__VegRun__IsShown());                   // <-- Request a frame and keep the sheet stamp in step
+            });
+            liveRow.appendChild(liveTick);
+            drawingsCard.appendChild(liveRow);
+            drawingsCard.appendChild(Na__VegShell__El(
+                'p',
+                'na-veg-panel__hint na-veg-panel__hint--tight',
+                'Off by default. Turn on to show vegetation on live plans and elevations in the 3D view. Drawing sheets keep their own viewport tick.'
+            ));
+            Na__VegLine__State.controls.push({
+                setValue : (value) => { liveTick.checked = value === true; },
+                read     : () => sceneData().Vegetation__SceneData__ShowOnLiveDrawings === true
+            });
+            body.appendChild(drawingsCard);
+
+            const rulesCard = Na__VegShell__El('section', 'na-scene-card-group');
+            const rulesHead = Na__VegShell__El('div', 'na-veg-card-head');
+            rulesHead.appendChild(Na__VegShell__El('div', 'na-scene-card-group__title', 'Line Rules'));
+            const resetBtn = Na__VegShell__Button('Reset', '', Na__VegLine__Reset, 'Reset all line rule sliders back to the app\'s defaults');
+            resetBtn.id = 'naVegetationLineworkResetBtn';
+            rulesHead.appendChild(resetBtn);
+            rulesCard.appendChild(rulesHead);
+            Na__VegLine__SLIDERS.forEach((spec) => rulesCard.appendChild(Na__VegLine__MakeSlider(spec, rules, 2)));
+            body.appendChild(rulesCard);
+
+            const advCard = Na__VegShell__El('section', 'na-scene-card-group');
+            const details = Na__VegShell__El('details', 'na-veg-advanced na-veg-advanced--card');
+            details.appendChild(Na__VegShell__El('summary', 'na-veg-advanced__title', 'Advanced Line Rules'));
+            Na__VegLine__ADVANCED.forEach((spec) => details.appendChild(Na__VegLine__MakeSlider(spec, advanced, spec.Digits)));
+            advCard.appendChild(details);
+            body.appendChild(advCard);
         }
-        const panel = Na__VegShell__Open({ id : Na__VegLine__PANEL_ID, title : 'Vegetation Linework', side : 'right', width : 236, onClose : Na__VegLine__OnClose });
-        const rules = () => Na__VegRun__GetSceneData().Vegetation__SceneData__LineRules;
-        const advanced = () => rules().Vegetation__LineRules__Advanced;
 
-        panel.head.insertBefore(Na__VegShell__Button('Reset', '', Na__VegLine__Reset, 'Every slider back to the app\'s defaults'), panel.head.lastChild);
-
-        Na__VegLine__SLIDERS.forEach((spec) => panel.body.appendChild(Na__VegLine__MakeSlider(spec, rules, 2)));
-
-        const details = Na__VegShell__El('details', 'na-veg-advanced');
-        details.appendChild(Na__VegShell__El('summary', 'na-veg-advanced__title', 'Advanced'));
-        Na__VegLine__ADVANCED.forEach((spec) => details.appendChild(Na__VegLine__MakeSlider(spec, advanced, spec.Digits)));
-        panel.body.appendChild(details);
-
-        panel.body.appendChild(Na__VegShell__El('div', 'na-veg-panel__section', 'This view'));
+        // CARD 4 | Live View Statistics
+        const statsCard = Na__VegShell__El('section', 'na-scene-card-group');
+        statsCard.appendChild(Na__VegShell__El('div', 'na-scene-card-group__title', 'This View'));
         Na__VegLine__State.statsEl = Na__VegShell__El('div', 'na-veg-stats');
-        panel.body.appendChild(Na__VegLine__State.statsEl);
+        statsCard.appendChild(Na__VegLine__State.statsEl);
+        body.appendChild(statsCard);
+
         Na__VegLine__WriteStats();
         Na__VegLine__State.statsTimer = window.setInterval(Na__VegLine__WriteStats, Na__VegLine__STATS_MS);
         window.addEventListener('na-vegetation-object-replaced', Na__VegLine__ReadBack);
+        return Na__VegLine__Unmount;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Compatibility Wrapper: Open the Vegetation Window on Visual Settings
+    // ------------------------------------------------------------
+    async function Na__VegLine__Toggle(context) {
+        const browser = await import('./Na__Vegetation__AssetBrowser__.js');
+        await browser.Na__VegCards__OpenOn(context, 'visual');
     }
     // ------------------------------------------------------------
 
@@ -249,9 +351,10 @@
 // REGION | Module Exports
 // -----------------------------------------------------------------------------
 
-    // MODULE EXPORTS | Linework Panel API
+    // MODULE EXPORTS | Visual Settings Tab API
     // ------------------------------------------------------------
     export {
+        Na__VegLine__Mount,
         Na__VegLine__Toggle
     };
     // ------------------------------------------------------------

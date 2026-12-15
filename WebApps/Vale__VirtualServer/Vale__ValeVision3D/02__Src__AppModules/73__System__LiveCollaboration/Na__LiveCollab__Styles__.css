@@ -1,0 +1,315 @@
+/* ============================================================================= */
+/* VALEVISION3D - LIVE COLLABORATION - THE CHIP AT THE TOP                       */
+/* ============================================================================= */
+/*                                                                               */
+/* FILE       : Na__LiveCollab__Styles__.css                                     */
+/* MODULE     : System - Live Collaboration                                      */
+/* AUTHOR     : Adam Noble - Noble Architecture                                  */
+/* PURPOSE    : The agent chips and the live dot on the right of the header      */
+/*              beside the ValeVision 3D title, and the notices under it         */
+/* CREATED    : 15-Dec-2026                                                      */
+/*                                                                               */
+/* DESCRIPTION:                                                                  */
+/* - IdeaSpace's look (Ids__CoreUi__Styles__Board__.css): an agent is a 600 11px */
+/*   white name on orange #e8590c, radius 10px; the live pill a grey label with  */
+/*   a dot, green Live, orange Reconnecting.                                     */
+/* - The bar sits just to the left of the ValeVision 3D title on the right of    */
+/*   the header bar, fixed, one layer over the header. The Layout Editor folds   */
+/*   the header away and puts its tab strip at the top, so there the bar moves   */
+/*   to the strip's empty right end, and the notices to the top of the drawing   */
+/*   area, under the toolbar.                                                    */
+/* - The agents come before Live in the bar, so they fill the space to its left. */
+/* - THE FOLLOW CAPTION sits low in the middle of the window while a window      */
+/*   follows an agent: who, which step of the job, and what the step is.         */
+/* - THE DOT ALWAYS PULSES while an agent is at work: no reduced-motion rule.    */
+/*   Adam's Windows reports reduced motion, and this is an animation he asked    */
+/*   for.                                                                        */
+/*                                                                               */
+/* PORT NOTE:                                                                    */
+/* - Ported from   : TrueVision3D 73__System__LiveCollaboration/                 */
+/*                   Na__LiveCollab__Styles__.css 1.2.0 (v2.190.40, 15-Dec-2026, */
+/*                   read from the working tree)                                 */
+/* - Ported on     : 15-Dec-2026 for ValeVision3D v2.99.65                       */
+/* - Parity        : adapted                                                     */
+/* - Divergences   : no prefers-reduced-motion rule; the Follow chip states      */
+/*                   (pressable, followed) and the Follow caption; the title it  */
+/*                   sits beside.                                                */
+/*                                                                               */
+/* DEVELOPMENT LOG:                                                              */
+/* 15-Dec-2026 - Version 0.0.1 (ValeVision3D v2.99.65)                           */
+/* - Initial port, with the Follow chip states and the Follow caption.           */
+/*                                                                               */
+/* ============================================================================= */
+
+
+/* ----------------------------------------------------------------------------- */
+/* REGION  |  The Bar Beside the Header Title                                    */
+/* ----------------------------------------------------------------------------- */
+
+.na-livecollab {
+    position                           : fixed;
+    top                                : calc(var(--Vale_HeaderHeight, 60px) / 2);   /* <-- The middle of the header's band */
+    left                               : auto;
+    right                              : var(--na-livecollab-header-right, 206px);   /* <-- Just left of ValeVision 3D; measured on mount & resize */
+    transform                          : translateY(-50%);
+    display                            : flex;
+    align-items                        : center;
+    gap                                : 6px;
+    max-width                          : clamp(160px, calc(100vw - 560px), 56vw);
+    z-index                            : 1002;                         /* <-- One over the header (1001) */
+    pointer-events                     : auto;
+}
+@media (max-width: 600px) {
+    .na-livecollab {
+        right                          : 16px;                         /* <-- Title is hidden on phones */
+    }
+}
+.na-livecollab[hidden] { display: none; }
+
+.na-livecollab__live {
+    font                               : 600 11px 'Open Sans', system-ui, sans-serif;
+    color                              : #5b6670;
+    background                         : #f1f3f5;
+    padding                            : 3px 8px 3px 18px;
+    border-radius                      : 10px;
+    position                           : relative;
+    white-space                        : nowrap;
+}
+.na-livecollab__live[hidden] { display: none; }
+.na-livecollab__live::before {
+    content                            : '';
+    position                           : absolute;
+    left                               : 6px;
+    top                                : 50%;
+    width                              : 7px;
+    height                             : 7px;
+    margin-top                         : -3.5px;
+    border-radius                      : 50%;
+    background                         : #adb5bd;
+}
+.na-livecollab__live[data-na-status="Live"]::before         { background: #2f9e44; }   /* <-- IdeaSpace's ok green */
+.na-livecollab__live[data-na-status="Reconnecting"]::before { background: #e8590c; }
+.na-livecollab__live[data-na-status="Connecting"]::before   { background: #e8590c; }
+
+.na-livecollab__agents {
+    display                            : flex;
+    gap                                : 6px;
+    min-width                          : 0;
+}
+
+.na-livecollab__agent {
+    font                               : 600 11px 'Open Sans', system-ui, sans-serif;
+    color                              : #ffffff;
+    background                         : var(--na-livecollab-agent-colour, #e8590c);
+    border-radius                      : 10px;
+    padding                            : 3px 9px;
+    display                            : inline-flex;
+    align-items                        : baseline;
+    gap                                : 6px;
+    white-space                        : nowrap;
+    overflow                           : hidden;
+    max-width                          : 30vw;
+    cursor                             : default;
+}
+.na-livecollab__agent-name {                                           /* <-- Short of room, the words give way wholly before the name does */
+    flex                               : 0 1 auto;
+    min-width                          : 2.5em;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+}
+.na-livecollab__agent-act {
+    flex                               : 0 100 auto;
+    min-width                          : 0;
+    font-weight                        : 400;
+    opacity                            : 0.9;
+    overflow                           : hidden;
+    text-overflow                      : ellipsis;
+}
+
+/* The dot: solid while the agent shows, pulsing while it is at work (heard in   */
+/* the last 30 seconds).                                                          */
+.na-livecollab__agent-dot {
+    flex                               : 0 0 auto;
+    align-self                         : center;
+    width                              : 6px;
+    height                             : 6px;
+    border-radius                      : 50%;
+    background                         : #ffffff;
+    opacity                            : 0.75;
+}
+.na-livecollab__agent--active .na-livecollab__agent-dot {
+    opacity                            : 1;
+    animation                          : na-livecollab-pulse 1.4s ease-in-out infinite;
+}
+@keyframes na-livecollab-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.85); }
+    50%      { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0); }
+}
+
+/* Follow (ValeVision's own): an agent's chip takes a press; the followed agent's */
+/* chip carries a white ring and the word Following.                              */
+.na-livecollab__agent--pressable { cursor: pointer; }
+.na-livecollab__agent--pressable:hover { filter: brightness(1.08); }
+.na-livecollab__agent--pressable:focus-visible { outline: 2px solid #172b3a; outline-offset: 1px; }
+.na-livecollab__agent--followed { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #e8590c; }
+.na-livecollab__agent-follow {
+    flex                               : 0 0 auto;
+    font-weight                        : 700;
+    font-size                          : 10px;
+    letter-spacing                     : 0.02em;
+    text-transform                     : uppercase;
+    background                         : rgba(255, 255, 255, 0.22);
+    border-radius                      : 7px;
+    padding                            : 0 5px;
+}
+
+/* More agents than the chips show: +N, the names on hover.                      */
+.na-livecollab__agent--more {
+    background                         : #5b6670;
+    padding                            : 3px 8px;
+}
+
+/* The Layout Editor: no header, its tab strip at the top. The bar takes the      */
+/* strip's empty right end, clear of the tabs and of the panels under it.        */
+body.na-layout-editor--active .na-livecollab {
+    top                                : 20px;                         /* <-- The middle of the tab strip's row */
+    left                               : auto;
+    right                              : 16px;
+    transform                          : translateY(-50%);
+    max-width                          : clamp(160px, calc(100vw - 740px), 70vw);   /* <-- The strip's empty end: its five tabs end near 705px */
+}
+
+/* endregion -------------------------------------------------------- */
+
+
+/* ----------------------------------------------------------------------------- */
+/* REGION  |  Notices Under the Header                                           */
+/* ----------------------------------------------------------------------------- */
+
+.na-livecollab__notices {
+    position                           : fixed;
+    top                                : calc(var(--Vale_HeaderHeight, 60px) + 8px);
+    left                               : 50%;
+    transform                          : translateX(-50%);
+    display                            : flex;
+    flex-direction                     : column;
+    gap                                : 8px;
+    width                              : min(520px, 92vw);
+    z-index                            : 1002;
+    pointer-events                     : none;                         /* <-- Only the cards take clicks */
+}
+
+body.na-layout-editor--active .na-livecollab__notices {
+    top                                : 84px;                         /* <-- Under the editor's toolbar, over the top of the drawing area */
+}
+
+.na-livecollab__notice {
+    pointer-events                     : auto;
+    background                         : #ffffff;
+    color                              : #172b3a;
+    border-left                        : 4px solid #e8590c;
+    border-radius                      : 6px;
+    box-shadow                         : 0 4px 16px rgba(0, 0, 0, 0.16);
+    padding                            : 10px 12px;
+    font                               : 400 13px/1.4 'Open Sans', system-ui, sans-serif;
+}
+.na-livecollab__notice--warn { border-left-color: #c92a2a; }
+.na-livecollab__notice-detail {
+    margin-top                         : 4px;
+    font-size                          : 12px;
+    color                              : #5b6670;
+}
+.na-livecollab__notice-actions {
+    display                            : flex;
+    gap                                : 8px;
+    justify-content                    : flex-end;
+    margin-top                         : 8px;
+}
+.na-livecollab__button {
+    font                               : 600 12px 'Open Sans', system-ui, sans-serif;
+    color                              : #172b3a;
+    background                         : #f1f3f5;
+    border                             : 1px solid #dee2e6;
+    border-radius                      : 4px;
+    padding                            : 4px 10px;
+    cursor                             : pointer;
+}
+.na-livecollab__button:hover    { background: #e9ecef; }
+.na-livecollab__button:disabled { opacity: 0.6; cursor: default; }
+.na-livecollab__button--primary {
+    color                              : #ffffff;
+    background                         : #e8590c;
+    border-color                       : #e8590c;
+}
+.na-livecollab__button--primary:hover { background: #d9480f; }
+
+/* endregion -------------------------------------------------------- */
+
+
+/* ----------------------------------------------------------------------------- */
+/* REGION  |  The Follow Caption (ValeVision's own)                              */
+/* ----------------------------------------------------------------------------- */
+/* While a window follows an agent: who it is, which step of the job it has      */
+/* reached and what the step is, high in the middle of the window under the      */
+/* page's own bars, with a bar that fills as the steps go by. The foot of the    */
+/* window is taken: the scene carousel, the toasts, the sheet's title block.     */
+
+.na-livecollab__caption {
+    position                           : fixed;
+    left                               : 50%;
+    top                                : calc(var(--Vale_HeaderHeight, 60px) + var(--Vale_LayoutTabStripHeight, 0px) + 76px);   /* <-- Under the header, the sheet tabs and the navigation bar, which sits there while the carousel is up */
+    transform                          : translateX(-50%);
+    display                            : flex;
+    align-items                        : center;
+    flex-wrap                          : wrap;
+    column-gap                         : 10px;
+    row-gap                            : 6px;
+    max-width                          : min(760px, 92vw);
+    padding                            : 10px 16px 12px;
+    background                         : #172b3a;
+    color                              : #ffffff;
+    border-radius                      : 10px;
+    box-shadow                         : 0 6px 24px rgba(0, 0, 0, 0.28);
+    font                               : 400 15px/1.3 'Open Sans', system-ui, sans-serif;
+    z-index                            : 1002;
+    pointer-events                     : none;                         /* <-- Never in the way of the drawing under it */
+}
+.na-livecollab__caption[hidden] { display: none; }
+body.na-layout-editor--active .na-livecollab__caption { top: 84px; }   /* <-- In the Layout Editor: under its tabs and toolbar, on the grey above the sheet */
+.na-livecollab__caption-who {
+    font-weight                        : 600;
+    font-size                          : 11px;
+    background                         : #e8590c;
+    border-radius                      : 10px;
+    padding                            : 3px 9px;
+    white-space                        : nowrap;
+}
+.na-livecollab__caption-step {
+    font-weight                        : 700;
+    font-size                          : 12px;
+    letter-spacing                     : 0.04em;
+    text-transform                     : uppercase;
+    opacity                            : 0.8;
+    white-space                        : nowrap;
+}
+.na-livecollab__caption-step[hidden] { display: none; }
+.na-livecollab__caption-title {
+    font-weight                        : 600;
+}
+.na-livecollab__caption-bar {
+    flex                               : 1 0 100%;
+    height                             : 3px;
+    border-radius                      : 2px;
+    background                         : rgba(255, 255, 255, 0.2);
+    overflow                           : hidden;
+}
+.na-livecollab__caption-bar[hidden] { display: none; }
+.na-livecollab__caption-fill {
+    display                            : block;
+    height                             : 100%;
+    width                              : 0%;
+    background                         : #e8590c;
+    transition                         : width 0.6s ease;
+}
+
+/* endregion -------------------------------------------------------- */

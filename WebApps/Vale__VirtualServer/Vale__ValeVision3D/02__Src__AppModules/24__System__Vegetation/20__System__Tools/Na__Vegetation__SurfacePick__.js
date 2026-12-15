@@ -30,6 +30,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.0 (ValeVision3D v2.99.55)
+// - Added Na__VegPick__IntoSurface to cast perpendicular into a wall facade along -normal,
+//   returning hit point, surface normal and signed plane offset for wall vine brushing and
+//   window-opening cutout clipping.
+//
 // 04-Nov-2026 - Version 1.0.0 (ValeVision3D v2.85.0)
 // - Initial build: Stage 5 of ValeVision__PLAN__VegetationSystem__.md.
 //
@@ -63,6 +68,8 @@
     const Na__VegPick__SURFACES_MS   = 400;                                    // <-- A layer switched off is seen within this: a brush asks far more often
     const Na__VegPick__PREP_SLICE_MS = 14;
     const Na__VegPick__DROP_FROM_M   = 1.5;                                    // <-- A spot takes what is under it, looking no further up than this
+    const Na__VegPick__WALL_PULL_M   = 0.45;                                   // <-- Pull back along +wallNormal before probing perpendicular into masonry
+    const Na__VegPick__WALL_MAX_M    = 1.35;                                   // <-- Far enough to catch masonry relief while missing far interior walls
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | The BVHs and What Is Reused
@@ -264,6 +271,41 @@
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Probe Perpendicular into a Wall Surface Along -Normal, or Null
+    // ------------------------------------------------------------
+    // pointM: THREE.Vector3 | { x, y, z } | [x, y, z] in world metres.
+    // normal: outward wall normal (THREE.Vector3 | { x, y, z } | [x, y, z]).
+    // Returns { point, normal, mesh, signedOffsetM } where signedOffsetM > 0 protrudes out
+    // toward the viewer and signedOffsetM < 0 is recessed (e.g. a window reveal or glass).
+    // ------------------------------------------------------------
+    function Na__VegPick__IntoSurface(pointM, normal, pullBackM, maxDistM) {
+        if (!pointM || !normal) return null;
+        const px = Array.isArray(pointM) ? pointM[0] : pointM.x;
+        const py = Array.isArray(pointM) ? pointM[1] : pointM.y;
+        const pz = Array.isArray(pointM) ? pointM[2] : pointM.z;
+        const rawNx = Array.isArray(normal) ? normal[0] : normal.x;
+        const rawNy = Array.isArray(normal) ? normal[1] : normal.y;
+        const rawNz = Array.isArray(normal) ? normal[2] : normal.z;
+        const len = Math.hypot(rawNx, rawNy, rawNz);
+        if (!(len > 1e-6)) return null;
+        const nx = rawNx / len, ny = rawNy / len, nz = rawNz / len;
+        const pull = pullBackM > 0 ? pullBackM : Na__VegPick__WALL_PULL_M;
+        const far  = maxDistM > 0 ? maxDistM : Na__VegPick__WALL_MAX_M;
+        const origin = new THREE.Vector3(px + nx * pull, py + ny * pull, pz + nz * pull);
+        const dir    = new THREE.Vector3(-nx, -ny, -nz);
+        const hit    = Na__VegPick__Cast(new THREE.Ray(origin, dir), 0, far);
+        if (!hit) return null;
+        const signedOffsetM = (hit.point.x - px) * nx + (hit.point.y - py) * ny + (hit.point.z - pz) * nz;
+        return {
+            point         : hit.point,
+            normal        : hit.normal,
+            mesh          : hit.mesh,
+            signedOffsetM : signedOffsetM
+        };
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -279,7 +321,8 @@
         Na__VegPick__RayAt,
         Na__VegPick__AtPointer,
         Na__VegPick__OnLevel,
-        Na__VegPick__Under
+        Na__VegPick__Under,
+        Na__VegPick__IntoSurface
     };
     // ------------------------------------------------------------
 

@@ -98,6 +98,16 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.5.0 (ValeVision3D v2.99.60)
+// - Added Vegetation Shadows toggle support (setShadows / getShadows, off by default):
+//   when off, marks root.userData.Na__AoBypass__SkipDepth so SSAO samples building-only
+//   depth and uses alpha-transmittance CustomBlending on fill and lines (excluding
+//   FogPlane_OwnLayers and drawing layers) so vegetation bypasses ambient occlusion cleanly.
+//
+// 15-Dec-2026 - Version 1.4.0 (ValeVision3D v2.99.55)
+// - Oriented wall-hugging proxy boxes and ray-picking for wall-mounted climbers carrying
+//   plop.wallNormal, leaving ground domes and hedge boxes unchanged.
+//
 // 14-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.40, TrueVision3D v2.190.26)
 // - Dedicated fine line arena and material (Na__Vegetation__FineLines, options.fineLines)
 //   for ornamental grass blades: thinner weight share (0.55) and softer grey (#727272) so
@@ -153,6 +163,10 @@
     // MODULE IMPORTS | Builder, Drawer, Budget and Rules
     // ------------------------------------------------------------
     import { Na__VegBuild__BuildPlant } from '../01__Core__Engine/Na__Vegetation__BushBuilder__.js';
+    import {
+        Na__VegBrush__IsWallNormal,
+        Na__VegBrush__WallBasis
+    } from '../01__Core__Engine/Na__Vegetation__BrushModel__.js';
     import {
         Na__VegContour__CreateOut,
         Na__VegContour__ResetOut,
@@ -597,6 +611,7 @@
             movingStyle: Na__VegBudget__MovingStyle(style, tuning),
             drawingExact : true,
             fillMasked : false,
+            shadows    : options.shadows === true,
             transparency : 0,
             drawingLayerRunning : false,
             paperTone : tone,
@@ -619,32 +634,48 @@
         const sizeVector = new THREE.Vector2();
         const nowMs      = () => performance.now();
 
-        // SUB FUNCTION | Set the Fill and Lines for the Transparency and the AO's Mark
+        // SUB FUNCTION | Tell MaxEngine / TrueVision SSAO Whether to Exclude Plants from Depth
         // ------------------------------------------------------------
-        // Four states. Opaque is exactly what it always was. While AO is running the fill
-        // writes alpha 0 so the AO pass leaves it alone (see the header): opaque by way of
-        // NoBlending, transparent by keeping the blend for colour and zero for alpha.
+        function syncAoBypassFlag() {
+            root.userData.Na__AoBypass__SkipDepth     = (!state.shadows && state.plants.length > 0);
+            root.userData.Na__AoBypass__InNormalDepth = (state.transparency < state.seeThrough);
+        }
+        // ------------------------------------------------------------
+
+
+        // SUB FUNCTION | Set the Fill and Lines for Transparency, Shadows and AO Bypass
+        // ------------------------------------------------------------
+        // When AO is running and Vegetation Shadows is OFF (default), both fill and line
+        // passes attenuate the framebuffer alpha by (1 - opacity) so the downstream SSAO
+        // shader bypasses vegetation completely while letting background wall AO show
+        // through translucent plants in exact proportion to their transparency. When
+        // Vegetation Shadows is ON, vegetation stays in the AO depth pass to cast soft
+        // shadows onto surrounding architecture while low-transparency fills keep their
+        // flat alpha-0 anti-grapes mask.
         // ------------------------------------------------------------
         function applyFillLook() {
-            const share = state.transparency / 100;
-            const on    = share > 0;
-            const alpha = 1 - share;
-            const mask  = state.fillMasked && state.transparency < state.seeThrough;
+            const share    = state.transparency / 100;
+            const on       = share > 0;
+            const alpha    = 1 - share;
+            const bypassAo = state.fillMasked && !state.shadows;
+            const fillMask = bypassAo || (state.fillMasked && state.transparency < state.seeThrough);
 
+            const fillTransChanged = fillMaterial.transparent !== on;
             fillMaterial.transparent = on;
             fillMaterial.depthWrite  = !on;
-            fillMaterial.opacity     = on ? alpha : (mask ? 0 : 1);
-            if (on && mask) {
-                fillMaterial.blending      = THREE.CustomBlending;
-                fillMaterial.blendEquation = THREE.AddEquation;
-                fillMaterial.blendSrc      = THREE.SrcAlphaFactor;
-                fillMaterial.blendDst      = THREE.OneMinusSrcAlphaFactor;
-                fillMaterial.blendSrcAlpha = THREE.ZeroFactor;
-                fillMaterial.blendDstAlpha = THREE.ZeroFactor;
+            fillMaterial.opacity     = on ? alpha : (fillMask ? 0 : 1);
+            if (on && fillMask) {
+                fillMaterial.blending           = THREE.CustomBlending;
+                fillMaterial.blendEquation      = THREE.AddEquation;
+                fillMaterial.blendEquationAlpha = THREE.AddEquation;
+                fillMaterial.blendSrc           = THREE.SrcAlphaFactor;
+                fillMaterial.blendDst           = THREE.OneMinusSrcAlphaFactor;
+                fillMaterial.blendSrcAlpha      = THREE.ZeroFactor;
+                fillMaterial.blendDstAlpha      = bypassAo ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor;
             } else {
-                fillMaterial.blending = (mask && !on) ? THREE.NoBlending : THREE.NormalBlending;
+                fillMaterial.blending = (fillMask && !on) ? THREE.NoBlending : THREE.NormalBlending;
             }
-            fillMaterial.needsUpdate = true;
+            if (fillTransChanged) fillMaterial.needsUpdate = true;
             fillMesh.renderOrder     = on ? Na__VegLayer__FILL_COLOUR_ORDER : 0;
             fillMesh.visible         = true;
             fillDepthMesh.visible    = on;
@@ -655,8 +686,21 @@
                     material.needsUpdate = true;
                 }
                 material.opacity = alpha;
+                if (bypassAo) {
+                    material.blending           = THREE.CustomBlending;
+                    material.blendEquation      = THREE.AddEquation;
+                    material.blendEquationAlpha = THREE.AddEquation;
+                    material.blendSrc           = on ? THREE.SrcAlphaFactor : THREE.OneFactor;
+                    material.blendDst           = on ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor;
+                    material.blendSrcAlpha      = THREE.ZeroFactor;
+                    material.blendDstAlpha      = on ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor;
+                } else {
+                    material.blending = THREE.NormalBlending;
+                }
             });
+            syncAoBypassFlag();
         }
+        syncAoBypassFlag();
         // ------------------------------------------------------------
 
 
@@ -723,6 +767,7 @@
             state.stats.plants  = state.plants.length;
             state.dirty      = true;
             state.proxyDirty = true;
+            syncAoBypassFlag();
         }
         // ------------------------------------------------------------
 
@@ -739,15 +784,28 @@
             state.plops.forEach((plop) => {
                 const sizeM = plopSizeM(plop);
                 if (!sizeM) return;
-                const dome  = plopIsBox(plop)
-                    ? new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0)      // <-- A hedge: the same unit of size as the dome, so the one matrix does for both
-                    : new THREE.SphereGeometry(1, Na__VegLayer__PROXY_SECTORS, Na__VegLayer__PROXY_RINGS, 0, Math.PI * 2, 0, Math.PI / 2);
-                quat.setFromAxisAngle(up, ((plop.yawDeg || 0) * Math.PI) / 180);
-                matrix.compose(
-                    new THREE.Vector3(plop.positionMm[0] / 1000, plop.positionMm[1] / 1000, plop.positionMm[2] / 1000),
-                    quat,
-                    new THREE.Vector3(sizeM[0] / 2, sizeM[2], sizeM[1] / 2)
-                );
+                let dome;
+                if (plop.wallNormal && Na__VegBrush__IsWallNormal(plop.wallNormal)) {
+                    const b = Na__VegBrush__WallBasis(plop.wallNormal);
+                    const depthM = Math.max(0.08, sizeM[1]);
+                    dome = new THREE.BoxGeometry(sizeM[0], sizeM[2], depthM).translate(0, 0, depthM / 2);
+                    matrix.makeBasis(
+                        new THREE.Vector3(b.ux, b.uy, b.uz),
+                        new THREE.Vector3(b.vx, b.vy, b.vz),
+                        new THREE.Vector3(b.nx, b.ny, b.nz)
+                    );
+                    matrix.setPosition(plop.positionMm[0] / 1000, plop.positionMm[1] / 1000, plop.positionMm[2] / 1000);
+                } else {
+                    dome = plopIsBox(plop)
+                        ? new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0)  // <-- A hedge: the same unit of size as the dome, so the one matrix does for both
+                        : new THREE.SphereGeometry(1, Na__VegLayer__PROXY_SECTORS, Na__VegLayer__PROXY_RINGS, 0, Math.PI * 2, 0, Math.PI / 2);
+                    quat.setFromAxisAngle(up, ((plop.yawDeg || 0) * Math.PI) / 180);
+                    matrix.compose(
+                        new THREE.Vector3(plop.positionMm[0] / 1000, plop.positionMm[1] / 1000, plop.positionMm[2] / 1000),
+                        quat,
+                        new THREE.Vector3(sizeM[0] / 2, sizeM[2], sizeM[1] / 2)
+                    );
+                }
                 const edges = new THREE.EdgesGeometry(dome, 1);
                 edges.applyMatrix4(matrix);
                 dome.applyMatrix4(matrix);
@@ -1111,8 +1169,11 @@
                 }
             }
 
-            // THE FILL'S MARK | See the header. A program change, so only when it changes
-            const wantsMask = host.isAoRunning ? host.isAoRunning() === true : false;
+            // THE AO BYPASS MARK | Skip inside FogPlane_OwnLayers and drawing layers so
+            // offscreen RGBA captures always receive true opacity alpha.
+            const target = renderer.getRenderTarget();
+            const isFogOwnLayer = !!(target && target.texture && target.texture.name === 'FogPlane_OwnLayers');
+            const wantsMask = !isFogOwnLayer && !state.drawingLayerRunning && (host.isAoRunning ? host.isAoRunning() === true : false);
             if (wantsMask !== state.fillMasked) {
                 state.fillMasked = wantsMask;
                 applyFillLook();
@@ -1190,6 +1251,7 @@
             state.stats.buildMs += nowMs() - t0;
             state.proxyDirty     = true;
             state.stale++;                                                     // <-- Not the view that changed: only these need drawing
+            syncAoBypassFlag();
             if (state.mode !== 'rendered') rebuildProxies();
         }
         // ------------------------------------------------------------
@@ -1217,6 +1279,7 @@
             state.plops  = state.plops.filter((plop) => !gone.has(plop));
             state.stats.plants = state.plants.length;
             state.proxyDirty   = true;
+            syncAoBypassFlag();
             if (state.mode !== 'rendered') rebuildProxies();
         }
         // ------------------------------------------------------------
@@ -1311,6 +1374,17 @@
         // ------------------------------------------------------------
 
 
+        // FUNCTION | Toggle Vegetation Shadows (Off Bypasses Ambient Occlusion)
+        // ------------------------------------------------------------
+        function setShadows(enabled) {
+            const value = (enabled === true);
+            if (value === state.shadows) return;
+            state.shadows = value;
+            applyFillLook();
+        }
+        // ------------------------------------------------------------
+
+
         // FUNCTION | Show or Hide All of It
         // ------------------------------------------------------------
         function setVisible(visible) {
@@ -1332,6 +1406,35 @@
                 const ox = origin.x - plop.positionMm[0] / 1000;
                 const oy = origin.y - plop.positionMm[1] / 1000;
                 const oz = origin.z - plop.positionMm[2] / 1000;
+
+                // A WALL-MOUNTED VINE | Oriented flat cushion box centered vertically on the wall face
+                if (plop.wallNormal && Na__VegBrush__IsWallNormal(plop.wallNormal)) {
+                    const b      = Na__VegBrush__WallBasis(plop.wallNormal);
+                    const halfU  = Math.max(0.08, sizeM[0] / 2);
+                    const halfV  = Math.max(0.08, sizeM[2] / 2);
+                    const depthM = Math.max(0.10, sizeM[1]);
+                    const lou = (ox * b.ux + oy * b.uy + oz * b.uz) / halfU;
+                    const lov = (ox * b.vx + oy * b.vy + oz * b.vz) / halfV;
+                    const lon = (ox * b.nx + oy * b.ny + oz * b.nz) / depthM;
+                    const ldu = (direction.x * b.ux + direction.y * b.uy + direction.z * b.uz) / halfU;
+                    const ldv = (direction.x * b.vx + direction.y * b.vy + direction.z * b.vz) / halfV;
+                    const ldn = (direction.x * b.nx + direction.y * b.ny + direction.z * b.nz) / depthM;
+                    let tIn = 0, tOut = Infinity;
+                    [[lou, ldu, -1, 1], [lov, ldv, -1, 1], [lon, ldn, -0.15, 1.05]].forEach(([from, along, low, high]) => {
+                        if (Math.abs(along) < 1e-9) {
+                            if (from < low || from > high) tOut = -1;
+                            return;
+                        }
+                        const t0 = (low - from) / along, t1 = (high - from) / along;
+                        tIn  = Math.max(tIn, Math.min(t0, t1));
+                        tOut = Math.min(tOut, Math.max(t0, t1));
+                    });
+                    if (tOut >= tIn && tIn > 0 && tIn < bestT) {
+                        bestT = tIn;
+                        best  = plop;
+                    }
+                    return;
+                }
 
                 // INTO THE UNIT SPHERE | Undo the place, the yaw, then the size
                 const lox = (ox * c - oz * s) / (sizeM[0] / 2), loy = oy / sizeM[2], loz = (ox * s + oz * c) / (sizeM[1] / 2);
@@ -1383,6 +1486,8 @@
             addPlops,
             removePlops,
             setTransparency,
+            setShadows,
+            getShadows : () => state.shadows,
             renderDrawingLayer,
             setVisible,
             update,

@@ -12,6 +12,11 @@
 #   fake users: a generated register, a copy of the project's record, models falling through
 #   to the mirror. Port 8042 and its own sandbox by default; Adam's 8032 and the other house
 #   servers are refused.
+# - THE ONE WAY ONTO THE LIVE SERVER (MCP 1.3.5, 15-Dec-2026) is vv3d_open target live: the
+#   agent's own Vale account, signed in by a person in a window of their own (vv3d_live_signin),
+#   with confirm_real_data. It lives in Tools__LiveCollab. An agent still never types a password.
+# - THE PAGE NAMES ITS DRIVER. With an agent name set (vv3d_status agent_name) the address
+#   carries ?vvActor=agent:<name>, so every other window on the project shows the agent's chip.
 # - THE TESTING SERVER IS A CHILD OF THIS PROCESS, so it ends when the client closes this
 #   server. An agent's shell is not involved, which is what used to kill detached ones.
 # - THE BROWSER BELONGS TO THE ONE TOOL THREAD. Playwright's sync API is single threaded, and
@@ -193,6 +198,15 @@ def Na__Browser__Describe():
 
 
 def Na__Browser__Close():
+    for extra in ('watcher', 'signin'):                                         # <-- A watching window or a sign-in window (Tools__LiveCollab): they go with the page
+        held = NA_STATE.get(extra) or {}
+        for part in ('context', 'browser'):
+            if held.get(part) is not None:
+                try:
+                    held[part].close()
+                except Exception:                                              # <-- Already gone
+                    pass
+        NA_STATE[extra] = None
     for name, method in (('context', 'close'), ('browser', 'close'), ('playwright', 'stop')):
         item = NA_STATE[name]
         if item is not None:
@@ -240,6 +254,9 @@ def Na__Browser__Windows():
         rows.append({'window': 'main', 'title': Na__Browser__Title(NA_STATE['page']), 'url': NA_STATE['page'].url[:200]})
     for page in Na__Browser__Popups():
         rows.append({'window': 'popup', 'title': Na__Browser__Title(page), 'url': page.url[:200]})
+    watcher = (NA_STATE.get('watcher') or {}).get('page')                       # <-- The second window that watches the agent (vv3d_watcher_open)
+    if watcher is not None and not watcher.is_closed():
+        rows.append({'window': 'watcher', 'title': Na__Browser__Title(watcher), 'url': watcher.url[:200]})
     return rows
 
 
@@ -280,6 +297,11 @@ def Na__Browser__RequireWindow(window):
         raise Na__ToolError('No page is open.', 'Call vv3d_open.')
     popups = Na__Browser__Popups()
     words = str(window).strip()
+    if words.lower() == 'watcher':                                              # <-- The second window that watches the agent: its own sign-in, its own model
+        watcher = NA_STATE.get('watcher') or {}
+        if watcher.get('page') is None or watcher['page'].is_closed():
+            raise Na__ToolError('No watcher is open.', 'Call vv3d_watcher_open.')
+        return watcher['page'], {'window': 'watcher', 'as': watcher.get('as')}
     if words.lower() == 'popup':
         found = popups[-1] if popups else None
     else:
@@ -331,9 +353,50 @@ def Na__Browser__WaitLoaded(page):
     return False
 
 
+def Na__Browser__WatchLoad(page):
+    """Notes every script file the page lost on the way, so a load that one lost file has stopped can be told from a slow one."""
+    lost = []
+
+    def note(request):
+        address = request.url.split('?')[0]
+        failure = request.failure or ''
+        if address.endswith('.js') and 'ERR_ABORTED' not in failure:
+            lost.append({'file': address.rsplit('/', 1)[-1], 'why': failure[:80]})
+    page.on('requestfailed', note)
+    return lost
+
+
+def Na__Browser__GoAndWait(page, address, lost):
+    """Go to the address and wait for the model. A page that lost one of its script files never finishes loading (after dozens of
+    page loads in a few minutes Windows runs out of socket space: net::ERR_NO_BUFFER_SPACE), so that page is loaded once more.
+    Returns (loaded, what was lost before the second load or None)."""
+    probe = "(() => { const o = document.querySelector('.loading-overlay'); return o ? o.className : 'none'; })()"
+    page.goto(address, wait_until='load', timeout=180000)
+    deadline = time.time() + NA_LOAD_WAIT_S
+    again = None
+    while time.time() < deadline:
+        state = page.evaluate(probe)
+        if 'hidden' in state or state == 'none':
+            return True, again
+        if lost and again is None:
+            again = list(lost)
+            del lost[:]
+            page.wait_for_timeout(4000)                                        # <-- The sockets need a moment to come back
+            page.goto(address, wait_until='load', timeout=180000)
+            deadline = time.time() + NA_LOAD_WAIT_S
+            continue
+        page.wait_for_timeout(500)
+    return False, again
+
+
 @Na__Tool('vv3d_open', 'Open a project in the real app',
-          'Opens a project in headless Edge on the sandbox, signed in as a fake user, and waits for the model. Replaces any page already open. Say what level: an author (AppAdmin) has the dev rows, Client opens a real client link, Nobody gets the sign-in card.',
+          'Opens a project in headless Edge on the sandbox, signed in as a fake user, and waits for the model. Replaces any page already open. Say what level: an author (AppAdmin) has the dev rows, Client opens a real client link, Nobody gets the sign-in card. '
+          'With an agent name set (vv3d_status agent_name) the page names the agent on every save, so other windows on the project show its chip. target live opens the '
+          'project on the live server instead, as the agent\'s own Vale account (a person signs it in once with vv3d_live_signin): everything saved there is real, at '
+          'once, for everyone, so it needs confirm_real_data and the person\'s word.',
           {'project': {'type': 'string'},
+           'target': {'type': 'string', 'enum': ['sandbox', 'live'], 'description': 'Default sandbox. live: the live server, as the agent\'s own account.'},
+           'confirm_real_data': {'type': 'boolean', 'description': 'Needed for target live, only when the person has asked for work on the live project.'},
            'as_level': {'type': 'string', 'enum': ['AppAdmin', 'Management', 'Employee', 'Affiliate', 'Client', 'Nobody'], 'description': 'Default AppAdmin.'},
            'width': {'type': 'integer', 'description': 'Default 1600.'},
            'height': {'type': 'integer', 'description': 'Default 900.'},
@@ -342,6 +405,9 @@ def Na__Browser__WaitLoaded(page):
            'settle_ms': {'type': 'integer', 'description': 'Wait after the loading screen goes. Default 4000.'}},
           required=['project'])
 def Na__Tool__Open(arguments):
+    if arguments.get('target') == 'live':                                       # <-- The live server, as the agent's own account: Tools__LiveCollab holds it
+        import Na__ValeVisionMcp__Tools__LiveCollab__ as Na__LiveCollab
+        return Na__LiveCollab.Na__Open__Live(arguments)
     port, status = Na__Sandbox__RequireRunning()
     real = Na__Core.Na__Project__Find(arguments['project'])
     if not Na__Core.Na__Project__RecordPath(Na__Sandbox__LibraryRoot() / real.parent.name / real.name).is_file():
@@ -357,6 +423,10 @@ def Na__Tool__Open(arguments):
     accounts = {account['Level'].lower(): account for account in sandbox['Accounts']}
     base = 'http://localhost:%d%s' % (port, NA_ROUTE)
     query = '?project=' + urllib.parse.quote(real.name)
+    agent = Na__Core.Na__Keep('agent', {}).get('name') if level not in ('Client', 'Nobody') else None
+    actor = ('agent:' + agent) if agent else None                               # <-- The page names its driver on every save: other windows show the chip
+    if actor:
+        query += '&vvActor=' + urllib.parse.quote(actor)
 
     started = time.time()
     playwright = sync_playwright().start()
@@ -387,11 +457,13 @@ def Na__Tool__Open(arguments):
         if answer.status != 200:
             raise Na__ToolError('The sign-in as %s answered HTTP %s.' % (level, answer.status))
 
-    page.goto(base + query, wait_until='load', timeout=180000)
-    loaded = Na__Browser__WaitLoaded(page)
+    loaded, lost = Na__Browser__GoAndWait(page, base + query, Na__Browser__WatchLoad(page))    # <-- Loaded once more when a script file was lost on the way
     page.wait_for_timeout(int(arguments.get('settle_ms') or 4000))
-    NA_STATE.update(page=page, open={'project': real.name, 'as': level, 'url': base + (query if level != 'Client' else '?project=' + real.name + '&share=(hidden)')})
+    NA_STATE.update(page=page, open={'project': real.name, 'as': level, 'url': base + (query if level != 'Client' else '?project=' + real.name + '&share=(hidden)'),
+                                     'target': 'sandbox', 'actor': actor})
     answer = {'opened': NA_STATE['open'], 'loaded': loaded, 'seconds': round(time.time() - started, 1), 'scriptProblems': NA_STATE['errors'][:20]}
+    if lost:
+        answer['loadedAgainAfterLosing'] = lost[:5]
     if loaded:
         answer['camera'] = Na__Browser__Call('getCamera')
         answer['savedScenes'] = Na__Browser__Call('listScenes')
@@ -490,13 +562,19 @@ def Na__Tool__EntouragePreview(arguments):
     return Na__Result__Data(answer)
 
 
-@Na__Tool('vv3d_vegetation_preview', 'Try transparency or show on the page',
-          'Sets Show Vegetation or Transparency on the open page only. Nothing is saved: to save them use vv3d_vegetation_edit.',
+@Na__Tool('vv3d_vegetation_preview', 'Try transparency, show or brush settings on the page',
+          'Sets Show Vegetation, Transparency or live Brush Tool parameters (radius, falloff, density, plant scale, minimum spacing) on the open page only. Nothing is saved: to save them use vv3d_vegetation_edit.',
           {'transparency_percent': {'type': 'number', 'minimum': 0, 'maximum': 100}, 'shown': {'type': 'boolean'},
+           'brush_radius_mm': {'type': 'number', 'minimum': 200, 'maximum': 4000},
+           'brush_falloff_percent': {'type': 'number', 'minimum': 0, 'maximum': 100},
+           'brush_density_per_square_m': {'type': 'number', 'minimum': 0.1, 'maximum': 20},
+           'brush_plant_scale': {'type': 'number', 'minimum': 0.1, 'maximum': 3.0},
+           'brush_min_spacing_mm': {'type': 'number', 'minimum': 100, 'maximum': 3000},
            'settle_ms': {'type': 'integer', 'description': 'Default 1500.'}})
 def Na__Tool__VegetationPreview(arguments):
     page = Na__Browser__RequirePage()
-    answer = Na__Browser__Call('setVegetation', {key: arguments[key] for key in ('transparency_percent', 'shown') if key in arguments})
+    keys = ('transparency_percent', 'shown', 'brush_radius_mm', 'brush_falloff_percent', 'brush_density_per_square_m', 'brush_plant_scale', 'brush_min_spacing_mm')
+    answer = Na__Browser__Call('setVegetation', {key: arguments[key] for key in keys if key in arguments})
     page.wait_for_timeout(int(arguments.get('settle_ms') or 1500))
     return Na__Result__Data(answer)
 
@@ -511,7 +589,7 @@ def Na__Tool__ProbeSurface(arguments):
 
 
 @Na__Tool('vv3d_eval', 'Run JavaScript in the page',
-          'Runs an expression in the sandbox page and returns its value as JSON (a promise is awaited). The app\'s modules can be reached with await import(new URL("02__Src__AppModules/<path>", document.baseURI).href), which gives the instances the app itself uses. For anything no other tool covers. Only ever a sandbox page: nothing it does reaches real data.',
+          'Runs an expression in the sandbox page and returns its value as JSON (a promise is awaited). The app\'s modules can be reached with await import(new URL("02__Src__AppModules/<path>", document.baseURI).href), which gives the instances the app itself uses. For anything no other tool covers. On a sandbox page nothing it does reaches real data; on a live page (vv3d_open target live) it acts as the agent\'s account, for real.',
           {'expression': {'type': 'string'}, 'window': NA_WINDOW_SCHEMA}, required=['expression'])
 def Na__Tool__Eval(arguments):
     page = Na__Browser__RequirePage(arguments.get('window'))                   # <-- In a window: its document; the app's modules still import (same origin, the opener's base)

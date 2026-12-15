@@ -20,6 +20,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.56)
+// - Hosted container support ({ container, getHostDocument }) for the Scene
+//   Environment pop-out window: caches elements within the hosted card so they
+//   stay live after popup adoption, routes Save confirmation dialogs into the
+//   popped-out window via Na__PresentationMode__DevMenu__Confirm, and exports
+//   Na__UiFeature__SyncFogPlaneControls for hotkey syncing across windows.
+//
 // 07-Apr-2026 - Version 1.0.0
 // - Initial implementation.
 //
@@ -58,6 +65,7 @@
     // MODULE IMPORTS | Confirm Dialog (gates destructive write)
     // ------------------------------------------------------------
     import { Na__AppUtils__ConfirmDialog__Show } from '../03__AppUtils/Na__AppUtils__ConfirmDialog.js';
+    import { Na__PresentationMode__DevMenu__Confirm } from '../21__System__PresentationMode/Na__PresentationMode__DevMenu__Modal__.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -102,6 +110,9 @@
     let Na__FogUi__RemoveABtn     = null;
     let Na__FogUi__RemoveBBtn     = null;
     let Na__FogUi__SaveBtn        = null;
+    let Na__FogUi__HostDocFn      = null;
+    let Na__FogUi__Initialized    = false;
+    const Na__FogUi__PlaneActive  = { A : false, B : false };
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | Falloff Step Array
@@ -119,18 +130,24 @@
 
     // HELPER FUNCTION | Cache All DOM References
     // ------------------------------------------------------------
-    function Na__FogUi__CacheDomElements() {
-        Na__FogUi__ToggleBtn     = document.getElementById(Na__FogUi__TOGGLE_BTN_ID);
-        Na__FogUi__Panel         = document.getElementById(Na__FogUi__PANEL_ID);
-        Na__FogUi__FogEnable     = document.getElementById(Na__FogUi__FOG_ENABLE_ID);
-        Na__FogUi__PlaneVisible  = document.getElementById(Na__FogUi__PLANE_VISIBLE_ID);
-        Na__FogUi__FalloffSlider = document.getElementById(Na__FogUi__FALLOFF_SLIDER_ID);
-        Na__FogUi__FalloffValue  = document.getElementById(Na__FogUi__FALLOFF_VALUE_ID);
-        Na__FogUi__SelectABtn    = document.getElementById(Na__FogUi__SELECT_A_BTN_ID);
-        Na__FogUi__SelectBBtn    = document.getElementById(Na__FogUi__SELECT_B_BTN_ID);
-        Na__FogUi__RemoveABtn    = document.getElementById(Na__FogUi__REMOVE_A_BTN_ID);
-        Na__FogUi__RemoveBBtn    = document.getElementById(Na__FogUi__REMOVE_B_BTN_ID);
-        Na__FogUi__SaveBtn       = document.getElementById(Na__FogUi__SAVE_BTN_ID);
+    function Na__FogUi__CacheDomElements(container) {
+        const find = (id) => (container ? container.querySelector('#' + id) : document.getElementById(id));
+        Na__FogUi__ToggleBtn     = container ? null : document.getElementById(Na__FogUi__TOGGLE_BTN_ID);
+        Na__FogUi__Panel         = container || document.getElementById(Na__FogUi__PANEL_ID);
+        Na__FogUi__FogEnable     = find(Na__FogUi__FOG_ENABLE_ID);
+        Na__FogUi__PlaneVisible  = find(Na__FogUi__PLANE_VISIBLE_ID);
+        Na__FogUi__FalloffSlider = find(Na__FogUi__FALLOFF_SLIDER_ID);
+        Na__FogUi__FalloffValue  = find(Na__FogUi__FALLOFF_VALUE_ID);
+        Na__FogUi__SelectABtn    = find(Na__FogUi__SELECT_A_BTN_ID);
+        Na__FogUi__SelectBBtn    = find(Na__FogUi__SELECT_B_BTN_ID);
+        Na__FogUi__RemoveABtn    = find(Na__FogUi__REMOVE_A_BTN_ID);
+        Na__FogUi__RemoveBBtn    = find(Na__FogUi__REMOVE_B_BTN_ID);
+        Na__FogUi__SaveBtn       = find(Na__FogUi__SAVE_BTN_ID);
+    }
+
+    function Na__FogUi__HostDoc() {
+        if (typeof Na__FogUi__HostDocFn === 'function') return Na__FogUi__HostDocFn() || document;
+        return (Na__FogUi__Panel && Na__FogUi__Panel.ownerDocument) || document;
     }
     // ------------------------------------------------------------
 
@@ -239,12 +256,16 @@
 
         if (Na__FogUi__SaveBtn) {
             Na__FogUi__SaveBtn.addEventListener('click', async () => {
-                const confirmed = await Na__AppUtils__ConfirmDialog__Show({
-                    title        : 'Overwrite Saved Fog Settings?',
-                    message      : 'This will overwrite the fog plane positions and falloff stored in this project.',
-                    confirmLabel : 'Overwrite',
-                    isDestructive: true
-                });
+                const dialog = {
+                    title         : 'Overwrite Saved Fog Settings?',
+                    message       : 'This will overwrite the fog plane positions and falloff stored in this project.',
+                    confirmLabel  : 'Overwrite',
+                    isDestructive : true
+                };
+                const hostDoc   = Na__FogUi__HostDoc();
+                const confirmed = (hostDoc && hostDoc !== document)
+                    ? await Na__PresentationMode__DevMenu__Confirm(Object.assign({ hostDocument : hostDoc }, dialog))
+                    : await Na__AppUtils__ConfirmDialog__Show(dialog);
                 if (!confirmed) return;
                 Na__FogPlaneSystem__SaveSettings();
             });
@@ -252,11 +273,13 @@
 
         window.addEventListener('na-fogplane-state-changed', (event) => {
             const detail = event.detail || {};
-            if (detail.slot === 'A' && Na__FogUi__RemoveABtn) {
-                Na__FogUi__RemoveABtn.style.display = detail.active ? '' : 'none';
+            if (detail.slot === 'A') {
+                Na__FogUi__PlaneActive.A = Boolean(detail.active);
+                if (Na__FogUi__RemoveABtn) Na__FogUi__RemoveABtn.style.display = Na__FogUi__PlaneActive.A ? '' : 'none';
             }
-            if (detail.slot === 'B' && Na__FogUi__RemoveBBtn) {
-                Na__FogUi__RemoveBBtn.style.display = detail.active ? '' : 'none';
+            if (detail.slot === 'B') {
+                Na__FogUi__PlaneActive.B = Boolean(detail.active);
+                if (Na__FogUi__RemoveBBtn) Na__FogUi__RemoveBBtn.style.display = Na__FogUi__PlaneActive.B ? '' : 'none';
             }
         });
 
@@ -299,8 +322,8 @@
             Na__FogUi__PlaneVisible.checked = false;
         }
 
-        if (Na__FogUi__RemoveABtn) Na__FogUi__RemoveABtn.style.display = 'none';
-        if (Na__FogUi__RemoveBBtn) Na__FogUi__RemoveBBtn.style.display = 'none';
+        if (Na__FogUi__RemoveABtn) Na__FogUi__RemoveABtn.style.display = Na__FogUi__PlaneActive.A ? '' : 'none';
+        if (Na__FogUi__RemoveBBtn) Na__FogUi__RemoveBBtn.style.display = Na__FogUi__PlaneActive.B ? '' : 'none';
 
         Na__FogUi__SyncControlsFromSystem();                                 // <-- Set slider value, label, enable toggle
     }
@@ -331,13 +354,31 @@
 
     // FUNCTION | Initialize Fog Plane UI Controls
     // ------------------------------------------------------------
-    async function Na__UiFeature__InitializeFogPlaneControls() {
-        Na__FogUi__CacheDomElements();
-        if (!Na__FogUi__ToggleBtn || !Na__FogUi__Panel) return;
+    // options: optional { container, getHostDocument } when hosted inside the
+    // Scene Environment pop-out window.
+    // ------------------------------------------------------------
+    async function Na__UiFeature__InitializeFogPlaneControls(options) {
+        if (Na__FogUi__Initialized) return { sync : Na__FogUi__SyncControlsFromSystem };
+        const opts      = (options && typeof options === 'object') ? options : {};
+        const hosted    = Boolean(opts.container);
+        Na__FogUi__HostDocFn = typeof opts.getHostDocument === 'function' ? opts.getHostDocument : null;
 
+        Na__FogUi__CacheDomElements(opts.container || null);
+        if (!Na__FogUi__Panel || (!hosted && !Na__FogUi__ToggleBtn)) return null;
+
+        Na__FogUi__Initialized = true;
+        Na__FogUi__WireEvents();                                             // <-- Wire events before async config fetch so no early load events are missed
         const config = await Na__FogUi__LoadConfig();
         Na__FogUi__ApplyDefaults(config);
-        Na__FogUi__WireEvents();
+        return { sync : Na__FogUi__SyncControlsFromSystem };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Re-Sync Fog Controls (Safe Across Docked and Popped-Out Windows)
+    // ------------------------------------------------------------
+    function Na__UiFeature__SyncFogPlaneControls() {
+        Na__FogUi__SyncControlsFromSystem();
     }
     // ------------------------------------------------------------
 
@@ -351,7 +392,8 @@
     // MODULE EXPORTS | Fog Plane UI Controls API
     // ------------------------------------------------------------
     export {
-        Na__UiFeature__InitializeFogPlaneControls
+        Na__UiFeature__InitializeFogPlaneControls,
+        Na__UiFeature__SyncFogPlaneControls
     };
     // ------------------------------------------------------------
 

@@ -55,6 +55,13 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 15-Dec-2026 - Version 1.3.4 (ValeVision3D v2.99.65)
+# - Every write of the record and of the drawing notes is announced to the project's open tabs
+#   (ValeVision3D__Api__LiveEvents__): the keys that changed, the drawings fingerprint, and who.
+# - A merge that says which drawing keys it was built on (X-ValeVision-Drawing-Keys-Base, the digest
+#   GET .../live/drawings answered) is refused when any of the four has changed since: the page reads
+#   again, merges and writes again.
+#
 # 11-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.35)
 # - A client link's read of the record also leaves out the annotations not ticked for clients
 #   (na_client_copy in ValeVision3D__Api__SceneAssets__Logic__): staff still get it as stored.
@@ -107,6 +114,7 @@ import ValeVision3D__Api__Core__ as vv_shared
 from ValeShared__Auth__ import Na__Auth__CurrentUser, Na__Auth__Require
 from ValeShared__Library__ import (Na__Library__Conflict, Na__Library__ListProjects, Na__Library__Locked,
                                    Na__Library__ReadJson, Na__Library__WriteJson)
+from ValeVision3D__Api__LiveEvents__ import na_live_announce_file, na_live_announce_project
 from ValeVision3D__Api__SceneAssets__ import note_record_write as na_note_record_write
 from ValeVision3D__Api__SceneAssets__Logic__ import na_client_copy
 
@@ -149,6 +157,15 @@ def _project_or_404(token, resolve=vv_shared.resolve_project):
 def _user_code():
     user = Na__Auth__CurrentUser()
     return (user or {}).get('code') or ''
+
+
+def _changed_keys(before, after, removed=()):
+    """The top-level keys a write changed, added or removed (the record's own _rev aside): what the live feed names."""
+    before = before if isinstance(before, dict) else {}
+    names = {key for key in after if key != '_rev' and before.get(key, _changed_keys) != after[key]}
+    names.update(key for key in removed if key in before)
+    names.update(key for key in before if key != '_rev' and key not in after)
+    return sorted(names)
 
 # endregion -------------------------------------------------------------------
 
@@ -233,9 +250,10 @@ def save_project(token):
     path = vv_shared.project_record_path(folder)
 
     with Na__Library__Locked(path):
+        before = vv_shared.read_json_file(str(path))
         base_sent = request.headers.get(vv_shared.DRAWINGS_BASE_HEADER)
         if base_sent is not None:
-            on_disk = vv_shared.drawings_fingerprint(vv_shared.read_json_file(str(path)))
+            on_disk = vv_shared.drawings_fingerprint(before)
             if (base_sent.strip() or 'none') != (on_disk['digest'] or 'none'):
                 vv_shared.log(f' [SAVE GUARD] Refused a drawings save for {folder.name}: the block on disk is not the one the window loaded')
                 return jsonify({
@@ -250,6 +268,7 @@ def save_project(token):
             return jsonify({'error': 'The project changed on the server since it was loaded.', 'conflict': True,
                             'current': conflict.current}), 409
 
+    na_live_announce_project(folder, _changed_keys(before, data), vv_shared.drawings_fingerprint(data))   # <-- The project's open tabs hear of it
     return jsonify({
         'success'  : True,
         'message'  : f'Project {folder.name} saved',
@@ -301,6 +320,14 @@ def merge_project_keys(token):
                     'conflict' : True,
                     'drawings' : on_disk
                 }), 409
+        keys_base = request.headers.get(vv_shared.DRAWING_KEYS_BASE_HEADER)
+        if keys_base is not None and keys_base.strip() != vv_shared.drawing_keys_digest(current):   # <-- A checked save: scenes, sections or the register moved between its read and this write
+            return jsonify({
+                'error'     : 'The project\'s drawings changed on the server while this save was being prepared.',
+                'conflict'  : True,
+                'keysMoved' : True,
+                'drawings'  : vv_shared.drawings_fingerprint(current)
+            }), 409
         merged = dict(current)
         merged.update(keys)
         for name in unset:
@@ -308,6 +335,7 @@ def merge_project_keys(token):
         written = Na__Library__WriteJson(path, merged, user_code=_user_code(), project_folder=folder)
         na_note_record_write(folder, current, merged, unset)                       # <-- A SketchUp sync or Remove All, on the record of who did what
 
+    na_live_announce_project(folder, _changed_keys(current, merged, unset), vv_shared.drawings_fingerprint(merged))   # <-- The project's open tabs hear of it
     return jsonify({'success': True, 'message': f'Project {folder.name} updated', 'keys': sorted(keys), 'removed': sorted(unset),
                     'drawings': vv_shared.drawings_fingerprint(merged), 'revision': written.get('revision'),
                     'rev': written.get('rev')})
@@ -354,6 +382,9 @@ def _sibling_file(token, file_name, label):
     with Na__Library__Locked(path):
         revision = vv_shared.keep_revision(path, _user_code())
         vv_shared.write_json_file(path, data)
+    folder = vv_shared.resolve_project(token)
+    if folder:
+        na_live_announce_file(folder, safe_name)                                   # <-- The project's open tabs hear of it
     return jsonify({'success': True, 'message': f'{label} saved for {token}', 'revision': revision})
 
 

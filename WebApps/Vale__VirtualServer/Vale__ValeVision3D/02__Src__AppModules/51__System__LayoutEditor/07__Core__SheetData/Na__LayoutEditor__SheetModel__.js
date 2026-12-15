@@ -148,6 +148,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.35.2 (ValeVision3D v2.99.65)
+// - A LIVE ADOPT IS NOT A PROJECT LOAD (live collaboration, from TrueVision3D v2.190.23). When the
+//   drawings come in live (the drawings event's remote), unsaved sheet edits stay unsaved
+//   (keepDirty), what is picked stays picked unless the sheet on show was one of those changed,
+//   the announcement says remote, and the pack's client and address are not seeded again.
+//
 // 22-Sep-2026 - Version 1.35.1
 // - Comments only: the MarginNotes record lists LeaderlessOn and
 //   LeaderlessGroups (Leaderless Notes, v2.147.0). The Sheets unit's
@@ -768,13 +774,20 @@
         if (Na__LeModel__Initialized) return true;
         Na__LeModel__Initialized = true;
         const reload = (event) => {
-            const saved = !!(event && event.detail && event.detail.reason === 'saved');
-            Na__LeModel__AssignDirty(false);
+            const detail  = (event && event.detail) || {};
+            const saved   = detail.reason === 'saved';
+            const remote  = detail.remote === true;                              // <-- A live adopt (live collaboration): the server's drawings taken in, not a project load
+            const adopted = Array.isArray(detail.adopted) ? detail.adopted.map(String) : null;
+            if (!(remote && detail.keepDirty === true)) Na__LeModel__AssignDirty(false);   // <-- A live adopt that kept this window's unsaved sheet edits: still unsaved
             if (Na__LeModel__ActiveSheetId && !Na__LeModel__GetSheetById(Na__LeModel__ActiveSheetId)) Na__LeModel__AssignActiveSheetId(null);
             if (saved) { Na__LeModel__Dispatch('saved', Na__LeModel__ActiveSheetId); return; }   // <-- The same records, now on disk: selection and undo history stay
             Na__LeModel__LoadHeard = true;
-            Na__LeModel__AssignSelectionItems([]);
-            Na__LeModel__Dispatch('loaded', Na__LeModel__ActiveSheetId);
+            const keepPicked = remote && !!Na__LeModel__ActiveSheetId && !!adopted && adopted.indexOf(String(Na__LeModel__ActiveSheetId)) === -1;
+            if (!keepPicked) Na__LeModel__AssignSelectionItems([]);              // <-- The sheet on show was not one of those changed: what is picked on it stays picked
+            Na__LeModel__Dispatch('loaded', Na__LeModel__ActiveSheetId, null, null, remote
+                ? { remote : true, actor : detail.actor || null, adopted : adopted, keepDirty : detail.keepDirty === true, merged : detail.merged === true }
+                : null);
+            if (remote) return;                                                  // <-- The same project: its client and address are already seeded
             // THE PACK'S CLIENT AND SITE ADDRESS | A new project brings a new
             // admin record, so both caches are dropped before the seed runs.
             // Fire and forget: it reads two small JSON documents off the

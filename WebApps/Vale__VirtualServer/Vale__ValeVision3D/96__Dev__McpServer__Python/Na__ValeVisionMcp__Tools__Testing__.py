@@ -108,6 +108,7 @@ def Na__Testing__Under(page, x, y):
           'A real pointer, through the browser, not a synthetic event: what a person\'s press would do, listeners, capture and throttles included. Aim with x and y in client pixels, or at_mm for a spot in the model (integer mm, three.js axes). '
           'move, click, right_click, double_click, press (down), release (up), drag (to to_x and to_y, or to_mm, with steps of movement), wheel. Answers with what the pointer ended up over, and any script problem it caused.',
           {'action': {'type': 'string', 'enum': ['move', 'click', 'right_click', 'double_click', 'press', 'release', 'drag', 'wheel']},
+           'button': {'type': 'string', 'enum': ['left', 'middle', 'right'], 'description': 'Mouse button for click, press, release and drag. Default left (use middle with Shift or Control+Shift held_keys for Brush Tool resize/falloff).'},
            'x': {'type': 'number'}, 'y': {'type': 'number'}, 'at_mm': NA_POINT,
            'to_x': {'type': 'number'}, 'to_y': {'type': 'number'}, 'to_mm': NA_POINT,
            'steps': {'type': 'integer', 'description': 'Moves along the way. Default 8. A throttle only shows with several.'},
@@ -148,26 +149,27 @@ def Na__Mouse__Act(arguments):
     if where is not None:
         page.mouse.move(where[0], where[1], steps=steps if action in ('move', 'drag') else 2)
 
+    button = arguments.get('button') or 'left'
     if action == 'click':
-        page.mouse.click(where[0], where[1])
+        page.mouse.click(where[0], where[1], button=button)
     elif action == 'right_click':
         page.mouse.click(where[0], where[1], button='right')
     elif action == 'double_click':
         page.mouse.dblclick(where[0], where[1])
     elif action == 'press':
-        page.mouse.down()
+        page.mouse.down(button=button)
     elif action == 'release':
-        page.mouse.up()
+        page.mouse.up(button=button)
     elif action == 'wheel':
         page.mouse.wheel(0, float(arguments.get('wheel_y') or 100))
     elif action == 'drag':
         target = Na__Testing__Where(arguments, 'to_x', 'to_y', 'to_mm')
         if target is None:
             raise Na__ToolError('drag needs somewhere to end.', 'Give to_x and to_y, or to_mm.')
-        page.mouse.down()
+        page.mouse.down(button=button)
         page.mouse.move(target[0], target[1], steps=steps)
         page.wait_for_timeout(80)
-        page.mouse.up()
+        page.mouse.up(button=button)
         where = target
     closed = Na__Testing__Settle(page, int(arguments.get('settle_ms') or 400))
     answer = {'done': action, 'problems': Na__Testing__NewProblems(seen)}

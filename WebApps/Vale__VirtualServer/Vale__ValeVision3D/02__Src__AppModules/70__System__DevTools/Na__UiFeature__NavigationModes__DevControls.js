@@ -28,6 +28,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.56)
+// - Hosted container support ({ container, getHostDocument }) for the Visual &
+//   Experience Settings pop-out window: caches checkboxes directly, exports
+//   Na__UiFeature__SyncNavigationModesDevCheckboxes for cross-window syncing,
+//   and routes Save confirmation dialogs into the popped-out window.
+//
 // 09-Jun-2026 - Version 1.0.0
 // - Initial implementation as part of navigation modes port.
 //
@@ -57,6 +63,7 @@
     // MODULE IMPORTS | Confirm Dialog
     // ------------------------------------------------------------
     import { Na__AppUtils__ConfirmDialog__Show } from '../03__AppUtils/Na__AppUtils__ConfirmDialog.js';
+    import { Na__PresentationMode__DevMenu__Confirm } from '../21__System__PresentationMode/Na__PresentationMode__DevMenu__Modal__.js';
     // ------------------------------------------------------------
 
     import { Na__DevGate__IsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';
@@ -76,6 +83,13 @@
     const Na__NavModesDevMenu__WalkCheckId   = 'naNavModesDevWalkCheck';   // <-- Walk mode checkbox
     const Na__NavModesDevMenu__FlyCheckId    = 'naNavModesDevFlyCheck';    // <-- Fly mode checkbox
     const Na__NavModesDevMenu__SaveBtnId     = 'naNavModesDevSave';        // <-- Save Navigation Modes button
+    // ------------------------------------------------------------
+
+    // MODULE VARIABLES | Cached Controls (Safe Across Docked and Popped-Out Windows)
+    // ------------------------------------------------------------
+    let Na__NavModesDevMenu__WalkCheck = null;
+    let Na__NavModesDevMenu__FlyCheck  = null;
+    let Na__NavModesDevMenu__HostDocFn = null;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -126,28 +140,46 @@
 // REGION | Initialization
 // -----------------------------------------------------------------------------
 
+    // FUNCTION | Sync Walk/Fly Checkboxes (Safe Across Docked and Popped-Out Windows)
+    // ------------------------------------------------------------
+    function Na__UiFeature__SyncNavigationModesDevCheckboxes(walkEnabled, flyEnabled) {
+        const walkCheck = Na__NavModesDevMenu__WalkCheck || document.getElementById(Na__NavModesDevMenu__WalkCheckId);
+        const flyCheck  = Na__NavModesDevMenu__FlyCheck  || document.getElementById(Na__NavModesDevMenu__FlyCheckId);
+        if (walkCheck) walkCheck.checked = Boolean(walkEnabled);
+        if (flyCheck)  flyCheck.checked  = Boolean(flyEnabled);
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Initialize Navigation Modes Dev Controls
     // ------------------------------------------------------------
-    function Na__UiFeature__InitializeNavigationModesDevControls({ isWalkEnabled, isFlyEnabled, onSaved, showToast } = {}) {
-        if (!Na__DevGate__IsAuthoringEnabled()) return;                   // <-- Dev menu only on localhost
+    function Na__UiFeature__InitializeNavigationModesDevControls({ container, getHostDocument, isWalkEnabled, isFlyEnabled, onSaved, showToast } = {}) {
+        if (!Na__DevGate__IsAuthoringEnabled()) return null;                 // <-- Dev menu only for app admins
 
-        const menuItem  = document.getElementById(Na__NavModesDevMenu__ItemId);
-        const toggleBtn = document.getElementById(Na__NavModesDevMenu__ToggleId);
-        const panel     = document.getElementById(Na__NavModesDevMenu__PanelId);
-        const walkCheck = document.getElementById(Na__NavModesDevMenu__WalkCheckId);
-        const flyCheck  = document.getElementById(Na__NavModesDevMenu__FlyCheckId);
-        const saveBtn   = document.getElementById(Na__NavModesDevMenu__SaveBtnId);
+        const hosted    = Boolean(container);
+        const find      = (id) => (hosted ? container.querySelector('#' + id) : document.getElementById(id));
+        const menuItem  = hosted ? null : document.getElementById(Na__NavModesDevMenu__ItemId);
+        const toggleBtn = hosted ? null : document.getElementById(Na__NavModesDevMenu__ToggleId);
+        const panel     = hosted ? container : document.getElementById(Na__NavModesDevMenu__PanelId);
+        const walkCheck = find(Na__NavModesDevMenu__WalkCheckId);
+        const flyCheck  = find(Na__NavModesDevMenu__FlyCheckId);
+        const saveBtn   = find(Na__NavModesDevMenu__SaveBtnId);
 
-        if (!menuItem || !walkCheck || !flyCheck || !saveBtn) return;        // <-- Guard: DOM not ready
+        if ((!hosted && !menuItem) || !walkCheck || !flyCheck || !saveBtn) return null; // <-- Guard: DOM not ready
 
-        menuItem.style.display = '';                                         // <-- Reveal the dev section
+        Na__NavModesDevMenu__WalkCheck = walkCheck;
+        Na__NavModesDevMenu__FlyCheck  = flyCheck;
+        Na__NavModesDevMenu__HostDocFn = typeof getHostDocument === 'function' ? getHostDocument : null;
+
+        if (!hosted) {
+            menuItem.style.display = '';                                     // <-- Reveal the dev section
+        }
 
         // SET INITIAL CHECKBOX STATE FROM PROJECT DATA
-        walkCheck.checked = Boolean(isWalkEnabled);                          // <-- Reflect current project setting
-        flyCheck.checked  = Boolean(isFlyEnabled);                           // <-- Reflect current project setting
+        Na__UiFeature__SyncNavigationModesDevCheckboxes(isWalkEnabled, isFlyEnabled);
 
         // WIRE SUBMENU OPEN/CLOSE TOGGLE
-        if (toggleBtn && panel) {
+        if (!hosted && toggleBtn && panel) {
             toggleBtn.addEventListener('click', () => {
                 const isOpen = panel.classList.contains('is-open');
                 panel.classList.toggle('is-open', !isOpen);
@@ -157,12 +189,17 @@
 
         // WIRE SAVE BUTTON
         saveBtn.addEventListener('click', async () => {
-            const confirmed = await Na__AppUtils__ConfirmDialog__Show({
-                title        : 'Save Navigation Modes?',
-                message      : 'This will update project.json with the selected navigation mode settings.',
-                confirmLabel : 'Save',
-                isDestructive: false
-            });
+            const dialog = {
+                title         : 'Save Navigation Modes?',
+                message       : 'This will update project.json with the selected navigation mode settings.',
+                confirmLabel  : 'Save',
+                isDestructive : false
+            };
+            const hostDoc   = (typeof Na__NavModesDevMenu__HostDocFn === 'function' ? Na__NavModesDevMenu__HostDocFn() : null)
+                || (panel && panel.ownerDocument) || document;
+            const confirmed = (hostDoc && hostDoc !== document)
+                ? await Na__PresentationMode__DevMenu__Confirm(Object.assign({ hostDocument : hostDoc }, dialog))
+                : await Na__AppUtils__ConfirmDialog__Show(dialog);
             if (!confirmed) return;
 
             const walkEnabled = walkCheck.checked;
@@ -172,6 +209,8 @@
 
             if (onSaved) onSaved({ walkEnabled, flyEnabled });               // <-- Notify caller (e.g. update Tools menu)
         });
+
+        return { sync : Na__UiFeature__SyncNavigationModesDevCheckboxes };
     }
     // ------------------------------------------------------------
 
@@ -185,7 +224,8 @@
     // MODULE EXPORTS | Navigation Modes Dev Controls API
     // ------------------------------------------------------------
     export {
-        Na__UiFeature__InitializeNavigationModesDevControls
+        Na__UiFeature__InitializeNavigationModesDevControls,
+        Na__UiFeature__SyncNavigationModesDevCheckboxes
     };
     // ------------------------------------------------------------
 

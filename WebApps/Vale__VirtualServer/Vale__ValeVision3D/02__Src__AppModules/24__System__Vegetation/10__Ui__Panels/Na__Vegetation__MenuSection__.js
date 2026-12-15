@@ -7,8 +7,7 @@
 // MODULE     : System - Vegetation
 // AUTHOR     : Adam Noble - Noble Architecture
 // PURPOSE    : The Vegetation section of Tools & Settings: Show Vegetation and Transparency
-//              for everyone, the Vegetation panel opening with it for staff, and the line
-//              rules for an admin
+//              for everyone, and the Vegetation panel opening with it for staff
 // CREATED    : 04-Nov-2026
 //
 // DESCRIPTION:
@@ -28,8 +27,9 @@
 //   that panel, so this section holds no buttons for them ("this section is pointless, this should
 //   be handled by the specialit menu that pops up"). Closing Tools & Settings itself leaves the
 //   panel open, so the model's right side is clear to work on (Adam's answer).
-// - AN ADMIN ALSO GETS the line rules and the drawings tick, which change the look of the whole
-//   project, here as before (Adam's answer: they stay in this menu).
+// - ADMIN VISUAL SETTINGS (Shadows, Drawings, Line Rules and Advanced Line Rules) live
+//   inside the dedicated Vegetation window's Visual Settings tab, keeping Tools & Settings
+//   focused on Show Vegetation and Transparency.
 // - THESE ROWS ARE NEVER IN A CLIENT'S PAGE. They are built here, for staff only, and the panel is
 //   fetched the first time the section is unfolded. The layer is made then too, with no plants yet.
 // - EVERY VIEWER OPENS THE PROJECT AS IT WAS SAVED (Adam, 13-Nov-2026: "this should be captured
@@ -53,6 +53,33 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.7.0 (ValeVision3D v2.99.64)
+// - Removed the admin-only Drawings row (Show on live plans and elevations) from
+//   Tools & Settings > Vegetation; it now lives in the dedicated Vegetation window's
+//   Visual Settings tab alongside Vegetation Shadows and Line Rules.
+//
+// 15-Dec-2026 - Version 1.6.0 (ValeVision3D v2.99.60)
+// - Removed Line Rules heading and Vegetation Linework button from Tools & Settings >
+//   Vegetation (moved into the dedicated Vegetation window's Visual Settings tab); kept
+//   Show Vegetation, Transparency and Drawings > Show on live plans and elevations.
+// - StartingState uses finite-number check with 30% fallback (preserving saved 0%) and
+//   matches the 1260 px default pop-out width.
+//
+// 15-Dec-2026 - Version 1.5.1 (ValeVision3D v2.99.52)
+// - Matches the 1160 px default pop-out width of Na__Vegetation__AssetBrowser__.js
+//   so the top-bar tool switcher opens on a single spacious row.
+//
+// 15-Dec-2026 - Version 1.5.0 (ValeVision3D v2.99.51)
+// - Folding the Vegetation section with unsaved changes now prompts with the
+//   custom unsaved-changes modal via Na__VegShell__RequestClose before closing.
+// - Adds a live unsaved/saving indicator badge on the Tools & Settings
+//   Vegetation row and listens for REOPEN_EVENT from the OS-window close modal.
+//
+// 15-Dec-2026 - Version 1.4.0 (ValeVision3D v2.99.43)
+// - Unfolding Vegetation pre-opens the twin-panel Vegetation pop-out window
+//   synchronously inside the click handler (before async library loads) so the
+//   browser's pop-up policy always honours the pop-out by default.
+//
 // 13-Nov-2026 - Version 1.3.0 (ValeVision3D v2.98.4)
 // - Every viewer starts from the project's Show and Transparency; staff capture them with Save.
 //   The device memory is gone, and an old one is forgotten.
@@ -86,7 +113,6 @@
     const Na__VegMenu__SHOW_ID       = 'naVegetationShowToggle';
     const Na__VegMenu__SLIDER_ID     = 'naVegetationTransparencySlider';
     const Na__VegMenu__VALUE_ID      = 'naVegetationTransparencyValue';
-    const Na__VegMenu__DEV_ROWS_ID   = 'naVegetationDevRows';
     const Na__VegMenu__HUB_ID        = 'naVegetationAssetsPanel';               // <-- The Vegetation panel on the left (Na__Vegetation__AssetBrowser__.js)
     const Na__VegMenu__STORAGE_STEM  = 'ValeVision3D__Vegetation__';            // <-- Followed by the project's id: what a device chose before v2.98.4, now forgotten
     // ------------------------------------------------------------
@@ -101,11 +127,13 @@
     // MODULE VARIABLES | What Has Been Wired
     // ------------------------------------------------------------
     const Na__VegMenu__State = {
-        context : null,
-        wired   : false,
-        devDone : false,
-        shell   : null,                                                        // <-- The panels' shell, once this person may place plants: the panel follows the fold
-        data    : null
+        context   : null,
+        wired     : false,
+        devDone   : false,
+        shell     : null,                                                      // <-- The panels' shell, once this person may place plants: the panel follows the fold
+        changes   : null,
+        data      : null,
+        menuBadge : null                                                       // <-- Compact Unsaved / Saving pill on the Tools & Settings row
     };
     // ------------------------------------------------------------
 
@@ -131,9 +159,10 @@
     // ------------------------------------------------------------
     function Na__VegMenu__StartingState(sceneData) {
         Na__VegMenu__ForgetOldChoice();
+        const saved = sceneData.Vegetation__SceneData__DefaultTransparencyPercent;
         return {
             shown               : sceneData.Vegetation__SceneData__ShowByDefault !== false,
-            transparencyPercent : sceneData.Vegetation__SceneData__DefaultTransparencyPercent || 0
+            transparencyPercent : Number.isFinite(saved) ? saved : 30
         };
     }
     // ------------------------------------------------------------
@@ -192,7 +221,21 @@
         Na__VegMenu__State.wired = true;
 
         toggle.addEventListener('click', () => {
-            panel.classList.toggle('is-open');
+            const wasOpen = panel.classList.contains('is-open');
+            if (wasOpen) {
+                const shell = Na__VegMenu__State.shell;
+                const data  = Na__VegMenu__State.data;
+                if (shell && data && data.Na__VegData__IsDirty()) {
+                    shell.Na__VegShell__RequestClose(Na__VegMenu__HUB_ID, { hostDocument : document }).then((closed) => {
+                        if (closed) panel.classList.remove('is-open');
+                    });
+                    return;
+                }
+                panel.classList.remove('is-open');
+                Na__VegMenu__FollowFold();
+                return;
+            }
+            panel.classList.add('is-open');
             Na__VegMenu__FollowFold();
         });
 
@@ -218,97 +261,16 @@
 
 
 // -----------------------------------------------------------------------------
-// REGION | The Dev Rows
+// REGION | Staff Panel Preparation
 // -----------------------------------------------------------------------------
 
-    // HELPER FUNCTION | One Row That Opens Something, with Its Icon
-    // ------------------------------------------------------------
-    // Everything a row opens needs the layer, so it is made here if nothing was planted before.
-    // ------------------------------------------------------------
-    function Na__VegMenu__DevButton(id, text, title, iconName, changes, open) {
-        const button = document.createElement('button');
-        button.type      = 'button';
-        button.id        = id;
-        button.className = 'na-dropdown-menu__action na-dropdown-menu__action--secondary na-scene-row';
-        button.title     = title;
-        button.appendChild(changes.Na__SceneChanges__Icon(iconName));
-        const label = document.createElement('span');
-        label.className   = 'na-scene-row__label';
-        label.textContent = text;
-        button.appendChild(label);
-        button.addEventListener('click', async () => {
-            try {
-                const door = await import('../Na__Vegetation__.js');
-                await door.Na__Vegetation__EnsureStarted();
-                await open();
-            } catch (error) {
-                console.warn('[ValeVision3D Vegetation] ' + text + ' could not open:', error);
-                const context = Na__VegMenu__State.context;
-                if (context && context.showToast) context.showToast(text + ' could not open: ' + (error && error.message), true);
-            }
-        });
-        return button;
-    }
-    // ------------------------------------------------------------
-
-
-    // HELPER FUNCTION | A Small Heading Among the Dev Rows
-    // ------------------------------------------------------------
-    function Na__VegMenu__DevHeading(text) {
-        const heading = document.createElement('div');
-        heading.className   = 'na-dropdown-menu__panel-title';
-        heading.style.marginTop = '12px';
-        heading.style.marginBottom = '0';
-        heading.textContent = text;
-        return heading;
-    }
-    // ------------------------------------------------------------
-
-
-    // HELPER FUNCTION | The Rows Only an Admin Gets
-    // ------------------------------------------------------------
-    function Na__VegMenu__BuildAdminRows(holder, context, changes, data) {
-        holder.appendChild(Na__VegMenu__DevHeading('Line Rules'));
-        holder.appendChild(Na__VegMenu__DevButton('naVegetationLineworkButton', 'Vegetation Linework', 'The demo\'s line rules: every value saves in this project', 'Vegetation', changes, async () => {
-            const panel = await import('./Na__Vegetation__LineworkPanel__.js');
-            await panel.Na__VegLine__Toggle(context);
-        }));
-
-        // DRAWINGS | Off by default (plan, D04). A sheet's viewport has its own tick, in its
-        // render composites. This is for a plan or elevation on screen in the 3D view.
-        holder.appendChild(Na__VegMenu__DevHeading('Drawings'));
-        const liveRow = document.createElement('label');
-        liveRow.className = 'na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle';
-        liveRow.style.marginTop = '8px';
-        const liveText = document.createElement('span');
-        liveText.textContent = 'Show on live plans and elevations';
-        liveRow.appendChild(liveText);
-        const liveTick = document.createElement('input');
-        liveTick.type = 'checkbox';
-        liveTick.id = 'naVegetationLiveDrawingsToggle';
-        liveTick.className = 'na-dropdown-menu__checkbox';
-        liveTick.checked = data.Na__VegData__Current().Vegetation__SceneData__ShowOnLiveDrawings === true;
-        liveTick.addEventListener('change', async () => {
-            data.Na__VegData__Current().Vegetation__SceneData__ShowOnLiveDrawings = liveTick.checked;
-            data.Na__VegData__SetDirty(true);
-            const runtime = await Na__VegMenu__Runtime();
-            runtime.Na__VegRun__SetShown(runtime.Na__VegRun__IsShown());       // <-- A way to ask for a frame, and the sheet stamp stays right
-        });
-        liveRow.appendChild(liveTick);
-        holder.appendChild(liveRow);
-    }
-    // ------------------------------------------------------------
-
-
-    // HELPER FUNCTION | Build the Rows for Staff
+    // HELPER FUNCTION | Prepare the Vegetation Panel and Save Badge for Staff
     // ------------------------------------------------------------
     // The gate only decides what the page offers: the server decides what each save does,
     // whatever a page sends.
     // ------------------------------------------------------------
     async function Na__VegMenu__BuildDevRows() {
         if (Na__VegMenu__State.devDone) return;
-        const holder = document.getElementById(Na__VegMenu__DEV_ROWS_ID);
-        if (!holder) return;
         const gate = await import('../../03__AppUtils/Na__AppUtils__DevGate__.js');
         if (!gate.Na__DevGate__CanCreateAssets()) return;
         if (Na__VegMenu__State.devDone) return;
@@ -319,23 +281,17 @@
         const data    = await import('../02__Core__Data/Na__Vegetation__SceneData__.js');
         changes.Na__SceneChanges__AddStyles();
 
-        // AN ADMIN'S ROWS | The look of the whole project stays in this menu (Adam's answer)
-        if (gate.Na__DevGate__IsAuthoringEnabled()) {
-            holder.hidden = false;
-            const divider = document.createElement('hr');
-            divider.className = 'na-dropdown-menu__panel-divider';
-            holder.appendChild(divider);
-            Na__VegMenu__BuildAdminRows(holder, context, changes, data);
-        }
-
-        // THE PANEL FOLLOWS THE FOLD | Prepared now for the leave-site guard: an admin's drawings
-        // tick can leave unsaved work before the panel has ever opened.
+        // THE PANEL FOLLOWS THE FOLD | Prepared now for the leave-site guard and save badge.
         const shell = await import('./Na__Vegetation__PanelShell__.js');
         await shell.Na__VegShell__Prepare(context);
-        Na__VegMenu__State.shell = shell;
-        Na__VegMenu__State.data  = data;
+        Na__VegMenu__State.shell   = shell;
+        Na__VegMenu__State.changes = changes;
+        Na__VegMenu__State.data    = data;
+        Na__VegMenu__AttachMenuBadge(shell.Na__VegShell__SaveState());
         window.addEventListener(shell.Na__VegShell__CLOSED_EVENT, Na__VegMenu__OnPanelClosed);
         window.addEventListener(shell.Na__VegShell__OPENING_EVENT, Na__VegMenu__OnPanelOpening);
+        window.addEventListener(shell.Na__VegShell__SAVE_STATE_EVENT, Na__VegMenu__OnSaveStateChanged);
+        window.addEventListener(shell.Na__VegShell__REOPEN_EVENT, Na__VegMenu__OnReopenRequested);
         if (Na__VegMenu__IsUnfolded()) Na__VegMenu__OpenPanel();               // <-- Unfolded before these rows were ready
 
         // AN ADMIN IS TOLD WHAT IS WAITING | Nobody else need keep watch
@@ -386,12 +342,35 @@
     // HELPER FUNCTION | The Section Was Unfolded or Folded: the Panel Follows
     // ------------------------------------------------------------
     // Only for someone who may place plants. Anyone else has the two rows, and nothing opens.
+    // Pre-opens the pop-out window synchronously inside the click gesture before awaiting
+    // the library, so the browser allows the default pop-out window without blocking it.
     // ------------------------------------------------------------
     function Na__VegMenu__FollowFold() {
         const shell = Na__VegMenu__State.shell;
         if (!shell) return;
-        if (Na__VegMenu__IsUnfolded()) Na__VegMenu__OpenPanel();
-        else shell.Na__VegShell__Close(Na__VegMenu__HUB_ID);
+        if (Na__VegMenu__IsUnfolded()) {
+            const changes = Na__VegMenu__State.changes;
+            const params  = new URLSearchParams(window.location.search);
+            shell.Na__VegShell__Open({
+                id          : Na__VegMenu__HUB_ID,
+                title       : 'Vegetation',
+                subtitle    : params.get('project') || params.get('project-folder') || '',
+                side        : 'left',
+                twin        : true,
+                icon        : changes ? changes.Na__SceneChanges__Icon('Vegetation', 'na-scene-hub__title-icon') : null,
+                loadingText : 'Loading vegetation library...',
+                popOut      : {
+                    key              : 'Vegetation',
+                    title            : 'Vegetation - ValeVision 3D',
+                    width            : 1260,
+                    height           : 760,
+                    defaultPoppedOut : true
+                }
+            });
+            Na__VegMenu__OpenPanel();
+        } else {
+            shell.Na__VegShell__Close(Na__VegMenu__HUB_ID);
+        }
     }
     // ------------------------------------------------------------
 
@@ -411,6 +390,56 @@
         if (data && data.Na__VegData__IsDirty() && context && context.showToast) {
             context.showToast('Vegetation has unsaved changes. Unfold Vegetation in Tools & Settings to save them.', false);
         }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Attach the Compact Unsaved / Saving Badge to the Tools Row
+    // ------------------------------------------------------------
+    function Na__VegMenu__AttachMenuBadge(initialState) {
+        const toggle = document.getElementById(Na__VegMenu__TOGGLE_ID);
+        if (!toggle || Na__VegMenu__State.menuBadge) return;
+        const badge = document.createElement('span');
+        badge.className = 'na-veg-menu-badge';
+        badge.hidden    = true;
+        const arrow = toggle.querySelector('.na-dropdown-menu__subarrow');
+        if (arrow) toggle.insertBefore(badge, arrow);
+        else toggle.appendChild(badge);
+        Na__VegMenu__State.menuBadge = badge;
+        Na__VegMenu__PaintMenuBadge(initialState || 'saved');
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Paint the Tools Row Badge (Shown When Saving or Unsaved)
+    // ------------------------------------------------------------
+    function Na__VegMenu__PaintMenuBadge(saveState) {
+        const badge = Na__VegMenu__State.menuBadge;
+        if (!badge) return;
+        const show = saveState === 'dirty' || saveState === 'saving';
+        badge.hidden = !show;
+        badge.classList.toggle('na-veg-menu-badge--dirty',  saveState === 'dirty');
+        badge.classList.toggle('na-veg-menu-badge--saving', saveState === 'saving');
+        badge.textContent = saveState === 'saving' ? 'Saving...' : (saveState === 'dirty' ? 'Unsaved' : '');
+    }
+    // ------------------------------------------------------------
+
+
+    // HANDLER | Save State Changed in the Panel Shell
+    // ------------------------------------------------------------
+    function Na__VegMenu__OnSaveStateChanged(event) {
+        const detail = (event && event.detail) || {};
+        Na__VegMenu__PaintMenuBadge(detail.state || 'saved');
+    }
+    // ------------------------------------------------------------
+
+
+    // HANDLER | User Pressed Keep Editing After Closing the OS Pop-Out Window
+    // ------------------------------------------------------------
+    function Na__VegMenu__OnReopenRequested() {
+        const panel = document.getElementById(Na__VegMenu__PANEL_ID);
+        if (panel) panel.classList.add('is-open');
+        Na__VegMenu__FollowFold();
     }
     // ------------------------------------------------------------
 

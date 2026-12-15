@@ -40,6 +40,19 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - ValeVision3D v2.99.60
+// - Added Na__VegRun__SetShadows and Na__VegRun__GetShadows wired into Start, ApplyLineRules
+//   (for Undo/Redo and server merges) and NoteContent so toggling Vegetation Shadows updates
+//   ambient occlusion bypass live.
+//
+// 15-Dec-2026 - ValeVision3D v2.99.55
+// - PaintProxy passes optional Vegetation__Plop__WallNormal to pen.dome for wall-hugging
+//   climber previews.
+//
+// 15-Dec-2026 - ValeVision3D v2.99.51
+// - Dispatches na-vegetation-linerules-changed when line rules apply so open
+//   Asset Browser cards repaint with the updated style signature.
+//
 // 14-Dec-2026 - ValeVision3D v2.99.40
 // - The layer is handed Vegetation__FineLines__Config for lighter ornamental grass linework.
 //
@@ -112,6 +125,7 @@
         Na__VegData__LineRulesToFactors
     } from '../02__Core__Data/Na__Vegetation__SceneData__.js';
     import { Na__VegLib__ResolveRecipe, Na__VegLib__PinAsset } from '../02__Core__Data/Na__Vegetation__Library__.js';
+    import { Na__SceneCache__GetRecipe } from '../../22__System__SceneAssets/Na__SceneAssets__BrowserCache__.js';
     import {
         Na__Vegetation__SetContentStamp,
         Na__Vegetation__AreDrawingsHeld,
@@ -142,7 +156,8 @@
         syncRun      : 0,                                                      // <-- A newer sync stops an older one still building
         shown        : true,
         mode         : 'rendered',
-        transparency : 0
+        transparency : 0,
+        shadows      : false
     };
     // ------------------------------------------------------------
 
@@ -159,10 +174,19 @@
     // once, and its plants are left out by the layer, which finds no recipe for them.
     // ------------------------------------------------------------
     async function Na__VegRun__ReadRecipes(ids) {
+        const sceneData = Na__VegRun__State.sceneData;
+        const pinnedMap = (sceneData && sceneData.Vegetation__SceneData__Assets) || null;
         for (const id of ids) {
             if (Na__VegRun__State.recipes.has(id)) continue;
             try {
-                Na__VegRun__State.recipes.set(id, await Na__VegLib__ResolveRecipe(Na__VegRun__State.sceneData, id));
+                const pinned = pinnedMap && pinnedMap[id];
+                const recipe = pinned || await Na__SceneCache__GetRecipe(
+                    'vegetation',
+                    id,
+                    '',
+                    () => Na__VegLib__ResolveRecipe(sceneData, id)
+                );
+                Na__VegRun__State.recipes.set(id, recipe);
             } catch (error) {
                 Na__VegRun__State.recipes.set(id, null);
                 console.warn('[ValeVision3D Vegetation] ' + id + ' cannot be drawn, so its plants are left out:', error && error.message);
@@ -219,7 +243,7 @@
     function Na__VegRun__PaintProxy(pen, plop, colour) {
         const recipe = Na__VegRun__RecipeFor(plop.Vegetation__Plop__AssetId);
         const shape  = recipe && recipe.Asset__Proxy ? recipe.Asset__Proxy.Proxy__Shape : 'Dome';
-        pen.dome(plop.Vegetation__Plop__PositionMm, Na__VegRun__SizeOf(plop), plop.Vegetation__Plop__YawDeg, colour, shape);
+        pen.dome(plop.Vegetation__Plop__PositionMm, Na__VegRun__SizeOf(plop), plop.Vegetation__Plop__YawDeg, colour, shape, plop.Vegetation__Plop__WallNormal || null);
     }
     // ------------------------------------------------------------
 
@@ -350,6 +374,7 @@
             return;
         }
         const text = keys.join(';') + JSON.stringify(state.sceneData.Vegetation__SceneData__LineRules) + state.transparency
+            + (state.shadows ? '|sh1' : '|sh0')
             + (state.drawings ? JSON.stringify(state.drawings) : '');      // <-- A sheet's line look too, so a picture drawn before it changed is not reused
         let hash = 0x811c9dc5;
         for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
@@ -384,6 +409,9 @@
         const advanced = rules.Vegetation__LineRules__Advanced;
         const weight   = rules.Vegetation__LineRules__LineWeightPx;
 
+        Na__VegRun__State.shadows = Na__VegRun__State.sceneData.Vegetation__SceneData__Shadows === true;
+        layer.setShadows(Na__VegRun__State.shadows);
+
         Object.assign(layer.style, Na__VegData__LineRulesToStyle(rules));
         layer.setLineWeights(weight, weight * rules.Vegetation__LineRules__InnerWeightShare);
         layer.setDepthBias(advanced.Vegetation__LineRulesAdvanced__DepthBias);
@@ -397,6 +425,9 @@
         if (rebuilt) layer.rebuildAll(); else layer.markDirty();
         Na__VegRun__NoteContent();
         Na__RenderLoop__RequestRender();
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('na-vegetation-linerules-changed'));
+        }
     }
     // ------------------------------------------------------------
 
@@ -430,6 +461,7 @@
                 drawings          : (Na__VegRun__State.drawings = config.Vegetation__Drawings__Config || null),   // <-- Kept for the stamp too
                 fineLines         : config.Vegetation__FineLines__Config || null,
                 seeThroughPercent : config.Vegetation__Transparency__Config.Vegetation__Transparency__SeeThroughFromPercent,
+                shadows           : sceneData.Vegetation__SceneData__Shadows === true,
                 host              : {
                     addRenderHook    : (hook) => Na__SceneHooks__Add(context.scene, hook),
                     getLiveFrame     : Na__InteractiveOverlays__GetLiveFrameNumber,
@@ -457,8 +489,10 @@
 
         const shown        = starting ? starting.shown !== false : sceneData.Vegetation__SceneData__ShowByDefault !== false;
         const transparency = starting ? starting.transparencyPercent : sceneData.Vegetation__SceneData__DefaultTransparencyPercent;
+        const shadows      = sceneData.Vegetation__SceneData__Shadows === true;
         Na__VegRun__SetShown(shown);
         Na__VegRun__SetTransparency(transparency);
+        Na__VegRun__SetShadows(shadows);
         await Na__VegRun__SyncPlants();
     }
     // ------------------------------------------------------------
@@ -495,6 +529,20 @@
         if (Na__VegRun__State.layer) Na__VegRun__State.layer.setTransparency(Na__VegRun__State.transparency);
         Na__VegRun__NoteContent();
         Na__RenderLoop__RequestRender();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Toggle Vegetation Shadows (Off Bypasses Ambient Occlusion)
+    // ------------------------------------------------------------
+    function Na__VegRun__SetShadows(enabled) {
+        Na__VegRun__State.shadows = (enabled === true);
+        if (Na__VegRun__State.layer) Na__VegRun__State.layer.setShadows(Na__VegRun__State.shadows);
+        Na__VegRun__NoteContent();
+        Na__RenderLoop__RequestRender();
+    }
+    function Na__VegRun__GetShadows() {
+        return Na__VegRun__State.shadows;
     }
     // ------------------------------------------------------------
 
@@ -569,6 +617,8 @@
         Na__VegRun__SetShown,
         Na__VegRun__IsShown,
         Na__VegRun__SetTransparency,
+        Na__VegRun__SetShadows,
+        Na__VegRun__GetShadows,
         Na__VegRun__SetMode,
         Na__VegRun__GetMode,
         Na__VegRun__GetStats,

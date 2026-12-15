@@ -20,6 +20,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.3.0 (ValeVision3D v2.99.56)
+// - Hosted container support (optional third argument { container }) for the
+//   Visual & Experience Settings pop-out window.
+//
 // 11-Mar-2026 - Version 1.0.0
 // - Initial extraction from index.html into a standalone Dev Tools module.
 //
@@ -122,11 +126,17 @@
 
     // FUNCTION | Initialize Profile Lines Dev Tools Control
     // ------------------------------------------------------------
-    function Na__UiFeature__InitializeProfileLinesControls(pipelineRef, profileLinesConfig) {
-        Na__VisualSettings__InitPanelToggle();                                 // <-- Wire Visual Settings submenu
+    function Na__UiFeature__InitializeProfileLinesControls(pipelineRef, profileLinesConfig, options) {
+        const opts   = (options && typeof options === 'object') ? options : {};
+        const hosted = Boolean(opts.container);
+        if (!hosted) Na__VisualSettings__InitPanelToggle();                     // <-- Wire legacy Visual Settings submenu
 
-        const toggleButton  = document.getElementById(Na__ProfileLines__ButtonId);
-        const statusElement = document.getElementById(Na__ProfileLines__StatusId);
+        const toggleButton  = hosted
+            ? opts.container.querySelector('#' + Na__ProfileLines__ButtonId)
+            : document.getElementById(Na__ProfileLines__ButtonId);
+        const statusElement = hosted
+            ? opts.container.querySelector('#' + Na__ProfileLines__StatusId)
+            : document.getElementById(Na__ProfileLines__StatusId);
         if (!toggleButton) return;                                             // <-- Exit if markup is unavailable
 
         let isProfileLinesOn = Na__ProfileLines__ResolveInitialState(profileLinesConfig);

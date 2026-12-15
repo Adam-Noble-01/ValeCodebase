@@ -59,6 +59,15 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 15-Dec-2026 - Version 1.2.5 (ValeVision3D v2.99.60)
+# - Vegetation__SceneData__Shadows joins Vegetation StartKeys ('show' boolean) so any staff
+#   save can persist the Vegetation Shadows toggle in Visual Settings.
+#
+# 15-Dec-2026 - Version 1.2.4 (ValeVision3D v2.99.46)
+# - Vegetation painted patches ('patch', Uids S0001 on, Vegetation__SceneData__Patches) join
+#   NA_SYSTEMS so any staff save persists painted brush areas with ownership, revert and
+#   palette carry-along on approval, matching paths.
+#
 # 11-Dec-2026 - Version 1.2.3 (ValeVision3D v2.99.35)
 # - Annotations in NA_SYSTEMS: notes pinned to the model ('note', Uids N0001 on) and drawn volumes
 #   ('volume', V0001 on) are saved, owned and put back as people, plants and furnishings are.
@@ -125,12 +134,17 @@ NA_SYSTEMS = {
         'Lists' : [
             {'Kind': 'plop',    'List': 'Vegetation__SceneData__Plops',    'Uid': 'Vegetation__Plop__Uid',    'Prefix': 'A',   'Name': 'Vegetation__Plop__AssetId'},
             {'Kind': 'path',    'List': 'Vegetation__SceneData__Paths',    'Uid': 'Vegetation__Path__Uid',    'Prefix': 'P',   'Name': 'Vegetation__Path__Name'},
+            {'Kind': 'patch',   'List': 'Vegetation__SceneData__Patches',  'Uid': 'Vegetation__Patch__Uid',   'Prefix': 'S',   'Name': 'Vegetation__Patch__Name'},
             {'Kind': 'palette', 'List': 'Vegetation__SceneData__Palettes', 'Uid': 'Vegetation__Palette__Uid', 'Prefix': 'PAL', 'Name': 'Vegetation__Palette__Name'},
         ],
         'Tools' : 'Vegetation__SceneData__Tools',
         'Assets': 'Vegetation__SceneData__Assets',
         'NamedAssets': [('Vegetation__SceneData__Plops', 'Vegetation__Plop__AssetId')],
-        'StartKeys': {'Vegetation__SceneData__ShowByDefault': 'show', 'Vegetation__SceneData__DefaultTransparencyPercent': 'percent'},
+        'StartKeys': {
+            'Vegetation__SceneData__ShowByDefault': 'show',
+            'Vegetation__SceneData__DefaultTransparencyPercent': 'percent',
+            'Vegetation__SceneData__Shadows': 'show',
+        },
     },
     # FURNISHINGS (v2.99.1): pieces from Adam's furniture library, one list. An Asset is a pinned
     # version's row of the library index (its GLB files stay in the library), so a pin is small.
@@ -548,11 +562,16 @@ def na_approve(system, approved, changes, who, by_code=None):
     if system == 'Vegetation':
         working = na_working(system, approved, changes) or {}
         for item_key in list(chosen):
-            if not item_key.startswith('path:'):
+            if item_key.startswith('path:'):
+                record = block['Waiting'][item_key].get('Record') or {}
+                palette_uid = record.get('Vegetation__Path__PaletteUid')
+            elif item_key.startswith('patch:'):
+                record = block['Waiting'][item_key].get('Record') or {}
+                palette_uid = record.get('Vegetation__Patch__PaletteUid')
+            else:
                 continue
-            record = block['Waiting'][item_key].get('Record') or {}
-            palette_key = 'palette:%s' % record.get('Vegetation__Path__PaletteUid')
-            if palette_key in block['Waiting'] and palette_key not in chosen:
+            palette_key = 'palette:%s' % palette_uid
+            if palette_uid and palette_key in block['Waiting'] and palette_key not in chosen:
                 chosen.append(palette_key)
     if not chosen:
         return approved, changes, 0

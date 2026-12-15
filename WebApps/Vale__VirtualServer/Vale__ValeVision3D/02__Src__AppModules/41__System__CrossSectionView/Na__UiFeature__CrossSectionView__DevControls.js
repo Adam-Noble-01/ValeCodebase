@@ -29,6 +29,12 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.0 (ValeVision3D v2.99.58)
+// - Hosted container support ({ container, getHostDocument }) for the combined
+//   Cross Sections pop-out window: caches the enable checkbox directly so
+//   SyncCrossSectionDevCheckbox works after popup adoption, and routes the
+//   Save confirmation dialog into the popped-out window.
+//
 // 02-Oct-2026 - Version 1.0.1 (Cross Sections placeholder, v2.71.4)
 // - The gate's DOM ids are naCrossSectionToolDev*. TrueVision's Cross
 //   Sections placeholder panel (48) uses naCrossSectionDev*, and this app's
@@ -59,6 +65,7 @@
     // MODULE IMPORTS | Confirm Dialog
     // ------------------------------------------------------------
     import { Na__AppUtils__ConfirmDialog__Show } from '../03__AppUtils/Na__AppUtils__ConfirmDialog.js';
+    import { Na__PresentationMode__DevMenu__Confirm } from '../21__System__PresentationMode/Na__PresentationMode__DevMenu__Modal__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Cross Section System Logic
@@ -88,6 +95,12 @@
     const Na__SectDevMenu__PanelId     = 'naCrossSectionToolDevPanel';       // <-- Collapsible submenu panel
     const Na__SectDevMenu__EnableId    = 'naCrossSectionToolDevEnableCheck'; // <-- Enable-for-project checkbox
     const Na__SectDevMenu__SaveBtnId   = 'naCrossSectionToolDevSave';        // <-- Save Cross Section Config button
+    // ------------------------------------------------------------
+
+    // MODULE VARIABLES | Cached Controls (Safe Across Docked and Popped-Out Windows)
+    // ------------------------------------------------------------
+    let Na__SectDevMenu__EnableCheck = null;
+    let Na__SectDevMenu__HostDocFn   = null;
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -145,7 +158,7 @@
     // FUNCTION | Sync the Dev Checkbox to an Enabled State
     // ------------------------------------------------------------
     function Na__UiFeature__SyncCrossSectionDevCheckbox(enabled) {
-        const enableCheck = document.getElementById(Na__SectDevMenu__EnableId);
+        const enableCheck = Na__SectDevMenu__EnableCheck || document.getElementById(Na__SectDevMenu__EnableId);
         if (enableCheck) enableCheck.checked = (enabled === true);
     }
     // ------------------------------------------------------------
@@ -153,24 +166,31 @@
 
     // FUNCTION | Initialize Cross Section Dev Controls
     // ------------------------------------------------------------
-    function Na__UiFeature__InitializeCrossSectionDevControls({ showToast } = {}) {
-        if (!Na__DevGate__IsAuthoringEnabled()) return;                   // <-- Dev menu only on localhost
+    function Na__UiFeature__InitializeCrossSectionDevControls({ container, getHostDocument, showToast } = {}) {
+        if (!Na__DevGate__IsAuthoringEnabled()) return null;                 // <-- Dev menu only for app admins
 
-        const menuItem    = document.getElementById(Na__SectDevMenu__ItemId);
-        const toggleBtn   = document.getElementById(Na__SectDevMenu__ToggleId);
-        const panel       = document.getElementById(Na__SectDevMenu__PanelId);
-        const enableCheck = document.getElementById(Na__SectDevMenu__EnableId);
-        const saveBtn     = document.getElementById(Na__SectDevMenu__SaveBtnId);
+        const hosted      = Boolean(container);
+        const find        = (id) => (hosted ? container.querySelector('#' + id) : document.getElementById(id));
+        const menuItem    = hosted ? null : document.getElementById(Na__SectDevMenu__ItemId);
+        const toggleBtn   = hosted ? null : document.getElementById(Na__SectDevMenu__ToggleId);
+        const panel       = hosted ? container : document.getElementById(Na__SectDevMenu__PanelId);
+        const enableCheck = find(Na__SectDevMenu__EnableId);
+        const saveBtn     = find(Na__SectDevMenu__SaveBtnId);
 
-        if (!menuItem || !enableCheck || !saveBtn) return;                   // <-- Guard: DOM not ready
+        if ((!hosted && !menuItem) || !enableCheck || !saveBtn) return null; // <-- Guard: DOM not ready
 
-        menuItem.style.display = '';                                         // <-- Reveal the dev section
+        Na__SectDevMenu__EnableCheck = enableCheck;
+        Na__SectDevMenu__HostDocFn   = typeof getHostDocument === 'function' ? getHostDocument : null;
+
+        if (!hosted) {
+            menuItem.style.display = '';                                     // <-- Reveal the dev section
+        }
 
         // SET INITIAL CHECKBOX STATE
         enableCheck.checked = Na__CrossSection__IsFeatureEnabled();
 
         // WIRE SUBMENU OPEN/CLOSE TOGGLE
-        if (toggleBtn && panel) {
+        if (!hosted && toggleBtn && panel) {
             toggleBtn.addEventListener('click', () => {
                 const isOpen = panel.classList.contains('is-open');
                 panel.classList.toggle('is-open', !isOpen);
@@ -186,17 +206,23 @@
         // WIRE SAVE BUTTON
         saveBtn.addEventListener('click', async () => {
             const enabled = Na__CrossSection__IsFeatureEnabled();
-
-            const confirmed = await Na__AppUtils__ConfirmDialog__Show({
-                title        : 'Save Cross Section Config?',
-                message      : `This will ${enabled ? 'ENABLE' : 'DISABLE'} the cross section tool for this model in project.json (including the current section style).`,
-                confirmLabel : 'Save',
-                isDestructive: false
-            });
+            const dialog  = {
+                title         : 'Save Cross Section Config?',
+                message       : `This will ${enabled ? 'ENABLE' : 'DISABLE'} the cross section tool for this model in project.json (including the current section style).`,
+                confirmLabel  : 'Save',
+                isDestructive : false
+            };
+            const hostDoc   = (typeof Na__SectDevMenu__HostDocFn === 'function' ? Na__SectDevMenu__HostDocFn() : null)
+                || (panel && panel.ownerDocument) || document;
+            const confirmed = (hostDoc && hostDoc !== document)
+                ? await Na__PresentationMode__DevMenu__Confirm(Object.assign({ hostDocument : hostDoc }, dialog))
+                : await Na__AppUtils__ConfirmDialog__Show(dialog);
             if (!confirmed) return;
 
             await Na__SectDevMenu__SaveToProject(showToast);
         });
+
+        return { sync : Na__UiFeature__SyncCrossSectionDevCheckbox };
     }
     // ------------------------------------------------------------
 

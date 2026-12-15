@@ -95,6 +95,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - ValeVision3D v2.99.65
+// - Live collaboration: the record's drawing keys are noted as loaded (Na__LocalMirror__NoteLoaded),
+//   before anything edits them: what a checked save and a live change are judged against.
+//
 // 11-Dec-2026 - ValeVision3D v2.99.35
 // - Annotations (18__System__Annotations): the record's Annotations__SceneData is dispatched with the
 //   people's, plants' and furnishings', with or without a key.
@@ -619,6 +623,7 @@
     import { Na__DrawView__RenderPreset__RenderFrame } from '../40__System__DrawingViewCore/Na__DrawView__RenderPreset__.js';
     import { Na__DrawMarkup__SyncFrame } from '../40__System__DrawingViewCore/Na__DrawView__MarkupMount__.js';
     import { Na__DrawData__LOADED_EVENT } from '../40__System__DrawingViewCore/Na__DrawView__ProjectData__.js';
+    import { Na__LocalMirror__NoteLoaded } from '../03__AppUtils/Na__AppUtils__LocalProjectMirror__.js';   // <-- Live collaboration: what this window saw of the record's drawing keys
     import { Na__FloorPlanMode__HandleResize } from '../42__System__FloorPlanViews/Na__FloorPlan__ModeController__.js';
     import { Na__ElevationMode__HandleResize } from '../45__System__ElevationViews/Na__Elevation__ModeController__.js';
     // ------------------------------------------------------------
@@ -874,6 +879,7 @@
                 // Before the first project dispatch below, so every listener
                 // and every later save sees the document the app is running.
                 Na__CfApi__SetLoadedProjectData(projectData);
+                Na__LocalMirror__NoteLoaded(projectData);                     // <-- Live collaboration: the drawing keys as fetched, the base of every checked save
 
                 // STORE PROJECT DATA AND CAMERA CONFIG (supports both key formats)
                 Na__Saved__ProjectData         = projectData;                // <-- Hoisted for ResolveDefaultLaunchScene after orbit cube loads

@@ -149,6 +149,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.14 (ValeVision3D v2.99.65)
+// - LIVE COLLABORATION'S FACADE (73__System__LiveCollaboration, rule 2). SheetNormaliser,
+//   AdoptLiveNotes, PutBackLiveNotes and SyncNotes: the loaded editor's own functions once it
+//   is here, and before that null, skipped, false and false, loading nothing. The sheet
+//   records unit is imported once the entry modules have loaded (it is in the mode
+//   controller's graph already): beside them it could load first and break the editor.
+//
 // 02-Dec-2026 - Version 1.1.13 (ValeVision3D v2.99.25)
 // - A CLIENT LINK READS PUBLISHED DRAWINGS (Adam, 02-Dec-2026, asked who a published-drawing link
 //   opens for: "Clients too"). On a client link the editor is offered - as the read-only viewer, which
@@ -565,11 +572,19 @@
 
     // HELPER FUNCTION | Import the Editor's Entry Modules
     // ------------------------------------------------------------
-    // The mode controller brings the rest of the editor with it. The other six
+    // The mode controller brings the rest of the editor with it. The other seven
     // are already in its graph; they are named here for the facade and the
     // Dev section to call (modelSource: the design phase a viewport draws,
-    // for the Dev bake). Literal specifiers, so the module graph harness
-    // walks the editor too.
+    // for the Dev bake; records: the sheet normaliser live collaboration
+    // compares copies through). Literal specifiers, so the module graph
+    // harness walks the editor too.
+    // THE RECORDS UNIT IS IMPORTED AFTER THE REST, NEVER BESIDE THEM. It sits
+    // in a cycle with SheetModel__State, which reads its constants as it
+    // loads. Named beside the others it was an entry of its own, and when
+    // the browser reached it first the editor died with "Cannot access
+    // 'Na__LeRec__KIND_2D' before initialization" (15-Dec-2026: now and then
+    // headless, every time in a real window with a warm cache). Asked for
+    // once the mode controller's graph has run, it is already loaded.
     // ------------------------------------------------------------
     function Na__LeLoad__ImportEditor() {
         return Promise.all([
@@ -580,7 +595,9 @@
             import('../20__System__Viewports/Na__LayoutEditor__Viewport3d__.js'),
             import('../60__Feature__PdfExport/Na__LayoutEditor__PdfExporter__.js'),
             import('../20__System__Viewports/Na__LayoutEditor__ModelSource__.js')
-        ]).then(([mode, model, spec, config, viewport3d, pdf, modelSource]) => ({ mode, model, spec, config, viewport3d, pdf, modelSource }));
+        ]).then(([mode, model, spec, config, viewport3d, pdf, modelSource]) =>
+            import('../07__Core__SheetData/Na__LayoutEditor__SheetRecords__.js')
+                .then((records) => ({ mode, model, spec, config, viewport3d, pdf, modelSource, records })));
     }
     // ------------------------------------------------------------
 
@@ -996,6 +1013,24 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | What Live Collaboration Asks of the Editor (the same answer either side of the load)
+    // ------------------------------------------------------------
+    // SheetNormaliser: the loaded editor fills a sheet's defaults in place
+    // the first time it reads it, so two copies of a sheet are compared
+    // through the editor's own function; before the load no sheet has been
+    // filled, and copies compare as stored (null). The drawing notes are
+    // only ever loaded by the editor: before the load this window holds none
+    // to take a live copy over, or to put back.
+    // ------------------------------------------------------------
+    function Na__LeLoad__SheetNormaliser() { return Na__LeLoad__Editor ? Na__LeLoad__Editor.records.Na__LeRec__NormaliseSheet : null; }
+    function Na__LeLoad__AdoptLiveNotes(options) {
+        return Na__LeLoad__Editor ? Na__LeLoad__Editor.spec.Na__LeSpec__AdoptLive(options) : Promise.resolve({ ok : false, skipped : true });
+    }
+    function Na__LeLoad__PutBackLiveNotes(doc) { return !!Na__LeLoad__Editor && Na__LeLoad__Editor.spec.Na__LeSpec__PutBackLive(doc) === true; }
+    function Na__LeLoad__SyncNotes(options)    { return Na__LeLoad__Editor ? Na__LeLoad__Editor.spec.Na__LeSpec__Sync(options) : Promise.resolve(false); }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Labels: the Config's Wording Once Loaded, the Caller's Fallback Before
     // ------------------------------------------------------------
     function Na__LeLoad__GetLabel(keySuffix, fallback) {
@@ -1254,6 +1289,10 @@
         Na__LeLoad__GetActiveSheet,
         Na__LeLoad__IsDirty,
         Na__LeLoad__IsSpecDirty,
+        Na__LeLoad__SheetNormaliser,                                             // <-- Live collaboration (v2.99.65), these four
+        Na__LeLoad__AdoptLiveNotes,
+        Na__LeLoad__PutBackLiveNotes,
+        Na__LeLoad__SyncNotes,
         Na__LeLoad__GetLabel,
         Na__LeLoad__FormatLabel,
         Na__LeLoad__Require,

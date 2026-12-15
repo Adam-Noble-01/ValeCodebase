@@ -49,6 +49,11 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 15-Dec-2026 - Version 1.4.4 (ValeVision3D v2.99.65)
+# - drawing_keys_digest() and DRAWING_KEYS_BASE_HEADER: one digest over the four keys a drawings
+#   save writes (DRAWINGS_RECORD_KEYS), so a save that read them, merged and writes is refused if
+#   any of them moved meanwhile (live collaboration's checked save).
+#
 # 11-Dec-2026 - Version 1.4.3 (ValeVision3D v2.99.35)
 # - send_json_file takes trim: a function the document passes through before it is sent, for a
 #   client link's copy of the record (annotations not ticked for clients). Without it, as before.
@@ -139,6 +144,7 @@ SIBLING_FILES            = frozenset({
 DRAWINGS_BLOCK_KEY       = 'LayoutEditor__DrawingsData'
 DRAWINGS_SAVED_ISO_KEY   = 'LayoutEditor__DrawingsData__SavedIso'
 DRAWINGS_BASE_HEADER     = 'X-ValeVision-Drawings-Base'
+DRAWING_KEYS_BASE_HEADER = 'X-ValeVision-Drawing-Keys-Base'                       # <-- drawing_keys_digest() of the record a checked save read before it merged
 
 REPLACE_RETRY_DELAYS_S   = (0.05, 0.1, 0.2, 0.4, 0.8)                             # <-- A file held open by a reader can refuse a rename for a moment (Windows)
 TEMP_SUFFIX              = '.tmp'
@@ -570,5 +576,18 @@ def drawings_fingerprint(document):
         'savedIso': saved_iso if isinstance(saved_iso, str) else None,
         'digest'  : 'sha1:' + hashlib.sha1(canonical).hexdigest()
     }
+
+
+def drawing_keys_digest(document):
+    """
+    'sha1:...' over the four keys a drawings save writes (DRAWINGS_RECORD_KEYS), as the
+    document holds them: canonical JSON, a missing key left out. A page that read them
+    (GET .../live/drawings) sends it back with its write (DRAWING_KEYS_BASE_HEADER), and
+    the write is refused when any of the four has changed since.
+    """
+    held = document if isinstance(document, dict) else {}
+    keys = {name: held[name] for name in sorted(DRAWINGS_RECORD_KEYS) if name in held}
+    canonical = json.dumps(keys, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+    return 'sha1:' + hashlib.sha1(canonical).hexdigest()
 
 # endregion -------------------------------------------------------------------

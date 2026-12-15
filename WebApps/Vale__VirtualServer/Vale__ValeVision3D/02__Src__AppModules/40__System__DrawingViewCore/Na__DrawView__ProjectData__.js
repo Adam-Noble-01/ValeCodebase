@@ -74,6 +74,10 @@
 //   - The Legacy Migration region (its title's "PORT NOTE divergence 3" is TrueVision's own note: drawings
 //     nested in the presentation block before TrueVision3D v2.21.0) is kept verbatim and is inert here:
 //     no ValeVision project has them, so HasLegacyDrawings is always false.
+//   - LIVE COLLABORATION (v2.99.65): Load's options, IsSaving, ChangedSheetIds and the merged-save adoption
+//     are TrueVision3D's 1.9.0 (v2.190.23, 14-Dec-2026; read at 051fb087), taken alone. Its Scene Sync load
+//     hooks, HealMirror and the R2 half of its save are not here: one store, so one write, and the checked
+//     save is the record client's (Na__LocalMirror__CheckedMergeKeys).
 // - Back-port     : R2 judging, once switched on and proved (TrueVision's v2.146.0 log lists R2 as not
 //                   judged). The Layout Mode switch only if TrueVision takes it (DR-25). The document code:
 //                   were TrueVision to export the same accessor (answering its own ?project= code), the
@@ -83,6 +87,19 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.6.2 (ValeVision3D v2.99.65)
+// - LIVE COLLABORATION (Adam, 15-Dec-2026: "allowing agents to also use the app, showing a chip
+//   and allowing live drawings without the annouing refresh"). Load takes options
+//   ({ remote, actor, merged, adopted, keepDirty }) and says so on its event: a live adopt, not
+//   a project load. IsSaving. Where the server has the live routes, Save is a CHECKED save
+//   (Na__LocalMirror__CheckedMergeKeys): it is no longer refused when the drawings were saved
+//   elsewhere, it merges with them sheet by sheet (the live copy wins a clash, this window's is
+//   set aside), and the window then shows the merged drawings. A server without the routes
+//   saves as before, behind the drawings save guard.
+// - Exports PRESENTATION_KEY, CROSSSECTION_KEY and Normalise for the live collaboration system
+//   (73): the scenes and the sections are taken in live beside the drawings, and a block the
+//   record never had is compared as the empty block this window builds for it.
+//
 // 26-Nov-2026 - Version 1.6.1 (ValeVision3D v2.99.11)
 // - Copy: a manager or an app admin saves here now (the Layout Editor's drawings gate).
 //
@@ -186,7 +203,12 @@
     // ------------------------------------------------------------
     // @delegate: ../03__AppUtils/Na__AppUtils__LocalProjectMirror__.js
     // ------------------------------------------------------------
-    import { Na__LocalMirror__MergeKeys, Na__LocalMirror__DrawingsFingerprint } from '../03__AppUtils/Na__AppUtils__LocalProjectMirror__.js';
+    import {
+        Na__LocalMirror__MergeKeys,
+        Na__LocalMirror__DrawingsFingerprint,
+        Na__LocalMirror__CanCheckSaves,                                         // <-- Live collaboration: does this server answer the checked save's read
+        Na__LocalMirror__CheckedMergeKeys                                       // <-- Live collaboration: the save that never puts back what someone else saved
+    } from '../03__AppUtils/Na__AppUtils__LocalProjectMirror__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | The Document Code's Two Sources (ValeVision only, DR-11)
@@ -491,7 +513,8 @@
     // module whether it has been initialised yet is a race waiting to be lost,
     // and losing it would silently skip the migration and look like data loss.
     // ------------------------------------------------------------
-    function Na__DrawData__Load(block, projectCode, sceneConfigIn) {
+    function Na__DrawData__Load(block, projectCode, sceneConfigIn, options) {
+        const loadOptions = (options && typeof options === 'object') ? options : {};   // <-- { remote, actor, merged, adopted, keepDirty }: a live adopt, not a project load
         const hasNewBlock = Boolean(block && typeof block === 'object' && !Array.isArray(block));
         const sceneConfig = sceneConfigIn || Na__PresentationMode__ProjectJson__GetActiveConfig();
 
@@ -523,7 +546,15 @@
         Na__DrawData__BaseKnown   = Na__DrawData__LearnBase();
 
         window.dispatchEvent(new CustomEvent(Na__DrawData__CHANGED_EVENT, {
-            detail : { reason : 'loaded', projectCode : Na__DrawData__ProjectCode }
+            detail : {
+                reason      : 'loaded',
+                projectCode : Na__DrawData__ProjectCode,
+                remote      : loadOptions.remote === true,                   // <-- Taken in live from the server (an agent's or another window's save)
+                actor       : loadOptions.actor || null,
+                merged      : loadOptions.merged === true,                   // <-- This window's own save, merged with the server's
+                adopted     : Array.isArray(loadOptions.adopted) ? loadOptions.adopted.slice() : null,   // <-- The sheets the server's copy changed: their undo steps go
+                keepDirty   : loadOptions.keepDirty === true                 // <-- The block still holds this window's unsaved sheet edits
+            }
         }));
         return Na__DrawData__Block;
     }
@@ -817,6 +848,49 @@
 // REGION | Save Path (R2 via the Worker, then the local copy)
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | The Sheets Whose Records Differ Between Two Drawings Blocks
+    // ------------------------------------------------------------
+    // By Sheet__Id, on the records as stored (canonical JSON). A sheet in one
+    // block only counts as changed. Used to tell the undo history which
+    // sheets a merged save took from the server.
+    // ------------------------------------------------------------
+    function Na__DrawData__ChangedSheetIds(before, after) {
+        const canon = (value) => {
+            const sortKeys = (node) => {
+                if (Array.isArray(node)) return node.map(sortKeys);
+                if (!node || typeof node !== 'object') return node;
+                const out = {};
+                Object.keys(node).sort().forEach((name) => { if (node[name] !== undefined) out[name] = sortKeys(node[name]); });
+                return out;
+            };
+            return JSON.stringify(sortKeys(value));
+        };
+        const byId = (block) => {
+            const map  = new Map();
+            const list = (block && Array.isArray(block[Na__DrawData__SHEETS_KEY])) ? block[Na__DrawData__SHEETS_KEY] : [];
+            list.forEach((sheet) => { if (sheet && sheet.Sheet__Id !== undefined) map.set(String(sheet.Sheet__Id), canon(sheet)); });
+            return map;
+        };
+        const was = byId(before);
+        const now = byId(after);
+        const ids = new Set([ ...was.keys(), ...now.keys() ]);
+        return [ ...ids ].filter((id) => was.get(id) !== now.get(id));
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Save, Counted: a Live Adopt Waits While a Save Is on Its Way
+    // ------------------------------------------------------------
+    let Na__DrawData__SavesRunning = 0;
+    async function Na__DrawData__Save(showToast, report, registerKeys) {
+        Na__DrawData__SavesRunning += 1;
+        try { return await Na__DrawData__SaveNow(showToast, report, registerKeys); }
+        finally { Na__DrawData__SavesRunning -= 1; }
+    }
+    function Na__DrawData__IsSaving() { return Na__DrawData__SavesRunning > 0; }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Save the Drawings Block and the Scene Links to R2 (and the Local Copy)
     // ------------------------------------------------------------
     // Hands the blocks this system owns to the Worker, which does the
@@ -839,8 +913,15 @@
     // report (optional object): report.local receives the local copy's result,
     // { ok, skipped, error }, and the caller then owns saying where the save
     // landed. Without one, only a local failure is shown, as an error.
+    //
+    // LIVE COLLABORATION (v2.99.65). Where the server has the live routes the
+    // one write is a CHECKED save: the server's drawing keys are read first
+    // and each key is decided against the copy this window last saw, so a
+    // sheet an agent or another window saved meanwhile is kept, not put back.
+    // report.setAside then lists what the live copy won. registerKeys.overwrite
+    // (true, or key names) writes this window's copy whatever the server holds.
     // ------------------------------------------------------------
-    async function Na__DrawData__Save(showToast, report, registerKeys) {
+    async function Na__DrawData__SaveNow(showToast, report, registerKeys) {
         const toast       = (typeof showToast === 'function') ? showToast : () => {};
         const projectCode = Na__DrawData__GetProjectCode();
 
@@ -871,7 +952,8 @@
         // that loaded them before another window saved would write every
         // sheet back to how it had them, and R2 is written first, so the local
         // server's own refusal would come too late for it.
-        const guard = await Na__DrawData__CheckBase();
+        const checked = await Na__LocalMirror__CanCheckSaves();                 // <-- Live collaboration: a checked save merges with what was saved elsewhere, so it is not refused for it
+        const guard   = checked ? { ok : true, message : null } : await Na__DrawData__CheckBase();
         if (!guard.ok) {
             console.warn('[ValeVision3D] Drawings save refused: ' + guard.message);
             toast(guard.message, true);
@@ -916,11 +998,17 @@
             if (registerKeys && registerKeys.local) Object.assign(localKeys, registerKeys.local);   // <-- One store now: the register's local keys ride in the same write
             if (report && typeof report === 'object') report.localKeys = localKeys;
 
-            // THE ONE WRITE | merged into the record on the server, judged by the drawings save guard
-            const local = await Na__LocalMirror__MergeKeys(localKeys, mirrorOptions);
+            // THE ONE WRITE | merged into the record on the server: checked key by key against what
+            // this window last saw (live collaboration), or judged by the drawings save guard
+            const local = checked
+                ? await Na__LocalMirror__CheckedMergeKeys(localKeys, Object.assign({}, mirrorOptions || {}, { overwrite : (registerKeys && registerKeys.overwrite) || null }))
+                : await Na__LocalMirror__MergeKeys(localKeys, mirrorOptions);
             if (report && typeof report === 'object') { report.local = local; if (registerKeys && registerKeys.localFirst) report.localFirstWritten = !!local.ok; }
             if (!local.ok) {
-                if (local.conflict) {
+                if (local.conflict && local.keysMoved) {
+                    if (report && typeof report === 'object') report.conflict = true;
+                    toast('Not saved: the drawings were being saved elsewhere at the same moment. Save again.', true);
+                } else if (local.conflict) {
                     if (report && typeof report === 'object') report.conflict = true;
                     toast(Na__DrawData__ConflictWords(local.drawings), true);
                 } else {
@@ -929,7 +1017,13 @@
                 return false;
             }
 
+            // WHAT THE SERVER HOLDS NOW | The window takes in the server's drawings when they came into the save
+            const written    = (local.written && typeof local.written === 'object') ? local.written : {};
+            const fromServer = written[Na__DrawData__BLOCK_KEY];
+            const takeServer = !!fromServer && (!!(local.merged && local.merged[Na__DrawData__BLOCK_KEY]) || (local.keptLive || []).indexOf(Na__DrawData__BLOCK_KEY) >= 0);
+
             if (report) report.cloudSaved = true;                                 // <-- "Landed": the callers' word for the store of record
+            if (report) report.setAside = local.setAside || [];                   // <-- What the live copy won: this window's copies, for Put mine back
             Na__DrawData__GetBlock()[Na__DrawData__SAVED_ISO_KEY] = stampIso;      // <-- The live block now says when it was saved
             if (local.drawings) { Na__DrawData__Base = local.drawings.digest || null; Na__DrawData__BaseJudged = true; }   // <-- The record's new identity: the next save is built on this one
             else if (!Na__DrawData__BaseJudged) Na__DrawData__Base = 'iso:' + stampIso;
@@ -945,6 +1039,13 @@
 
             stepContext.local = local;
             await Na__DrawData__RunSaveSteps('after', stepContext);                  // <-- The record has the drawings: the steps adopt their pointers and tidy up
+            // THE SERVER'S DRAWINGS CAME INTO THIS SAVE | The window shows what was saved: the merged block
+            if (takeServer) {
+                const adopted = JSON.parse(JSON.stringify(fromServer));
+                const sentIds = Na__DrawData__ChangedSheetIds(cloudKeys[Na__DrawData__BLOCK_KEY], fromServer);
+                Na__DrawData__Load(adopted, projectCode, undefined, { remote : true, merged : true, adopted : sentIds });
+                console.log('[ValeVision3D] Drawings saved, merged with what was saved on the server since this window last saw it; the window now shows the merged drawings.');
+            }
             if (!(report && typeof report === 'object')) {
                 const failed = stepNotes.filter((entry) => entry.error).map((entry) => entry.message);
                 if (failed.length) toast(failed.join(' '), true);
@@ -1067,6 +1168,8 @@
         Na__DrawData__FLOOR_PLANS_KEY,
         Na__DrawData__ELEVATIONS_KEY,
         Na__DrawData__SHEETS_KEY,
+        Na__DrawData__PRESENTATION_KEY,                                      // <-- Live collaboration (v2.99.65): the two keys a drawings save carries beside the block
+        Na__DrawData__CROSSSECTION_KEY,
         Na__DrawData__SAVED_ISO_KEY,
         Na__DrawData__SCENE_PLAN_ID_KEY,
         Na__DrawData__SCENE_ELEVATION_ID_KEY,
@@ -1077,6 +1180,7 @@
         Na__DrawData__RegisterPayloadGuard,
         Na__DrawData__RegisterSaveStep,
         Na__DrawData__GetBlock,
+        Na__DrawData__Normalise,                                             // <-- Live collaboration (v2.99.65): a copy is compared as this window would hold it
         Na__DrawData__Load,
         Na__DrawData__GetProjectCode,
         Na__DrawData__IsLoaded,
@@ -1095,6 +1199,7 @@
         Na__DrawData__IsFloorPlanScene,
         Na__DrawData__IsElevationScene,
         Na__DrawData__IsDrawingScene,
+        Na__DrawData__IsSaving,                                              // <-- Live collaboration (v2.99.65): a live adopt waits for a save on its way
         Na__DrawData__Save
     };
     // ------------------------------------------------------------

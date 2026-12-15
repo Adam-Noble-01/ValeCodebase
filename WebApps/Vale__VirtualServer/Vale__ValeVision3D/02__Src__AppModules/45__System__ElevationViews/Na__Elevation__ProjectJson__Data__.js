@@ -105,6 +105,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.2 (ValeVision3D v2.99.65)
+// - Exports Normalise: live collaboration (73) compares two copies of an elevation through it.
+//
 // 26-Nov-2026 - Version 1.1.1 (ValeVision: the ground cut, v2.99.6)
 // - Elevation__FrontCut: a plain elevation can cut at its plane, white with a
 //   ground line. IsFrontCut (a section is never one), IsCut (either kind of
@@ -1001,6 +1004,7 @@
         Na__ElevData__FindSceneFor,
         Na__ElevData__GetAnnotations,
         Na__ElevData__GetDimensions,
+        Na__ElevData__Normalise,                                             // <-- Live collaboration compares elevations through it (73)
         Na__ElevData__STYLE_KEYS                                             // <-- ValeVision only (DR-32 D33, K2 X2)
     };
     // ------------------------------------------------------------

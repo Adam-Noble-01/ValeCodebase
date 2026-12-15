@@ -33,6 +33,20 @@
 //   of every file it overwrites (<project>/ProjectData__Revisions/).
 // - SIGN-IN. Writes need a signed-in user at the authoring level; a 401 or 403
 //   comes back as { ok:false, error } with the server's words.
+// - LIVE COLLABORATION (v2.99.65). Every write says which window made it
+//   (Na__AppUtils__LiveIdentity__), so a tab can tell its own saves from
+//   everyone else's in the project's live events (LiveEvents); Announce says
+//   what this window's driver is doing.
+// - THE CHECKED SAVE (CheckedMergeKeys), TrueVision's rule: "the live version
+//   should always win" (Adam, 14-Dec-2026). The drawing keys are read as the
+//   server holds them (ReadDrawingKeys) and each is decided against the copy
+//   this window last saw (NoteLoaded, GetSeen, AdoptKey): a key only this
+//   window changed is written; a key only the server's side changed is left
+//   alone; a key both changed goes to its registered merge (RegisterKeyMerge),
+//   and with no merge the server's copy stays and this window's is set aside.
+//   The write carries the digest of the read, so a save that lands in between
+//   is found and this one reads again. A server without the route saves as
+//   before, judged by the drawings save guard.
 //
 // INTEGRATION:
 // - Na__DrawView__ProjectData__ calls MergeKeys for every drawings save, and
@@ -48,10 +62,20 @@
 // - Parity        : diverged (DIV-4: identical names and signatures, different transport)
 // - Divergences   : the transport is ValeVision 3D's own server API (Server__Api/Api__ValeVision3D), which is
 //                   the store of record, not a mirror of R2; the merge happens on the server (PATCH).
+//                   LIVE COLLABORATION: the checked save lives here, not in the Na__CfApi__ facade
+//                   (TrueVision's is its R2 client's, 1.7.0, v2.190.23): this module is the record's one
+//                   client. The live feed is asked for (LiveEvents answers the events since a number),
+//                   never streamed: the API's workers are synchronous.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 2.1.1 (ValeVision3D v2.99.65)
+// - Live collaboration, from TrueVision3D v2.190.23: identity headers on every write; LiveEvents,
+//   Announce and ReadDrawingKeys over the API's live routes; NoteLoaded, GetSeen, AdoptKey,
+//   RegisterKeyMerge, CanCheckSaves and CheckedMergeKeys (the checked save); the
+//   na-localmirror-project-saved and na-localmirror-set-aside events.
+//
 // 04-Nov-2026 - Version 2.1.0 (ValeVision3D v2.85.0)
 // - ReadKey: one key of the record as the server holds it now, for a save that replaces a
 //   whole key and must first find out whether it changed meanwhile.
@@ -80,6 +104,11 @@
     } from './Na__AppUtils__ProjectLoader.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | Which Window Is Writing (live collaboration)
+    // ------------------------------------------------------------
+    import { Na__LiveId__Headers } from './Na__AppUtils__LiveIdentity__.js';
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -97,6 +126,21 @@
     ];
     const Na__LocalMirror__ServerName         = 'the ValeVision 3D server';
     const Na__LocalMirror__DrawingsBaseHeader = 'X-ValeVision-Drawings-Base';       // <-- The drawings fingerprint a save was built on (the server's DRAWINGS_BASE_HEADER)
+    const Na__LocalMirror__KeysBaseHeader     = 'X-ValeVision-Drawing-Keys-Base';   // <-- The digest of the drawing keys a checked save read (the server's DRAWING_KEYS_BASE_HEADER)
+    // ------------------------------------------------------------
+
+    // MODULE CONSTANTS | Live Collaboration: the Checked Save
+    // ------------------------------------------------------------
+    const Na__LocalMirror__DRAWING_KEYS       = [                                   // <-- The keys a drawings save writes (the server's DRAWINGS_RECORD_KEYS)
+        'LayoutEditor__DrawingsData',
+        'PresentationMode__SavedCameraScenes',
+        'CrossSection__SceneData',
+        'LayoutEditor__DrawingRegister'
+    ];
+    const Na__LocalMirror__SAVED_EVENT        = 'na-localmirror-project-saved';     // <-- detail : { keys, written, merged, keptLive, setAside, nothing }
+    const Na__LocalMirror__SET_ASIDE_EVENT    = 'na-localmirror-set-aside';         // <-- detail : { entries }
+    const Na__LocalMirror__ABSENT             = '#absent';                          // <-- A key the record does not have
+    const Na__LocalMirror__CheckedTries       = 3;                                  // <-- A write the server found built on a moved record is read, decided and written again
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -157,7 +201,7 @@
             const response = await fetch(url, {
                 method      : method || 'POST',
                 credentials : 'same-origin',                                                         // <-- The sign-in cookie: writes need the authoring level
-                headers     : Object.assign({ 'Content-Type' : 'application/json' }, headers || {}),
+                headers     : Object.assign({ 'Content-Type' : 'application/json' }, Na__LiveId__Headers(), headers || {}),   // <-- Which window writes, and the agent driving it if one is
                 body        : JSON.stringify(payload)
             });
             const answer = await response.json().catch(() => null);                                  // <-- The API always answers in JSON
@@ -169,8 +213,9 @@
             }
             if (response.status === 409 && answer && answer.conflict) {
                 const result = Na__LocalMirror__Result(false, false, answer.error || 'the drawings on disk are not the ones this window loaded');
-                result.conflict = true;
-                result.drawings = answer.drawings || null;
+                result.conflict  = true;
+                result.keysMoved = answer.keysMoved === true;                                        // <-- A checked save: the drawing keys moved between its read and this write
+                result.drawings  = answer.drawings || null;
                 return result;
             }
             if (response.status === 401) return Na__LocalMirror__Result(false, false, 'sign in to save (your session has ended)');
@@ -223,7 +268,9 @@
         if (!place) return Na__LocalMirror__Result(false, false, 'no project for this page (?project= names none the library has)');
         const headers = {};
         if (options && options.drawingsBase !== undefined) headers[Na__LocalMirror__DrawingsBaseHeader] = options.drawingsBase || 'none';   // <-- null: the project had no drawings block when it was loaded
-        return Na__LocalMirror__PostJson(place.dataUrl, place.origin, partialObject, headers, 'PATCH');    // <-- Merged on the server, under its lock
+        const result = await Na__LocalMirror__PostJson(place.dataUrl, place.origin, partialObject, headers, 'PATCH');    // <-- Merged on the server, under its lock
+        if (result.ok) Na__LocalMirror__NoteWritten(partialObject);              // <-- Live collaboration: what was written is what the server holds
+        return result;
     }
     // ------------------------------------------------------------
     // ------------------------------------------------------------
@@ -300,6 +347,364 @@
         if (!place) return Na__LocalMirror__Result(false, false, 'no project for this page (?project= names none the library has)');
 
         return Na__LocalMirror__PostJson(`${place.dataUrl}/files/${encodeURIComponent(fileName)}`, place.origin, dataObject);
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// REGION | Live Collaboration (the feed, presence and the checked save)
+// -----------------------------------------------------------------------------
+
+    // MODULE STATE | What This Window Last Saw of Each Drawing Key on the Server
+    // ------------------------------------------------------------
+    const Na__LocalMirror__Seen      = new Map();                                // <-- key -> canonical JSON of the server's copy as this window last saw it
+    const Na__LocalMirror__KeyMerges = new Map();                                // <-- key -> merge({ key, base, mine, theirs }) -> { value, setAside } | null
+    let   Na__LocalMirror__SeenKnown = false;                                    // <-- NoteLoaded has run: a drawing key not in Seen was absent from the record
+    let   Na__LocalMirror__Checkable = null;                                     // <-- { folderId, promise }: whether this server answers the checked save's read
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Tell the Window Something Happened
+    // ------------------------------------------------------------
+    function Na__LocalMirror__Tell(name, detail) {
+        if (typeof window === 'undefined' || typeof CustomEvent !== 'function') return;
+        try { window.dispatchEvent(new CustomEvent(name, { detail : detail })); }
+        catch (error) { console.warn('[ValeVision3D] A listener of ' + name + ' failed.', error); }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Canonical JSON: Keys Sorted, So Two Copies of One Value Read Alike
+    // ------------------------------------------------------------
+    function Na__LocalMirror__Canon(value) {
+        if (value === undefined) return Na__LocalMirror__ABSENT;
+        const sortKeys = (node) => {
+            if (Array.isArray(node)) return node.map(sortKeys);
+            if (!node || typeof node !== 'object') return node;
+            const out = {};
+            Object.keys(node).sort().forEach((name) => { if (node[name] !== undefined) out[name] = sortKeys(node[name]); });
+            return out;
+        };
+        return JSON.stringify(sortKeys(value));
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Record a Project Load Brought: What This Window Has Seen of the Drawing Keys
+    // ------------------------------------------------------------
+    // Called by the loading sequence with the record as fetched, before
+    // anything edits it. Only the drawing keys are kept (the keys a drawings
+    // save writes): the rest of the record is never judged here.
+    // ------------------------------------------------------------
+    function Na__LocalMirror__NoteLoaded(record) {
+        Na__LocalMirror__Seen.clear();
+        Na__LocalMirror__SeenKnown = false;
+        Na__LocalMirror__Checkable = null;
+        if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
+        Na__LocalMirror__DRAWING_KEYS.forEach((key) => {
+            if (record[key] !== undefined) Na__LocalMirror__Seen.set(key, Na__LocalMirror__Canon(record[key]));
+        });
+        Na__LocalMirror__SeenKnown = true;
+        return true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | A Plain Write Landed: Its Drawing Keys Are the Server's Copies Now
+    // ------------------------------------------------------------
+    // MergeKeys' own callers (the drawing register, a server without the
+    // live routes) write a key whole, so what was sent is what the server
+    // holds; a key named in _unset is gone from the record.
+    // ------------------------------------------------------------
+    function Na__LocalMirror__NoteWritten(partialObject) {
+        if (!Na__LocalMirror__SeenKnown || !partialObject || typeof partialObject !== 'object') return;
+        Na__LocalMirror__DRAWING_KEYS.forEach((key) => {
+            if (partialObject[key] !== undefined) Na__LocalMirror__Seen.set(key, Na__LocalMirror__Canon(partialObject[key]));
+        });
+        if (Array.isArray(partialObject._unset)) {
+            partialObject._unset.forEach((key) => { if (Na__LocalMirror__DRAWING_KEYS.indexOf(key) !== -1) Na__LocalMirror__Seen.delete(key); });
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | A Key as This Window Last Saw It on the Server (canonical JSON)
+    // ------------------------------------------------------------
+    // '#absent' for a drawing key the record did not have; undefined for a
+    // key this module never judged (any other key, or before a project load).
+    // ------------------------------------------------------------
+    function Na__LocalMirror__GetSeen(key) {
+        if (Na__LocalMirror__Seen.has(key)) return Na__LocalMirror__Seen.get(key);
+        return (Na__LocalMirror__SeenKnown && Na__LocalMirror__DRAWING_KEYS.indexOf(key) !== -1) ? Na__LocalMirror__ABSENT : undefined;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | This Window Took the Server's Copy of a Key In (a live adopt)
+    // ------------------------------------------------------------
+    function Na__LocalMirror__AdoptKey(key, value) {
+        Na__LocalMirror__Seen.set(key, Na__LocalMirror__Canon(value));
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Give a Key Its Merge for a Save Both Sides Changed
+    // ------------------------------------------------------------
+    // merge({ key, base, mine, theirs }) answers { value, setAside } or null.
+    // Without one, the server's copy of a key both changed stays whole and
+    // this window's is set aside.
+    // ------------------------------------------------------------
+    function Na__LocalMirror__RegisterKeyMerge(key, merge) {
+        if (typeof merge === 'function') Na__LocalMirror__KeyMerges.set(key, merge);
+        else Na__LocalMirror__KeyMerges.delete(key);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Project's Live Events Since a Number, and Who Is at Work
+    // ------------------------------------------------------------
+    // since: the last event number this window heard (left out on a first
+    // ask, which is told the number to ask from). boot: the feed's id as last
+    // heard. Resolves to { ok, unsupported, denied, status, error, boot, seq,
+    // events, presence, resync }: unsupported is a server without the route
+    // (or a project it does not have), denied a session that may not listen
+    // (signed out, or below the drawings level). Never rejects.
+    // ------------------------------------------------------------
+    async function Na__LocalMirror__LiveEvents(since, boot) {
+        const none  = { ok : false, unsupported : false, denied : false, status : 0, error : null, boot : null, seq : 0, events : [], presence : [], resync : false };
+        const place = Na__LocalMirror__Locate();
+        if (!place) return Object.assign(none, { unsupported : true, error : 'no project for this page (?project= names none the library has)' });
+        const query = new URLSearchParams();
+        if (since !== undefined && since !== null) query.set('since', String(since));
+        if (boot) query.set('boot', String(boot));
+        const text = query.toString();
+        try {
+            const response = await fetch(`${place.dataUrl}/live${text ? '?' + text : ''}`, { cache : 'no-store', credentials : 'same-origin' });
+            const answer   = await response.json().catch(() => null);
+            none.status = response.status;
+            if (response.ok && answer && answer.ok === true) {
+                return Object.assign(none, {
+                    ok       : true,
+                    boot     : answer.boot || null,
+                    seq      : Number(answer.seq) || 0,
+                    events   : Array.isArray(answer.events) ? answer.events : [],
+                    presence : Array.isArray(answer.presence) ? answer.presence : [],
+                    resync   : answer.resync === true
+                });
+            }
+            const words = (answer && answer.error) || `the live events could not be read (${response.status})`;
+            if (response.status === 404 || response.status === 405) return Object.assign(none, { unsupported : true, error : words });
+            if (response.status === 401 || response.status === 403) return Object.assign(none, { denied : true, error : words });
+            return Object.assign(none, { error : words });
+        } catch (error) {
+            return Object.assign(none, { error : `${Na__LocalMirror__ServerName} did not answer (${(error && error.message) || 'no answer'})` });
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Say What This Window's Driver Is Doing on the Project
+    // ------------------------------------------------------------
+    // payload: { note, focus : { sheet, drawing, scene, view, step, steps,
+    // title }, expiresMs }. Shown on the chip of every other tab open on the
+    // project while it is fresh. Resolves to { ok, skipped, error }.
+    // ------------------------------------------------------------
+    async function Na__LocalMirror__Announce(payload) {
+        const place = Na__LocalMirror__Locate();
+        if (!place) return Na__LocalMirror__Result(false, false, 'no project for this page (?project= names none the library has)');
+        return Na__LocalMirror__PostJson(`${place.dataUrl}/live/presence`, place.origin, (payload && typeof payload === 'object') ? payload : {});
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Drawing Keys as the Server Holds Them Right Now
+    // ------------------------------------------------------------
+    // Resolves to { ok, unsupported, error, drawings, keysDigest, covers,
+    // keys }: keys holds each drawing key the record has, covers names every
+    // key the answer speaks for (present or not), drawings is the drawings
+    // fingerprint and keysDigest the digest a checked save sends back with
+    // its write. Never rejects.
+    // ------------------------------------------------------------
+    async function Na__LocalMirror__ReadDrawingKeys() {
+        const none  = { ok : false, unsupported : false, error : null, drawings : null, keysDigest : null, covers : [], keys : {} };
+        const place = Na__LocalMirror__Locate();
+        if (!place) return Object.assign(none, { unsupported : true, error : 'no project for this page (?project= names none the library has)' });
+        try {
+            const response = await fetch(`${place.dataUrl}/live/drawings`, { cache : 'no-store', credentials : 'same-origin' });
+            const answer   = await response.json().catch(() => null);
+            if (response.ok && answer && answer.ok === true && answer.keys && typeof answer.keys === 'object' && typeof answer.keysDigest === 'string') {
+                return Object.assign(none, {
+                    ok         : true,
+                    drawings   : (answer.drawings && typeof answer.drawings === 'object') ? answer.drawings : null,
+                    keysDigest : answer.keysDigest,
+                    covers     : Array.isArray(answer.covers) ? answer.covers : Object.keys(answer.keys),
+                    keys       : answer.keys
+                });
+            }
+            const words = (answer && answer.error) || `the drawings could not be read (${response.status})`;
+            if (response.status === 404 || response.status === 405) return Object.assign(none, { unsupported : true, error : words });
+            return Object.assign(none, { error : words });
+        } catch (error) {
+            return Object.assign(none, { error : `${Na__LocalMirror__ServerName} did not answer (${(error && error.message) || 'no answer'})` });
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Can a Save From This Window Be Checked (asked of the server once a project)
+    // ------------------------------------------------------------
+    // False on a server without the live routes, and before a project load
+    // has said what this window saw: the save then goes as it always did,
+    // refused by the drawings save guard when the drawings have moved on.
+    // ------------------------------------------------------------
+    async function Na__LocalMirror__CanCheckSaves() {
+        const place = Na__LocalMirror__Locate();
+        if (!place || !Na__LocalMirror__SeenKnown) return false;
+        if (!Na__LocalMirror__Checkable || Na__LocalMirror__Checkable.folderId !== place.folderId) {
+            Na__LocalMirror__Checkable = {
+                folderId : place.folderId,
+                promise  : Na__LocalMirror__ReadDrawingKeys().then((read) => (read.ok ? true : (read.unsupported ? false : null)))
+            };
+        }
+        const asked  = Na__LocalMirror__Checkable;
+        const answer = await asked.promise;
+        if (answer === null && Na__LocalMirror__Checkable === asked) Na__LocalMirror__Checkable = null;   // <-- No answer this time: asked again at the next save
+        return answer === true;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Decide One Key of a Checked Save
+    // ------------------------------------------------------------
+    // TrueVision's rules (its R2 client's DecideKey). Answers { verdict,
+    // value, setAside }:
+    //   'same'   - this window's copy is the server's: nothing to write
+    //   'mine'   - only this window changed it, or it is told to overwrite,
+    //              or the key was never judged: written as this window has it
+    //   'theirs' - this window did not change it: never written
+    //   'merged' - both changed it and the key has a merge
+    //   'live'   - both changed it and nothing merges it: the server's copy
+    //              stands, this window's is set aside for Put mine back
+    // ------------------------------------------------------------
+    function Na__LocalMirror__DecideKey(key, mine, theirs, overwrite) {
+        const mineCanon   = Na__LocalMirror__Canon(mine);
+        const theirsCanon = Na__LocalMirror__Canon(theirs);
+        if (mineCanon === theirsCanon) return { verdict : 'same', value : mine, setAside : [] };
+        const seen = Na__LocalMirror__GetSeen(key);
+        if (overwrite === true || seen === undefined) return { verdict : 'mine', value : mine, setAside : [] };
+        if (mineCanon === seen)   return { verdict : 'theirs', value : theirs, setAside : [] };   // <-- Never write a key this window did not change
+        if (theirsCanon === seen) return { verdict : 'mine', value : mine, setAside : [] };
+        const merge = Na__LocalMirror__KeyMerges.get(key);
+        if (merge) {
+            let merged = null;
+            try {
+                merged = merge({ key : key, base : (seen === Na__LocalMirror__ABSENT) ? undefined : JSON.parse(seen), mine : mine, theirs : theirs });
+            } catch (error) {
+                console.warn('[ValeVision3D] The merge for ' + key + ' failed: the server keeps its copy and this window\'s is set aside.', error);
+                merged = null;
+            }
+            if (merged && merged.value !== undefined) {
+                return { verdict : 'merged', value : merged.value, setAside : Array.isArray(merged.setAside) ? merged.setAside : [] };
+            }
+        }
+        return { verdict : 'live', value : theirs, setAside : [ { key : key, kind : 'key', id : key, label : key, mine : JSON.parse(JSON.stringify(mine)) } ] };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Save Keys Without Putting Back What Someone Else Saved (the checked save)
+    // ------------------------------------------------------------
+    // partialObject: { KeyName : value } as MergeKeys takes. options:
+    // { drawingsBase } for a server without the live routes (the save then
+    // goes as MergeKeys, judged as before), and { overwrite : true | [keys] }
+    // to write this window's copy whatever the server holds (Put mine back).
+    // Resolves to MergeKeys' result plus, when the save was checked:
+    //   checked  - true
+    //   written  - { key : value } as the server holds each named key now
+    //   merged   - { key : true } for a key that is a merge of both sides
+    //   keptLive - [keys] whose server copy stood whole, this window's set aside
+    //   setAside - [{ key, kind, list, id, label, mine }] for Put mine back
+    //   nothing  - true when nothing needed writing
+    // It then announces na-localmirror-project-saved, and
+    // na-localmirror-set-aside when anything was set aside. Never rejects.
+    // ------------------------------------------------------------
+    function Na__LocalMirror__CheckedMergeKeys(partialObject, options) {
+        let snapshot = null;
+        try {
+            snapshot = JSON.parse(JSON.stringify(partialObject || null));
+        } catch (error) {
+            return Promise.resolve(Na__LocalMirror__Result(false, false, 'nothing to write: the keys could not be read'));
+        }
+        const opts = Object.assign({}, options || {});
+        const job  = Na__LocalMirror__MergeQueue
+            .then(() => Na__LocalMirror__CheckedMergeKeysNow(snapshot, opts))
+            .catch((error) => Na__LocalMirror__Result(false, false, (error && error.message) || 'the project was not saved'));
+        Na__LocalMirror__MergeQueue = job.then(() => undefined, () => undefined);
+        return job;
+    }
+    async function Na__LocalMirror__CheckedMergeKeysNow(partialObject, options) {
+        if (!partialObject || typeof partialObject !== 'object' || Array.isArray(partialObject)) return Na__LocalMirror__Result(false, false, 'nothing to write');
+        const place = Na__LocalMirror__Locate();
+        if (!place) return Na__LocalMirror__Result(false, false, 'no project for this page (?project= names none the library has)');
+        const names     = Object.keys(partialObject);
+        const overwrite = (key) => options.overwrite === true || (Array.isArray(options.overwrite) && options.overwrite.indexOf(key) !== -1);
+        const plain     = (options.drawingsBase !== undefined) ? { drawingsBase : options.drawingsBase } : {};
+        let   result    = null;
+
+        for (let attempt = 0; attempt < Na__LocalMirror__CheckedTries; attempt += 1) {
+            const read = Na__LocalMirror__SeenKnown ? await Na__LocalMirror__ReadDrawingKeys() : { ok : false };
+            if (!read.ok) return Na__LocalMirror__MergeKeysNow(partialObject, plain);   // <-- No checked read here: the save goes as it always did, judged by the drawings save guard
+
+            const out      = {};                                                 // <-- What this save writes
+            const written  = {};                                                 // <-- What the server holds for each named key afterwards
+            const merged   = {};
+            const keptLive = [];
+            const setAside = [];
+            const inStep   = [];                                                 // <-- Keys this window holds as the server does, unwritten
+            names.forEach((key) => {
+                const mine = partialObject[key];
+                if (read.covers.indexOf(key) === -1) { out[key] = mine; written[key] = mine; return; }   // <-- Not a key the read speaks for: written as given
+                const theirs  = read.keys[key];
+                const decided = Na__LocalMirror__DecideKey(key, mine, theirs, overwrite(key));
+                const differs = decided.verdict === 'merged' && Na__LocalMirror__Canon(decided.value) !== Na__LocalMirror__Canon(theirs);
+                if (decided.verdict === 'mine' || differs) {
+                    out[key]     = decided.value;
+                    written[key] = decided.value;
+                } else if (theirs !== undefined) {
+                    written[key] = theirs;
+                }
+                if (decided.verdict === 'merged') merged[key] = true;
+                if (decided.verdict === 'live')   keptLive.push(key);
+                if (decided.verdict === 'same' || (decided.verdict === 'merged' && !differs)) inStep.push(key);
+                decided.setAside.forEach((entry) => setAside.push(entry));
+            });
+
+            if (!Object.keys(out).length) {
+                result          = Na__LocalMirror__Result(true, false, null);
+                result.nothing  = true;
+                result.drawings = read.drawings;
+            } else {
+                const headers = {};
+                headers[Na__LocalMirror__KeysBaseHeader] = read.keysDigest;
+                result = await Na__LocalMirror__PostJson(place.dataUrl, place.origin, out, headers, 'PATCH');
+                if (!result.ok && result.keysMoved === true && attempt + 1 < Na__LocalMirror__CheckedTries) continue;   // <-- Someone saved between the read and the write: read, decide and write again
+                if (!result.ok) return result;
+            }
+
+            Object.keys(out).forEach((key) => {                                  // <-- What was written is what the server holds
+                if (read.covers.indexOf(key) !== -1) Na__LocalMirror__Seen.set(key, Na__LocalMirror__Canon(out[key]));
+            });
+            inStep.forEach((key) => Na__LocalMirror__Seen.set(key, Na__LocalMirror__Canon(read.keys[key])));
+            Object.assign(result, { checked : true, written : written, merged : merged, keptLive : keptLive, setAside : setAside });
+            Na__LocalMirror__Tell(Na__LocalMirror__SAVED_EVENT, {
+                keys : Object.keys(out), written : written, merged : merged, keptLive : keptLive, setAside : setAside, nothing : result.nothing === true
+            });
+            if (setAside.length) Na__LocalMirror__Tell(Na__LocalMirror__SET_ASIDE_EVENT, { entries : setAside });
+            return result;
+        }
+        return result || Na__LocalMirror__Result(false, false, 'the project was not saved');
     }
     // ------------------------------------------------------------
 
@@ -400,6 +805,19 @@
         Na__LocalMirror__ReadKey,
         Na__LocalMirror__DrawingsFingerprint,
         Na__LocalMirror__WriteSiblingFile,
+        Na__LocalMirror__SAVED_EVENT,                                         // <-- Live collaboration (v2.99.65), from here to CheckedMergeKeys
+        Na__LocalMirror__SET_ASIDE_EVENT,
+        Na__LocalMirror__DRAWING_KEYS,
+        Na__LocalMirror__Canon,
+        Na__LocalMirror__NoteLoaded,
+        Na__LocalMirror__GetSeen,
+        Na__LocalMirror__AdoptKey,
+        Na__LocalMirror__RegisterKeyMerge,
+        Na__LocalMirror__LiveEvents,
+        Na__LocalMirror__Announce,
+        Na__LocalMirror__ReadDrawingKeys,
+        Na__LocalMirror__CanCheckSaves,
+        Na__LocalMirror__CheckedMergeKeys,
         Na__LocalMirror__StatementTree,
         Na__LocalMirror__WriteStatementFile,
         Na__LocalMirror__MakeStatementFolder,

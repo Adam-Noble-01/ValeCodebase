@@ -33,6 +33,9 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 15-Dec-2026 - Version 1.3.4 (ValeVision3D v2.99.49)
+# - Global vegetation palettes save and delete routes in NA__VV3D__WRITES.
+#
 # 11-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.35)
 # - Annotations__SceneData in NA__VV3D__KEYS: an annotations save reads "Saved annotations" in the ledger.
 #
@@ -103,7 +106,9 @@ NA__VV3D__WRITES         = {
     'valevision_page_layouts_api.page_layouts_delete'    : ('drawing.delete', 'Deleted a page layout'),
     'valevision_scene_assets_api.scene_assets_save'      : ('settings.save', 'Saved placed assets'),
     'valevision_scene_assets_api.scene_assets_approve'   : ('settings.save', 'Approved placed assets'),
-    'valevision_scene_assets_api.scene_assets_revert'    : ('settings.save', 'Put back placed assets'),
+    'valevision_scene_assets_api.scene_assets_revert'                  : ('settings.save', 'Put back placed assets'),
+    'valevision_vegetation_palettes_api.vegetation_palettes_save'      : ('settings.save', 'Saved a global vegetation palette'),
+    'valevision_vegetation_palettes_api.vegetation_palettes_delete'    : ('settings.save', 'Removed a global vegetation palette'),
 }
 NA__VV3D__RECORD_SAVES   = ('valevision_projects_api.save_project', 'valevision_projects_api.merge_project_keys')
 

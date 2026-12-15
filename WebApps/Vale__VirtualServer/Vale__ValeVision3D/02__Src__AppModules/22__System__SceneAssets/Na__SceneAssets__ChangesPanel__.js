@@ -34,6 +34,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.3 (ValeVision3D v2.99.46)
+// - A painted vegetation brush patch ('patch') is worded Patch in the Change Log.
+//
 // 11-Dec-2026 - Version 1.1.2 (ValeVision3D v2.99.35)
 // - An annotation's note ('note') and drawn volume ('volume') are worded Note and Volume.
 //
@@ -66,7 +69,7 @@
     const Na__SceneChanges__HISTORY_ROWS = 40;
     const Na__SceneChanges__MONTHS      = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const Na__SceneChanges__ACTIONS     = { added : 'Added', changed : 'Changed', removed : 'Deleted', approved : 'Approved', 'put back' : 'Put back' };
-    const Na__SceneChanges__KINDS       = { figure : 'Person', plop : 'Plant', path : 'Path', palette : 'Palette', piece : 'Furniture', note : 'Note', volume : 'Volume' };
+    const Na__SceneChanges__KINDS       = { figure : 'Person', plop : 'Plant', path : 'Path', patch : 'Patch', palette : 'Palette', piece : 'Furniture', note : 'Note', volume : 'Volume' };
     // ------------------------------------------------------------
 
     // MODULE VARIABLES | What Is Asking for a Second Press

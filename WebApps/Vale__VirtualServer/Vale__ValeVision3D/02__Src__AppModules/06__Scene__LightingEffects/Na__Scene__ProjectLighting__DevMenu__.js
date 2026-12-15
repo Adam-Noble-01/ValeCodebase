@@ -38,9 +38,8 @@
 //   A client never sees the section, only the lighting it saved.
 //
 // INTEGRATION:
-// - Initialised from index.html with the toast.
-// - Markup: #naProjectLightingDevItem, #naProjectLightingDevToggle and
-//   #naProjectLightingDevPanel, directly under Render Engine in Dev Tools.
+// - Hosted inside Na__UiFeature__SceneEnvironment__Controls__.js (Scene
+//   Environment pop-out window), or standalone in legacy dropdown markup.
 // - Styles: the scene Lighting fold's own classes (na-pm-dev__*), in
 //   Na__PresentationMode__Styles__SceneCarousel__.css; no stylesheet of its own.
 // @delegate: ./Na__Scene__ProjectLighting__.js
@@ -49,15 +48,21 @@
 // -----------------------------------------------------------------------------
 //
 // PORT NOTE:
-// - Ported from   : none
-// - Ported on     : 12-Nov-2026 for ValeVision3D v2.98.0
-// - Parity        : new
+// - Ported from   : none (hosted window support ported from TrueVision3D 1.0.1, v2.190.36)
+// - Ported on     : 15-Dec-2026 for ValeVision3D v2.99.56
+// - Parity        : aligned
 // - Divergences   : n/a
-// - Back-port     : candidate, with Na__Scene__ProjectLighting__.
+// - Back-port     : already in TrueVision3D.
 //
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.1.0 (ValeVision3D v2.99.56)
+// - Hosted container support ({ container, isOpen, getHostDocument,
+//   onAvailabilityChange }) for the Scene Environment pop-out window; routes
+//   Save confirmation modals to the popped-out window's document via
+//   Na__PresentationMode__DevMenu__Confirm.
+//
 // 12-Nov-2026 - Version 1.0.0 (ValeVision3D v2.98.0)
 // - Initial implementation, after Na__PresentationMode__DevMenu__SceneLightingRows__.
 //
@@ -73,6 +78,7 @@
     import { Na__DevGate__IsAuthoringEnabled } from '../03__AppUtils/Na__AppUtils__DevGate__.js';
     import { Na__AppUtils__ConfirmDialog__Show } from '../03__AppUtils/Na__AppUtils__ConfirmDialog.js';
     import { Na__AppUtils__GetProjectCodeFromUrl } from '../03__AppUtils/Na__AppUtils__ProjectLoader.js';
+    import { Na__PresentationMode__DevMenu__Confirm } from '../21__System__PresentationMode/Na__PresentationMode__DevMenu__Modal__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | The Lighting Core and the Project's Record Object
@@ -202,6 +208,8 @@
     // ------------------------------------------------------------
     let Na__ProjLightDev__Panel       = null;
     let Na__ProjLightDev__ShowToast   = null;
+    let Na__ProjLightDev__IsOpenFn    = null;
+    let Na__ProjLightDev__HostDocFn   = null;
     let Na__ProjLightDev__Initialized = false;
     let Na__ProjLightDev__Values      = null;    // <-- The values the controls show (the working copy, before stored precision)
     let Na__ProjLightDev__Setters     = null;    // <-- { rotationDeg : set(value), ..., shadows : set(on) } for the controls on show
@@ -220,7 +228,12 @@
         if (typeof Na__ProjLightDev__ShowToast === 'function') Na__ProjLightDev__ShowToast(message, isError === true);
     }
     function Na__ProjLightDev__IsOpen() {
+        if (typeof Na__ProjLightDev__IsOpenFn === 'function') return Na__ProjLightDev__IsOpenFn() === true;
         return !!Na__ProjLightDev__Panel && Na__ProjLightDev__Panel.classList.contains('is-open');
+    }
+    function Na__ProjLightDev__HostDoc() {
+        if (typeof Na__ProjLightDev__HostDocFn === 'function') return Na__ProjLightDev__HostDocFn() || document;
+        return (Na__ProjLightDev__Panel && Na__ProjLightDev__Panel.ownerDocument) || document;
     }
     function Na__ProjLightDev__El(tag, className, text) {
         const el = document.createElement(tag);
@@ -440,7 +453,10 @@
             };
         }
 
-        const confirmed = await Na__AppUtils__ConfirmDialog__Show(Object.assign({ isDestructive : true }, dialog));
+        const hostDoc   = Na__ProjLightDev__HostDoc();
+        const confirmed = (hostDoc && hostDoc !== document)
+            ? await Na__PresentationMode__DevMenu__Confirm(Object.assign({ isDestructive : true, hostDocument : hostDoc }, dialog))
+            : await Na__AppUtils__ConfirmDialog__Show(Object.assign({ isDestructive : true }, dialog));
         if (!confirmed) return;
 
         const saving = Na__ProjLight__Save();                               // <-- Sets the saving flag before the refresh below reads it
@@ -593,40 +609,59 @@
 
     // FUNCTION | Initialize the Authoring-Only Project Lighting Section
     // ------------------------------------------------------------
-    // context: { showToast }
+    // context: { showToast, container, isOpen, getHostDocument, onAvailabilityChange }
     // Returns false, leaving the section hidden, when authoring is locked, the
     // markup is absent or the app config switches project lighting off. A
     // saved project lighting is read and used all the same - see
     // Na__Scene__ProjectLighting__.
     // ------------------------------------------------------------
     function Na__ProjLightDev__Initialize(context) {
-        if (Na__ProjLightDev__Initialized) return true;
+        const opts = context || {};
+        if (Na__ProjLightDev__Initialized) return { render : Na__ProjLightDev__Render, refresh : Na__ProjLightDev__Refresh };
         if (!Na__DevGate__IsAuthoringEnabled()) return false;
-        if (!Na__SceneLighting__IsProjectEnabled()) return false;              // <-- Switched off in the app config: no section at all
+        if (!Na__SceneLighting__IsProjectEnabled()) {                          // <-- Switched off in the app config: no section at all
+            if (typeof opts.onAvailabilityChange === 'function') opts.onAvailabilityChange(false);
+            return false;
+        }
 
-        const menuItem = document.getElementById(Na__ProjLightDev__ITEM_ID);
-        const toggle   = document.getElementById(Na__ProjLightDev__TOGGLE_ID);
-        const panel    = document.getElementById(Na__ProjLightDev__PANEL_ID);
-        if (!menuItem || !toggle || !panel) return false;                     // <-- Markup absent: nothing to mount into
+        const hosted   = Boolean(opts.container);
+        const menuItem = hosted ? null : document.getElementById(Na__ProjLightDev__ITEM_ID);
+        const toggle   = hosted ? null : document.getElementById(Na__ProjLightDev__TOGGLE_ID);
+        const panel    = hosted ? opts.container : document.getElementById(Na__ProjLightDev__PANEL_ID);
+        if (!panel || (!hosted && (!menuItem || !toggle))) return false;       // <-- Markup absent: nothing to mount into
 
         Na__ProjLightDev__Panel       = panel;
-        Na__ProjLightDev__ShowToast   = (context && context.showToast) || null;
+        Na__ProjLightDev__ShowToast   = opts.showToast || null;
+        Na__ProjLightDev__IsOpenFn    = typeof opts.isOpen === 'function' ? opts.isOpen : null;
+        Na__ProjLightDev__HostDocFn   = typeof opts.getHostDocument === 'function' ? opts.getHostDocument : null;
         Na__ProjLightDev__Initialized = true;
 
-        menuItem.style.display = '';                                          // <-- Reveal alongside the other dev tools
+        if (!hosted) {
+            menuItem.style.display = '';                                       // <-- Reveal alongside the other dev tools
 
-        toggle.addEventListener('click', () => {
-            const isOpen = panel.classList.contains('is-open');
-            panel.classList.toggle('is-open', !isOpen);
-            toggle.setAttribute('aria-expanded', String(!isOpen));
-            if (!isOpen) Na__ProjLightDev__Render();                         // <-- Rebuilt on each open from what is held
-        });
+            toggle.addEventListener('click', () => {
+                const isOpen = panel.classList.contains('is-open');
+                panel.classList.toggle('is-open', !isOpen);
+                toggle.setAttribute('aria-expanded', String(!isOpen));
+                if (!isOpen) Na__ProjLightDev__Render();                       // <-- Rebuilt on each open from what is held
+            });
+        }
 
         // THE RECORD ARRIVED, OR A SAVE LANDED | A working change is this
         // panel's own and has refreshed it already; rebuilding on it would
         // take the slider out from under a drag.
         window.addEventListener(Na__ProjLight__CHANGED_EVENT, (event) => {
             const reason = event.detail ? event.detail.reason : null;
+            if (reason === 'loaded' && !Na__SceneLighting__IsProjectEnabled()) {
+                if (typeof opts.onAvailabilityChange === 'function') {
+                    opts.onAvailabilityChange(false);
+                } else if (menuItem && toggle) {
+                    panel.classList.remove('is-open');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    menuItem.style.display = 'none';
+                }
+                return;
+            }
             if (!Na__ProjLightDev__IsOpen()) return;
             if (reason === 'loaded') Na__ProjLightDev__Render();
             else if (reason === 'saved') Na__ProjLightDev__Refresh();
@@ -643,7 +678,7 @@
             event.returnValue = '';
         });
 
-        return true;
+        return { render : Na__ProjLightDev__Render, refresh : Na__ProjLightDev__Refresh };
     }
     // ------------------------------------------------------------
 

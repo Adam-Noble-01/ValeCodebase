@@ -47,6 +47,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 15-Dec-2026 - Version 1.4.1 (ValeVision3D v2.99.46)
+// - RemoveAll clears Vegetation__SceneData__Patches alongside Plops and Paths.
+//
 // 11-Nov-2026 - Version 1.4.0 (ValeVision3D v2.96.0)
 // - SaveForDrawing: unsaved plants are saved as the Drawing Editor or the Layout Editor opens.
 //
@@ -338,8 +341,9 @@
         const runtime = await import('./03__System__SceneLayer/Na__Vegetation__Runtime__.js');
         const sceneData = runtime.Na__VegRun__GetSceneData();
         if (sceneData) {
-            sceneData.Vegetation__SceneData__Plops = [];
-            sceneData.Vegetation__SceneData__Paths = [];
+            sceneData.Vegetation__SceneData__Plops   = [];
+            sceneData.Vegetation__SceneData__Paths   = [];
+            sceneData.Vegetation__SceneData__Patches = [];
             await runtime.Na__VegRun__SyncPlants();
         }
         if (Na__Vegetation__State.active) await Na__Vegetation__TakeDown();

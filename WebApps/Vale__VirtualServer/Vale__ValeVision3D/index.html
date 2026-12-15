@@ -731,9 +731,9 @@
                                 min="0"
                                 max="100"
                                 step="1"
-                                value="0"
+                                value="30"
                             />
-                            <span class="na-dropdown-menu__value" id="naVegetationTransparencyValue">0%</span>
+                            <span class="na-dropdown-menu__value" id="naVegetationTransparencyValue">30%</span>
                         </div>
                         <div id="naVegetationDevRows" hidden></div>
                     </div>
@@ -968,7 +968,8 @@
             <ul class="na-dropdown-menu__list">
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naCameraConfigItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naCameraConfigToggle" aria-expanded="false">
-                        Camera Configurations
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__CameraConfigurations__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Camera Configurations</span>
                         <span class="na-dropdown-menu__subarrow">▾</span>
                     </button>
                     <div class="na-dropdown-menu__panel" id="naCameraConfigPanel">
@@ -994,116 +995,25 @@
                         <button class="na-dropdown-menu__action na-dropdown-menu__action--secondary" id="naOrbitMaxDistanceClear">Clear from Project</button>
                     </div>
                 </li>
-                <li class="na-dropdown-menu__item">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naFogPlaneToggle" aria-expanded="false">
-                        Fog Effect
-                        <span class="na-dropdown-menu__subarrow">▾</span>
+                <!-- -------------------------------------------------------- -->
+                <!-- SCENE ENVIRONMENT (app admins only): Project Lighting, North Direction and Fog Effect in one pop-out window -->
+                <!-- @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__SceneEnvironment__Controls__.js -->
+                <!-- -------------------------------------------------------- -->
+                <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naSceneEnvironmentDevItem" style="display:none;">
+                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naSceneEnvironmentDevToggle" aria-expanded="false">
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__ProjectLighting__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Scene Environment</span>
                     </button>
-                    <div class="na-dropdown-menu__panel" id="naFogPlanePanel">
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title">Enable Fog</span>
-                            <input type="checkbox" id="naFogPlaneEnableToggle" class="na-dropdown-menu__checkbox" />
-                        </div>
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title">Show Planes</span>
-                            <input type="checkbox" id="naFogPlanePlaneVisibleToggle" class="na-dropdown-menu__checkbox" />
-                        </div>
-                        <hr class="na-dropdown-menu__panel-divider" />
-                        <div class="na-dropdown-menu__panel-title">Fall-off Distance</div>
-                        <div class="na-dropdown-menu__panel-row">
-                            <input
-                                type="range"
-                                id="naFogPlaneFalloffSlider"
-                                class="na-dropdown-menu__slider"
-                                min="0"
-                                max="7"
-                                step="1"
-                                value="2"
-                            />
-                            <span class="na-dropdown-menu__value" id="naFogPlaneFalloffValue">1 m</span>
-                        </div>
-                        <hr class="na-dropdown-menu__panel-divider" />
-                        <button class="na-dropdown-menu__action" id="naFogPlaneSelectA">Place Fog Plane A</button>
-                        <button class="na-dropdown-menu__action" id="naFogPlaneSelectB">Place Fog Plane B</button>
-                        <button class="na-dropdown-menu__action na-dropdown-menu__action--secondary" id="naFogPlaneRemoveA" style="display:none;">Remove Plane A</button>
-                        <button class="na-dropdown-menu__action na-dropdown-menu__action--secondary" id="naFogPlaneRemoveB" style="display:none;">Remove Plane B</button>
-                        <hr class="na-dropdown-menu__panel-divider" />
-                        <button class="na-dropdown-menu__action na-dropdown-menu__action--secondary" id="naFogPlaneSaveSettings">Save Fog Settings</button>
-                    </div>
-                </li>
-                <li class="na-dropdown-menu__item" id="naNavModesDevItem" style="display:none;">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naNavModesDevToggle" aria-expanded="false">
-                        Navigation Modes
-                        <span class="na-dropdown-menu__subarrow">▾</span>
-                    </button>
-                    <div class="na-dropdown-menu__panel" id="naNavModesDevPanel">
-                        <div class="na-dropdown-menu__panel-title">Available Modes</div>
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title" style="font-weight:400;">Orbit</span>
-                            <input type="checkbox" class="na-dropdown-menu__checkbox" checked disabled title="Orbit is always enabled" />
-                        </div>
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title" style="font-weight:400;">Walk</span>
-                            <input type="checkbox" id="naNavModesDevWalkCheck" class="na-dropdown-menu__checkbox" checked />
-                        </div>
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title" style="font-weight:400;">Fly</span>
-                            <input type="checkbox" id="naNavModesDevFlyCheck" class="na-dropdown-menu__checkbox" checked />
-                        </div>
-                        <hr class="na-dropdown-menu__panel-divider" />
-                        <button class="na-dropdown-menu__action" id="naNavModesDevSave">Save Navigation Modes</button>
-                    </div>
-                </li>
-                <li class="na-dropdown-menu__item" id="naRenderEngineDevItem" style="display:none;">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naRenderEngineDevToggle" aria-expanded="false">
-                        Render Engine
-                        <span class="na-dropdown-menu__subarrow">▾</span>
-                    </button>
-                    <div class="na-dropdown-menu__panel" id="naRenderEngineDevPanel">
-                        <div class="na-dropdown-menu__panel-title">Active Engine</div>
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title" style="font-weight:400;">PureEngine (Default)</span>
-                            <input type="radio" name="naRenderEngineDevRadio" id="naRenderEngineDevPureRadio" class="na-dropdown-menu__checkbox" checked />
-                        </div>
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title" style="font-weight:400;">MaxEngine (PBR + AO)</span>
-                            <input type="radio" name="naRenderEngineDevRadio" id="naRenderEngineDevMaxRadio" class="na-dropdown-menu__checkbox" />
-                        </div>
-                        <hr class="na-dropdown-menu__panel-divider" />
-                        <button class="na-dropdown-menu__action" id="naRenderEngineDevSave">Save Render Engine</button>
-                    </div>
                 </li>
                 <!-- -------------------------------------------------------- -->
-                <!-- PROJECT LIGHTING (app admins only): this project's sun and fill, saved after a confirm -->
-                <!-- @delegate: ./02__Src__AppModules/06__Scene__LightingEffects/Na__Scene__ProjectLighting__DevMenu__.js -->
+                <!-- VISUAL & EXPERIENCE SETTINGS (app admins only): Render Engine, Navigation Modes and Visual Settings in one pop-out window -->
+                <!-- @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__VisualAndExperience__Controls__.js -->
                 <!-- -------------------------------------------------------- -->
-                <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naProjectLightingDevItem" style="display:none;">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naProjectLightingDevToggle" aria-expanded="false">
-                        Project Lighting
-                        <span class="na-dropdown-menu__subarrow">&#9662;</span>
+                <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naVisualExperienceDevItem" style="display:none;">
+                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naVisualExperienceDevToggle" aria-expanded="false">
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__VisualSettings__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Visual &amp; Experience Settings</span>
                     </button>
-                    <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naProjectLightingDevPanel">
-                        <!-- Controls generated dynamically by Na__Scene__ProjectLighting__DevMenu__.js -->
-                    </div>
-                </li>
-                <!-- -------------------------------------------------------- -->
-                <!-- CROSS SECTION TOOL (per-project feature gate)            -->
-                <!-- @delegate: ./02__Src__AppModules/41__System__CrossSectionView/Na__UiFeature__CrossSectionView__DevControls.js -->
-                <!-- Ids naCrossSectionToolDev*: naCrossSectionDev* is the Cross Sections drawing panel (48, K2 S4) -->
-                <!-- -------------------------------------------------------- -->
-                <li class="na-dropdown-menu__item" id="naCrossSectionToolDevItem" style="display:none;">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naCrossSectionToolDevToggle" aria-expanded="false">
-                        Cross Section Tool
-                        <span class="na-dropdown-menu__subarrow">▾</span>
-                    </button>
-                    <div class="na-dropdown-menu__panel" id="naCrossSectionToolDevPanel">
-                        <div class="na-dropdown-menu__panel-row na-dropdown-menu__panel-row--toggle">
-                            <span class="na-dropdown-menu__panel-title">Enable For This Project</span>
-                            <input type="checkbox" id="naCrossSectionToolDevEnableCheck" class="na-dropdown-menu__checkbox" />
-                        </div>
-                        <hr class="na-dropdown-menu__panel-divider" />
-                        <button class="na-dropdown-menu__action" id="naCrossSectionToolDevSave">Save Cross Section Config</button>
-                    </div>
                 </li>
                 <!-- -------------------------------------------------------- -->
                 <!-- -------------------------------------------------------- -->
@@ -1112,7 +1022,8 @@
                 <!-- @delegate: ./02__Src__AppModules/21__System__PresentationMode/Na__PresentationMode__DevMenu__SceneEditor.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naPmDevEditorItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naPmDevEditorToggle" aria-expanded="false">
-                        Presentation Mode Scenes
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__PresentationScenes__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Presentation Mode Scenes</span>
                         <span class="na-dropdown-menu__subarrow">▾</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naPmDevEditorPanel">
@@ -1126,7 +1037,8 @@
                 <!-- @delegate: ./02__Src__AppModules/42__System__FloorPlanViews/Na__FloorPlan__DevMenu__Editor__.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naFloorPlanDevItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naFloorPlanDevToggle" aria-expanded="false">
-                        Floor Plans
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__FloorPlans__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Floor Plans</span>
                         <span class="na-dropdown-menu__subarrow">&#9662;</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naFloorPlanDevPanel">
@@ -1140,7 +1052,8 @@
                 <!-- @delegate: ./02__Src__AppModules/45__System__ElevationViews/Na__Elevation__DevMenu__Editor__.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naElevationDevItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naElevationDevToggle" aria-expanded="false">
-                        Elevations
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__Elevations__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Elevations</span>
                         <span class="na-dropdown-menu__subarrow">&#9662;</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naElevationDevPanel">
@@ -1149,31 +1062,14 @@
                 </li>
                 <!-- -------------------------------------------------------- -->
                 <!-- -------------------------------------------------------- -->
-                <!-- CROSS SECTIONS (app admins only, placeholder, TV 48)  -->
+                <!-- CROSS SECTIONS (app admins only): 3D Cross Section Tool gate + Cross Section Drawings placeholder in one pop-out window -->
                 <!-- -------------------------------------------------------- -->
-                <!-- @delegate: ./02__Src__AppModules/48__System__CrossSectionViews/Na__CrossSection__DevMenu__Editor__.js -->
-                <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naCrossSectionDevItem" style="display:none;">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naCrossSectionDevToggle" aria-expanded="false">
-                        Cross Sections
-                        <span class="na-dropdown-menu__subarrow">&#9662;</span>
+                <!-- @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__CrossSections__Controls__.js -->
+                <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naCrossSectionsDevItem" style="display:none;">
+                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naCrossSectionsDevToggle" aria-expanded="false">
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__CrossSections__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Cross Sections</span>
                     </button>
-                    <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naCrossSectionDevPanel">
-                        <!-- Placeholder panel generated by Na__CrossSection__DevMenu__Editor__.js - the system itself is not built yet -->
-                    </div>
-                </li>
-                <!-- -------------------------------------------------------- -->
-                <!-- -------------------------------------------------------- -->
-                <!-- NORTH DIRECTION (authoring only, ported from TrueVision)  -->
-                <!-- -------------------------------------------------------- -->
-                <!-- @delegate: ./02__Src__AppModules/46__System__NorthDirection/Na__North__DevMenu__Editor__.js -->
-                <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naNorthDevItem" style="display:none;">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naNorthDevToggle" aria-expanded="false">
-                        North Direction
-                        <span class="na-dropdown-menu__subarrow">&#9662;</span>
-                    </button>
-                    <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naNorthDevPanel">
-                        <!-- Compass controls generated dynamically by Na__North__DevMenu__Editor__.js -->
-                    </div>
                 </li>
                 <!-- -------------------------------------------------------- -->
                 <!-- -------------------------------------------------------- -->
@@ -1182,7 +1078,8 @@
                 <!-- @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__AssetsSection__DevControls__.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naAssetsDevItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naAssetsDevToggle" aria-expanded="false">
-                        Assets
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__Assets__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Assets</span>
                         <span class="na-dropdown-menu__subarrow">&#9662;</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-assets-dev" id="naAssetsDevPanel">
@@ -1238,7 +1135,8 @@
                 <!-- @delegate: ./02__Src__AppModules/50__System__ProjectedLinework/Na__ProjectedLinework__DevMenu__Controls__.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naProjectedLineworkDevItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naProjectedLineworkDevToggle" aria-expanded="false">
-                        Projected Linework
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__ProjectedLinework__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Projected Linework</span>
                         <span class="na-dropdown-menu__subarrow">&#9662;</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naProjectedLineworkDevPanel">
@@ -1252,24 +1150,12 @@
                 <!-- @delegate: ./02__Src__AppModules/51__System__LayoutEditor/70__DevTools__DevMenu/Na__LayoutEditor__DevMenu__Controls__.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naLayoutEditorDevItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naLayoutEditorDevToggle" aria-expanded="false">
-                        Layout Editor
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__LayoutEditor__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Layout Editor</span>
                         <span class="na-dropdown-menu__subarrow">&#9662;</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-pm-dev__panel" id="naLayoutEditorDevPanel">
                         <!-- Controls generated dynamically by Na__LayoutEditor__DevMenu__Controls__.js -->
-                    </div>
-                </li>
-                <!-- -------------------------------------------------------- -->
-                <li class="na-dropdown-menu__item">
-                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naVisualSettingsToggle" aria-expanded="false">
-                        Visual Settings
-                        <span class="na-dropdown-menu__subarrow">▾</span>
-                    </button>
-                    <div class="na-dropdown-menu__panel" id="naVisualSettingsPanel">
-                        <button class="na-dev-toggle na-dev-toggle--active" id="naProfileLinesToggle" aria-pressed="true">
-                            <span class="na-dev-toggle__label">Profile Lines</span>
-                            <span class="na-dev-toggle__status" id="naProfileLinesStatus">ON</span>
-                        </button>
                     </div>
                 </li>
                 <!-- -------------------------------------------------------- -->
@@ -1280,7 +1166,8 @@
                 <!-- @delegate: ./02__Src__AppModules/31__System__VideoStudio/Na__VideoStudio__DevMenu__Controls.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naVideoStudioItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naVideoStudioToggle" aria-expanded="false">
-                        Video Studio
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__VideoStudio__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Video Studio</span>
                         <span class="na-dropdown-menu__subarrow">▾</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-vs-dev__panel" id="naVideoStudioPanel">
@@ -1296,7 +1183,8 @@
                 <!-- @delegate: ./02__Src__AppModules/71__System__ExportRenderLayers/Na__ExportRenderLayers__DevMenu__Controls__.js -->
                 <li class="na-dropdown-menu__item na-dropdown-menu__item--localhost-only" id="naExportRenderLayersDevItem" style="display:none;">
                     <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naExportRenderLayersToggle" aria-expanded="false">
-                        Export Render Layers
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__ExportRenderLayers__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Export Render Layers</span>
                         <span class="na-dropdown-menu__subarrow">&#9662;</span>
                     </button>
                     <div class="na-dropdown-menu__panel na-erl__panel" id="naExportRenderLayersPanel">
@@ -1319,7 +1207,10 @@
                 <!-- -------------------------------------------------------- -->
                 <li class="na-dropdown-menu__item">
                     <!-- The Scene Inspector opens docked on the right, or in its own window (72__System__SceneInspector) -->
-                    <button class="na-dropdown-menu__button" id="naSceneInspectorToggle" aria-expanded="false">Scene Inspector</button>
+                    <button class="na-dropdown-menu__button na-dropdown-menu__button--has-submenu" id="naSceneInspectorToggle" aria-expanded="false">
+                        <img class="na-dropdown-menu__btn-icon" src="01__AppAssets__ValeVision/UiIcons__MenuIcons__DevMenu/Icon__DevMenu__SceneInspector__.svg" alt="" />
+                        <span class="na-dropdown-menu__btn-label">Scene Inspector</span>
+                    </button>
                 </li>
                 <li class="na-dev-menu__resize-row" aria-hidden="true">
                     <div class="na-dev-menu__resize-handle" id="naDevMenuResizeHandle"></div>
@@ -1702,7 +1593,9 @@
     import { Na__UiFeature__InitializeSaveCameraButton } from './02__Src__AppModules/11__CameraUtils/Na__UiFeature__SaveCameraSettings.js';
     import { Na__UiFeature__InitializeOrbitMaxDistanceDevControls } from './02__Src__AppModules/11__CameraUtils/Na__UiFeature__OrbitMaxDistance__DevControls.js';
     import { Na__UiFeature__InitializeLocalhostDevMenu } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__DevMenu__LocalhostOnly.js';
-    import { Na__UiFeature__InitializeProfileLinesControls } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__ProfileLines__Controls.js';
+    import { Na__UiFeature__InitializeSceneEnvironment } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__SceneEnvironment__Controls__.js';
+    import { Na__UiFeature__InitializeVisualAndExperience } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__VisualAndExperience__Controls__.js';
+    import { Na__UiFeature__InitializeCrossSections } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__CrossSections__Controls__.js';
     import { Na__UiFeature__InitializeSceneInspector } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__SceneInspector__Controls.js';
     import { Na__Math__ConvertMmToUnits } from './02__Src__AppModules/04__MathUtils/Na__Math__Units.js';
     import { Na__UiFeature__InitializeWalkModeSystem, Na__UiFeature__ToggleWalkMode } from './02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__WalkModeControls.js';
@@ -1714,16 +1607,15 @@
     import { Na__UiFeature__InitializeNavigationToolbar, Na__UiFeature__RevealNavigationToolbarModes, Na__NavToolbar__SetActiveMode, Na__NavToolbar__SetOrbitMode, Na__NavToolbar__SetWalkMode, Na__NavToolbar__SetFlyMode, Na__NavToolbar__ResetView } from './02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__NavigationToolbar__Controls.js';
     import { Na__ValeVision__HotkeyHandler__Initialize } from './02__Src__AppModules/03__AppUtils/Na__AppUtils__ValeVision__HotkeyHandler__.js';
     import { Na__UiFeature__InitializeNavigationHelpPanel, Na__UiFeature__OpenNavigationHelpPanel } from './02__Src__AppModules/10__NavigationAndCameras/Na__UiFeature__NavigationHelpPanel__Controls.js';
-    import { Na__UiFeature__InitializeNavigationModesDevControls } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__NavigationModes__DevControls.js';
-    import { Na__UiFeature__InitializeRenderEngineDevControls, Na__UiFeature__SyncRenderEngineDevRadios } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__RenderEngine__DevControls.js';
-    import { Na__ProjLightDev__Initialize } from './02__Src__AppModules/06__Scene__LightingEffects/Na__Scene__ProjectLighting__DevMenu__.js';
+    import { Na__UiFeature__SyncNavigationModesDevCheckboxes } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__NavigationModes__DevControls.js';
+    import { Na__UiFeature__SyncRenderEngineDevRadios } from './02__Src__AppModules/70__System__DevTools/Na__UiFeature__RenderEngine__DevControls.js';
     import { Na__UiFeature__InitializeRenderEngineControls, Na__UiFeature__RevealRenderEngineSection } from './02__Src__AppModules/05__RenderPipeline/Na__UiFeature__RenderEngine__Controls.js';
     import { Na__UiFeature__InitializeVisualEffectsControls } from './02__Src__AppModules/05__RenderPipeline/Na__UiFeature__VisualEffects__Controls.js';
     import { Na__AppFlow__StartLoadingSequence } from './02__Src__AppModules/01__AppCore/Na__AppFlow__LoadingSequence.js';
     import { Na__UiFeature__InitializeElevationViewControls } from './02__Src__AppModules/91__System__2dElevationsView/Na__UiFeature__ElevationView__Controls.js';
     import { Na__ElevationView__GetExportOverrides } from './02__Src__AppModules/91__System__2dElevationsView/Na__ElevationView__ExportOverrides.js';
     import { Na__UiFeature__InitializeCrossSectionControls } from './02__Src__AppModules/41__System__CrossSectionView/Na__UiFeature__CrossSectionView__Controls.js';
-    import { Na__UiFeature__InitializeCrossSectionDevControls, Na__UiFeature__SyncCrossSectionDevCheckbox } from './02__Src__AppModules/41__System__CrossSectionView/Na__UiFeature__CrossSectionView__DevControls.js';
+    import { Na__UiFeature__SyncCrossSectionDevCheckbox } from './02__Src__AppModules/41__System__CrossSectionView/Na__UiFeature__CrossSectionView__DevControls.js';
     import { Na__LineworkSettings__Initialize } from './02__Src__AppModules/05__RenderPipeline/Na__RenderEffect__LineworkSettings__State.js';
     import { Na__UiFeature__InitializeLineworkSettingsControls } from './02__Src__AppModules/30__System__ImageExport/Na__UiFeature__LineworkSettings__Controls.js';
     import { Na__UiFeature__InitializeGridLineControls } from './02__Src__AppModules/28__System__GridLineSystem/Na__GridLineSystem__UiElement.js';
@@ -1734,7 +1626,7 @@
     import { Na__AppPages__Initialize } from './02__Src__AppModules/36__System__AppPages/Na__AppPages__Navigation__.js';
     import { Na__DrawingPage__Initialize } from './02__Src__AppModules/36__System__AppPages/Na__AppPages__DrawingPage__Host__.js';
     import { Na__SavedDrawings__Initialize } from './02__Src__AppModules/36__System__AppPages/Na__AppPages__SavedDrawings__.js';
-    import { Na__UiFeature__InitializeFogPlaneControls } from './02__Src__AppModules/29__System__FogPlaneSystem/Na__FogPlaneSystem__UiControls.js';
+    import { Na__UiFeature__SyncFogPlaneControls } from './02__Src__AppModules/29__System__FogPlaneSystem/Na__FogPlaneSystem__UiControls.js';
     import { Na__FogPlaneSystem__SetFogEnabled, Na__FogPlaneSystem__IsFogEnabled } from './02__Src__AppModules/29__System__FogPlaneSystem/Na__FogPlaneSystem__SystemLogic.js';
     import { Na__RenderLoop__RequestRender } from './02__Src__AppModules/05__RenderPipeline/Na__RenderLoop__Invalidation.js';
     import { Na__GpuLifecycle__AttachContextLossHandlers, Na__GpuLifecycle__DisposeAll } from './02__Src__AppModules/01__AppCore/Na__AppCore__GpuLifecycle__.js';
@@ -1772,11 +1664,9 @@
     import { Na__ElevGrip__Initialize } from './02__Src__AppModules/45__System__ElevationViews/Na__Elevation__GizmoGrip__.js';
     import { Na__ElevationMode__Initialize } from './02__Src__AppModules/45__System__ElevationViews/Na__Elevation__ModeController__.js';
     import { Na__Elevation__DevMenu__Initialize } from './02__Src__AppModules/45__System__ElevationViews/Na__Elevation__DevMenu__Editor__.js';
-    import { Na__CrossSection__DevMenu__Initialize } from './02__Src__AppModules/48__System__CrossSectionViews/Na__CrossSection__DevMenu__Editor__.js';
     import { Na__PlaneOverlay__Initialize } from './02__Src__AppModules/47__System__DrawingPlanes/Na__DrawingPlanes__Overlay__.js';
     import { Na__PlaneGrip__Initialize } from './02__Src__AppModules/47__System__DrawingPlanes/Na__DrawingPlanes__Grip__.js';
     import { Na__PlaneUi__Initialize } from './02__Src__AppModules/47__System__DrawingPlanes/Na__DrawingPlanes__DevMenu__Controls__.js';
-    import { Na__North__DevMenu__Initialize } from './02__Src__AppModules/46__System__NorthDirection/Na__North__DevMenu__Editor__.js';
     import { Na__NorthGizmo__Initialize } from './02__Src__AppModules/46__System__NorthDirection/Na__North__CompassGizmo__.js';
     import { Na__Vegetation__Initialize } from './02__Src__AppModules/24__System__Vegetation/Na__Vegetation__.js';
     import { Na__Entourage__Initialize } from './02__Src__AppModules/23__System__Entourage/Na__Entourage__.js';
@@ -1789,7 +1679,7 @@
     // MODULE IMPORTS | Projected Linework (port Phase 4)
     // @delegate: ./02__Src__AppModules/50__System__ProjectedLinework/
     // ------------------------------------------------------------
-    import { Na__DevGate__Initialize } from './02__Src__AppModules/03__AppUtils/Na__AppUtils__DevGate__.js';
+    import { Na__DevGate__Initialize, Na__DevGate__IsDrawingsAuthoringEnabled } from './02__Src__AppModules/03__AppUtils/Na__AppUtils__DevGate__.js';
     import { Na__PlCfg__SetAppConfig } from './02__Src__AppModules/50__System__ProjectedLinework/Na__ProjectedLinework__ConfigAccess__.js';
     import { Na__PlOverlay__Initialize } from './02__Src__AppModules/50__System__ProjectedLinework/Na__ProjectedLinework__SvgOverlay__.js';
     import { Na__PlPipe__Initialize } from './02__Src__AppModules/50__System__ProjectedLinework/Na__ProjectedLinework__Pipeline__.js';
@@ -2206,8 +2096,7 @@
             const nextEnabled = !Na__FogPlaneSystem__IsFogEnabled();
             Na__FogPlaneSystem__SetFogEnabled(nextEnabled);
             Na__RenderLoop__RequestRender();
-            const fogEnableToggle = document.getElementById('naFogPlaneEnableToggle');
-            if (fogEnableToggle) fogEnableToggle.checked = nextEnabled;
+            Na__UiFeature__SyncFogPlaneControls();
         },
         ...Na__HotkeyActionMap__SceneIndexEntries
     });
@@ -2447,8 +2336,6 @@
             isTouch      : Na__Device__UseTouchControls                         // <-- True for iPad / touch devices
         }
     });
-    Na__UiFeature__InitializeProfileLinesControls(Na__AppFlow__PipelineRef, Na__Config__ProfileLines);
-    Na__UiFeature__InitializeFogPlaneControls(null);
 
     // HELPER | Walk/Fly Mutual Exclusivity Toggle Wrappers (Used by Navigation Modes UI)
     // ------------------------------------------------------------
@@ -2605,18 +2492,22 @@
     });
     // ------------------------------------------------------------
 
-    // INITIALIZE NAVIGATION MODES DEV CONTROLS (Dev Menu)
+    // INITIALIZE VISUAL & EXPERIENCE SETTINGS WINDOW (Dev Menu)
     // ------------------------------------------------------------
-    // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__NavigationModes__DevControls.js
-    // App-admin-only; the module guards internally.  Checkbox state is updated after
-    // project data loads via the na-navigation-modes-loaded event.  After Save, calls
-    // onSaved to refresh the user-facing section visibility live.
-    Na__UiFeature__InitializeNavigationModesDevControls({
-        isWalkEnabled : Na__NavigationModes__IsWalkEnabled(),   // <-- Default ON; updated below when project loads
-        isFlyEnabled  : Na__NavigationModes__IsFlyEnabled(),    // <-- Default ON; updated below when project loads
-        showToast     : Na__UiFeature__ShowToast,               // <-- Toast feedback callback
-        onSaved       : ({ walkEnabled, flyEnabled }) => {
+    // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__VisualAndExperience__Controls__.js
+    // App-admin-only; the module guards internally. Consolidates Render Engine,
+    // Navigation Modes and Visual Settings (Profile Lines) in one pop-out window.
+    Na__UiFeature__InitializeVisualAndExperience({
+        pipelineRef         : Na__AppFlow__PipelineRef,
+        profileLinesConfig  : Na__Config__ProfileLines,
+        isWalkEnabled       : Na__NavigationModes__IsWalkEnabled(),   // <-- Default ON; updated below when project loads
+        isFlyEnabled        : Na__NavigationModes__IsFlyEnabled(),    // <-- Default ON; updated below when project loads
+        showToast           : Na__UiFeature__ShowToast,               // <-- Toast feedback callback
+        onNavModesSaved     : ({ walkEnabled, flyEnabled }) => {
             Na__UiFeature__RevealNavigationToolbarModes(walkEnabled, flyEnabled);
+        },
+        onRenderEngineSaved : ({ engine }) => {
+            Na__UiFeature__RevealRenderEngineSection(engine === 'MaxEngine');
         }
     });
 
@@ -2624,10 +2515,10 @@
     window.addEventListener('na-navigation-modes-loaded', (event) => {
         const modes = event.detail && event.detail.enabledModes;
         if (!modes) return;
-        const walkCheck = document.getElementById('naNavModesDevWalkCheck');
-        const flyCheck  = document.getElementById('naNavModesDevFlyCheck');
-        if (walkCheck) walkCheck.checked = modes.Navmode__EnabledModes__Walk !== false;   // <-- Absent key ==> enabled
-        if (flyCheck)  flyCheck.checked  = modes.Navmode__EnabledModes__Fly  !== false;   // <-- Absent key ==> enabled
+        Na__UiFeature__SyncNavigationModesDevCheckboxes(
+            modes.Navmode__EnabledModes__Walk !== false,              // <-- Absent key ==> enabled
+            modes.Navmode__EnabledModes__Fly  !== false               // <-- Absent key ==> enabled
+        );
     }, { once: true });
     // ------------------------------------------------------------
 
@@ -2648,33 +2539,12 @@
     Na__UiFeature__InitializeVisualEffectsControls(Na__AppFlow__PipelineRef);
     // ------------------------------------------------------------
 
-    // INITIALIZE RENDER ENGINE DEV CONTROLS (Dev Menu)
-    // ------------------------------------------------------------
-    // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__RenderEngine__DevControls.js
-    // App-admin-only; the module guards internally. Selecting a radio switches
-    // the live preview; Save persists to project.json. onSaved reveals/hides
-    // the user-facing Tools section immediately (no reload required).
-    Na__UiFeature__InitializeRenderEngineDevControls({
-        showToast : Na__UiFeature__ShowToast,                   // <-- Toast feedback callback
-        onSaved   : ({ engine }) => {
-            Na__UiFeature__RevealRenderEngineSection(engine === 'MaxEngine');
-        }
-    });
-
     // UPDATE DEV RADIOS once project.json loads (async timing)
     window.addEventListener('na-render-engine-loaded', (event) => {
         const config = event.detail && event.detail.renderEngineConfig;
         if (!config) return;
         Na__UiFeature__SyncRenderEngineDevRadios(config.RenderEngine__Active);  // <-- Reflect saved engine in dev radios
     }, { once: true });
-    // ------------------------------------------------------------
-
-    // INITIALIZE PROJECT LIGHTING DEV SECTION (Dev Menu, under Render Engine)
-    // ------------------------------------------------------------
-    // @delegate: ./02__Src__AppModules/06__Scene__LightingEffects/Na__Scene__ProjectLighting__DevMenu__.js
-    // App-admin-only; the module guards internally. The project's lighting
-    // itself is read by the loading sequence for everyone, clients included.
-    Na__ProjLightDev__Initialize({ showToast : Na__UiFeature__ShowToast });
     // ------------------------------------------------------------
 
     // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__SceneInspector__Controls.js
@@ -2688,13 +2558,14 @@
     Na__UiFeature__InitializeGridLineControls(Na__Scene__Main, Na__UiFeature__ShowToast, Na__AppFlow__PipelineRef);
     Na__UiFeature__InitializeElevationViewControls(Na__Scene__Main, Na__Camera__Main, Na__Renderer__Main, Na__Controls__Orbit, Na__AppFlow__PipelineRef, Na__ModelGroup__Root, Na__Device__UseTouchControls);
 
-    // INITIALIZE CROSS SECTION CONTROLS (Tools Menu + Dev Menu)
+    // INITIALIZE CROSS SECTION CONTROLS (Tools Menu + Combined Dev Window)
     // ------------------------------------------------------------
     // @delegate: ./02__Src__AppModules/41__System__CrossSectionView/
+    // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__CrossSections__Controls__.js
     // Tools section hidden until CrossSection__Config enables it (project.json
     // via 'na-crosssection-config-loaded', or live from the dev checkbox).
     Na__UiFeature__InitializeCrossSectionControls(Na__Scene__Main, Na__Camera__Main, Na__Renderer__Main, Na__Controls__Orbit, Na__AppFlow__PipelineRef, Na__ModelGroup__Root);
-    Na__UiFeature__InitializeCrossSectionDevControls({
+    Na__UiFeature__InitializeCrossSections({
         showToast : Na__UiFeature__ShowToast                    // <-- Toast feedback callback
     });
 
@@ -2783,7 +2654,6 @@
             camera    : Na__Camera__Main,
             showToast : Na__UiFeature__ShowToast
         });
-        Na__CrossSection__DevMenu__Initialize();                // <-- Placeholder panel under Elevations; a section is an elevation whose type is Section until that system is built
     });
 
     // NORTH DIRECTION | Draw a compass in the 3D view; elevations and drawing titles are named by it
@@ -2833,7 +2703,9 @@
         getPipeline : () => Na__AppFlow__PipelineRef.current,
         showToast   : Na__UiFeature__ShowToast
     });
-    Na__North__DevMenu__Initialize({ modelRoot : Na__ModelGroup__Root, showToast : Na__UiFeature__ShowToast });   // <-- Authoring only; a saved north is read without it
+    // DEV MENU | Scene Environment Window (Project Lighting + North Direction + Fog Effect, authoring only)
+    // @delegate: ./02__Src__AppModules/70__System__DevTools/Na__UiFeature__SceneEnvironment__Controls__.js
+    Na__UiFeature__InitializeSceneEnvironment({ modelRoot : Na__ModelGroup__Root, showToast : Na__UiFeature__ShowToast });   // <-- Authoring only; saved lighting, north and fog are read without it
 
     // PROJECTED LINEWORK | Config, overlay, pipeline and Dev section (port Phase 4)
     // @delegate: ./02__Src__AppModules/50__System__ProjectedLinework/
@@ -2858,6 +2730,20 @@
         appConfig   : Na__AppConfig__Data,                                      // <-- LayoutEditor__Config (web read-only flag)
         showToast   : Na__UiFeature__ShowToast
     });
+    // ------------------------------------------------------------
+
+    // LIVE COLLABORATION | Agents and people in one project at once (ported from TrueVision v2.190.23)
+    // @delegate: ./02__Src__AppModules/73__System__LiveCollaboration/Na__LiveCollab__.js
+    // Fetched only for someone who may use the Layout Editor (the drawings gate), so a
+    // client link, a tablet and a phone never load it. A save by an agent or by another
+    // person shows in this window as it lands (the drawings, the scenes, the sections and
+    // the drawing notes live; anything else named with Reload), a chip at the top names the
+    // agent at work, and a save from this window never puts back what someone else saved.
+    if (Na__DevGate__IsDrawingsAuthoringEnabled()) {
+        import('./02__Src__AppModules/73__System__LiveCollaboration/Na__LiveCollab__.js')
+            .then((live) => live.Na__LiveCollab__Initialize({ showToast : Na__UiFeature__ShowToast }))
+            .catch((error) => console.error('[ValeVision3D] Live collaboration failed to load:', error));
+    }
     // ------------------------------------------------------------
 
     // APP PAGES | The Drawing Editor as a page of this window (Create Drawing, Saved Drawings), no new tabs

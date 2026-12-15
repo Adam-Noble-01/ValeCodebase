@@ -48,6 +48,12 @@
 // DEVELOPMENT LOG:
 // 26-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.5)
 // - Initial build.
+// 15-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.43)
+// - GetPreference takes an optional defaultPoppedOut boolean so asset browser
+//   windows can open popped out on first use while still remembering Dock.
+// - PrepareDocument copies meta[name="theme-color"] and meta[name="color-scheme"]
+//   from the main page so popped-out PWA windows keep the app's title bar colour
+//   (#172b3a) instead of falling back to black.
 // 04-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.26)
 // - The window carries the page's icon: its head gets a copy of the page's
 //   icon link (full address), as TrueVision's.
@@ -130,11 +136,16 @@
 
     // FUNCTION | Does This Panel Live in Its Own Window? (the person's last choice)
     // ------------------------------------------------------------
-    function Na__DevWin__GetPreference(key) {
+    // defaultPoppedOut: when true, first-time users (no saved choice yet) open
+    // in a pop-out window by default; clicking Dock saves 'false' and wins.
+    // ------------------------------------------------------------
+    function Na__DevWin__GetPreference(key, defaultPoppedOut) {
         try {
-            return window.localStorage.getItem(Na__DevWin__StoreKey(key, 'PoppedOut')) === 'true';
+            const raw = window.localStorage.getItem(Na__DevWin__StoreKey(key, 'PoppedOut'));
+            if (raw === null) return defaultPoppedOut === true;
+            return raw === 'true';
         } catch (error) {
-            return false;
+            return defaultPoppedOut === true;
         }
     }
     // ------------------------------------------------------------
@@ -178,9 +189,20 @@
     function Na__DevWin__PrepareDocument(win, title) {
         const doc = win.document;
 
+        // THE PAGE'S THEME COLOUR | Keeps a popped-out PWA window's title bar matching the app
+        const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        let headMeta = '';
+        document.querySelectorAll('meta[name="theme-color"], meta[name="color-scheme"]').forEach((node) => {
+            const content = node.getAttribute('content');
+            if (!content) return;
+            const media = node.getAttribute('media');
+            headMeta += '<meta name="' + escAttr(node.name) + '" content="' + escAttr(content) + '"'
+                + (media ? ' media="' + escAttr(media) + '"' : '') + '>';
+        });
+
         // A DOCTYPED DOCUMENT | The blank one is quirks mode
         doc.open();
-        doc.write('<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><title></title></head><body></body></html>');
+        doc.write('<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8">' + headMeta + '<title></title></head><body></body></html>');
         doc.close();
         doc.title = title || 'ValeVision 3D';
 

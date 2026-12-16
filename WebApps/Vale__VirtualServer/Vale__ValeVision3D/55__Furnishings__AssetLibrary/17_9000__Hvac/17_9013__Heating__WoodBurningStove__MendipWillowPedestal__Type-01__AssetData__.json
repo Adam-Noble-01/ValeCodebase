@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "17_9013",
+    "Asset__Name": "Wood Burning Stove, Mendip Willow Pedestal",
+    "Asset__Description": "Wood Burning Stove, Mendip Willow Pedestal, 480 x 433 x 1065 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_9000__Hvac.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_9013",
+        "Identity__Set": "17",
+        "Identity__Series": "17_9000",
+        "Identity__SeriesFolder": "17_9000__Hvac",
+        "Identity__Category": "Fireside",
+        "Identity__FileStem": "17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__W480mm_x_D433mm_x_H1065mm__.skp",
+        "Source__DefinitionName": "17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__W480mm_x_D433mm_x_H1065mm__",
+        "Source__FileSha256": "f2f533ad9b5e898188bd406351e4574d0a972d4a459dc261dfa97d1417b9f154",
+        "Source__FileModified": "10-Dec-2026 13:32"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 480,
+        "Size__DepthMm": 433,
+        "Size__HeightMm": 1065
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -240,
+            -254,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            240,
+            179,
+            1065
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -37
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "heating",
+            "wood",
+            "burning",
+            "stove",
+            "mendip",
+            "willow",
+            "pedestal",
+            "fireside"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 330576,
+            "Version__LineworkBytes": 156012,
+            "Version__Triangles": 6496,
+            "Version__LineSegments": 2764,
+            "Version__SourceSha256": "f2f533ad9b5e898188bd406351e4574d0a972d4a459dc261dfa97d1417b9f154",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4001",
+    "Asset__Name": "Potted Plant, Exterior, Olive Tree",
+    "Asset__Description": "Potted Plant, Exterior, Olive Tree, 738 x 867 x 1440 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4001",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4000",
+        "Identity__SeriesFolder": "19_4000__PottedPlants",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4001__PottedPlant__Exterior__OliveTree"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4001__PottedPlant__Exterior__OliveTree__Dia450mm__.skp",
+        "Source__DefinitionName": "19_4001__PottedPlant__Exterior__OliveTree__Dia450mm__",
+        "Source__FileSha256": "bc43f5561d00e2d092c2f706a6aa8cfd62b97eec66d78e80fb7ca8098b904821",
+        "Source__FileModified": "09-Dec-2026 16:20"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 738,
+        "Size__DepthMm": 867,
+        "Size__HeightMm": 1440
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -362,
+            -438,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            376,
+            429,
+            1440
+        ],
+        "Placement__FootprintCentreMm": [
+            7,
+            -4
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "potted",
+            "plant",
+            "exterior",
+            "olive",
+            "tree",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1316224,
+            "Version__LineworkBytes": 10108,
+            "Version__Triangles": 34238,
+            "Version__LineSegments": 160,
+            "Version__SourceSha256": "bc43f5561d00e2d092c2f706a6aa8cfd62b97eec66d78e80fb7ca8098b904821",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

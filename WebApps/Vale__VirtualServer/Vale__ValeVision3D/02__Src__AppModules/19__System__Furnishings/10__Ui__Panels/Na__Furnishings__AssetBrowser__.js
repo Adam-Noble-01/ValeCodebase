@@ -35,6 +35,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.1.1 (ValeVision3D v2.99.67)
+// - Added per-piece Visibility Eye toggles beside every row in In This Project and a
+//   Hide / Unhide action button on the selected piece, synced with the 3D floating
+//   control bar and faded ghost rendering while the panel is open.
+//
 // 15-Dec-2026 - Version 0.1.0 (ValeVision3D v2.99.51)
 // - Switched to shared progressive loading (Na__SceneAssets__ProgressiveFeed__.js)
 //   and L1/L2 temporary browser caching (Na__SceneAssets__BrowserCache__.js):
@@ -75,7 +80,8 @@
         Na__FurnData__Work,
         Na__FurnData__TakeAnswer,
         Na__FurnData__IsDirty,
-        Na__FurnData__TidyTurn
+        Na__FurnData__TidyTurn,
+        Na__FurnData__IsHidden
     } from '../02__Core__Data/Na__Furnishings__SceneData__.js';
     import {
         Na__SceneChanges__AddStyles,
@@ -131,7 +137,8 @@
         Na__FurnTool__CopySelected,
         Na__FurnTool__TurnSelected,
         Na__FurnTool__RemoveSelected,
-        Na__FurnTool__SwapSelected
+        Na__FurnTool__SwapSelected,
+        Na__FurnTool__ToggleHidden
     } from '../20__System__Tools/Na__Furnishings__PlaceTool__.js';
     // ------------------------------------------------------------
 
@@ -270,7 +277,9 @@
 
     // MODULE CONSTANTS | How to Use the Panel, Said by the (i) Beside the Search
     // ------------------------------------------------------------
-    const Na__FurnCards__HOW_TO = 'Drag a card onto the model, or click a card then click the model. Drag a piece to move it, its handle to turn it (R turns 90), and right-click to replace or delete.';
+    const Na__FurnCards__HOW_TO      = 'Drag a card onto the model, or click a card then click the model. Select any piece for its floating Eye (freeze off), Move and Rotate controls, drag its ring handle to turn it, or right-click to replace or delete.';
+    const Na__FurnCards__SVG_EYE_ON  = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const Na__FurnCards__SVG_EYE_OFF = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 18.5C5.6 18.5 2 12 2 12a18.8 18.8 0 0 1 5.06-5.94"/><path d="M9.9 5.74A9.8 9.8 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a18.9 18.9 0 0 1-2.67 3.68"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2.5" y1="2.5" x2="21.5" y2="21.5"/></svg>';
     // ------------------------------------------------------------
 
 
@@ -557,11 +566,13 @@
     function Na__FurnCards__AppendDetail(holder) {
         const item = Na__FurnTool__SelectedItem();
         if (!item) return;
+        const isHidden = Na__FurnData__IsHidden(item);
         const turnKey = Na__FurnShell__Config().Furnishings__DevTools__Config.Furnishings__DevTools__TurnKeyDeg;
-        holder.appendChild(Na__FurnShell__El('div', 'na-veg-panel__section', Na__FurnCards__AssetName(item.Furnishings__Item__AssetId)));
+        holder.appendChild(Na__FurnShell__El('div', 'na-veg-panel__section', Na__FurnCards__AssetName(item.Furnishings__Item__AssetId) + (isHidden ? ' (Hidden)' : '')));
         const actions = Na__FurnShell__El('div', 'na-veg-row');
         actions.style.flexWrap = 'wrap';
         actions.appendChild(Na__FurnShell__Button('Focus', '', Na__FurnCards__FocusSelected, 'Bring it to the middle of the view'));
+        actions.appendChild(Na__FurnShell__Button(isHidden ? 'Unhide' : 'Hide', '', () => Na__FurnTool__ToggleHidden(item.Furnishings__Item__Uid), isHidden ? 'Show this piece normally again' : 'Freeze this piece off: faded while Furnishings is open, hidden when closed'));
         actions.appendChild(Na__FurnShell__Button('Move', '', Na__FurnTool__CarrySelected, 'It follows the pointer until the next click. M does the same'));
         actions.appendChild(Na__FurnShell__Button('Turn ' + turnKey, '', () => Na__FurnTool__TurnSelected(turnKey), 'About the middle of its footprint. R does the same, Shift+R the other way'));
         actions.appendChild(Na__FurnShell__Button('Copy', '', Na__FurnTool__CopySelected, 'Another beside it, the same way round. Ctrl+D does the same'));
@@ -668,13 +679,29 @@
                 const who = Na__SceneChanges__WhoDid(work.summary, 'piece:' + item.Furnishings__Item__Uid, myCode);
                 if (state.onlyMine && !who.mine) return;
                 const isSelected = selected === item;
-                const row = Na__FurnShell__El('button', 'na-veg-list-row na-scene-list-row' + (isSelected ? ' na-veg-list-row--selected' : ''));
+                const isHidden   = Na__FurnData__IsHidden(item);
+                const wrap = Na__FurnShell__El('div', 'na-furn-project-row' + (isHidden ? ' na-furn-project-row--frozen' : ''));
+                const row = Na__FurnShell__El('button', 'na-veg-list-row na-scene-list-row na-furn-project-row__main' + (isSelected ? ' na-veg-list-row--selected' : ''));
                 row.type = 'button';
-                row.appendChild(Na__FurnShell__El('span', '', Na__FurnCards__AssetName(item.Furnishings__Item__AssetId)));
-                row.appendChild(Na__FurnShell__El('span', 'na-veg-list-row__meta', item.Furnishings__Item__Uid));
+                row.appendChild(Na__FurnShell__El('span', 'na-furn-project-row__name', Na__FurnCards__AssetName(item.Furnishings__Item__AssetId)));
+                row.appendChild(Na__FurnShell__El('span', 'na-veg-list-row__meta', item.Furnishings__Item__Uid + (isHidden ? ' · Hidden' : '')));
                 if (who.name || who.waiting) row.appendChild(Na__SceneChanges__WhoLine(who));
                 row.addEventListener('click', () => Na__FurnTool__Select(isSelected ? '' : item.Furnishings__Item__Uid));
-                holder.appendChild(row);
+
+                const eye = Na__FurnShell__El('button', 'na-furn-row-eye' + (isHidden ? ' na-furn-row-eye--off' : ''));
+                eye.type = 'button';
+                eye.innerHTML = isHidden ? Na__FurnCards__SVG_EYE_OFF : Na__FurnCards__SVG_EYE_ON;
+                eye.title = isHidden ? 'Unhide this piece' : 'Hide this piece (fades while editing, hidden when Furnishings closes)';
+                eye.setAttribute('aria-label', eye.title);
+                eye.setAttribute('aria-pressed', String(!isHidden));
+                eye.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    Na__FurnTool__ToggleHidden(item.Furnishings__Item__Uid);
+                });
+
+                wrap.appendChild(row);
+                wrap.appendChild(eye);
+                holder.appendChild(wrap);
             });
         }
         if (selected) Na__FurnCards__AppendDetail(holder);

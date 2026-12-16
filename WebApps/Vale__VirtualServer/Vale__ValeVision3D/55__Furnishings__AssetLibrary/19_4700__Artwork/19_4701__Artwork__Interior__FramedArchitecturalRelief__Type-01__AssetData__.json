@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4701",
+    "Asset__Name": "Artwork, Interior, Framed Architectural Relief",
+    "Asset__Description": "Artwork, Interior, Framed Architectural Relief, 1000 x 45 x 1300 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4701",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4700",
+        "Identity__SeriesFolder": "19_4700__Artwork",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__W1000mm_x_H1300mm__.skp",
+        "Source__DefinitionName": "19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__W1000mm_x_H1300mm__",
+        "Source__FileSha256": "f4b7c8f009a067fe2bc823dca9bb66800ccbe751f19bafb7eceaa8bf536f3331",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1000,
+        "Size__DepthMm": 45,
+        "Size__HeightMm": 1300
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -500,
+            -45,
+            1050
+        ],
+        "Placement__BoundsMaxMm": [
+            500,
+            0,
+            2350
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -22
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "artwork",
+            "interior",
+            "framed",
+            "architectural",
+            "relief",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 34508,
+            "Version__LineworkBytes": 23732,
+            "Version__Triangles": 540,
+            "Version__LineSegments": 402,
+            "Version__SourceSha256": "f4b7c8f009a067fe2bc823dca9bb66800ccbe751f19bafb7eceaa8bf536f3331",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

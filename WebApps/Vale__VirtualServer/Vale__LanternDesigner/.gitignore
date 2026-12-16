@@ -15,3 +15,6 @@ Thumbs.db
 *.log
 .npm/
 __pycache__/
+
+# Temporary Vale factory reference documents (client/project PDFs - never commit or publish)
+98__TEMP__ValeDocumentsReference/

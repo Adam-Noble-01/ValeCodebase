@@ -157,6 +157,11 @@
 //   it, every still and Layout Editor 3D snapshot rendered without AO. A tiled
 //   render is not a viewport; the frame rate never decides what it shows.
 //
+// 16-Dec-2026 - Version 1.7.1 (ValeVision3D v2.99.66)
+// - Scales 3D annotation volume edge widths by profileExportScale (and feeds
+//   output height into dash taming) for the duration of a tiled export,
+//   restoring live widths in finally.
+//
 // 13-Nov-2026 - ValeVision3D v2.98.5
 // - The live size goes back without an inline style (setSize false), so the 3D
 //   view keeps following its stylesheet box under the top bar.
@@ -193,6 +198,12 @@
     // MODULE IMPORTS | Linework Settings (Export Line Width Compensation)
     // ------------------------------------------------------------
     import { Na__LineworkSettings__SetExportScales } from '../05__RenderPipeline/Na__RenderEffect__LineworkSettings__State.js';
+    // ------------------------------------------------------------
+
+    // MODULE IMPORTS | Annotations Volume Line Width Compensation (Through the Door Only)
+    // @delegate: ../18__System__Annotations/Na__Annotations__.js
+    // ------------------------------------------------------------
+    import { Na__Annotations__SetExportScale } from '../18__System__Annotations/Na__Annotations__.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Cross Section Overlay (Per-Tile After-Composer Pass)
@@ -507,6 +518,7 @@
             // LINE WIDTH COMPENSATION | Apply export scales (reset in finally)
             // ------------------------------------------------------------
             Na__LineworkSettings__SetExportScales(profileExportScale, lineworkExportScale); // <-- Linework widths now; profile widths read per tile
+            Na__Annotations__SetExportScale(profileExportScale, outH);                       // <-- 3D annotation volume outlines keep viewport weight and dash cadence
 
             // CROSS SECTION EXPORT MODE | Hide gizmo widgets + scale outline widths
             if (sectionExportModeHandler) {
@@ -744,6 +756,7 @@
             // LINE WIDTH COMPENSATION | Restore live-viewport line scales
             // ------------------------------------------------------------
             Na__LineworkSettings__SetExportScales(1.0, 1.0);         // <-- Linework widths back to user factor only; profile scale back to 1
+            Na__Annotations__SetExportScale(1.0, 0);                 // <-- 3D annotation volume outlines back to live viewport weight
 
             // CROSS SECTION EXPORT MODE | Restore gizmo visibility + live outline widths
             if (sectionExportModeHandler) {

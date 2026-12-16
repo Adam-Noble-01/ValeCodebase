@@ -70,6 +70,8 @@
     // SUB FUNCTION | Start the Optional Support Systems
     // ------------------------------------------------------------
     function VghLantern__AppCore__InitSupportSystems() {
+        VghLantern__AppCore__InitAppUpdateHooks();
+
         var ServerConnectionMonitor  =  window.VghLantern__AppNotifications__ServerConnectionMonitor;
         var ServerStatusBanner       =  window.VghLantern__AppNotifications__ServerConnectionBanner;
 
@@ -700,9 +702,57 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Wire Shared Live Update Modal Hooks (Never Auto-Reload Unasked)
+    // ------------------------------------------------------------
+    // Always let the Vale Live Update modal ask before reloading an open design,
+    // and flush any pending row notes, job notes, debounced autosaves, and
+    // in-flight server writes before window.location.reload() runs.
+    function VghLantern__AppCore__InitAppUpdateHooks() {
+        window.ValeAppUpdate__CanReload = function() {
+            return false;
+        };
+
+        window.ValeAppUpdate__GetCurrentVersion = function() {
+            var StateManager  =  window.VghLantern__AppCore__StateManager;
+            var appConfig     =  StateManager ? StateManager.VghLantern__StateManager__GetAppConfig() : null;
+            var appSection    =  (appConfig && appConfig['VghLantern__Application__Config']) || {};
+            return String(appSection['VghLantern__Application__Config__AppVersion'] || '').trim();
+        };
+
+        window.ValeAppUpdate__BeforeReload = function() {
+            var SpecSection  =  window.VghLantern__Specification__SectionManager;
+            if (SpecSection && SpecSection.VghLantern__Specification__SectionManager__OnModeExit) {
+                try { SpecSection.VghLantern__Specification__SectionManager__OnModeExit(); }
+                catch (e) { /* non-fatal */ }
+            }
+
+            var JobNotes  =  window.VghLantern__Specification__JobNotes;
+            if (JobNotes && JobNotes.VghLantern__Specification__JobNotes__Flush) {
+                try { JobNotes.VghLantern__Specification__JobNotes__Flush(); }
+                catch (e) { /* non-fatal */ }
+            }
+
+            if (VghLantern__AppCore__AutosaveTimerId) {
+                clearTimeout(VghLantern__AppCore__AutosaveTimerId);
+                VghLantern__AppCore__AutosaveTimerId  =  null;
+                VghLantern__AppCore__AutosaveCurrentProject('autosave:beforeAppUpdateReload');
+            }
+
+            var ProjectFileManager  =  window.VghLantern__AppData__ProjectFileManager;
+            if (ProjectFileManager && ProjectFileManager.VghLantern__ProjectFileManager__FlushPendingSaves) {
+                return ProjectFileManager.VghLantern__ProjectFileManager__FlushPendingSaves();
+            }
+            return Promise.resolve({ ok: true });
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Initialize Project Lifecycle - Nav Tab Gating and Autosave Hooks
     // ------------------------------------------------------------
     function VghLantern__AppCore__InitProjectLifecycle() {
+        VghLantern__AppCore__InitAppUpdateHooks();
+
         var StateManager  =  window.VghLantern__AppCore__StateManager;
         if (!StateManager) return;
 

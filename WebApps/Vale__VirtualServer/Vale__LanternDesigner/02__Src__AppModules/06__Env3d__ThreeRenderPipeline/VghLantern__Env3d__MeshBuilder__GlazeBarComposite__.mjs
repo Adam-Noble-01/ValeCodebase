@@ -92,16 +92,19 @@
    with a warning. A lantern with no changed bars builds the same meshes, names
    and spans as before.
 
-   KNOWN LIMITATION - RIDGE AND HIP END CUTS
+   RIDGE AND HIP END CUTS
 
-   The UPPER end of a bar is still extruded square across its own axis. Where a
-   bar meets a hip or the ridge the true cut is a compound mitre; the shared
-   extruder takes an arbitrary end plane per end, so adding those mitres is a
-   matter of telling it which plane to use, not of rebuilding. The hip and ridge
-   assemblies now publish exactly those planes for their own end cuts, which is
-   half the answer already sitting there.
+   Where a bar's aluminium core (45_2011) terminates on the ridge it takes a
+   vertical plumb cut through VghLantern__Geometry__GlazeBarAssembly: long slope
+   commons cut flush against the ridge core's 12 mm vertical web (6 mm off the
+   ridge centreline), and hip end centre bars cut flush against the ridge core
+   end face (0 mm inset). Bars stopping on a hip, pyramid apex or roof vent kerb
+   stay square across their own axis.
 
    DEVELOPMENT LOG:
+   16-Dec-2026 - v0.10.27 - Rafter-to-ridge vertical plumb cut on glaze bar core
+                 via GlazeBarAssembly__EndTreatments (commons on ridge core web
+                 face, hip end centre bars on ridge core end face).
    08-Dec-2026 - v0.10.17 - A bar's own trim (TrimProfileId) in its own mesh.
 
    ============================================================================= */
@@ -121,7 +124,8 @@ import {
 
 import {
     VghLantern__Env3d__SectionSolid__Build,
-    VghLantern__Env3d__SectionSolid__PlaneToWorld
+    VghLantern__Env3d__SectionSolid__PlaneToWorld,
+    VghLantern__Env3d__SectionSolid__PlanesToWorld
 } from './VghLantern__Env3d__MeshBuilder__SectionSolid__.mjs';
 
 import {
@@ -190,15 +194,28 @@ import {
     // moving the glaze bar datum convention is still a one line edit here.
     // ------------------------------------------------------------
 
-    // HELPER FUNCTION | The Eaves End Treatment for One Bar of One Part
+    // HELPER FUNCTION | The Combined Eaves and Ridge End Treatments for One Bar
     // ------------------------------------------------------------
-    // Answers { StartMm, EndMm, Planes } for the bar as the given part runs it:
-    // core and cap get their datum foot pushed down the slope by the interface
-    // extension (square cut), the trim keeps the datum polyline but takes the
-    // vertical plumb plane at its eaves end. Bars with no eaves end - and any
-    // build where the geometry module is absent - pass through untouched.
+    // Answers { StartMm, EndMm, Planes } for the bar as the given part runs it.
+    // Delegates to VghLantern__Geometry__GlazeBarAssembly__EndTreatments so Env3d,
+    // ProjectedEdges and the SketchUp exporter all cut from one set of maths
+    // (eaves extensions/trim plumb cut plus the core's ridge plumb cut). Falls
+    // back to BaseFrameAssembly alone if GlazeBarAssembly is not loaded.
     function VghLantern__Env3d__GlazeBarComposite__EavesTreatment(partKey, bar) {
         const untouched  =  { StartMm : bar.Start, EndMm : bar.End, Planes : null };
+
+        const BarAssembly  =  window.VghLantern__Geometry__GlazeBarAssembly;
+        if (BarAssembly && typeof BarAssembly.VghLantern__GlazeBarAssembly__EndTreatments === 'function') {
+            const ends    =  BarAssembly.VghLantern__GlazeBarAssembly__EndTreatments(partKey, bar);
+            const planes  =  (ends.StartPlane || ends.EndPlane)
+                ? VghLantern__Env3d__SectionSolid__PlanesToWorld({ Start : ends.StartPlane, End : ends.EndPlane })
+                : null;
+            return {
+                StartMm : ends.StartMm,
+                EndMm   : ends.EndMm,
+                Planes  : planes
+            };
+        }
 
         const Assembly  =  window.VghLantern__Geometry__BaseFrameAssembly;
         if (!Assembly) return untouched;

@@ -38,6 +38,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.4 (ValeVision3D v2.99.66)
+// - setExportScale(lineScale, outputHeightPx): scales volume edge LineMaterial widths during
+//   high-resolution tiled exports and feeds outputHeightPx into tameDashes so exported volume
+//   outlines match the live viewport weight and dash cadence.
+//
 // 11-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.37)
 // - A volume's faces and edges are drawn with no depth test, last, so the model never hides them
 //   (Adam, 11-Dec-2026: "the red lines are getting absorbed by the wall").
@@ -156,8 +161,10 @@
 
         const edgeMaterial = entry.edges.material;
         const dash = Na__AnnLayer__DashOf(style.Annotations__Style__EdgeLine, styleConfig);
+        const baseWidth = Number(style.Annotations__Style__EdgeWidthPx) || 2;
+        entry.baseLineWidth    = baseWidth;
         edgeMaterial.color.set(style.Annotations__Style__EdgeColour);
-        edgeMaterial.linewidth = Number(style.Annotations__Style__EdgeWidthPx) || 2;
+        edgeMaterial.linewidth = baseWidth;
         edgeMaterial.dashed    = !!dash;
         if (dash) {
             edgeMaterial.dashSize = dash.dash;
@@ -209,7 +216,7 @@
             object.userData.Na__Annotations__IsVolume = true;
             group.add(object);
         });
-        return { uid, group, faces, edges, box : null, key : '', dashMaxWidths : 0 };
+        return { uid, group, faces, edges, box : null, key : '', dashMaxWidths : 0, baseLineWidth : 2 };
     }
     // ------------------------------------------------------------
 
@@ -236,10 +243,12 @@
         scene.add(root);
 
         const state = {
-            entries  : new Map(),                                              // <-- uid -> entry
-            shown    : true,
-            failed   : false,
-            lastClip : undefined
+            entries         : new Map(),                                       // <-- uid -> entry
+            shown           : true,
+            failed          : false,
+            lastClip        : undefined,
+            exportLineScale : 1,
+            exportHeightPx  : 0
         };
 
         // SUB FUNCTION | Tell the App the Picture Has Changed
@@ -285,6 +294,7 @@
                 }
                 Na__AnnLayer__WriteBox(entry, row.box);
                 Na__AnnLayer__WriteStyle(entry, row.style, styleConfig);
+                if (state.exportLineScale !== 1) entry.edges.material.linewidth = entry.baseLineWidth * state.exportLineScale;
                 entry.key = row.key;
             });
             changed();
@@ -328,6 +338,18 @@
         // ------------------------------------------------------------
 
 
+        // FUNCTION | Scale Volume Edge Widths for High-Resolution Tiled Exports
+        // ------------------------------------------------------------
+        function setExportScale(lineScale, outputHeightPx) {
+            state.exportLineScale = (Number.isFinite(lineScale) && lineScale > 0) ? lineScale : 1;
+            state.exportHeightPx  = (Number.isFinite(outputHeightPx) && outputHeightPx > 0) ? outputHeightPx : 0;
+            state.entries.forEach((entry) => {
+                entry.edges.material.linewidth = entry.baseLineWidth * state.exportLineScale;
+            });
+        }
+        // ------------------------------------------------------------
+
+
         // FUNCTION | Every Volume on the Page, True Size: [{ uid, box }] in mm
         // ------------------------------------------------------------
         function boxes() {
@@ -357,7 +379,9 @@
                     const dy = Math.max(box.min[1] * Na__AnnLayer__MM_TO_M - at[13], 0, at[13] - box.max[1] * Na__AnnLayer__MM_TO_M);
                     const dz = Math.max(box.min[2] * Na__AnnLayer__MM_TO_M - at[14], 0, at[14] - box.max[2] * Na__AnnLayer__MM_TO_M);
                     const distance   = Math.max(Na__AnnLayer__NEAREST_M, Math.hypot(dx, dy, dz));
-                    const heightPx   = material.resolution && material.resolution.y > 1 ? material.resolution.y : 900;   // <-- The last render's own viewport, which LineSegments2 writes
+                    const heightPx   = state.exportHeightPx > 0
+                        ? state.exportHeightPx
+                        : (material.resolution && material.resolution.y > 1 ? material.resolution.y : 900);   // <-- Full output height during tiled export; live viewport otherwise
                     const pxPerMetre = (heightPx / 2) / (tan * distance);
                     scale = Math.max(1, (material.dashSize * pxPerMetre) / (material.linewidth * entry.dashMaxWidths));
                 }
@@ -426,7 +450,7 @@
         }
         // ------------------------------------------------------------
 
-        return { root, sync, previewBox, previewStyle, setShown, boxes, installRenderHook, stats, dispose };
+        return { root, sync, previewBox, previewStyle, setShown, setExportScale, boxes, installRenderHook, stats, dispose };
     }
     // ------------------------------------------------------------
 

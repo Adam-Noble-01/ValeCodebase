@@ -38,6 +38,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+// - A project whose every placed piece is frozen off (Furnishings__Item__Hidden true)
+//   stays off the start-up path for non-staff viewers, while staff still get the menu
+//   to open the panel and unfreeze pieces.
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__Entourage__.js.
 //
@@ -130,8 +135,8 @@
 
         try {
             const gate = await import('../03__AppUtils/Na__AppUtils__DevGate__.js');
-            const something = !!(raw && Array.isArray(raw.Furnishings__SceneData__Items) && raw.Furnishings__SceneData__Items.length > 0);
-            if (!something && !gate.Na__DevGate__IsStaff()) return;           // <-- Nothing to see, and no way of adding any
+            const something = !!(raw && Array.isArray(raw.Furnishings__SceneData__Items) && raw.Furnishings__SceneData__Items.some((item) => item && item.Furnishings__Item__Hidden !== true));
+            if (!something && !gate.Na__DevGate__IsStaff()) return;           // <-- Nothing visible to see, and no way of adding or unfreezing any
             if (gate.Na__DevGate__IsStaff()) {
                 const data = await import('./02__Core__Data/Na__Furnishings__SceneData__.js');
                 const working = await data.Na__FurnData__Open(raw);

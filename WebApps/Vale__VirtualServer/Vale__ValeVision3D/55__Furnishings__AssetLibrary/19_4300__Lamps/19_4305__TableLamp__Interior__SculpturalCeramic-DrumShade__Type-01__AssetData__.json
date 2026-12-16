@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "19_4305",
+    "Asset__Name": "Table Lamp, Interior, Sculptural Ceramic Drum Shade",
+    "Asset__Description": "Table Lamp, Interior, Sculptural Ceramic Drum Shade, 280 x 280 x 480 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4305",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4300",
+        "Identity__SeriesFolder": "19_4300__Lamps",
+        "Identity__Category": "Lighting",
+        "Identity__FileStem": "19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__Dia280mm_x_H480mm__.skp",
+        "Source__DefinitionName": "19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__Dia280mm_x_H480mm__",
+        "Source__FileSha256": "a7c0e6a0038b3390d2dab97521640f89590120a3a56eca0020e65b01db9dabc6",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 280,
+        "Size__DepthMm": 280,
+        "Size__HeightMm": 480
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -140,
+            -140,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            140,
+            140,
+            480
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "table",
+            "lamp",
+            "interior",
+            "sculptural",
+            "ceramic",
+            "drum",
+            "shade",
+            "lighting"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 97808,
+            "Version__LineworkBytes": 19844,
+            "Version__Triangles": 1500,
+            "Version__LineSegments": 332,
+            "Version__SourceSha256": "a7c0e6a0038b3390d2dab97521640f89590120a3a56eca0020e65b01db9dabc6",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

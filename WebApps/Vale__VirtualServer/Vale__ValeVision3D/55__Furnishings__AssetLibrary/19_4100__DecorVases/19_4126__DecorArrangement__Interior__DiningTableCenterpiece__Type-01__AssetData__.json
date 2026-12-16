@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4126",
+    "Asset__Name": "Decor Arrangement, Interior, Dining Table Centerpiece",
+    "Asset__Description": "Decor Arrangement, Interior, Dining Table Centerpiece, 595 x 440 x 454 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4126",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__Dia440mm_x_H450mm__.skp",
+        "Source__DefinitionName": "19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__Dia440mm_x_H450mm__",
+        "Source__FileSha256": "de731f026b48a1b8c4db759de0af48671459907265fb8a408a97cbff4e633995",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 595,
+        "Size__DepthMm": 440,
+        "Size__HeightMm": 454
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -244,
+            -220,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            351,
+            220,
+            454
+        ],
+        "Placement__FootprintCentreMm": [
+            53,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "arrangement",
+            "interior",
+            "dining",
+            "table",
+            "centerpiece",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1569472,
+            "Version__LineworkBytes": 172288,
+            "Version__Triangles": 23956,
+            "Version__LineSegments": 3832,
+            "Version__SourceSha256": "de731f026b48a1b8c4db759de0af48671459907265fb8a408a97cbff4e633995",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

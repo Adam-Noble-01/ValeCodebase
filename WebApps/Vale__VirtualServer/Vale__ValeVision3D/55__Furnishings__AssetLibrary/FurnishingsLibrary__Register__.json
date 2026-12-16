@@ -2,7 +2,7 @@
     "FurnishingsLibrary__Register__Meta": {
         "Meta__FileName"    : "FurnishingsLibrary__Register__.json",
         "Meta__Description" : "The single source of truth for the furnishings library: its numbering, file naming, series folders and the browser's categories. Hand-kept. The build util reads it; the app reads the categories through the index.",
-        "Meta__Version"     : "0.0.1",
+        "Meta__Version"     : "0.0.2",
         "Meta__Created"     : "25-Nov-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
         "Meta__WhyThisForm" : "Adam, 25-Nov-2026: \"use the same asset codes etc for the GLBs\". An asset's Id is its code in the core component library, unchanged, and each series folder is named exactly as the core library's, so a port lands at the same code in a folder of the same name. Plan of record: ValeVision__PLAN__FurnishingsSystem__.md at the app root"
@@ -38,24 +38,31 @@
         { "Series__Code": "17_2000", "Series__Folder": "17_2000__Utility",                    "Series__SourceFolder": "17__Building__Fixtures/17_2000__Utility",                  "Series__CodePrefix": "" },
         { "Series__Code": "17_4000", "Series__Folder": "17_4000__Bathroom",                   "Series__SourceFolder": "17__Building__Fixtures/17_4000__Bathroom",                 "Series__CodePrefix": "" },
         { "Series__Code": "17_7000", "Series__Folder": "17_7000__Lighting",                   "Series__SourceFolder": "17__Building__Fixtures/17_7000__Lighting",                 "Series__CodePrefix": "" },
+        { "Series__Code": "17_9000", "Series__Folder": "17_9000__Hvac",                       "Series__SourceFolder": "17__Building__Fixtures/17_9000__Hvac",                     "Series__CodePrefix": "17_901" },
         { "Series__Code": "18_1000", "Series__Folder": "18_1000__Lounge",                     "Series__SourceFolder": "18__Objects__Furniture/18_1000__Lounge",                   "Series__CodePrefix": "" },
         { "Series__Code": "18_1100", "Series__Folder": "18_1100__Ottomans",                   "Series__SourceFolder": "18__Objects__Furniture/18_1100__Ottomans",                 "Series__CodePrefix": "" },
         { "Series__Code": "18_1200", "Series__Folder": "18_1200__ModularSofas",               "Series__SourceFolder": "18__Objects__Furniture/18_1200__ModularSofas",             "Series__CodePrefix": "" },
         { "Series__Code": "18_1300", "Series__Folder": "18_1300__ModularSofaArrangements",    "Series__SourceFolder": "18__Objects__Furniture/18_1300__ModularSofaArrangements",  "Series__CodePrefix": "" },
         { "Series__Code": "18_1400", "Series__Folder": "18_1400__Televisions",                "Series__SourceFolder": "18__Objects__Furniture/18_1400__Televisions",              "Series__CodePrefix": "" },
         { "Series__Code": "18_1500", "Series__Folder": "18_1500__MusicalInstruments",         "Series__SourceFolder": "18__Objects__Furniture/18_1500__MusicalInstruments",       "Series__CodePrefix": "" },
+        { "Series__Code": "18_1700", "Series__Folder": "18_1700__Sideboards",                 "Series__SourceFolder": "18__Objects__Furniture/18_1700__Sideboards",               "Series__CodePrefix": "" },
         { "Series__Code": "18_2000", "Series__Folder": "18_2000__Bedroom",                    "Series__SourceFolder": "18__Objects__Furniture/18_2000__Bedroom",                  "Series__CodePrefix": "" },
         { "Series__Code": "18_2100", "Series__Folder": "18_2100__Beds",                       "Series__SourceFolder": "18__Objects__Furniture/18_2100__Beds",                     "Series__CodePrefix": "" },
         { "Series__Code": "18_3000", "Series__Folder": "18_3000__Dining",                     "Series__SourceFolder": "18__Objects__Furniture/18_3000__Dining",                   "Series__CodePrefix": "" },
         { "Series__Code": "18_9000", "Series__Folder": "18_9000__OutdoorLiving",              "Series__SourceFolder": "18__Objects__Furniture/18_9000__OutdoorLiving",            "Series__CodePrefix": "" },
         { "Series__Code": "18_9400", "Series__Folder": "18_9400__BarFurniture",               "Series__SourceFolder": "18__Objects__Furniture/18_9400__BarFurniture",             "Series__CodePrefix": "" },
         { "Series__Code": "19_4000", "Series__Folder": "19_4000__PottedPlants",               "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_40" },
-        { "Series__Code": "19_4100", "Series__Folder": "19_4100__DecorVases",                 "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_41" }
+        { "Series__Code": "19_4100", "Series__Folder": "19_4100__DecorVases",                 "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_41" },
+        { "Series__Code": "19_4200", "Series__Folder": "19_4200__SoftFurnishings",            "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_42" },
+        { "Series__Code": "19_4300", "Series__Folder": "19_4300__Lamps",                      "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_43" },
+        { "Series__Code": "19_4400", "Series__Folder": "19_4400__DecorBooks",                 "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_44" },
+        { "Series__Code": "19_4700", "Series__Folder": "19_4700__Artwork",                    "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_47" },
+        { "Series__Code": "19_4800", "Series__Folder": "19_4800__Fireside",                   "Series__SourceFolder": "19__Objects__InteriorDecor",                               "Series__CodePrefix": "19_48" }
     ],
-    "FurnishingsLibrary__Register__SeriesNote": "An asset belongs to the series whose source folder holds its .skp and whose code prefix it starts with (an empty prefix takes every code). The core library's 19__ set has no series folders, so its two series are told apart by code. Electrical (17_8000) and Heating (17_9000) are services, not furnishings, and are left out (Adam, 25-Nov-2026)",
+    "FurnishingsLibrary__Register__SeriesNote"     : "An asset belongs to the series whose source folder holds its .skp and whose code prefix it starts with (an empty prefix takes every code). The core library's 19__ set has no series folders, so its series are told apart by code. Electrical (17_8000) and combi boilers (17_9001, 17_9002) are services left out, while 17_901x wood-burning stoves and fireplaces join Fireside (Adam, 16-Dec-2026)",
 
     "FurnishingsLibrary__Register__Categories": [
-        { "Category__Key": "Lounge",           "Category__Label": "Lounge",            "Category__Series": ["18_1000", "18_1100", "18_1200", "18_1300"] },
+        { "Category__Key": "Lounge",           "Category__Label": "Lounge",            "Category__Series": ["18_1000", "18_1100", "18_1200", "18_1300", "18_1700"] },
         { "Category__Key": "Dining",           "Category__Label": "Dining",            "Category__Series": ["18_3000"] },
         { "Category__Key": "Kitchen",          "Category__Label": "Kitchen",           "Category__Series": ["17_1000"] },
         { "Category__Key": "Bedroom",          "Category__Label": "Bedroom",           "Category__Series": ["18_2000", "18_2100"] },
@@ -64,9 +71,10 @@
         { "Category__Key": "OutdoorFurniture", "Category__Label": "Outdoor Furniture", "Category__Series": ["18_9000"] },
         { "Category__Key": "TvAndMusic",       "Category__Label": "TV and Music",      "Category__Series": ["18_1400", "18_1500"] },
         { "Category__Key": "GamesAndBar",      "Category__Label": "Games and Bar",     "Category__Series": ["18_9400"] },
-        { "Category__Key": "Lighting",         "Category__Label": "Lighting",          "Category__Series": ["17_7000"] },
-        { "Category__Key": "PlantsAndDecor",   "Category__Label": "Plants and Decor",  "Category__Series": ["19_4000", "19_4100"] }
+        { "Category__Key": "Lighting",         "Category__Label": "Lighting",          "Category__Series": ["17_7000", "19_4300"] },
+        { "Category__Key": "Fireside",         "Category__Label": "Fireside",          "Category__Series": ["17_9000", "19_4800"] },
+        { "Category__Key": "PlantsAndDecor",   "Category__Label": "Plants and Decor",  "Category__Series": ["19_4000", "19_4100", "19_4200", "19_4400", "19_4700"] }
     ],
-    "FurnishingsLibrary__Register__CategoriesNote": "The browser's tabs, in this order (Adam, 25-Nov-2026). Every series is in exactly one category. A category's icon is 01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__{Key}__.svg, from the app root; a missing icon shows the label alone",
-    "FurnishingsLibrary__Register__CategoryIcon": "01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__{Key}__.svg"
+    "FurnishingsLibrary__Register__CategoriesNote" : "The browser's tabs, in this order (Adam, 25-Nov-2026). Every series is in exactly one category. A category's icon is 01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__{Key}__.svg, from the app root; a missing icon shows the label alone",
+    "FurnishingsLibrary__Register__CategoryIcon"   : "01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__{Key}__.svg"
 }

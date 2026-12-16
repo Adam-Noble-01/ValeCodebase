@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4123",
+    "Asset__Name": "Decor Vase, Interior, Minimalist Ceramic Duo",
+    "Asset__Description": "Decor Vase, Interior, Minimalist Ceramic Duo, 219 x 145 x 235 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4123",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__W220mm_x_H235mm__.skp",
+        "Source__DefinitionName": "19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__W220mm_x_H235mm__",
+        "Source__FileSha256": "11d723d826b08b2e3da0ce020fb9c38cc244cf8f561c645612bcd6d7ebb87878",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 219,
+        "Size__DepthMm": 145,
+        "Size__HeightMm": 235
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -115,
+            -79,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            104,
+            66,
+            235
+        ],
+        "Placement__FootprintCentreMm": [
+            -5,
+            -6
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "vase",
+            "interior",
+            "minimalist",
+            "ceramic",
+            "duo",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 127308,
+            "Version__LineworkBytes": 17416,
+            "Version__Triangles": 1848,
+            "Version__LineSegments": 288,
+            "Version__SourceSha256": "11d723d826b08b2e3da0ce020fb9c38cc244cf8f561c645612bcd6d7ebb87878",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

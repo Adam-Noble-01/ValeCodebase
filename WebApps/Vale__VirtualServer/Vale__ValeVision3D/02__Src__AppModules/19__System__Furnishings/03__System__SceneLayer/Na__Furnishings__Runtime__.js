@@ -31,6 +31,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+// - Carries per-piece hidden state into the scene layer, excludes hidden pieces from
+//   the Layout Editor content stamp, and exports Na__FurnRun__SetEditing so opening
+//   the Furnishings panel shows frozen ghosts and closing it hides them completely.
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__Entourage__Runtime__.js.
 //
@@ -53,7 +58,7 @@
     // MODULE IMPORTS | This System
     // ------------------------------------------------------------
     import { Na__FurnLayer__Create } from './Na__Furnishings__SceneLayer__.js';
-    import { Na__FurnData__ItemToBuild } from '../02__Core__Data/Na__Furnishings__SceneData__.js';
+    import { Na__FurnData__ItemToBuild, Na__FurnData__LoadConfig } from '../02__Core__Data/Na__Furnishings__SceneData__.js';
     import { Na__FurnLib__ResolvePin, Na__FurnLib__FileUrl } from '../02__Core__Data/Na__Furnishings__Library__.js';
     import { Na__Furnishings__SetContentStamp, Na__Furnishings__WhenSceneReady } from '../Na__Furnishings__.js';
     // ------------------------------------------------------------
@@ -157,6 +162,12 @@
             window.addEventListener(Na__FurnRun__ENGINE_EVENT, () => { if (state.layer) state.layer.afterRedress(); });
         }
 
+        const config       = await Na__FurnData__LoadConfig().catch(() => null);
+        const ghostPercent = config && config.Furnishings__Transparency__Config
+            ? config.Furnishings__Transparency__Config.Furnishings__Transparency__FrozenGhostPercent
+            : undefined;
+        if (Number.isFinite(ghostPercent)) state.layer.setFrozenGhostPercent(ghostPercent);
+
         const shown        = starting ? starting.shown !== false : sceneData.Furnishings__SceneData__ShowByDefault !== false;
         const transparency = starting ? starting.transparencyPercent : sceneData.Furnishings__SceneData__DefaultTransparencyPercent;
         Na__FurnRun__SetShown(shown);
@@ -182,12 +193,13 @@
             const built = Na__FurnData__ItemToBuild(item);
             try {
                 const pin = await Na__FurnLib__ResolvePin(state.sceneData, built.assetId);
-                rows.push({ uid : built.uid, assetId : built.assetId, pin, positionMm : built.positionMm, rotationDeg : built.rotationDeg });
+                rows.push({ uid : built.uid, assetId : built.assetId, pin, positionMm : built.positionMm, rotationDeg : built.rotationDeg, hidden : built.hidden });
             } catch (error) {
                 failures.push({ uid : built.uid, assetId : built.assetId, error : (error && error.message) || String(error) });
             }
         }
-        Na__Furnishings__SetContentStamp(rows.length ? rows.map((row) => row.uid + ':' + row.assetId + '@' + row.pin.Furnishings__Pin__Version + ':' + row.positionMm + ':' + row.rotationDeg).join(';') : '');
+        const visibleRows = rows.filter((row) => !row.hidden);
+        Na__Furnishings__SetContentStamp(visibleRows.length ? visibleRows.map((row) => row.uid + ':' + row.assetId + '@' + row.pin.Furnishings__Pin__Version + ':' + row.positionMm + ':' + row.rotationDeg).join(';') : '');
         const loadFailures = await state.layer.sync(rows);
         const all = failures.concat(loadFailures);
         all.forEach((failure) => {
@@ -212,6 +224,14 @@
     // ------------------------------------------------------------
     function Na__FurnRun__SetTransparency(percent) {
         if (Na__FurnRun__State.layer) Na__FurnRun__State.layer.setTransparency(percent);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Set Editing State (Furnishings Panel Open Shows Frozen Ghosts; Closed Hides Them)
+    // ------------------------------------------------------------
+    function Na__FurnRun__SetEditing(editing) {
+        if (Na__FurnRun__State.layer) Na__FurnRun__State.layer.setEditing(editing);
     }
     // ------------------------------------------------------------
 
@@ -253,6 +273,7 @@
         Na__FurnRun__SyncItems,
         Na__FurnRun__SetShown,
         Na__FurnRun__SetTransparency,
+        Na__FurnRun__SetEditing,
         Na__FurnRun__Stop,
         Na__FurnRun__GetLayer,
         Na__FurnRun__GetContext,

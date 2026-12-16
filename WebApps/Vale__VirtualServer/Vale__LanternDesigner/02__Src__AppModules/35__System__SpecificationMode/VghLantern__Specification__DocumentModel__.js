@@ -246,9 +246,10 @@ const VghLantern__Specification__DocumentModel = (function() {
                 ProjectCode   : metadata['VghLantern__ProjectFile__Metadata__ProjectCode'] || '',
                 ProjectName   : metadata['VghLantern__ProjectFile__Metadata__ProjectName'] || '',
                 ClientName    : metadata['VghLantern__ProjectFile__Metadata__ClientName']  || '',
-                SiteAddress   : metadata['VghLantern__ProjectFile__Metadata__SiteAddress'] || '',
-                RevisionCode  : metadata['VghLantern__ProjectFile__Metadata__RevisionCode'] || '',
-                LanternCount  : entries.length,
+                SiteAddress    : metadata['VghLantern__ProjectFile__Metadata__SiteAddress'] || '',
+                RevisionCode   : metadata['VghLantern__ProjectFile__Metadata__RevisionCode'] || '',
+                DocumentStatus : metadata['VghLantern__ProjectFile__Metadata__DocumentStatus'] || 'Draft',
+                LanternCount   : entries.length,
                 GeneratedAt   : new Date()
             },
             Lanterns      : entries,

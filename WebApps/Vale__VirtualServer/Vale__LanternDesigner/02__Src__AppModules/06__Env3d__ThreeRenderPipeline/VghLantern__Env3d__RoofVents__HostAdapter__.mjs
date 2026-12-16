@@ -634,6 +634,26 @@ import {
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Whether a Mesh Sits Inside a Non-Framework Group
+    // ------------------------------------------------------------
+    // Walks ancestors up to the built detail root, matching each group's node
+    // uid (SceneBuild sets grp.name = rn.Uid). Used to keep opening sash leaf
+    // hardware (such as mill-aluminium actuator brackets 44_1002 / 44_1003 in
+    // GRP-03-VENTSASHLEAF) out of Structure Only and Aluminium Structure views
+    // while leaving stationary kerb mill aluminium (44_2006) visible.
+    function VghLantern__Env3d__RoofVentsHost__IsUnderGroup(node, root, groupUids) {
+        if (!Array.isArray(groupUids) || groupUids.length === 0) return false;
+        let current  =  node ? node.parent : null;
+        while (current) {
+            if (current.name && groupUids.indexOf(current.name) >= 0) return true;
+            if (current === root) break;
+            current  =  current.parent;
+        }
+        return false;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Stamp Element Views and Identity Onto a Built Detail
     // ------------------------------------------------------------
     // root      : the runtime's built.Root
@@ -643,8 +663,10 @@ import {
     export function VghLantern__Env3d__RoofVentsHost__StampBuiltDetail(root, host, ventId) {
         if (!root) return;
 
-        const showLines  =  VghLantern__Env3d__RoofVentsHost__Require('Runtime', 'ShowDetailLibraryEdgeLines', 'boolean');
-        const stamps     =  host ? host.Stamps : new Map();
+        const showLines         =  VghLantern__Env3d__RoofVentsHost__Require('Runtime', 'ShowDetailLibraryEdgeLines', 'boolean');
+        const nonFrameworkUids  =  VghLantern__Env3d__RoofVentsHost__Require('Finishes', 'NonFrameworkGroupUids', 'array');
+        const nonFrameworkType  =  VghLantern__Env3d__RoofVentsHost__Require('Finishes', 'NonFrameworkElementType', 'string');
+        const stamps            =  host ? host.Stamps : new Map();
 
         root.traverse(function (node) {
             if (VghLantern__Env3d__RoofVentsHost__IsLine(node)) {
@@ -656,10 +678,15 @@ import {
 
             const stamp  =  VghLantern__Env3d__RoofVentsHost__MeshStamp(node, stamps);
             if (stamp) {
-                node.userData[USERDATA_ELEMENT_TYPE]   =  stamp.ElementType;
+                let elementType  =  stamp.ElementType;
+                if (elementType === ELEMENT_TYPE_STRUCTURAL && nonFrameworkType &&
+                    VghLantern__Env3d__RoofVentsHost__IsUnderGroup(node, root, nonFrameworkUids)) {
+                    elementType  =  nonFrameworkType;
+                }
+                node.userData[USERDATA_ELEMENT_TYPE]   =  elementType;
                 node.userData[USERDATA_SPEC_MATERIAL]  =  stamp.SpecMaterial;
                 node.userData[USERDATA_VENT_SLOT]      =  stamp.Slot;
-                if (stamp.ElementType === ELEMENT_TYPE_GLAZING) node.renderOrder  =  1;   // <-- Match main lantern glazing draw order
+                if (elementType === ELEMENT_TYPE_GLAZING) node.renderOrder  =  1;   // <-- Match main lantern glazing draw order
             }
             node.userData[USERDATA_PART_KEY]  =  PART_KEY_ROOF_VENT;
             node.userData[USERDATA_VENT_ID]   =  ventId || '';

@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4304",
+    "Asset__Name": "Floor Lamp, Interior, Tripod Drum Shade",
+    "Asset__Description": "Floor Lamp, Interior, Tripod Drum Shade, 475 x 495 x 1560 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4304",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4300",
+        "Identity__SeriesFolder": "19_4300__Lamps",
+        "Identity__Category": "Lighting",
+        "Identity__FileStem": "19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__W475mm_x_D495mm_x_H1560mm__.skp",
+        "Source__DefinitionName": "19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__W475mm_x_D495mm_x_H1560mm__",
+        "Source__FileSha256": "66e28ac608da2131c99ddb999126bd25feaaf0de0cb19c4eaeb25bb6339c1d4b",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 475,
+        "Size__DepthMm": 495,
+        "Size__HeightMm": 1560
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -237,
+            -224,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            238,
+            271,
+            1560
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            24
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "floor",
+            "lamp",
+            "interior",
+            "tripod",
+            "drum",
+            "shade",
+            "lighting"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 70200,
+            "Version__LineworkBytes": 28728,
+            "Version__Triangles": 1612,
+            "Version__LineSegments": 572,
+            "Version__SourceSha256": "66e28ac608da2131c99ddb999126bd25feaaf0de0cb19c4eaeb25bb6339c1d4b",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

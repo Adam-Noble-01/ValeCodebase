@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4122",
+    "Asset__Name": "Decor Object, Interior, Sculptural Ceramic Arch",
+    "Asset__Description": "Decor Object, Interior, Sculptural Ceramic Arch, 136 x 42 x 128 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4122",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__W136mm_x_H128mm__.skp",
+        "Source__DefinitionName": "19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__W136mm_x_H128mm__",
+        "Source__FileSha256": "819dee5d456488e198cfb812b5e4a007f3c311090cf551f424d35817931d00bb",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 136,
+        "Size__DepthMm": 42,
+        "Size__HeightMm": 128
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -68,
+            -21,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            68,
+            21,
+            128
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "object",
+            "interior",
+            "sculptural",
+            "ceramic",
+            "arch",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 14800,
+            "Version__LineworkBytes": 8428,
+            "Version__Triangles": 244,
+            "Version__LineSegments": 128,
+            "Version__SourceSha256": "819dee5d456488e198cfb812b5e4a007f3c311090cf551f424d35817931d00bb",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

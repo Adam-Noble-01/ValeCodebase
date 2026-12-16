@@ -30,6 +30,9 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+// - Reads and writes per-piece freeze-off state (Furnishings__Item__Hidden / hidden).
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__ValeVisionMcp__EntourageSums__.mjs.
 //
@@ -167,6 +170,7 @@ async function Na__FurnSums__Apply() {
             item.Furnishings__Item__PositionMm = Na__FurnSums__Spot(pin, spec, turn);
         }
         Data.Na__FurnData__SetTurn(item, turn);
+        if (spec.hidden !== undefined) Data.Na__FurnData__SetHidden(item, spec.hidden === true);
     }
 
     for (const spec of ops.add || []) {
@@ -180,6 +184,7 @@ async function Na__FurnSums__Apply() {
             Furnishings__Item__PositionMm : Na__FurnSums__Spot(pin, spec, turn)
         };
         Data.Na__FurnData__SetTurn(item, turn);
+        if (spec.hidden === true) Data.Na__FurnData__SetHidden(item, true);
         items.push(item);
     }
 
@@ -211,7 +216,7 @@ for (const item of scene.Furnishings__SceneData__Items) {
     const own   = scene.Furnishings__SceneData__Assets[build.assetId] || null;
     const pin   = await Lib.Na__FurnLib__ResolvePin(scene, build.assetId).catch(() => null);
     if (!pin) {
-        items.push({ uid : build.uid, assetId : build.assetId, positionMm : build.positionMm, rotationDeg : build.rotationDeg, drawn : false,
+        items.push({ uid : build.uid, assetId : build.assetId, positionMm : build.positionMm, rotationDeg : build.rotationDeg, hidden : build.hidden, drawn : false,
                      problem : 'no pin and not in the library: the page leaves this piece out' });
         continue;
     }
@@ -222,6 +227,7 @@ for (const item of scene.Furnishings__SceneData__Items) {
         name         : pin.Furnishings__Pin__Name,
         version      : pin.Furnishings__Pin__Version,
         pinned       : !!own,
+        hidden       : build.hidden,
         positionMm   : build.positionMm,
         rotationDeg  : build.rotationDeg,
         sizeMm       : pin.Furnishings__Pin__SizeMm,

@@ -1,0 +1,71 @@
+{
+    "Asset__Id": "18_1015",
+    "Asset__Name": "Side Table, Cabriole Round",
+    "Asset__Description": "Side Table, Cabriole Round, 600 x 600 x 580 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1000__Lounge.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1015",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1000",
+        "Identity__SeriesFolder": "18_1000__Lounge",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1015__Lounge__SideTable__CabrioleRound__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__Dia600mm_x_H580mm__.skp",
+        "Source__DefinitionName": "18_1015__Lounge__SideTable__CabrioleRound__Type-01__Dia600mm_x_H580mm__",
+        "Source__FileSha256": "230dd5c7673aca5cc589c9418b312ce07ebfcc6e7f4a3b652971f1b951e027b5",
+        "Source__FileModified": "10-Dec-2026 15:26"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 600,
+        "Size__DepthMm": 600,
+        "Size__HeightMm": 580
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -300,
+            -300,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            300,
+            300,
+            580
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lounge",
+            "side",
+            "table",
+            "cabriole",
+            "round"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 136888,
+            "Version__LineworkBytes": 33484,
+            "Version__Triangles": 4968,
+            "Version__LineSegments": 1128,
+            "Version__SourceSha256": "230dd5c7673aca5cc589c9418b312ce07ebfcc6e7f4a3b652971f1b951e027b5",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

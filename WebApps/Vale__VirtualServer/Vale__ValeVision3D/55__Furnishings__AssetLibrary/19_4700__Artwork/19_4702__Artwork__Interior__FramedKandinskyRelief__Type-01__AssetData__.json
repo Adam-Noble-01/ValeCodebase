@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4702",
+    "Asset__Name": "Artwork, Interior, Framed Kandinsky Relief",
+    "Asset__Description": "Artwork, Interior, Framed Kandinsky Relief, 1100 x 48 x 850 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4702",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4700",
+        "Identity__SeriesFolder": "19_4700__Artwork",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__W1100mm_x_H850mm__.skp",
+        "Source__DefinitionName": "19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__W1100mm_x_H850mm__",
+        "Source__FileSha256": "88c7e2dd08b88da20dc31470313c132a05c1e4bf12273e2c499ab12281d1f5b6",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1100,
+        "Size__DepthMm": 48,
+        "Size__HeightMm": 850
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -550,
+            -48,
+            1180
+        ],
+        "Placement__BoundsMaxMm": [
+            550,
+            0,
+            2030
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -24
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "artwork",
+            "interior",
+            "framed",
+            "kandinsky",
+            "relief",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 100528,
+            "Version__LineworkBytes": 58924,
+            "Version__Triangles": 1752,
+            "Version__LineSegments": 1030,
+            "Version__SourceSha256": "88c7e2dd08b88da20dc31470313c132a05c1e4bf12273e2c499ab12281d1f5b6",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

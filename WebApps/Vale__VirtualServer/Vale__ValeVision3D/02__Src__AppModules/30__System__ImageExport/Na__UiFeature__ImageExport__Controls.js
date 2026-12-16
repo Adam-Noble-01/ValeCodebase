@@ -73,6 +73,12 @@
     import { Na__PlExport__Apply } from '../50__System__ProjectedLinework/Na__ProjectedLinework__ExportCompositor__.js';
     // ------------------------------------------------------------
 
+    // MODULE IMPORTS | Annotations Export Compositor (Through the Annotations Door Only)
+    // @delegate: ../18__System__Annotations/Na__Annotations__.js
+    // ------------------------------------------------------------
+    import { Na__Annotations__CompositeExport } from '../18__System__Annotations/Na__Annotations__.js';
+    // ------------------------------------------------------------
+
     // MODULE IMPORTS | Page Layout Handoff (Create Drawing: the view, the settings, the page's address)
     // @delegate: ./Na__ImageExport__PageLayoutHandoff__.js
     // ------------------------------------------------------------
@@ -351,6 +357,13 @@
 
             await Na__PlExport__Apply(captureCanvas, elevOverrides ? elevOverrides.camera : null); // <-- Projected linework over a drawing (port Phase 4)
 
+            if (!isElevationMode) {
+                const viewportRect = renderer.domElement.getBoundingClientRect();
+                await Na__Annotations__CompositeExport(captureCanvas, camera, {
+                    viewportHeightPx : viewportRect && viewportRect.height > 0 ? viewportRect.height : 0
+                });
+            }
+
             return {
                 canvas      : captureCanvas,               // <-- Final 2D canvas with rendered image
                 width       : captureCanvas.width,         // <-- Rendered width in pixels
@@ -385,6 +398,13 @@
         }
 
         await Na__PlExport__Apply(result.canvas, elevOverrides ? elevOverrides.camera : null); // <-- Projected linework over a drawing (port Phase 4)
+
+        if (!isElevationMode) {
+            const viewportRect = renderer.domElement.getBoundingClientRect();
+            await Na__Annotations__CompositeExport(result.canvas, camera, {
+                viewportHeightPx : viewportRect && viewportRect.height > 0 ? viewportRect.height : 0
+            });
+        }
 
         return {
             canvas      : result.canvas,                          // <-- Final 2D canvas with rendered image

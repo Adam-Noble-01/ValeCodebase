@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "19_4303",
+    "Asset__Name": "Table Lamp, Interior, Crossed Frame Drum Shade",
+    "Asset__Description": "Table Lamp, Interior, Crossed Frame Drum Shade, 360 x 360 x 600 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4303",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4300",
+        "Identity__SeriesFolder": "19_4300__Lamps",
+        "Identity__Category": "Lighting",
+        "Identity__FileStem": "19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__Dia360mm_x_H600mm__.skp",
+        "Source__DefinitionName": "19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__Dia360mm_x_H600mm__",
+        "Source__FileSha256": "7706d96587fbf35a1240b2aeb9f5986a3285ecee01adac176b099346f7d64860",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 360,
+        "Size__DepthMm": 360,
+        "Size__HeightMm": 600
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -180,
+            -180,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            180,
+            180,
+            600
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "table",
+            "lamp",
+            "interior",
+            "crossed",
+            "frame",
+            "drum",
+            "shade",
+            "lighting"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 142456,
+            "Version__LineworkBytes": 30540,
+            "Version__Triangles": 2440,
+            "Version__LineSegments": 644,
+            "Version__SourceSha256": "7706d96587fbf35a1240b2aeb9f5986a3285ecee01adac176b099346f7d64860",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

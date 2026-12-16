@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4301",
+    "Asset__Name": "Table Lamp, Interior, Ceramic Urn",
+    "Asset__Description": "Table Lamp, Interior, Ceramic Urn, 270 x 270 x 310 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4301",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4300",
+        "Identity__SeriesFolder": "19_4300__Lamps",
+        "Identity__Category": "Lighting",
+        "Identity__FileStem": "19_4301__TableLamp__Interior__CeramicUrn__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4301__TableLamp__Interior__CeramicUrn__Type-01__Dia270mm_x_H310mm__.skp",
+        "Source__DefinitionName": "19_4301__TableLamp__Interior__CeramicUrn__Type-01__Dia270mm_x_H310mm__",
+        "Source__FileSha256": "e4ceb698427c81341836631d6ead4ba4cdabbe0d00cd702721ef1760e510a52c",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 270,
+        "Size__DepthMm": 270,
+        "Size__HeightMm": 310
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -135,
+            -135,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            135,
+            135,
+            310
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "table",
+            "lamp",
+            "interior",
+            "ceramic",
+            "urn",
+            "lighting"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 226096,
+            "Version__LineworkBytes": 35232,
+            "Version__Triangles": 3480,
+            "Version__LineSegments": 608,
+            "Version__SourceSha256": "e4ceb698427c81341836631d6ead4ba4cdabbe0d00cd702721ef1760e510a52c",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

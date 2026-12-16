@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "19_4302",
+    "Asset__Name": "Desk Lamp, Interior, Angled Arm Bell Shade",
+    "Asset__Description": "Desk Lamp, Interior, Angled Arm Bell Shade, 160 x 340 x 415 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4302",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4300",
+        "Identity__SeriesFolder": "19_4300__Lamps",
+        "Identity__Category": "Lighting",
+        "Identity__FileStem": "19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__W160mm_x_D340mm_x_H415mm__.skp",
+        "Source__DefinitionName": "19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__W160mm_x_D340mm_x_H415mm__",
+        "Source__FileSha256": "c0e03c1c33185fcb2c2fa7b35a6050137a89d3884fb39245e6075ab8bb9fbfb8",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 160,
+        "Size__DepthMm": 340,
+        "Size__HeightMm": 415
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -80,
+            -226,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            80,
+            114,
+            415
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -56
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "desk",
+            "lamp",
+            "interior",
+            "angled",
+            "arm",
+            "bell",
+            "shade",
+            "lighting"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 213740,
+            "Version__LineworkBytes": 30360,
+            "Version__Triangles": 3136,
+            "Version__LineSegments": 520,
+            "Version__SourceSha256": "c0e03c1c33185fcb2c2fa7b35a6050137a89d3884fb39245e6075ab8bb9fbfb8",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "18_1002",
+    "Asset__Name": "Armchair, Curved Frame Rattan Sides",
+    "Asset__Description": "Armchair, Curved Frame Rattan Sides, 800 x 825 x 784 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1000__Lounge.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1002",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1000",
+        "Identity__SeriesFolder": "18_1000__Lounge",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__L800mmxW825mm__.skp",
+        "Source__DefinitionName": "18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__L800mmxW825mm__",
+        "Source__FileSha256": "28c828c3dd0e8c903480a618bb133e50a6b6a854460ad2d1577ac5afa6525a58",
+        "Source__FileModified": "03-Nov-2026 08:08"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 800,
+        "Size__DepthMm": 825,
+        "Size__HeightMm": 784
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -400,
+            -409,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            400,
+            416,
+            784
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            4
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lounge",
+            "armchair",
+            "curved",
+            "frame",
+            "rattan",
+            "sides"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 8125884,
+            "Version__LineworkBytes": 2664452,
+            "Version__Triangles": 101227,
+            "Version__LineSegments": 47557,
+            "Version__SourceSha256": "28c828c3dd0e8c903480a618bb133e50a6b6a854460ad2d1577ac5afa6525a58",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

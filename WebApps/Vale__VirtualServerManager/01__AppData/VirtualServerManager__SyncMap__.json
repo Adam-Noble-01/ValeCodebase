@@ -275,7 +275,9 @@
             "Remote": "Vale__LanternDesigner",
             "Enabled": true,
             "AllowDeletes": true,
-            "Exclude": [],
+            "Exclude": [
+                "98__TEMP__ValeDocumentsReference/"
+            ],
             "Content": [],
             "UserData": [],
             "DefaultLane": "code"

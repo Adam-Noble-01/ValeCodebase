@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4221",
+    "Asset__Name": "Soft Furnishing, Throw Blanket, Draped",
+    "Asset__Description": "Soft Furnishing, Throw Blanket, Draped, 390 x 438 x 292 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4221",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4200",
+        "Identity__SeriesFolder": "19_4200__SoftFurnishings",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__W390mm_x_D435mm_x_H292mm__.skp",
+        "Source__DefinitionName": "19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__W390mm_x_D435mm_x_H292mm__",
+        "Source__FileSha256": "ff1c653bbbb8f73db1fa19b995ac0fc8e9c4cc7977bf653917dfde3fc735ae31",
+        "Source__FileModified": "15-Dec-2026 08:05"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 390,
+        "Size__DepthMm": 438,
+        "Size__HeightMm": 292
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -195,
+            -219,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            195,
+            219,
+            292
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "soft",
+            "furnishing",
+            "throw",
+            "blanket",
+            "draped",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 168564,
+            "Version__LineworkBytes": 10816,
+            "Version__Triangles": 1832,
+            "Version__LineSegments": 172,
+            "Version__SourceSha256": "ff1c653bbbb8f73db1fa19b995ac0fc8e9c4cc7977bf653917dfde3fc735ae31",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

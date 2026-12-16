@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4111",
+    "Asset__Name": "Decor Vase, Interior, Leafy Sprigs",
+    "Asset__Description": "Decor Vase, Interior, Leafy Sprigs, 309 x 199 x 386 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4111",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4111__DecorVase__Interior__LeafySprigs"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4111__DecorVase__Interior__LeafySprigs__Dia120mm_x_H386mm__.skp",
+        "Source__DefinitionName": "19_4111__DecorVase__Interior__LeafySprigs__Dia120mm_x_H386mm__#1",
+        "Source__FileSha256": "71f9d33b2e4758b32d7cf411510353e88069e1fdf6671226856e1044c3b0b958",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 309,
+        "Size__DepthMm": 199,
+        "Size__HeightMm": 386
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -151,
+            -111,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            158,
+            88,
+            386
+        ],
+        "Placement__FootprintCentreMm": [
+            4,
+            -12
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "vase",
+            "interior",
+            "leafy",
+            "sprigs",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 623232,
+            "Version__LineworkBytes": 48128,
+            "Version__Triangles": 7924,
+            "Version__LineSegments": 1252,
+            "Version__SourceSha256": "71f9d33b2e4758b32d7cf411510353e88069e1fdf6671226856e1044c3b0b958",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

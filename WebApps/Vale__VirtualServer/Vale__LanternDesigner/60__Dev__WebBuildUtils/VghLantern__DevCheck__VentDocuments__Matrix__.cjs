@@ -686,9 +686,11 @@ async function termsGate(label, overrides) {
               cutBad.slice(0, 4).join('; ') || `${cutRows.length} cut rows, ${cutCount} pieces${trimOverride.size ? '; vent trim ' + [...trimOverride].join(',') : ''}`);
 
         // -- CUT LENGTHS: core and cap recomputed from the solved bars ------------------
-        // Each bar is cut at its own length plus the base frame's eaves extension for
-        // that part, rounded to the mm (the base frame module owns the extension).
+        // Each bar is cut at its own length plus its eaves extension (BaseFrameAssembly)
+        // and, for the aluminium core meeting the ridge, its ridge plumb-cut long-point
+        // delta (GlazeBarAssembly), rounded to the mm.
         const Frame = sb.VghLantern__Geometry__BaseFrameAssembly;
+        const BarAsm = sb.VghLantern__Geometry__GlazeBarAssembly;
         const eavesLevel = (skeleton.Meta || {}).EavesLevelMm;
         const lenBad = [];
         ['core', 'cap'].forEach(part => {
@@ -696,7 +698,10 @@ async function termsGate(label, overrides) {
             if (!row) { lenBad.push(`no ${part} row`); return; }
             const want = {};
             nonTransom.forEach(b => {
-                const L = (Number(b.LengthMm) || 0) + Frame.VghLantern__BaseFrameAssembly__PartLengthDeltaMm(part, b, eavesLevel, 0);
+                const ridgeDelta = (BarAsm && typeof BarAsm.VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm === 'function')
+                    ? BarAsm.VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm(part, b)
+                    : 0;
+                const L = (Number(b.LengthMm) || 0) + Frame.VghLantern__BaseFrameAssembly__PartLengthDeltaMm(part, b, eavesLevel, 0) + ridgeDelta;
                 if ((Number(b.LengthMm) || 0) <= 0) return;
                 const k = Math.round(L); want[k] = (want[k] || 0) + 1;
             });
@@ -705,7 +710,7 @@ async function termsGate(label, overrides) {
             const keys = new Set(Object.keys(want).concat(Object.keys(got)));
             keys.forEach(k => { if ((want[k] || 0) !== (got[k] || 0)) lenBad.push(`${part} ${k} mm: solve ${want[k] || 0}, listed ${got[k] || 0}`); });
         });
-        check(id, 'CUT LENGTHS every core and cap cut matches a solved bar (length plus its eaves extension)', lenBad.length === 0,
+        check(id, 'CUT LENGTHS every core and cap cut matches a solved bar (length plus eaves and ridge cuts)', lenBad.length === 0,
               lenBad.slice(0, 4).join('; ') || `${nonTransom.length} bars`);
 
         // -- MIN PANE: no pane narrower than the glaze bar layout's own minimum ---------

@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "17_1021",
+    "Asset__Name": "Range Cooker, Traditional Rustic",
+    "Asset__Description": "Range Cooker, Traditional Rustic, 1040 x 707 x 1004 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_1000__Kitchen.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_1021",
+        "Identity__Set": "17",
+        "Identity__Series": "17_1000",
+        "Identity__SeriesFolder": "17_1000__Kitchen",
+        "Identity__Category": "Kitchen",
+        "Identity__FileStem": "17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__W1040mm_x_D707mm_x_H1004mm__.skp",
+        "Source__DefinitionName": "17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__W1040mm_x_D707mm_x_H1004mm__",
+        "Source__FileSha256": "081ce0b67d606681165aac4c4bc4622fecc116916f1f1e43f7bad1e7d116926e",
+        "Source__FileModified": "10-Dec-2026 08:35"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1040,
+        "Size__DepthMm": 707,
+        "Size__HeightMm": 1004
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -520,
+            -707,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            520,
+            0,
+            1004
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -353
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "kitchen",
+            "appliance",
+            "range",
+            "cooker",
+            "traditional",
+            "rustic"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 458104,
+            "Version__LineworkBytes": 55700,
+            "Version__Triangles": 6832,
+            "Version__LineSegments": 972,
+            "Version__SourceSha256": "081ce0b67d606681165aac4c4bc4622fecc116916f1f1e43f7bad1e7d116926e",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

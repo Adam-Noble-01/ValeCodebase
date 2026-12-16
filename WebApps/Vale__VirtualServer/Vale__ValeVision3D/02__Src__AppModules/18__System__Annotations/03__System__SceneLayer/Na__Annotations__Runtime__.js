@@ -27,6 +27,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.66)
+// - Na__AnnRun__GetExportSnapshot and Na__AnnRun__SetExportScale: hand the image export
+//   compositor the notes visible in the active scene, and scale volume edge widths during
+//   high-resolution tiled exports.
+//
 // 11-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.36)
 // - On show is the tick AND the scene: Na__AnnRun__IsOnShow, Na__AnnRun__Refresh, and
 //   Na__AnnRun__SetEditing for the open panel, which shows everything whatever the scene says.
@@ -253,6 +258,34 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Scale Volume Edge Widths for Tiled Export (1, 0 Restores Live)
+    // ------------------------------------------------------------
+    function Na__AnnRun__SetExportScale(lineScale, outputHeightPx) {
+        if (Na__AnnRun__State.layer) Na__AnnRun__State.layer.setExportScale(lineScale, outputHeightPx);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Snapshot of Visible Notes for the Image Export Compositor, or Null When Hidden
+    // ------------------------------------------------------------
+    // Honours Show Annotations, the presentation scene's HideAnnotations flag, and client visibility.
+    // ------------------------------------------------------------
+    function Na__AnnRun__GetExportSnapshot() {
+        const state = Na__AnnRun__State;
+        if (!Na__AnnRun__IsOnShow() || !state.sceneData || !state.config) return null;
+        const seen = Na__AnnData__ForViewer(state.sceneData, Na__DevGate__IsStaff());
+        const dom  = state.context && state.context.renderer && state.context.renderer.domElement;
+        const rect = dom && typeof dom.getBoundingClientRect === 'function' ? dom.getBoundingClientRect() : null;
+        return {
+            notes            : seen.notes,
+            kindOf           : (key) => Na__AnnData__KindOf(state.config, key),
+            foldedUids       : state.notes && typeof state.notes.getFoldedUids === 'function' ? state.notes.getFoldedUids() : new Set(),
+            viewportHeightPx : rect && rect.height > 0 ? rect.height : 0
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | The Layers, the Context, the Config and the Object, for the Tools, the Panel and Checks
     // ------------------------------------------------------------
     function Na__AnnRun__GetLayer() {
@@ -291,6 +324,8 @@
         Na__AnnRun__SetEditing,
         Na__AnnRun__SetNoteHost,
         Na__AnnRun__Stop,
+        Na__AnnRun__SetExportScale,
+        Na__AnnRun__GetExportSnapshot,
         Na__AnnRun__GetLayer,
         Na__AnnRun__GetNotes,
         Na__AnnRun__GetContext,

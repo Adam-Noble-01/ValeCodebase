@@ -72,7 +72,8 @@ import {
 } from './VghLantern__Env3d__MaterialLibrary__.mjs';
 
 import {
-    VghLantern__Env3d__SectionSolid__BuildRunSetMesh
+    VghLantern__Env3d__SectionSolid__BuildRunSetMesh,
+    VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh
 } from './VghLantern__Env3d__MeshBuilder__SectionSolid__.mjs';
 
 import {
@@ -391,13 +392,33 @@ import {
 
             material  =  VghLantern__Env3d__RidgeAssembly__MaterialForPart(part.PartKey, finishes);
             spans     =  [];
-            mesh      =  runs.length === 1
-                ? VghLantern__Env3d__SectionSolid__BuildRunSetMesh(
-                    runs[0].Faces,
-                    [{ Record : ridgeMember, StartMm : runs[0].StartMm, EndMm : runs[0].EndMm, Planes : runs[0].Planes }],
-                    material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans, 0)
-                : VghLantern__Env3d__RidgeAssembly__BuildRunsMesh(
-                    runs, ridgeMember, material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans);
+            mesh      =  null;
+
+            if (part.PartKey === PART_CORE
+                && typeof Geometry.VghLantern__RidgeAssembly__BuildCoreSolid === 'function'
+                && window.VghLantern__Geometry__HipAssembly
+                && typeof window.VghLantern__Geometry__HipAssembly.VghLantern__HipAssembly__TransformSolidToModel === 'function') {
+                const builtCore  =  Geometry.VghLantern__RidgeAssembly__BuildCoreSolid(adapted, skeleton);
+                if (builtCore && builtCore.Solid) {
+                    const modelCore  =  window.VghLantern__Geometry__HipAssembly
+                        .VghLantern__HipAssembly__TransformSolidToModel(builtCore.Solid, builtCore.Transform);
+                    if (modelCore) {
+                        mesh  =  VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh(
+                            [{ Record : ridgeMember, LocalSolid : builtCore.Solid, ModelSolid : modelCore }],
+                            material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans);
+                    }
+                }
+            }
+
+            if (!mesh) {
+                mesh  =  runs.length === 1
+                    ? VghLantern__Env3d__SectionSolid__BuildRunSetMesh(
+                        runs[0].Faces,
+                        [{ Record : ridgeMember, StartMm : runs[0].StartMm, EndMm : runs[0].EndMm, Planes : runs[0].Planes }],
+                        material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans, 0)
+                    : VghLantern__Env3d__RidgeAssembly__BuildRunsMesh(
+                        runs, ridgeMember, material, 'VghLantern__Env3d__Ridge__' + part.PartKey, spans);
+            }
 
             if (runs.length > 1) {
                 summary.LeadRuns.push({ PartKey : part.PartKey, RunCount : runs.length });

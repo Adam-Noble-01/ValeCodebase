@@ -48,6 +48,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+# - Added Sideboards, Heating and Fireside to NA__FURNLIB__ROOM_WORDS so card names in the
+#   expanded Lounge and Fireside categories drop redundant leading series words.
+#
 # 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 # - Initial build.
 #
@@ -80,7 +84,7 @@ NA__FURNLIB__TOLERANCE = 1.0                                                   #
 NA__FURNLIB__MONTHS    = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 NA__FURNLIB__SKIP_DIRS = ("00__Archive", "95__TEMP")                           # <-- Never sources, wherever they sit
 NA__FURNLIB__DATA_FILE = re.compile(r"^(\d{2}_\d{4})__(.+)__AssetData__\.json$")
-NA__FURNLIB__ROOM_WORDS = {"Lounge", "Bedroom", "Dining", "Bathroom", "Kitchen", "KitchenAppliance", "Laundry", "OutdoorLiving", "BarFurniture", "Lighting"}
+NA__FURNLIB__ROOM_WORDS = {"Lounge", "Bedroom", "Dining", "Bathroom", "Kitchen", "KitchenAppliance", "Laundry", "OutdoorLiving", "BarFurniture", "Lighting", "Sideboards", "Heating", "Fireside"}
 
 # WHAT A PERSON CALLS THEM | A card name better than the one the file name gives. A
 # conversion keeps whatever Asset__Name an asset already has, so renaming it there sticks.

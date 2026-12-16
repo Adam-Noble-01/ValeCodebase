@@ -408,6 +408,135 @@ import {
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Triangulate a Set of Closed Manifold Polyhedra Into One Mesh
+    // ------------------------------------------------------------
+    // Shared by HipAssembly and RidgeAssembly for V-mitred and corner-closed
+    // solids (plumb-mitred ridge/hip cores, hip blocking, plywood end cap board
+    // and sealed hip lead flashing). Vertices stay welded per solid so every
+    // edge is shared by exactly two triangles and ProjectedEdges BVH clipping
+    // sees a watertight closed shell.
+    export function VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh(entries, material, meshName, memberSpansOut) {
+        if (!Array.isArray(entries) || entries.length === 0) return null;
+
+        const positions  =  [];
+        const indices    =  [];
+        const uvs        =  [];
+        let triangleCursor  =  0;
+
+        for (let e = 0; e < entries.length; e++) {
+            const entry  =  entries[e];
+            if (!entry || !entry.ModelSolid || !entry.LocalSolid) continue;
+
+            const modelVerts  =  entry.ModelSolid.Vertices;
+            const localVerts  =  entry.LocalSolid.Vertices;
+            const faces       =  entry.ModelSolid.Faces;
+            if (!Array.isArray(modelVerts) || !Array.isArray(faces) || modelVerts.length < 4) continue;
+
+            const baseIx     =  positions.length / 3;
+            const worldVecs  =  new Array(modelVerts.length);
+
+            for (let v = 0; v < modelVerts.length; v++) {
+                const pw  =  VghLantern__Env3d__ConfigAccess__PointToWorld(modelVerts[v]);
+                positions.push(pw.x, pw.y, pw.z);
+                worldVecs[v]  =  new THREE.Vector3(pw.x, pw.y, pw.z);
+
+                const lv  =  localVerts[v];
+                uvs.push(
+                    VghLantern__Env3d__ConfigAccess__MmToWorld((lv.x || 0) + (lv.y || 0)),
+                    VghLantern__Env3d__ConfigAccess__MmToWorld(lv.z || 0)
+                );
+            }
+
+            let solidTris  =  0;
+            const edge1    =  new THREE.Vector3();
+            const edge2    =  new THREE.Vector3();
+            const triNorm  =  new THREE.Vector3();
+
+            for (let f = 0; f < faces.length; f++) {
+                const loop  =  faces[f];
+                if (!Array.isArray(loop) || loop.length < 3) continue;
+
+                let nx = 0, ny = 0, nz = 0;
+                for (let k = 0; k < loop.length; k++) {
+                    const a  =  worldVecs[loop[k]];
+                    const b  =  worldVecs[loop[(k + 1) % loop.length]];
+                    nx  += (a.y - b.y) * (a.z + b.z);
+                    ny  += (a.z - b.z) * (a.x + b.x);
+                    nz  += (a.x - b.x) * (a.y + b.y);
+                }
+                const nLen  =  Math.hypot(nx, ny, nz);
+                if (nLen < 1e-12) continue;
+
+                const faceNormal  =  new THREE.Vector3(nx / nLen, ny / nLen, nz / nLen);
+
+                if (loop.length === 3) {
+                    const i0 = loop[0], i1 = loop[1], i2 = loop[2];
+                    edge1.subVectors(worldVecs[i1], worldVecs[i0]);
+                    edge2.subVectors(worldVecs[i2], worldVecs[i0]);
+                    triNorm.crossVectors(edge1, edge2);
+                    if (triNorm.dot(faceNormal) >= 0) {
+                        indices.push(baseIx + i0, baseIx + i1, baseIx + i2);
+                    } else {
+                        indices.push(baseIx + i0, baseIx + i2, baseIx + i1);
+                    }
+                    solidTris++;
+                    continue;
+                }
+
+                const refAxis  =  Math.abs(faceNormal.y) < 0.9
+                    ? new THREE.Vector3(0, 1, 0)
+                    : new THREE.Vector3(1, 0, 0);
+                const uAxis    =  new THREE.Vector3().crossVectors(refAxis, faceNormal).normalize();
+                const vAxis    =  new THREE.Vector3().crossVectors(faceNormal, uAxis).normalize();
+                const origin   =  worldVecs[loop[0]];
+                const contour  =  new Array(loop.length);
+
+                for (let k = 0; k < loop.length; k++) {
+                    const delta  =  worldVecs[loop[k]].clone().sub(origin);
+                    contour[k]   =  new THREE.Vector2(delta.dot(uAxis), delta.dot(vAxis));
+                }
+
+                const tris  =  THREE.ShapeUtils.triangulateShape(contour, []);
+                for (let t = 0; t < tris.length; t++) {
+                    const i0  =  loop[tris[t][0]];
+                    const i1  =  loop[tris[t][1]];
+                    const i2  =  loop[tris[t][2]];
+                    edge1.subVectors(worldVecs[i1], worldVecs[i0]);
+                    edge2.subVectors(worldVecs[i2], worldVecs[i0]);
+                    triNorm.crossVectors(edge1, edge2);
+                    if (triNorm.dot(faceNormal) >= 0) {
+                        indices.push(baseIx + i0, baseIx + i1, baseIx + i2);
+                    } else {
+                        indices.push(baseIx + i0, baseIx + i2, baseIx + i1);
+                    }
+                    solidTris++;
+                }
+            }
+
+            if (solidTris > 0) {
+                if (Array.isArray(memberSpansOut)) {
+                    memberSpansOut.push({ Record : entry.Record, SpanStart : triangleCursor, SpanCount : solidTris });
+                }
+                triangleCursor  +=  solidTris;
+            }
+        }
+
+        if (indices.length === 0) return null;
+
+        const geometry  =  new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('uv',       new THREE.Float32BufferAttribute(uvs, 2));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+        geometry.computeBoundingSphere();
+
+        const mesh  =  new THREE.Mesh(geometry, material);
+        mesh.name   =  meshName || 'VghLantern__Env3d__PolyhedronSet';
+        return mesh;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------

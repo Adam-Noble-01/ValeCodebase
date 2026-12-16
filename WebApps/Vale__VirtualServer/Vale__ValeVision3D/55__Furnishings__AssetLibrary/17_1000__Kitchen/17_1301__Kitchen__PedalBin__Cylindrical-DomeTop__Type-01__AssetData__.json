@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "17_1301",
+    "Asset__Name": "Pedal Bin, Cylindrical Dome Top",
+    "Asset__Description": "Pedal Bin, Cylindrical Dome Top, 320 x 345 x 660 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_1000__Kitchen.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_1301",
+        "Identity__Set": "17",
+        "Identity__Series": "17_1000",
+        "Identity__SeriesFolder": "17_1000__Kitchen",
+        "Identity__Category": "Kitchen",
+        "Identity__FileStem": "17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__Dia320mm_x_H660mm__.skp",
+        "Source__DefinitionName": "17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__Dia320mm_x_H660mm__",
+        "Source__FileSha256": "759562c8bdbf723fce0be45b81131a1a6f0984b81aa6ac9f66fdc6a711bbe0ee",
+        "Source__FileModified": "10-Dec-2026 08:35"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 320,
+        "Size__DepthMm": 345,
+        "Size__HeightMm": 660
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -160,
+            -345,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            160,
+            0,
+            660
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -172
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "kitchen",
+            "pedal",
+            "bin",
+            "cylindrical",
+            "dome",
+            "top"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 45052,
+            "Version__LineworkBytes": 12608,
+            "Version__Triangles": 648,
+            "Version__LineSegments": 204,
+            "Version__SourceSha256": "759562c8bdbf723fce0be45b81131a1a6f0984b81aa6ac9f66fdc6a711bbe0ee",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

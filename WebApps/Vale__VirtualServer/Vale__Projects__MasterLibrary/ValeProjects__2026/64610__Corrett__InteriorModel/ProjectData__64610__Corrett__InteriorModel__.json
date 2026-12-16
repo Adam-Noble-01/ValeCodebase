@@ -53,8 +53,6 @@
         "Corrett__TrueVision__MainBuildingModel__ProposedFloors__MeshModel__.glb",
         "Corrett__TrueVision__MainBuildingModel__ProposedFurniture__LineworkModel__.glb",
         "Corrett__TrueVision__MainBuildingModel__ProposedFurniture__MeshModel__.glb",
-        "Corrett__TrueVision__MainBuildingModel__ProposedInteriorDecor__LineworkModel__.glb",
-        "Corrett__TrueVision__MainBuildingModel__ProposedInteriorDecor__MeshModel__.glb",
         "Corrett__TrueVision__MainBuildingModel__ProposedRoofs__LineworkModel__.glb",
         "Corrett__TrueVision__MainBuildingModel__ProposedRoofs__MeshModel__.glb",
         "Corrett__TrueVision__MainBuildingModel__ProposedWalls__LineworkModel__.glb",
@@ -1612,7 +1610,7 @@
             }
         ]
     },
-    "_rev": 17,
+    "_rev": 18,
     "Entourage__SceneData": {
         "Entourage__SceneData__SchemaVersion": 1,
         "Entourage__SceneData__Enabled": true,
@@ -2207,6 +2205,366 @@
                     16166,
                     150,
                     -17266
+                ]
+            }
+        ]
+    },
+    "Furnishings__SceneData": {
+        "Furnishings__SceneData__Assets": {
+            "18_1002": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Armchair, Curved Frame Rattan Sides",
+                "Furnishings__Pin__MeshFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    800,
+                    825,
+                    784
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    4
+                ]
+            },
+            "18_1003": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Sofa, Scroll Arm Rattan Sides, Two Seater",
+                "Furnishings__Pin__MeshFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    1900,
+                    947,
+                    890
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    950,
+                    475
+                ]
+            },
+            "19_4003": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Potted Plant, Interior, Fiddle Leaf Fig",
+                "Furnishings__Pin__MeshFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    1009,
+                    993,
+                    1429
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    13,
+                    -3
+                ]
+            },
+            "19_4002": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Potted Plant, Interior, Willow Leaf Ficus",
+                "Furnishings__Pin__MeshFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    945,
+                    840,
+                    1456
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    -7,
+                    14
+                ]
+            },
+            "19_4005": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Potted Plant, Interior, Bird Of Paradise",
+                "Furnishings__Pin__MeshFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    743,
+                    652,
+                    1224
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    -54,
+                    -22
+                ]
+            },
+            "19_4124": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Tray, Interior, Round Metallic Mirrored",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    440,
+                    440,
+                    32
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "19_4401": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Books, Interior, Stacked Pair",
+                "Furnishings__Pin__MeshFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    194,
+                    244,
+                    48
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "19_4112": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Vase, Interior, Hydrangea",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    289,
+                    228,
+                    364
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    -1,
+                    -7
+                ]
+            },
+            "19_4125": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Candle, Interior, Fluted Glass Votive",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    110,
+                    110,
+                    110
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "19_4111": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Vase, Interior, Leafy Sprigs",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    309,
+                    199,
+                    386
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    4,
+                    -12
+                ]
+            },
+            "19_4123": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Vase, Interior, Minimalist Ceramic Duo",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    219,
+                    145,
+                    235
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    -5,
+                    -6
+                ]
+            },
+            "19_4121": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Bowl, Interior, Pedestal Ceramic River Stones",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    210,
+                    210,
+                    79
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "17_7005": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Pendant Chandelier, Classical Swag 6 Arm",
+                "Furnishings__Pin__MeshFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    1100,
+                    968,
+                    992
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            }
+        },
+        "Furnishings__SceneData__Items": [
+            {
+                "Furnishings__Item__Uid": "F0001",
+                "Furnishings__Item__AssetId": "18_1002",
+                "Furnishings__Item__PositionMm": [
+                    16520,
+                    115,
+                    -11400
+                ],
+                "Furnishings__Item__RotationDeg": 160.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0002",
+                "Furnishings__Item__AssetId": "18_1002",
+                "Furnishings__Item__PositionMm": [
+                    17880,
+                    115,
+                    -11400
+                ],
+                "Furnishings__Item__RotationDeg": 200.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0003",
+                "Furnishings__Item__AssetId": "18_1003",
+                "Furnishings__Item__PositionMm": [
+                    16250,
+                    115,
+                    -13280
+                ]
+            },
+            {
+                "Furnishings__Item__Uid": "F0004",
+                "Furnishings__Item__AssetId": "19_4003",
+                "Furnishings__Item__PositionMm": [
+                    15561,
+                    105,
+                    -14960
+                ],
+                "Furnishings__Item__RotationDeg": 25.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0005",
+                "Furnishings__Item__AssetId": "19_4002",
+                "Furnishings__Item__PositionMm": [
+                    18696,
+                    105,
+                    -14910
+                ],
+                "Furnishings__Item__RotationDeg": 325.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0006",
+                "Furnishings__Item__AssetId": "19_4005",
+                "Furnishings__Item__PositionMm": [
+                    18500,
+                    105,
+                    -10890
+                ],
+                "Furnishings__Item__RotationDeg": 140.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0007",
+                "Furnishings__Item__AssetId": "19_4124",
+                "Furnishings__Item__PositionMm": [
+                    17000,
+                    545,
+                    -12610
+                ]
+            },
+            {
+                "Furnishings__Item__Uid": "F0008",
+                "Furnishings__Item__AssetId": "19_4401",
+                "Furnishings__Item__PositionMm": [
+                    17460,
+                    545,
+                    -12515
+                ],
+                "Furnishings__Item__RotationDeg": 344.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0009",
+                "Furnishings__Item__AssetId": "19_4112",
+                "Furnishings__Item__PositionMm": [
+                    16945,
+                    551,
+                    -12575
+                ],
+                "Furnishings__Item__RotationDeg": 25.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0010",
+                "Furnishings__Item__AssetId": "19_4125",
+                "Furnishings__Item__PositionMm": [
+                    17085,
+                    551,
+                    -12675
+                ]
+            },
+            {
+                "Furnishings__Item__Uid": "F0011",
+                "Furnishings__Item__AssetId": "19_4111",
+                "Furnishings__Item__PositionMm": [
+                    18975,
+                    1225,
+                    -12910
+                ],
+                "Furnishings__Item__RotationDeg": 90.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0012",
+                "Furnishings__Item__AssetId": "19_4123",
+                "Furnishings__Item__PositionMm": [
+                    18980,
+                    1225,
+                    -12245
+                ],
+                "Furnishings__Item__RotationDeg": 270.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0013",
+                "Furnishings__Item__AssetId": "19_4125",
+                "Furnishings__Item__PositionMm": [
+                    18960,
+                    1225,
+                    -12690
+                ],
+                "Furnishings__Item__RotationDeg": 30.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0014",
+                "Furnishings__Item__AssetId": "19_4121",
+                "Furnishings__Item__PositionMm": [
+                    17450,
+                    910,
+                    -17900
+                ],
+                "Furnishings__Item__RotationDeg": 20.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0015",
+                "Furnishings__Item__AssetId": "17_7005",
+                "Furnishings__Item__PositionMm": [
+                    17200,
+                    3115,
+                    -12650
                 ]
             }
         ]

@@ -65,13 +65,6 @@
 
    ============================================================================= */
 
-import * as THREE from 'three';
-
-import {
-    VghLantern__Env3d__ConfigAccess__MmToWorld,
-    VghLantern__Env3d__ConfigAccess__PointToWorld
-} from './VghLantern__Env3d__ConfigAccess__.mjs';
-
 import {
     VghLantern__Env3d__MaterialLibrary__MillAluminium,
     VghLantern__Env3d__MaterialLibrary__LeadFlashing,
@@ -81,7 +74,8 @@ import {
 } from './VghLantern__Env3d__MaterialLibrary__.mjs';
 
 import {
-    VghLantern__Env3d__SectionSolid__BuildRunSetMesh
+    VghLantern__Env3d__SectionSolid__BuildRunSetMesh,
+    VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh
 } from './VghLantern__Env3d__MeshBuilder__SectionSolid__.mjs';
 
 import {
@@ -144,138 +138,6 @@ import {
         if (partKey === PART_FLASHING)      return VghLantern__Env3d__MaterialLibrary__LeadFlashing();
         if (partKey === PART_BLOCKING)      return VghLantern__Env3d__MaterialLibrary__SapeleHardwood();
         return VghLantern__Env3d__MaterialLibrary__SapeleHardwood();
-    }
-    // ------------------------------------------------------------
-
-
-    // HELPER FUNCTION | Triangulate a Set of Closed Manifold Polyhedra Into One Mesh
-    // ------------------------------------------------------------
-    // Consumes the exact hip-local vertices and planar n-gon face loops from
-    // VghLantern__Geometry__HipAssembly__BuildCornerClosureSolids so Env3d,
-    // ProjectedEdges 2D drawings and SketchUpExport share one vertex-for-vertex
-    // solid definition. Vertices stay welded per solid so every edge is shared
-    // by exactly two triangles and ProjectedEdges BVH clipping sees a watertight
-    // closed shell.
-    function VghLantern__Env3d__HipAssembly__BuildPolyhedronSetMesh(entries, material, meshName, memberSpansOut) {
-        if (!Array.isArray(entries) || entries.length === 0) return null;
-
-        const positions  =  [];
-        const indices    =  [];
-        const uvs        =  [];
-        let triangleCursor  =  0;
-
-        for (let e = 0; e < entries.length; e++) {
-            const entry  =  entries[e];
-            if (!entry || !entry.ModelSolid || !entry.LocalSolid) continue;
-
-            const modelVerts  =  entry.ModelSolid.Vertices;
-            const localVerts  =  entry.LocalSolid.Vertices;
-            const faces       =  entry.ModelSolid.Faces;
-            if (!Array.isArray(modelVerts) || !Array.isArray(faces) || modelVerts.length < 4) continue;
-
-            const baseIx     =  positions.length / 3;
-            const worldVecs  =  new Array(modelVerts.length);
-
-            for (let v = 0; v < modelVerts.length; v++) {
-                const pw  =  VghLantern__Env3d__ConfigAccess__PointToWorld(modelVerts[v]);
-                positions.push(pw.x, pw.y, pw.z);
-                worldVecs[v]  =  new THREE.Vector3(pw.x, pw.y, pw.z);
-
-                const lv  =  localVerts[v];
-                uvs.push(
-                    VghLantern__Env3d__ConfigAccess__MmToWorld((lv.x || 0) + (lv.y || 0)),
-                    VghLantern__Env3d__ConfigAccess__MmToWorld(lv.z || 0)
-                );
-            }
-
-            let solidTris  =  0;
-            const edge1    =  new THREE.Vector3();
-            const edge2    =  new THREE.Vector3();
-            const triNorm  =  new THREE.Vector3();
-
-            for (let f = 0; f < faces.length; f++) {
-                const loop  =  faces[f];
-                if (!Array.isArray(loop) || loop.length < 3) continue;
-
-                // Newell normal in Three.js world space
-                let nx = 0, ny = 0, nz = 0;
-                for (let k = 0; k < loop.length; k++) {
-                    const a  =  worldVecs[loop[k]];
-                    const b  =  worldVecs[loop[(k + 1) % loop.length]];
-                    nx  += (a.y - b.y) * (a.z + b.z);
-                    ny  += (a.z - b.z) * (a.x + b.x);
-                    nz  += (a.x - b.x) * (a.y + b.y);
-                }
-                const nLen  =  Math.hypot(nx, ny, nz);
-                if (nLen < 1e-12) continue;
-
-                const faceNormal  =  new THREE.Vector3(nx / nLen, ny / nLen, nz / nLen);
-
-                if (loop.length === 3) {
-                    const i0 = loop[0], i1 = loop[1], i2 = loop[2];
-                    edge1.subVectors(worldVecs[i1], worldVecs[i0]);
-                    edge2.subVectors(worldVecs[i2], worldVecs[i0]);
-                    triNorm.crossVectors(edge1, edge2);
-                    if (triNorm.dot(faceNormal) >= 0) {
-                        indices.push(baseIx + i0, baseIx + i1, baseIx + i2);
-                    } else {
-                        indices.push(baseIx + i0, baseIx + i2, baseIx + i1);
-                    }
-                    solidTris++;
-                    continue;
-                }
-
-                // Orthonormal 2D basis (uAxis, vAxis) in the face plane with uAxis x vAxis = faceNormal
-                const refAxis  =  Math.abs(faceNormal.y) < 0.9
-                    ? new THREE.Vector3(0, 1, 0)
-                    : new THREE.Vector3(1, 0, 0);
-                const uAxis    =  new THREE.Vector3().crossVectors(refAxis, faceNormal).normalize();
-                const vAxis    =  new THREE.Vector3().crossVectors(faceNormal, uAxis).normalize();
-                const origin   =  worldVecs[loop[0]];
-                const contour  =  new Array(loop.length);
-
-                for (let k = 0; k < loop.length; k++) {
-                    const delta  =  worldVecs[loop[k]].clone().sub(origin);
-                    contour[k]   =  new THREE.Vector2(delta.dot(uAxis), delta.dot(vAxis));
-                }
-
-                const tris  =  THREE.ShapeUtils.triangulateShape(contour, []);
-                for (let t = 0; t < tris.length; t++) {
-                    const i0  =  loop[tris[t][0]];
-                    const i1  =  loop[tris[t][1]];
-                    const i2  =  loop[tris[t][2]];
-                    edge1.subVectors(worldVecs[i1], worldVecs[i0]);
-                    edge2.subVectors(worldVecs[i2], worldVecs[i0]);
-                    triNorm.crossVectors(edge1, edge2);
-                    if (triNorm.dot(faceNormal) >= 0) {
-                        indices.push(baseIx + i0, baseIx + i1, baseIx + i2);
-                    } else {
-                        indices.push(baseIx + i0, baseIx + i2, baseIx + i1);
-                    }
-                    solidTris++;
-                }
-            }
-
-            if (solidTris > 0) {
-                if (Array.isArray(memberSpansOut)) {
-                    memberSpansOut.push({ Record : entry.Record, SpanStart : triangleCursor, SpanCount : solidTris });
-                }
-                triangleCursor  +=  solidTris;
-            }
-        }
-
-        if (indices.length === 0) return null;
-
-        const geometry  =  new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geometry.setAttribute('uv',       new THREE.Float32BufferAttribute(uvs, 2));
-        geometry.setIndex(indices);
-        geometry.computeVertexNormals();
-        geometry.computeBoundingSphere();
-
-        const mesh  =  new THREE.Mesh(geometry, material);
-        mesh.name   =  meshName || 'VghLantern__Env3d__HipClosureSet';
-        return mesh;
     }
     // ------------------------------------------------------------
 
@@ -378,6 +240,19 @@ import {
             }
         }
 
+        // PRE-SOLVE PLUMB-MITRED HIP CORES | Extended 42.5mm at the eaves foot
+        // and plumb-mitred onto the vertical convergence bisectors at the ridge
+        // end / pyramid apex centreline.
+        const corePerHip     =  [];
+        let hasMitredCore    =  typeof Geometry.VghLantern__HipAssembly__BuildCoreSolid === 'function';
+        if (hasMitredCore) {
+            for (let ch = 0; ch < hips.length; ch++) {
+                const builtCore  =  Geometry.VghLantern__HipAssembly__BuildCoreSolid(hips[ch], adapted, skeleton, pitch);
+                if (!builtCore) { hasMitredCore = false; break; }
+                corePerHip.push(builtCore);
+            }
+        }
+
         let p, part, h, run, runs, material, spans, mesh;
 
         for (p = 0; p < adapted.length; p++) {
@@ -387,7 +262,18 @@ import {
             material  =  VghLantern__Env3d__HipAssembly__MaterialForPart(part.PartKey, joineryFinish);
             spans     =  [];
 
-            if (hasCornerClosure && (part.PartKey === PART_BLOCKING || part.PartKey === PART_FLASHING)) {
+            if (hasMitredCore && part.PartKey === PART_CORE) {
+                const coreEntries  =  [];
+                for (h = 0; h < hips.length; h++) {
+                    const localCore  =  corePerHip[h].Solid;
+                    const modelCore  =  Geometry.VghLantern__HipAssembly__TransformSolidToModel(localCore, corePerHip[h].Transform);
+                    if (localCore && modelCore) {
+                        coreEntries.push({ Record : hips[h], LocalSolid : localCore, ModelSolid : modelCore });
+                    }
+                }
+                mesh  =  VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh(
+                    coreEntries, material, 'VghLantern__Env3d__Hip__' + part.PartKey, spans);
+            } else if (hasCornerClosure && (part.PartKey === PART_BLOCKING || part.PartKey === PART_FLASHING)) {
                 const entries  =  [];
                 for (h = 0; h < hips.length; h++) {
                     const localSolid  =  closurePerHip[h].Solids[part.PartKey];
@@ -396,7 +282,7 @@ import {
                         entries.push({ Record : hips[h], LocalSolid : localSolid, ModelSolid : modelSolid });
                     }
                 }
-                mesh  =  VghLantern__Env3d__HipAssembly__BuildPolyhedronSetMesh(
+                mesh  =  VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh(
                     entries, material, 'VghLantern__Env3d__Hip__' + part.PartKey, spans);
             } else {
                 // ONE RUN PER HIP | Core (welded to eaves extrusion) and beam
@@ -452,7 +338,7 @@ import {
             }
             const capSpans     =  [];
             const capMaterial  =  VghLantern__Env3d__HipAssembly__MaterialForPart(PART_END_CAP_BOARD, joineryFinish);
-            const capMesh      =  VghLantern__Env3d__HipAssembly__BuildPolyhedronSetMesh(
+            const capMesh      =  VghLantern__Env3d__SectionSolid__BuildPolyhedronSetMesh(
                 capEntries, capMaterial, 'VghLantern__Env3d__Hip__' + PART_END_CAP_BOARD, capSpans);
 
             if (capMesh) {

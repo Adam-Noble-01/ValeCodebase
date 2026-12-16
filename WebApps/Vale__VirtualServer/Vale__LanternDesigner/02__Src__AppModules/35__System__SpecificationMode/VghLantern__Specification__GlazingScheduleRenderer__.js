@@ -200,24 +200,45 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
     // ------------------------------------------------------------
     // The viewBox is the diagram in paper millimetres and the element is sized in
     // millimetres, so it prints at the size it was laid out for and every primitive
-    // coordinate is used verbatim.
-    function VghLantern__Specification__GlazingScheduleRenderer__ToSvg(diagram, ariaLabel) {
+    // coordinate is used verbatim. When optional bubbleMeta (code -> { Name, Detail })
+    // is passed by the interactive Glass Shop tab, each RU / Vent bubble Circle + Text
+    // pair is grouped for click (name popover) and double-click (jump to table row).
+    function VghLantern__Specification__GlazingScheduleRenderer__ToSvg(diagram, ariaLabel, bubbleMeta) {
         if (!diagram || !Array.isArray(diagram.Primitives)) return '';
 
         var ConfigLoader  =  window.VghLantern__AppCore__ConfigLoader;
         var fontFamily    =  ConfigLoader.VghLantern__ConfigLoader__RequireString(VghLantern__GlazingRenderer__Config(), 'FontFamily', CONFIG_LABEL);
         var N             =  VghLantern__GlazingRenderer__N;
+        var Esc           =  VghLantern__GlazingRenderer__Escape;
         var body          =  '';
-        var i;
+        var i, prim, next, code, meta, titleTxt;
 
         for (i = 0; i < diagram.Primitives.length; i++) {
-            body  +=  VghLantern__GlazingRenderer__PrimitiveToSvg(diagram.Primitives[i], fontFamily);
+            prim  =  diagram.Primitives[i];
+            next  =  diagram.Primitives[i + 1];
+            if (bubbleMeta && prim.Kind === 'Circle' && next && next.Kind === 'Text' && bubbleMeta[next.Text]) {
+                code      =  next.Text;
+                meta      =  bubbleMeta[code];
+                titleTxt  =  code + ': ' + (meta.Name || code);
+                body     +=  '<g class="VghLantern__Spec__MapBubble" ' +
+                             'data-vghlantern-bubble-code="' + Esc(code) + '" ' +
+                             'data-vghlantern-bubble-name="' + Esc(meta.Name || code) + '" ' +
+                             'data-vghlantern-bubble-detail="' + Esc(meta.Detail || '') + '" ' +
+                             'tabindex="0" role="button" aria-label="' + Esc(titleTxt) + '">' +
+                             '<title>' + Esc(titleTxt) + ' (Click for details, double-click to locate in schedule)</title>' +
+                             VghLantern__GlazingRenderer__PrimitiveToSvg(prim, fontFamily) +
+                             VghLantern__GlazingRenderer__PrimitiveToSvg(next, fontFamily) +
+                             '</g>';
+                i++;
+                continue;
+            }
+            body  +=  VghLantern__GlazingRenderer__PrimitiveToSvg(prim, fontFamily);
         }
 
         return '<svg xmlns="http://www.w3.org/2000/svg" class="' + CSS_SVG + '" ' +
                'viewBox="0 0 ' + N(diagram.WidthMm) + ' ' + N(diagram.HeightMm) + '" ' +
                'style="width:' + N(diagram.WidthMm) + 'mm;height:' + N(diagram.HeightMm) + 'mm" ' +
-               'role="img" aria-label="' + VghLantern__GlazingRenderer__Escape(ariaLabel || '') + '">' +
+               'role="img" aria-label="' + Esc(ariaLabel || '') + '">' +
                body + '</svg>';
     }
     // ------------------------------------------------------------
@@ -369,14 +390,18 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
     // The same lines the markup and the PDF print. A second line is the sealed unit's
     // size beneath the top pane's, or the glass panes beneath the glass type.
     function VghLantern__Specification__GlazingScheduleRenderer__CellLines(columnKey, row, schedule) {
-        if (columnKey === 'Code')      return [row.Code];
+        if (columnKey === 'Code')      return row.IsVentGlazing ? [row.Code, 'Vent Sash'] : [row.Code];
         if (columnKey === 'Quantity')  return [String(row.Quantity)];
         if (columnKey === 'Length')    return [row.LengthText].concat(row.UnitLengthText ? [row.UnitLengthText] : []);
         if (columnKey === 'Width')     return [row.WidthText].concat(row.UnitWidthText ? [row.UnitWidthText] : []);
         if (columnKey === 'Area')      return [row.AreaText].concat(row.UnitAreaText ? [row.UnitAreaText] : []);
-        if (columnKey === 'GlassType') return [schedule.GlassType || '-'].concat(schedule.GlassPanes ? [schedule.GlassPanes] : []);
-        if (columnKey === 'Thickness') return [schedule.ThicknessText];
-        if (columnKey === 'Cavity')    return [schedule.CavityText];
+        if (columnKey === 'GlassType') {
+            var gType   =  row.GlassTypeText  || schedule.GlassType || '-';
+            var gPanes  =  row.GlassPanesText || schedule.GlassPanes || '';
+            return [gType].concat(gPanes ? [gPanes] : []);
+        }
+        if (columnKey === 'Thickness') return [row.ThicknessText || schedule.ThicknessText];
+        if (columnKey === 'Cavity')    return [row.CavityText    || schedule.CavityText];
         return [];
     }
     // ------------------------------------------------------------
@@ -552,7 +577,7 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
     // metrics is null on the Specification tab, where the caption takes the tab's
     // type, and the page metrics on a pack page, where it is set in millimetres so it
     // fills exactly the band LayoutPages reserved for it.
-    function VghLantern__Specification__GlazingScheduleRenderer__BuildPlanHtml(schedule, metrics) {
+    function VghLantern__Specification__GlazingScheduleRenderer__BuildPlanHtml(schedule, metrics, bubbleMeta) {
         var N             =  VghLantern__GlazingRenderer__N;
         var caption       =  VghLantern__Specification__GlazingScheduleRenderer__PageText(schedule).Caption;
         var captionStyle  =  metrics
@@ -561,7 +586,7 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
             : '';
 
         return '<figure class="' + CSS_PLAN + '">' +
-               VghLantern__Specification__GlazingScheduleRenderer__ToSvg(schedule.Plan, caption) +
+               VghLantern__Specification__GlazingScheduleRenderer__ToSvg(schedule.Plan, caption, bubbleMeta || null) +
                '<figcaption class="' + CSS_PLAN_CAPTION + '"' + captionStyle + '>' +
                VghLantern__GlazingRenderer__Escape(caption) + '</figcaption>' +
                '</figure>';
@@ -723,6 +748,161 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
     }
     // ------------------------------------------------------------
 
+    // FUNCTION | Build the Glass Shop Department View for One Lantern (Interactive)
+    // ------------------------------------------------------------
+    // Keeps BuildTableHtml / LayoutPages untouched for Preview and Send while
+    // giving the Glass Shop tab: (1) explicit 2-pane double-glazed counts (each
+    // sealed RU unit = 1 outer oversailing pane + 1 inner unit pane), (2) the
+    // existing diagrammatic RU plan and cut drawings, and (3) a user-typable
+    // Description box on every RU row persisted on the lantern.
+    function VghLantern__Specification__GlazingScheduleRenderer__BuildDepartmentHtml(lantern, lanternIndex) {
+        var Schedule  =  window.VghLantern__Specification__GlazingSchedule;
+        if (!Schedule) return '';
+
+        var schedule  =  Schedule.VghLantern__Specification__GlazingSchedule__ForLanternIndex(lanternIndex);
+        var message   =  VghLantern__Specification__GlazingScheduleRenderer__PageText(schedule).Message;
+        var Esc       =  VghLantern__GlazingRenderer__Escape;
+
+        if (message) return '<p class="' + CSS_EMPTY + '">' + Esc(message) + '</p>';
+
+        var isTriple      =  /triple/i.test(String(schedule.GlassType || ''));
+        var panesPerUnit  =  isTriple ? 3 : 2;
+        var fixedUnits    =  Number(schedule.PanelCount) || 0;
+        var ventRows      =  Array.isArray(schedule.VentRows) ? schedule.VentRows : [];
+        var ventUnits     =  Number(schedule.VentPanelCount) || 0;
+        var totalUnits    =  fixedUnits + ventUnits;
+        var totalPanes    =  (fixedUnits * panesPerUnit) + (ventUnits * 2);    // <-- Vent sash 44_1001 is always 2x panes (4mm outer + 6.4mm inner)
+        var totalAreaTxt  =  ventUnits > 0 ? (schedule.CombinedTotalAreaText || schedule.TotalAreaText || '') : (schedule.TotalAreaText || '');
+
+        var notesBlock    =  lantern && lantern['Lantern__Notes__Config'] ? lantern['Lantern__Notes__Config'] : {};
+        var descMap       =  notesBlock['Lantern__Notes__Config__SpecRowDescriptions'] || {};
+        var i, row, rowKey, savedVal, outerDim, innerDim;
+
+        var subtitleText  =  'Each ' + (isTriple ? 'triple' : 'double') + '-glazed roof unit comprises ' + panesPerUnit +
+                             ' individual glass panels (outer stepped oversailing pane + inner sealed-unit pane' +
+                             (isTriple ? ' + centre pane' : '') + ').';
+        if (ventUnits > 0) {
+            subtitleText += ' Opening roof vent sash units (44_1001) carry 2 stepped panes of different lengths per bay (4 mm outer oversailing + 6.4 mm inner laminated).';
+        }
+
+        var html  =  '<div class="VghLantern__Spec__FactorySheet">';
+        html     +=  '<div class="VghLantern__Spec__SheetHead">' +
+                     '<div class="VghLantern__Spec__SheetHeadText">' +
+                     '<h3 class="VghLantern__Spec__SheetTitle">Roof Glazing Panel Units (Glass Shop)</h3>' +
+                     '<p class="VghLantern__Spec__SheetSubtitle">' + Esc(subtitleText) + '</p>' +
+                     '</div>' +
+                     '<div class="VghLantern__Spec__SheetMetaChips">' +
+                     '<span class="VghLantern__Spec__MetaChip">' + Esc(totalUnits) + ' Sealed Units' + (ventUnits > 0 ? (' (' + fixedUnits + ' roof + ' + ventUnits + ' vent)') : '') + '</span>' +
+                     '<span class="VghLantern__Spec__MetaChip">' + Esc(totalPanes) + ' Individual Glass Panels (' + panesPerUnit + 'x)</span>' +
+                     '<span class="VghLantern__Spec__MetaChip">' + Esc(totalAreaTxt) + '</span>' +
+                     '</div></div>';
+
+        html     +=  VghLantern__Specification__GlazingScheduleRenderer__BuildNoteHtml(schedule);
+
+        // Build interactive bubble metadata for fixed RU units and opening vent sash units
+        var glassBubbleMeta  =  {};
+        for (i = 0; i < schedule.Rows.length; i++) {
+            row  =  schedule.Rows[i];
+            glassBubbleMeta[row.Code]  =  {
+                Name   : 'Roof Glazing Unit ' + row.Code,
+                Detail : 'Qty ' + row.Quantity + ' units (' + (row.Quantity * panesPerUnit) + ' panes) · Outer ' +
+                         row.LengthText + ' x ' + row.WidthText + ' mm · ' + (schedule.GlassType || '')
+            };
+        }
+        for (i = 0; i < ventRows.length; i++) {
+            row  =  ventRows[i];
+            glassBubbleMeta[row.Code]  =  {
+                Name   : 'Opening Roof Vent Sash Unit ' + row.Code + (row.VentIds && row.VentIds.length ? (' (' + row.VentIds.join(', ') + ')') : ''),
+                Detail : 'Qty ' + row.Quantity + ' units (' + (row.Quantity * 2) + ' panes) · Outer ' +
+                         row.LengthText + ' / Inner ' + row.InnerLengthText + ' x ' + row.WidthText + ' mm · ' + row.ThicknessText
+            };
+        }
+
+        // Plan diagram: uses DepartmentPlan so opening roof vents show their stepped glazing panes & RU code bubbles
+        var deptPlanSchedule  =  Object.assign({}, schedule, { Plan: schedule.DepartmentPlan || schedule.Plan });
+        html     +=  VghLantern__Specification__GlazingScheduleRenderer__BuildPlanHtml(deptPlanSchedule, null, glassBubbleMeta);
+
+        if (ventUnits > 0) {
+            html += '<div class="VghLantern__Spec__PlanLegend VghLantern__Spec__PlanLegend--glass">' +
+                    '<span class="VghLantern__Spec__LegendItem"><span class="VghLantern__Spec__LegendDot VghLantern__Spec__LegendDot--RU"></span>Fixed Roof Glazing Units (' + Esc(fixedUnits) + ' units)</span>' +
+                    '<span class="VghLantern__Spec__LegendItem"><span class="VghLantern__Spec__LegendDot VghLantern__Spec__LegendDot--VentGlass"></span>Opening Roof Vent Sash Units - 44_1001 (' + Esc(ventUnits) + ' units, 2x different pane lengths per unit)</span>' +
+                    '</div>';
+        }
+
+        // TABLE 1 | Condensed Dual-Pane Glass Cutting List with Editable Description (Fixed + Vent Glazing)
+        html     +=  '<h4 class="VghLantern__Spec__TableGroupTitle">1. Condensed Glass Cutting Schedule (' + panesPerUnit + ' Glass Panels per Sealed Unit)</h4>';
+        html     +=  '<div class="VghLantern__Spec__TableScroll"><table class="VghLantern__Spec__Table VghLantern__Spec__FactoryTable"><thead><tr>' +
+                     '<th class="VghLantern__Spec__TableHeadCell">Code</th>' +
+                     '<th class="VghLantern__Spec__TableHeadCell VghLantern__Spec__TableCell--right">Units</th>' +
+                     '<th class="VghLantern__Spec__TableHeadCell VghLantern__Spec__TableCell--right">Glass Panels (' + panesPerUnit + 'x)</th>' +
+                     '<th class="VghLantern__Spec__TableHeadCell VghLantern__Spec__TableCell--right">Outer Pane L x W mm</th>' +
+                     '<th class="VghLantern__Spec__TableHeadCell VghLantern__Spec__TableCell--right">Inner Pane L x W mm</th>' +
+                     '<th class="VghLantern__Spec__TableHeadCell">Build-Up</th>' +
+                     '<th class="VghLantern__Spec__TableHeadCell">Description</th>' +
+                     '</tr></thead><tbody>';
+
+        for (i = 0; i < schedule.Rows.length; i++) {
+            row       =  schedule.Rows[i];
+            rowKey    =  'glass__' + row.Code;
+            savedVal  =  typeof descMap[rowKey] === 'string' ? descMap[rowKey] : '';
+            outerDim  =  row.LengthText + ' x ' + row.WidthText;
+            innerDim  =  (row.UnitLengthText ? row.UnitLengthText.replace(/^unit\s*/i, '') : row.LengthText) + ' x ' +
+                         (row.UnitWidthText  ? row.UnitWidthText.replace(/^unit\s*/i, '')  : row.WidthText);
+
+            html += '<tr data-vghlantern-spec-row-code="' + Esc(row.Code) + '">' +
+                    '<td class="VghLantern__Spec__TableCell"><span class="VghLantern__Spec__CodeBadge VghLantern__Spec__CodeBadge--RU">' + Esc(row.Code) + '</span></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(row.Quantity) + '</strong></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(row.Quantity * panesPerUnit) + '</strong><div class="VghLantern__Spec__CellSub">' + Esc(row.Quantity) + ' outer + ' + Esc(row.Quantity * (panesPerUnit - 1)) + ' inner</div></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(outerDim) + '</strong></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right">' + Esc(innerDim) + '</td>' +
+                    '<td class="VghLantern__Spec__TableCell">' + Esc(schedule.GlassPanes || schedule.ThicknessText || '-') + '<div class="VghLantern__Spec__CellSub">' + Esc(schedule.CavityText || '') + '</div></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__DescCell"><input type="text" class="VghLantern__Spec__RowDescInput" ' +
+                    'data-vghlantern-lantern-index="' + String(lanternIndex) + '" ' +
+                    'data-vghlantern-row-desc-key="' + Esc(rowKey) + '" maxlength="300" placeholder="Add glass note..." value="' + Esc(savedVal) + '" /></td>' +
+                    '</tr>';
+        }
+
+        // Roof Vent Sash Glazing Rows (44_1001 stepped 20.4 mm DGU - 2 panes of different lengths per bay)
+        for (i = 0; i < ventRows.length; i++) {
+            row       =  ventRows[i];
+            rowKey    =  'glass__vent__' + row.Code;
+            savedVal  =  typeof descMap[rowKey] === 'string' ? descMap[rowKey] : '';
+            outerDim  =  row.LengthText + ' x ' + row.WidthText;
+            innerDim  =  row.InnerLengthText + ' x ' + row.WidthText;
+
+            html += '<tr class="VghLantern__Spec__VentGlassRow" data-vghlantern-spec-row-code="' + Esc(row.Code) + '">' +
+                    '<td class="VghLantern__Spec__TableCell"><span class="VghLantern__Spec__CodeBadge VghLantern__Spec__CodeBadge--RU">' + Esc(row.Code) + '</span>' +
+                    '<div class="VghLantern__Spec__CellSub"><span class="VghLantern__Spec__Pill VghLantern__Spec__Pill--ventGlass">Vent Sash · ' + Esc((row.VentIds || []).join(', ')) + '</span></div></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(row.Quantity) + '</strong></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(row.Quantity * 2) + '</strong><div class="VghLantern__Spec__CellSub">' + Esc(row.Quantity) + ' outer (4mm) + ' + Esc(row.Quantity) + ' inner (6.4mm)</div></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(outerDim) + '</strong><div class="VghLantern__Spec__CellSub">+' + Esc(row.OversailText) + ' mm cill step</div></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + Esc(innerDim) + '</strong><div class="VghLantern__Spec__CellSub">Inner stepped pane</div></td>' +
+                    '<td class="VghLantern__Spec__TableCell"><strong>' + Esc(row.ThicknessText) + '</strong> · ' + Esc(row.GlassPanesText) + '<div class="VghLantern__Spec__CellSub">' + Esc(row.CavityText + ' · ' + row.AssetId) + '</div></td>' +
+                    '<td class="VghLantern__Spec__TableCell VghLantern__Spec__DescCell"><input type="text" class="VghLantern__Spec__RowDescInput" ' +
+                    'data-vghlantern-lantern-index="' + String(lanternIndex) + '" ' +
+                    'data-vghlantern-row-desc-key="' + Esc(rowKey) + '" maxlength="300" placeholder="Add vent glass note..." value="' + Esc(savedVal) + '" /></td>' +
+                    '</tr>';
+        }
+        html += '</tbody></table></div>';
+
+        // TABLE 2 | Diagrammatic RU Panel Cut Drawings (Fixed Roof Units + Opening Vent Sash Units)
+        var combinedSchedule  =  ventRows.length > 0
+            ? Object.assign({}, schedule, {
+                Rows          : schedule.Rows.concat(ventRows),
+                TotalAreaText : totalAreaTxt,
+                TotalLabel    : 'Total glass, all ' + totalUnits + ' units (' + fixedUnits + ' roof + ' + ventUnits + ' vent sash)'
+            })
+            : schedule;
+
+        html += '<h4 class="VghLantern__Spec__TableGroupTitle">2. Diagrammatic Roof Glazing Panel Cut Drawings' + (ventRows.length > 0 ? ' (Includes Stepped Vent Sash Units)' : '') + '</h4>';
+        html += '<div class="VghLantern__Spec__TableScroll">' +
+                VghLantern__Specification__GlazingScheduleRenderer__BuildTableHtml(combinedSchedule, null, null, null, true) +
+                '</div></div>';
+
+        return html;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -746,6 +926,7 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
         VghLantern__Specification__GlazingScheduleRenderer__TotalColumn         : VghLantern__Specification__GlazingScheduleRenderer__TotalColumn,
         VghLantern__Specification__GlazingScheduleRenderer__BuildLanternBlocks  : VghLantern__Specification__GlazingScheduleRenderer__BuildLanternBlocks,
         VghLantern__Specification__GlazingScheduleRenderer__BuildSectionHtml    : VghLantern__Specification__GlazingScheduleRenderer__BuildSectionHtml,
+        VghLantern__Specification__GlazingScheduleRenderer__BuildDepartmentHtml : VghLantern__Specification__GlazingScheduleRenderer__BuildDepartmentHtml,
 
         VGHLANTERN__GLAZINGRENDERER__BLOCK_MASTHEAD  : BLOCK_MASTHEAD,
         VGHLANTERN__GLAZINGRENDERER__BLOCK_NOTE      : BLOCK_NOTE,

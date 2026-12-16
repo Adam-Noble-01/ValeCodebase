@@ -332,6 +332,7 @@
             ? config.RenderEffect__ProfileLines__EdgeWidth
             : PROFILE_LINES__DEFAULT_EDGE_WIDTH;                          // <-- Base width when distance scaling is unavailable
         let cachedLineObjects = [];
+        let cachedLineVisibility = [];                                       // <-- Pre-allocated per-line visibility backup array
         let cachedMeshObjects = [];
         let cachedOriginalMaterials = [];                                    // <-- Pre-allocated per-mesh material backup array
         let sceneCacheDirty = true;
@@ -358,6 +359,7 @@
         // ---------------------------------------------------------------
         function rebuildSceneCache() {
             cachedLineObjects = collectLineObjects(scene);
+            cachedLineVisibility = new Array(cachedLineObjects.length);       // <-- Pre-allocate to line count; slots reused every frame
             cachedMeshObjects = collectMeshObjects(scene);
             cachedOriginalMaterials = new Array(cachedMeshObjects.length);    // <-- Pre-allocate to mesh count; slots reused every frame
             sceneCacheDirty = false;
@@ -405,7 +407,10 @@
             const lineObjects = cachedLineObjects; // <-- Reuse cached line segment objects
             const meshObjects = cachedMeshObjects; // <-- Reuse cached mesh objects
 
-            lineObjects.forEach((obj) => { obj.visible = false; }); // <-- Hide linework for normal prepass
+            for (let i = 0, len = lineObjects.length; i < len; i++) {
+                cachedLineVisibility[i] = lineObjects[i].visible;             // <-- Preserve each line object's current visibility
+                lineObjects[i].visible  = false;                              // <-- Hide linework for normal prepass
+            }
 
             const savedOverrideMaterial = scene.overrideMaterial;
             const savedClearColor       = renderer.getClearColor(new THREE.Color());
@@ -420,7 +425,9 @@
             scene.overrideMaterial = savedOverrideMaterial;
 
             // PASS 2 | Profile colour at half-res (meshes fallback + linework vertex colours)
-            lineObjects.forEach((obj) => { obj.visible = true; }); // <-- Restore linework for colour pass
+            for (let i = 0, len = lineObjects.length; i < len; i++) {
+                lineObjects[i].visible = cachedLineVisibility[i];             // <-- Restore prior linework visibility for colour pass
+            }
 
             for (let i = 0, len = meshObjects.length; i < len; i++) {
                 cachedOriginalMaterials[i] = meshObjects[i].material;        // <-- Stash into pre-allocated slot (no per-frame object creation)

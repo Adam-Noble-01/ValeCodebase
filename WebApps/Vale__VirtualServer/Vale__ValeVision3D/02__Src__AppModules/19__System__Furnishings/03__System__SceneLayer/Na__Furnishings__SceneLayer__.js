@@ -45,6 +45,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+// - Per-piece freeze-off visibility (hidden true): isolated per-piece material clones
+//   (keeping fat-line onBeforeCompile depth bias and shared live lineResolution), faded
+//   ghost rendering while the Furnishings panel is open (setEditing true) and complete
+//   hiding when closed, Layer-1 glass raycast support, and optional includeFrozen filter
+//   on pick so dragged pieces land on the floor rather than on frozen ghosts.
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build.
 //
@@ -156,14 +163,18 @@
         scene.add(root);
 
         const state = {
-            failed       : false,
-            shown        : true,
-            transparency : 0,
-            templates    : new Map(),                                          // <-- mesh|linework files -> Promise of the loaded pair, never drawn
-            pieces       : new Map(),                                          // <-- uid -> { uid, assetId, pin, node, pair, loading, positionMm, rotationDeg }
-            materials    : [],                                                 // <-- Every material of every drawn piece, for clips and transparency
-            lastClip     : undefined,
-            syncToken    : 0
+            failed             : false,
+            shown              : true,
+            editing            : false,                                        // <-- True while the Furnishings panel is open: frozen pieces show as ghosts
+            transparency       : 0,
+            frozenGhostPercent : 78,                                           // <-- Transparency percent of a frozen piece while editing
+            hiddenUid          : '',                                           // <-- One piece temporarily hidden during a Replace hover preview
+            templates          : new Map(),                                    // <-- mesh|linework files -> Promise of the loaded pair, never drawn
+            pieces             : new Map(),                                    // <-- uid -> { uid, assetId, pin, node, pair, loading, positionMm, rotationDeg, hidden, materials }
+            previewMaterials   : [],                                           // <-- Isolated materials of the active drag/replace preview
+            materials          : [],                                           // <-- Every material of every drawn piece, for clips
+            lastClip           : undefined,
+            syncToken          : 0
         };
 
         // HELPER FUNCTION | The Template for a Pin: Its Pair, Loaded Once
@@ -182,6 +193,57 @@
         // ------------------------------------------------------------
 
 
+        // HELPER FUNCTION | Isolate Materials on One Piece or Preview Node So Per-Piece Fading Never Bleeds
+        // ------------------------------------------------------------
+        function isolateNodeMaterials(targetNode, previousOwned) {
+            if (!targetNode) return [];
+            const activeSet = new Set();
+            const bySource  = new Map();
+            const mapOne = (material) => {
+                if (!material) return material;
+                if (material.userData && material.userData.Na__FurnOwner === targetNode) {
+                    activeSet.add(material);
+                    return material;
+                }
+                if (!bySource.has(material)) {
+                    const cloned = material.clone();
+                    if (material.onBeforeCompile) cloned.onBeforeCompile = material.onBeforeCompile;
+                    if (material.resolution) cloned.resolution = material.resolution;
+                    const rest = (material.userData && material.userData.Na__FurnRest)
+                        ? material.userData.Na__FurnRest
+                        : { transparent : material.transparent, opacity : material.opacity, depthWrite : material.depthWrite };
+                    cloned.userData = Object.assign({}, cloned.userData, {
+                        Na__FurnOwner : targetNode,
+                        Na__FurnRest  : { transparent : rest.transparent, opacity : rest.opacity, depthWrite : rest.depthWrite }
+                    });
+                    bySource.set(material, cloned);
+                }
+                const isolated = bySource.get(material);
+                activeSet.add(isolated);
+                return isolated;
+            };
+            targetNode.traverse((object) => {
+                if (!object.material) return;
+                object.material = Array.isArray(object.material) ? object.material.map(mapOne) : mapOne(object.material);
+            });
+            (previousOwned || []).forEach((oldMat) => {
+                if (oldMat && !activeSet.has(oldMat) && typeof oldMat.dispose === 'function') oldMat.dispose();
+            });
+            return Array.from(activeSet);
+        }
+        // ------------------------------------------------------------
+
+
+        // HELPER FUNCTION | Dispose Isolated Materials Belonging to a Removed Piece or Preview
+        // ------------------------------------------------------------
+        function disposeOwnedMaterials(list) {
+            (list || []).forEach((material) => {
+                if (material && typeof material.dispose === 'function') material.dispose();
+            });
+        }
+        // ------------------------------------------------------------
+
+
         // HELPER FUNCTION | Every Material Under the Root, Once Each
         // ------------------------------------------------------------
         function collectMaterials() {
@@ -196,11 +258,11 @@
         // ------------------------------------------------------------
 
 
-        // HELPER FUNCTION | Fade Every Piece's Faces and Lines Together
+        // HELPER FUNCTION | Fade One List of Isolated Materials to a Transparency Percent
         // ------------------------------------------------------------
-        function applyTransparency() {
-            const share = 1 - Math.max(0, Math.min(100, state.transparency)) / 100;
-            state.materials.forEach((material) => {
+        function fadeMaterialList(materials, percent) {
+            const share = 1 - Math.max(0, Math.min(100, percent)) / 100;
+            (materials || []).forEach((material) => {
                 if (!material.userData.Na__FurnRest) {
                     material.userData.Na__FurnRest = { transparent : material.transparent, opacity : material.opacity, depthWrite : material.depthWrite };
                 }
@@ -215,6 +277,27 @@
                     material.needsUpdate = true;
                 }
             });
+        }
+        // ------------------------------------------------------------
+
+
+        // HELPER FUNCTION | Update Each Piece's Visibility and Per-Piece Transparency
+        // ------------------------------------------------------------
+        // Frozen pieces (piece.hidden) disappear completely when the Furnishings panel is closed,
+        // and draw as a faded ghost while the Furnishings panel is open (state.editing).
+        // ------------------------------------------------------------
+        function applyVisibilityAndTransparency() {
+            const ghostPercent = Math.max(state.transparency, state.frozenGhostPercent);
+            state.pieces.forEach((piece) => {
+                const swappedOut = piece.uid === state.hiddenUid;
+                piece.node.visible = !swappedOut && (!piece.hidden || state.editing);
+                if (piece.materials && piece.materials.length > 0) {
+                    fadeMaterialList(piece.materials, piece.hidden ? ghostPercent : state.transparency);
+                }
+            });
+            if (state.previewMaterials.length > 0) {
+                fadeMaterialList(state.previewMaterials, state.transparency);
+            }
         }
         // ------------------------------------------------------------
 
@@ -243,10 +326,11 @@
                 return;
             }
             piece.pair = pair;
+            piece.materials = isolateNodeMaterials(pair, piece.materials);
             piece.node.add(pair);
             piece.loading = false;
             collectMaterials();
-            applyTransparency();
+            applyVisibilityAndTransparency();
             if (host.afterChange) host.afterChange();
             if (host.requestFrame) host.requestFrame();
         }
@@ -261,6 +345,8 @@
             state.pieces.delete(uid);
             root.remove(piece.node);
             if (piece.pair && host.release) host.release(piece.pair);
+            disposeOwnedMaterials(piece.materials);
+            piece.materials = [];
         }
         // ------------------------------------------------------------
 
@@ -281,27 +367,31 @@
                 const sameFiles = existing && existing.pin.Furnishings__Pin__MeshFile === row.pin.Furnishings__Pin__MeshFile
                     && (existing.pin.Furnishings__Pin__LineworkFile || '') === (row.pin.Furnishings__Pin__LineworkFile || '');
                 if (existing && sameFiles) {
+                    const hiddenChanged = existing.hidden !== (row.hidden === true);
                     existing.pin = row.pin;
                     existing.assetId = row.assetId;
                     existing.positionMm = row.positionMm;
                     existing.rotationDeg = row.rotationDeg;
+                    existing.hidden = row.hidden === true;
                     placeNode(existing);
+                    if (hiddenChanged && host.afterChange) host.afterChange();
                     return;
                 }
                 if (existing) removePiece(uid);
                 const node = new THREE.Group();
                 node.name = 'Na__Furnishings__Piece__' + uid;
                 node.userData.Na__FurnUid = uid;
-                const piece = { uid, assetId : row.assetId, pin : row.pin, node, pair : null, loading : true, positionMm : row.positionMm, rotationDeg : row.rotationDeg };
+                const piece = { uid, assetId : row.assetId, pin : row.pin, node, pair : null, loading : true, positionMm : row.positionMm, rotationDeg : row.rotationDeg, hidden : row.hidden === true, materials : [] };
                 state.pieces.set(uid, piece);
                 root.add(node);
                 placeNode(piece);
                 loads.push(buildPiece(piece, token).then(() => null, (error) => ({ uid, assetId : row.assetId, error : (error && error.message) || String(error) })));
             });
+            applyVisibilityAndTransparency();
             if (host.requestFrame) host.requestFrame();
             const failures = (await Promise.all(loads)).filter(Boolean);
             collectMaterials();
-            applyTransparency();
+            applyVisibilityAndTransparency();
             return failures;
         }
         // ------------------------------------------------------------
@@ -325,7 +415,9 @@
         // Its node, a plain group, is hidden: never a fat line by its own .visible (rule 10).
         // ------------------------------------------------------------
         function setHiddenUid(uid) {
-            state.pieces.forEach((piece) => { piece.node.visible = piece.uid !== uid; });
+            state.hiddenUid = uid || '';
+            applyVisibilityAndTransparency();
+            if (host.afterChange) host.afterChange();
             if (host.requestFrame) host.requestFrame();
         }
         // ------------------------------------------------------------
@@ -361,10 +453,11 @@
             if (host.dress) await host.dress(pair);
             if (token !== preview.token) { if (host.release) host.release(pair); return; }   // <-- Replaced while it loaded
             preview.pair = pair;
+            state.previewMaterials = isolateNodeMaterials(pair, state.previewMaterials);
             node.add(pair);
             node.updateMatrixWorld(true);
             collectMaterials();
-            applyTransparency();
+            applyVisibilityAndTransparency();
             if (host.afterChange) host.afterChange();
             if (host.requestFrame) host.requestFrame();
         }
@@ -372,6 +465,8 @@
             preview.token++;
             if (preview.node) root.remove(preview.node);
             if (preview.pair && host.release) host.release(preview.pair);
+            disposeOwnedMaterials(state.previewMaterials);
+            state.previewMaterials = [];
             preview.key = '';
             preview.node = null;
             preview.pair = null;
@@ -394,7 +489,31 @@
         // ------------------------------------------------------------
         function setTransparency(percent) {
             state.transparency = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
-            applyTransparency();
+            applyVisibilityAndTransparency();
+            if (host.requestFrame) host.requestFrame();
+        }
+        // ------------------------------------------------------------
+
+
+        // FUNCTION | Set Editing State (Furnishings Panel Open Shows Frozen Ghosts; Closed Hides Them)
+        // ------------------------------------------------------------
+        function setEditing(editing) {
+            const next = editing === true;
+            if (state.editing === next) return;
+            state.editing = next;
+            applyVisibilityAndTransparency();
+            if (host.afterChange) host.afterChange();
+            if (host.requestFrame) host.requestFrame();
+        }
+        // ------------------------------------------------------------
+
+
+        // FUNCTION | Set the Transparency Percent Used for Frozen Ghosts While Editing
+        // ------------------------------------------------------------
+        function setFrozenGhostPercent(percent) {
+            if (!Number.isFinite(percent)) return;
+            state.frozenGhostPercent = Math.max(0, Math.min(95, percent));
+            applyVisibilityAndTransparency();
             if (host.requestFrame) host.requestFrame();
         }
         // ------------------------------------------------------------
@@ -403,8 +522,13 @@
         // FUNCTION | The Engine Has Dressed Every Piece Again: Take Its Materials Afresh
         // ------------------------------------------------------------
         function afterRedress() {
+            state.pieces.forEach((piece) => {
+                if (piece.pair) piece.materials = isolateNodeMaterials(piece.pair, piece.materials);
+            });
+            if (preview.pair) state.previewMaterials = isolateNodeMaterials(preview.pair, state.previewMaterials);
             collectMaterials();
-            applyTransparency();
+            applyVisibilityAndTransparency();
+            if (host.afterChange) host.afterChange();
             if (host.requestFrame) host.requestFrame();
         }
         // ------------------------------------------------------------
@@ -449,10 +573,11 @@
 
         // HELPER FUNCTION | The Meshes a Ray May Hit: Faces Only, Shown Pieces Only
         // ------------------------------------------------------------
-        function faceMeshes(excludeUid) {
+        function faceMeshes(excludeUid, includeFrozen) {
             const meshes = [];
             state.pieces.forEach((piece) => {
-                if (!piece.pair || piece.uid === excludeUid) return;
+                if (!piece.pair || !piece.node.visible || piece.uid === excludeUid) return;
+                if (piece.hidden && includeFrozen === false) return;
                 piece.pair.traverseVisible((object) => {
                     if (!object.isMesh || object.isLine2 || object.isLineSegments2) return;   // <-- Fat lines are isMesh
                     meshes.push(object);
@@ -466,16 +591,18 @@
         // FUNCTION | The Nearest Piece Hit by a World Ray: { uid, point, normal, distance }, or Null
         // ------------------------------------------------------------
         // A point a section has cut away does not count. excludeUid leaves one piece out (the one
-        // being carried, so a vase lands on the table and never on itself).
+        // being carried, so a vase lands on the table and never on itself). includeFrozen false
+        // skips frozen ghosts so carried pieces land on the real floor or table beneath them.
         // ------------------------------------------------------------
         const raycaster = new THREE.Raycaster();
-        function pick(ray, excludeUid) {
+        raycaster.layers.enable(1);                                            // <-- Layer-1 glass parts on furniture are pickable too
+        function pick(ray, excludeUid, includeFrozen) {
             if (!root.visible && !state.shown) return null;
             raycaster.ray.copy(ray);
             raycaster.near = 0;
             raycaster.far  = Infinity;
             const clip = host.getClipList ? host.getClipList() : null;
-            const hits = raycaster.intersectObjects(faceMeshes(excludeUid), false);
+            const hits = raycaster.intersectObjects(faceMeshes(excludeUid, includeFrozen), false);
             for (let k = 0; k < hits.length; k++) {
                 const hit = hits[k];
                 if (clip && clip.some((plane) => plane.distanceToPoint(hit.point) < 0)) continue;
@@ -506,9 +633,13 @@
         // FUNCTION | What Is Drawn, for a Check or the MCP
         // ------------------------------------------------------------
         function stats() {
-            let loading = 0, drawn = 0;
-            state.pieces.forEach((piece) => { if (piece.pair) drawn++; else if (piece.loading) loading++; });
-            return { pieces : state.pieces.size, drawn, loading, templates : state.templates.size, materials : state.materials.length, shown : state.shown, transparency : state.transparency, failed : state.failed };
+            let loading = 0, drawn = 0, frozen = 0;
+            state.pieces.forEach((piece) => {
+                if (piece.hidden) frozen++;
+                if (piece.pair) drawn++;
+                else if (piece.loading) loading++;
+            });
+            return { pieces : state.pieces.size, drawn, frozen, loading, templates : state.templates.size, materials : state.materials.length, shown : state.shown, editing : state.editing, transparency : state.transparency, failed : state.failed };
         }
         // ------------------------------------------------------------
 
@@ -516,12 +647,13 @@
         // FUNCTION | Take Everything Out of the Scene
         // ------------------------------------------------------------
         function dispose() {
+            clearPreview();
             Array.from(state.pieces.keys()).forEach(removePiece);
             scene.remove(root);
         }
         // ------------------------------------------------------------
 
-        return { root, sync, previewTransform, setHiddenUid, setPreview, clearPreview, setShown, setTransparency, afterRedress, installRenderHook, pick, footprintOf, stats, dispose };
+        return { root, sync, previewTransform, setHiddenUid, setPreview, clearPreview, setShown, setTransparency, setEditing, setFrozenGhostPercent, afterRedress, installRenderHook, pick, footprintOf, stats, dispose };
     }
     // ------------------------------------------------------------
 

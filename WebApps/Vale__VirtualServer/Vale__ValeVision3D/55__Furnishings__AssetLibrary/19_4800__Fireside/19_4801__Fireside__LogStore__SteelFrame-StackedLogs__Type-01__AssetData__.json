@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4801",
+    "Asset__Name": "Log Store, Steel Frame Stacked Logs",
+    "Asset__Description": "Log Store, Steel Frame Stacked Logs, 360 x 340 x 520 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4801",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4800",
+        "Identity__SeriesFolder": "19_4800__Fireside",
+        "Identity__Category": "Fireside",
+        "Identity__FileStem": "19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__W360mm_x_D340mm_x_H520mm__.skp",
+        "Source__DefinitionName": "19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__W360mm_x_D340mm_x_H520mm__",
+        "Source__FileSha256": "2e70764a01a08739d43318f4ff462d8fc5ae2f51fe72ccddba36bdbca76ad480",
+        "Source__FileModified": "10-Dec-2026 15:31"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 360,
+        "Size__DepthMm": 340,
+        "Size__HeightMm": 520
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -180,
+            -170,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            180,
+            170,
+            520
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "fireside",
+            "log",
+            "store",
+            "steel",
+            "frame",
+            "stacked",
+            "logs"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 213200,
+            "Version__LineworkBytes": 126260,
+            "Version__Triangles": 3724,
+            "Version__LineSegments": 2418,
+            "Version__SourceSha256": "2e70764a01a08739d43318f4ff462d8fc5ae2f51fe72ccddba36bdbca76ad480",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

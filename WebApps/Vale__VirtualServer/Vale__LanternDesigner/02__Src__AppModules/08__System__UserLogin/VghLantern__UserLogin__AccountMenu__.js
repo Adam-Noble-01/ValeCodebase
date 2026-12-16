@@ -68,10 +68,11 @@ const VghLantern__UserLogin__AccountMenu = (function() {
 
     // MODULE CONSTANTS | Menu Action Keys
     // ------------------------------------------------------------
-    const ACTION_HOME_SCREEN  =  'home-screen';                               // <-- Back to the landing card, project untouched
-    const ACTION_INSTALL_APP  =  'install-app';                               // <-- Browser tab only: install Lantern Designer as its own app
-    const ACTION_DEV_SKETCHUP =  'dev-sketchup-export';                       // <-- AppAdmin only: write the SketchUp build payload
-    const ACTION_DEV_CAD      =  'dev-cad-export';                            // <-- AppAdmin only: write the layered DXF
+    const ACTION_HOME_SCREEN    =  'home-screen';                             // <-- Back to the landing card, project untouched
+    const ACTION_CHECK_UPDATES  =  'check-updates';                           // <-- Check /ValeApps__DeployStamp__.json now
+    const ACTION_INSTALL_APP    =  'install-app';                             // <-- Browser tab only: install Lantern Designer as its own app
+    const ACTION_DEV_SKETCHUP   =  'dev-sketchup-export';                     // <-- AppAdmin only: write the SketchUp build payload
+    const ACTION_DEV_CAD        =  'dev-cad-export';                          // <-- AppAdmin only: write the layered DXF
     // ------------------------------------------------------------
 
 
@@ -131,7 +132,9 @@ const VghLantern__UserLogin__AccountMenu = (function() {
         var InstalledApp      =  window.VghLantern__AppCore__InstalledApp;
         var items             =  [
             { id: ACTION_HOME_SCREEN, label: VghLantern__AccountMenu__ConfigString('HomeScreenLabel'),
-              onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_HOME_SCREEN); } }
+              onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_HOME_SCREEN); } },
+            { id: ACTION_CHECK_UPDATES, label: VghLantern__AccountMenu__ConfigString('CheckUpdatesLabel'),
+              onClick: function() { VghLantern__AccountMenu__RunAction(ACTION_CHECK_UPDATES); } }
         ];
 
         if (InstalledApp && !InstalledApp.VghLantern__InstalledApp__IsAppWindow()) {
@@ -157,6 +160,11 @@ const VghLantern__UserLogin__AccountMenu = (function() {
     function VghLantern__AccountMenu__RunAction(actionKey) {
         if (actionKey === ACTION_HOME_SCREEN) {
             VghLantern__AccountMenu__GoToHomeScreen();
+            return;
+        }
+
+        if (actionKey === ACTION_CHECK_UPDATES) {
+            VghLantern__AccountMenu__CheckForUpdates();
             return;
         }
 
@@ -235,6 +243,35 @@ const VghLantern__UserLogin__AccountMenu = (function() {
             } else if (result === InstalledApp.RESULT_UNAVAILABLE) {
                 Toast.VghLantern__Toast__Show(VghLantern__AccountMenu__ConfigString('InstallErrorMessage'), 'error');
             }
+        });
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Check the Live Server Deploy Stamp Immediately
+    // ------------------------------------------------------------
+    function VghLantern__AccountMenu__CheckForUpdates() {
+        var Updater  =  window.ValeAppUpdate;
+        var Toast    =  window.VghLantern__AppNotifications__Toast;
+        if (!Updater || typeof Updater.Check !== 'function') {
+            if (Toast) Toast.VghLantern__Toast__Show(VghLantern__AccountMenu__ConfigString('UpdatesUnavailableMessage'), 'info');
+            return;
+        }
+
+        Updater.Check({ showIfPending: true }).then(function(outcome) {
+            if (outcome === 'offered' || outcome === 'reloading') return;     // <-- Modal is open or page is reloading
+            if (!Toast) return;
+            if (outcome === 'none') {
+                Toast.VghLantern__Toast__Show(VghLantern__AccountMenu__ConfigString('UpdatesLocalServerMessage'), 'info');
+                return;
+            }
+            var status   =  (typeof Updater.GetStatus === 'function') ? Updater.GetStatus() : null;
+            var ver      =  (status && status.currentVersion) ? (' v' + status.currentVersion) : '';
+            var lastUtc  =  status && status.lastAppPush && status.lastAppPush.utc;
+            var whenStr  =  (lastUtc && status && typeof status.formatWhen === 'function')
+                ? (' (last push ' + status.formatWhen(lastUtc) + ')') : '';
+            var baseMsg  =  VghLantern__AccountMenu__ConfigString('UpdatesUpToDateMessage');
+            Toast.VghLantern__Toast__Show(ver ? ('Lantern Designer' + ver + ' is up to date' + whenStr + '.') : baseMsg, 'success');
         });
     }
     // ------------------------------------------------------------

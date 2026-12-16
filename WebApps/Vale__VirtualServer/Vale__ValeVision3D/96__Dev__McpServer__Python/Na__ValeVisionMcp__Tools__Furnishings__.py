@@ -31,6 +31,10 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+# - Per-piece freeze-off visibility (hidden boolean) on vv3d_furnishings_get and
+#   vv3d_furnishings_edit (add and change).
+#
 # 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 # - Initial build: vv3d_furnishings_get, vv3d_furnishings_edit and vv3d_furnishings_preview.
 #
@@ -118,13 +122,15 @@ def Na__Tool__FurnishingsGet(arguments):
                        'asset_id': {'type': 'string', 'description': 'A library code, such as 18_1001. vv3d_furnishings_library lists them.'},
                        'centre_mm': dict(NA_SPOT_SCHEMA, description='Where the footprint\'s centre stands: integer mm, three.js axes, Y the floor\'s level.'),
                        'position_mm': dict(NA_SPOT_SCHEMA, description='Or the insertion point itself.'),
-                       'rotation_deg': {'type': 'number', 'description': 'About +Y, counter-clockwise from above. 0 faces its front to +Z.'}}}},
+                       'rotation_deg': {'type': 'number', 'description': 'About +Y, counter-clockwise from above. 0 faces its front to +Z.'},
+                       'hidden': {'type': 'boolean', 'description': 'Freeze off: faded ghost while Furnishings is open, hidden when closed.'}}}},
            'change': {'type': 'array', 'description': 'Pieces already placed, by uid.',
                       'items': {'type': 'object', 'required': ['uid'], 'properties': {
                           'uid': {'type': 'string'},
                           'asset_id': {'type': 'string', 'description': 'Replace it: it keeps its centre and turn unless a spot or turn is given too.'},
                           'centre_mm': NA_SPOT_SCHEMA, 'position_mm': NA_SPOT_SCHEMA,
-                          'rotation_deg': {'type': 'number'}}}},
+                          'rotation_deg': {'type': 'number'},
+                          'hidden': {'type': 'boolean', 'description': 'Freeze off (true) or unhide (false).'}}}},
            'remove': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Uids to take out.'},
            'update_to_latest': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Asset ids whose pin moves to the library\'s newest version (on the page this is an admin\'s button).'}},
           required=['project'], destructive=True)

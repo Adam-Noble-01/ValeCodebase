@@ -277,3 +277,7 @@ WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__V
 WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.dxf
 WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.dwg
 WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/**/ServerData__SourceCadFiles/*.pdf
+
+# LANTERN DESIGNER TEMP VALE FACTORY REFERENCE DOCUMENTS (16-Dec-2026). Contains scanned
+# Vale factory cutting sheets and project packs with client names; stays local only.
+WebApps/Vale__VirtualServer/Vale__LanternDesigner/98__TEMP__ValeDocumentsReference/

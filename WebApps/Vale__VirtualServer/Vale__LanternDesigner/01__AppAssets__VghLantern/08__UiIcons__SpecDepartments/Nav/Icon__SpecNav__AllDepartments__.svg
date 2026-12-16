@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" stroke="#172b3a" stroke-width="70" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M204 152L380 152A52 52 0 0 1 432 204L432 380A52 52 0 0 1 380 432L204 432A52 52 0 0 1 152 380L152 204A52 52 0 0 1 204 152Z" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M204 592L380 592A52 52 0 0 1 432 644L432 820A52 52 0 0 1 380 872L204 872A52 52 0 0 1 152 820L152 644A52 52 0 0 1 204 592Z" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M644 152L820 152A52 52 0 0 1 872 204L872 380A52 52 0 0 1 820 432L644 432A52 52 0 0 1 592 380L592 204A52 52 0 0 1 644 152Z" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M644 592L820 592A52 52 0 0 1 872 644L872 820A52 52 0 0 1 820 872L644 872A52 52 0 0 1 592 820L592 644A52 52 0 0 1 644 592Z" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

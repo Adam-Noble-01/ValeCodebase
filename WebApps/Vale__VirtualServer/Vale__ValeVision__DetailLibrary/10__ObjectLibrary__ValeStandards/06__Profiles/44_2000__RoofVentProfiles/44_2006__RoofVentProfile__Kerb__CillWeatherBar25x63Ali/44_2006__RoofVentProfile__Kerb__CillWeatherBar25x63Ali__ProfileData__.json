@@ -14,7 +14,7 @@
         "Identity__Tier"         : "profile",
         "Identity__Name"         : "25x63mm Aluminium Kerb Cill Weather Bar Profile",
         "Identity__Slug"         : "RoofVentProfile__Kerb__CillWeatherBar25x63Ali",
-        "Identity__Summary"      : "25 x 63 mm powder-coated aluminium cill weather bar extrusion profile (PRF-06) anchored to 03 - Datum.",
+        "Identity__Summary"      : "25 x 63 mm mill-finish aluminium cill weather bar extrusion profile (PRF-06) anchored to 03 - Datum.",
         "Identity__Shelf"        : "Roof",
         "Identity__Collection"   : "Roof Lantern",
         "Identity__Range"        : "Vale Roof System Opening Vents",
@@ -27,10 +27,10 @@
     },
 
     "DetailAsset__Record__Specification": {
-        "Spec__Summary"          : "25 x 63 mm powder-coated aluminium cill weather bar extrusion profile (PRF-06) anchored to 03 - Datum.",
+        "Spec__Summary"          : "25 x 63 mm mill-finish aluminium cill weather bar extrusion profile (PRF-06) anchored to 03 - Datum.",
         "Spec__GeometryNote"     : "2D cross-section profile anchored to 03 - Datum with deterministic 300 mm +Z reference extrusion.",
-        "Spec__ResourceIds"      : ["RES-MAT-MILL-ALUMINIUM", "RES-FIN-ANTHRACITE-PPC"],
-        "Spec__DefaultFaceMat"   : "MAT312__Paint__ValeCard__Anthracite",
+        "Spec__ResourceIds"      : ["RES-MAT-MILL-ALUMINIUM"],
+        "Spec__DefaultFaceMat"   : "MAT622__Metal__Extrusion__MillAluminium",
         "Spec__DefaultEdgeMat"   : "MTE103__LineColour__DarkGrey__L40",
         "Spec__WidthMm"          : 25.0,
         "Spec__DepthMm"          : 63.0,
@@ -60,8 +60,8 @@
         "Profile__Regions"               : [
             {
                 "Region__Id"          : "REG-01",
-                "Region__Material"    : "MAT312__Paint__ValeCard__Anthracite",
-                "Region__SlotTag"     : "ExternalCapFinish",
+                "Region__Material"    : "MAT622__Metal__Extrusion__MillAluminium",
+                "Region__SlotTag"     : null,
                 "Region__OuterRingMm" : [
                     [-44.5, 5.0],
                     [-45.0, 4.5],
@@ -1748,7 +1748,7 @@
                     124,
                     125
                 ],
-                "Face__Material" : "MAT312__Paint__ValeCard__Anthracite",
+                "Face__Material" : "MAT622__Metal__Extrusion__MillAluminium",
                 "Face__IsHidden" : false
             }
         ],

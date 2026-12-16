@@ -3,6 +3,239 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.30 - 16-Dec-2026
+### FEATURE | Every-Member Factory Location Plans with TrueVision Spline Leaders & Clean Splash Footers
+
+Adam, 16-Dec-2026, removing trailing footer arrows on the Specification splash cards and rebuilding the Wood Machine Shop, Aluminium Metalwork and Leadwork top-down location plans so every single member instance carries its own code bubble with TrueVision-style dashed cubic S-curve spline leaders:
+
+---
+
+#### WHAT CHANGED
+
+- **Specification Splash Card Footers (`SectionManager__.js`):**
+  - Removed the trailing right-arrow character (`\u2192`) from the Glass Shop, Paint Shop and Pre-Assembly splash card footers (`Open Glass Cutting Sheets`, `Open Paint Schedule`, `Open Pre-Assembly Kit`).
+- **TrueVision-Style Spline Leader Location Plan Engine (`DiagramPrimitives__.js`, `Na__Specification__Config.json`, `FactorySheets__.js`, `Specification__Styles__Main__.css`):**
+  - Added cubic Bezier `Path` primitive serialisation to `DiagramPrimitives.ToSvg` and implemented a TrueVision-aligned spline leader and outer-row distributor (`BuildSplineD`, monotonic PAVA `Spread1D`, `PickClearBay`, strict paint-order layering: geometry -> dashed S-curve leaders -> white-centred open ring tips -> opaque code bubbles + bold text).
+  - Replaced single-representative-per-type callouts with **1:1 every-member coding** (`PlacedCodes[code] === row.Qty` for every single Timber, Sheet Material, Aluminium and Lead schedule row across every lantern form, including vented, transom, pyramid and 8.9 m orangery lanterns).
+  - Separated co-located stacked layers into dedicated full-width plan pairs (`max-width: 920px`) with member-count headers so zero bubbles collide inside the lantern footprint:
+    - **Wood Machine Shop:** Plan A (`Structural Timber, Packers & Sheet Material: ST, PT, SM` — all 4 head beams, all 4 ply cornice packers, all 4 hip beams, all 4 hip blocking fillets, all 4 hip end cap boards, and ridge beam/blocking/capping block) and Plan B (`Decorative Visible Interior Joinery & Glaze Bar Trims: DT` — all 4 cornices, all 4 eaves trims, all turned octagonal ridge blocks, and every individual glaze bar trim and transom).
+    - **Aluminium Metalwork:** Plan A (`Structural Welded Mill Aluminium Framework` — all 4 eaves extrusions, ridge core spine, all 4 hip core spines, and every individual glaze bar core and transom core) and Plan B (`Powder-Coated Exterior Capping` — ridge capping and every individual exterior glaze bar cap and transom cap).
+    - **Leadwork:** Single plan (`LD`) coding all 4 base cover flashings, all 4 hip flashings, ridge flashing, and every hip apex lead cowl.
+- **Interactive Annotation Bubbles & Schedule Row Jump (`DiagramPrimitives__.js`, `FactorySheets__.js`, `GlazingScheduleRenderer__.js`, `SectionManager__.js`, `Specification__Styles__Main__.css`):**
+  - Grouped every code bubble Circle + Text pair across Wood Machine Shop, Aluminium Metalwork, Leadwork and Glass Shop into interactive `<g class="VghLantern__Spec__MapBubble">` targets carrying component name and key dimension metadata (leaving Preview & Send's static PDF/SVG path unchanged).
+  - Single-clicking any annotation bubble opens a clamped floating component-name popover and highlights every matching instance of that code on the plan; double-clicking any bubble (or pressing Enter / clicking Locate in table) closes the popover, smoothly scrolls to the matching schedule row (`data-vghlantern-spec-row-code`), and highlights it with a Vale blue accent bar.
+- **Calm IdeaSpace Mid-Grey Schedule Code Badges (`Specification__Styles__Main__.css`):**
+  - Restyled `.VghLantern__Spec__CodeBadge` across all cutting schedules to rest in calm IdeaSpace mid-grey (`var(--Vale_TextSecondary)`, `#656565`) and smoothly transition to Vale brand blue (`var(--Vale_PrimaryBrand)`, `#172b3a`) on badge/row hover and double-click row highlight.
+- **Service worker:** version token `2026-12-16-4`.
+
+#### CHECKED
+
+- `node --check` clean on all modified JS files; JSON parse clean; zero raw hex literals in `VghLantern__Specification__Styles__Main__.css`.
+- `VghLantern__DevCheck__ManufacturingSpecs__.cjs` expanded to assert zero splash footer arrows, 1:1 schedule-Qty bubble parity across all 6 test lanterns (up to 102 aluminium extrusions on the 8.9 m orangery), TrueVision cubic splines present, zero overlapping bubbles (`ovl=0`), and zero out-of-bounds bubbles (`oob=0`).
+- Full Lantern Designer dev check suite passing (`ManufacturingSpecs`, `SpecPdfTables`, `GlazingSchedule`, `GlazingPanels`, `VentTakeoff`, `RoofVentPlacement`, `RidgeEndCapAndFinial`, `AssetRegistryAndBarEndCap`).
+- Headless Edge visual inspection on port `8039` across splash page, vented 5000 x 2500 Aluminium A/B, Timber A/B, Leadwork, 8916 mm Large Orangery (55+47 members), and 2200 x 2200 Square Pyramid, plus interactive bubble click popover, double-click row jump and IdeaSpace mid-grey to Vale blue hover badge tests (0 page errors, server stopped cleanly).
+- **Live (Adam: "Yes push all"), 16-Dec-2026 17:21 UTC:** pushed `lanterndesigner` (+0 ~8 -0, stamp `20261216-172110`; `commonassets` already unchanged); verified live HTTPS through Cloudflare (`/lantern-designer/` 200, `/api/health` 200, `/api/projects` 401 signed out, `AppVersion: "0.10.30"`, `/ValeApps__DeployStamp__.json` `20261216-172110`, private reference folder 404). Uncommitted in git.
+
+#### FILES
+
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json`
+- `02__Src__AppModules/35__System__SpecificationMode/Na__Specification__Config.json`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__DiagramPrimitives__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__FactorySheets__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__GlazingScheduleRenderer__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__SectionManager__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__Styles__Main__.css`
+- `60__Dev__WebBuildUtils/VghLantern__DevCheck__ManufacturingSpecs__.cjs`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.29 - 16-Dec-2026
+### FEATURE | Shared Vale Live Update Modal (All Vale Apps), Safe Pre-Reload Save Flush, and Confirmed Vale Timber Shop Stock Sizes
+
+Adam, 16-Dec-2026, upgrading the shared live server update experience across all Vale web apps and replacing provisional Saw Mill stock caps with Vale Timber Shop's confirmed yard stock list (16-Dec-2026):
+
+---
+
+#### WHAT CHANGED
+
+- **Shared Vale Live Update Modal (`AppAssets__CommonApplicationAssets/Shared__AppUpdate/ValeShared__AppUpdate__.js`, v1.1.0 -> v2.0.0):**
+  - Replaces the small dark bottom strip with a Vale-styled Live Update modal for all Vale web apps (Lantern Designer, ValeVision 3D, ValeVision Gallery, Detail Library, AuraRender, Theia, Help, and DistoImageMapper).
+  - Polls `/ValeApps__DeployStamp__.json` every 30 seconds while visible (down from 10 minutes), plus immediately on tab return / window focus (10-second minimum gap), online return, and manual Check for Updates.
+  - Displays push time and relative age, who pushed (or server rollback), version jump badge (when `data-app-version-url` and `data-app-version-path` are configured), changed file count, and an expandable list of updated files.
+  - Clicking **Later** collapses the modal to a subtle bottom-right reminder pill (`Update ready · Details · Reload`) so the prompt is never lost; any newer push arriving while open merges into the pending list and re-opens the modal.
+  - Supports an optional async `window.ValeAppUpdate__BeforeReload()` hook (with 6-second timeout and inline error recovery) so open edits flush cleanly before reloading.
+- **Lantern Designer Live Update Integration (`index.html`, `AppCore__Init__.js`, `ProjectFileManager__.js`, `UserLogin__AccountMenu__.js`, `Na__UserLogin__Config.json`):**
+  - Never reloads automatically while open (`window.ValeAppUpdate__CanReload` returns `false`); clicking **Reload Now** flushes pending row descriptions, job notes, debounced autosaves, and in-flight server save chains (`VghLantern__ProjectFileManager__FlushPendingSaves`) before reloading.
+  - Passes `data-app-version-url` and `data-app-version-path` so the modal displays the exact version transition (`v0.10.28 -> v0.10.29`).
+  - Added **Check for Updates** to the account menu, opening the modal if an update is pending or showing a confirmation toast with the running version and latest push timestamp.
+- **Specification Splash Header & Chronological 3x2 Factory Grid (`DocumentModel__.js`, `Na__Specification__Config.json`, `SectionManager__.js`, `Specification__Styles__Main__.css`):**
+  - Docked the **Project Overview** card neatly into the top-right of the `Roof Lantern Specification` header card (`Placement: "header"`), leaving an even, symmetric **3 x 2 chronological production grid** across the six factory departments (`01 Timber Shop`, `02 Metal Shop`, `03 Glass Shop`, `04 Paint Shop`, `05 Pre-Assembly`, `06 Shipping`) with step numbers, stage labels, and aligned footer action trays.
+  - Fixed the project metadata strip (`Project`, `Code`, `Client`, `Site`, `Revision`, `Lanterns`) onto a single horizontal row on desktop so `Lanterns` never wraps onto an orphan line.
+  - Added ValeSpec-style colour-coded **Job Status** (`Draft` red, `For Approval` amber, `Issued` green) with status-accented card top border and inline status selector (saving straight to `VghLantern__ProjectFile__Metadata__DocumentStatus`) while keeping Preview & Send's `ScheduleRenderer.BuildHeader` untouched.
+- **Confirmed Vale Timber Shop Current Yard Stock (`Na__Specification__Config.json`, `ManufacturingTakeoff__.js`, `FactorySheets__.js`, `Specification__Styles__Main__.css`):**
+  - Replaced the provisional `4,600 mm` split cap with Vale Timber Shop's confirmed yard stock lengths dated `16-Dec-2026` (`CurrentTimberStock`):
+    - **Sapele:** 1" (`25 mm`) 5.1 m, 1 1/2" (`38 mm`) 4.8 m, 2" (`50 mm`) 4.8 m, 2 1/2" (`63 mm`) 5.7 m, 3" (`75 mm`) 5.1 m, 4" (`100 mm`) 4.8 m.
+    - **Douglas Fir (`D/F`):** 1" (`25 mm`) 3.6 m, 1 1/2" (`38 mm`) 3.0 m, 2" (`50 mm`) 5.1 m, 2 1/2" (`63 mm`) 6.0 m, 3" (`75 mm`) 6.6 m, 4" (`100 mm`) 7.2 m.
+    - **Tulipwood (`Tulip`):** 1" (`25 mm`) 4.9 m, 2" (`50 mm`) 4.8 m, 2 1/2" (`63 mm`) 3.6 m.
+    - **Accoya:** 2" (`50 mm`) 4.8 m (other thicknesses bought in per job).
+  - Rough-sawn split lengths now match each part's exact species and board thickness so `RawLengthMm <= StockMaxLengthMm` always holds (e.g. a 5.4 m 63 mm Sapele ridge beam now stays in one 5.7 m board instead of splitting at 4.6 m).
+  - Replaced the Saw Mill provisional warning banner with a collapsible **YARD STOCK (16-Dec-2026)** reference strip and per-row yard-stock / buy-in status notes under the Species & Stock column.
+- **Service worker:** version token `2026-12-16-3`.
+
+#### CHECKED
+
+- `node --check` clean on `ValeShared__AppUpdate__.js` and all modified Lantern Designer JS files; JSON parse clean on all modified configs; zero raw hex literals in `VghLantern__Specification__Styles__Main__.css`.
+- Headless Node verification of `ValeShared__AppUpdate__.js` v2.0.0: push detection, cache purge, live version badge (`v0.10.28 -> v0.10.29`), modal/pill dismiss-reopen, multi-push merge, `BeforeReload` save flush, failed-save inline error recovery, and localhost 404 silence all pass.
+- `VghLantern__DevCheck__ManufacturingSpecs__.cjs` and full Lantern Designer check suite passing with zero regressions.
+- Headless Edge visual check on isolated sandbox port `8039`: all 6 header metadata fields aligned on one baseline, 3x2 chronological factory cards aligned evenly, live Draft -> Issued status switch and docked Project Overview click verified, and Live Update modal preview rendered with 0 page errors (stopped afterwards).
+- **Live (Adam: "Push all live"), 16-Dec-2026 16:28 UTC:** pushed `commonassets` (+0 ~1 -0: `Shared__AppUpdate/ValeShared__AppUpdate__.js` v2.0.0) and `lanterndesigner` (+0 ~13 -0, stamp `20261216-162830`); verified live HTTPS through Cloudflare (`/lantern-designer/` 200, `/api/health` 200, `/api/projects` 401 signed out, `AppVersion: "0.10.29"`, `ValeShared__AppUpdate__.js` v2.0.0, `/ValeApps__DeployStamp__.json` `20261216-162830`, private ref folder 404). Uncommitted in git.
+
+#### FILES
+
+- `../AppAssets__CommonApplicationAssets/Shared__AppUpdate/ValeShared__AppUpdate__.js`
+- `index.html`
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `02__Src__AppModules/01__AppCore/VghLantern__AppCore__Init__.js`
+- `02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json`
+- `02__Src__AppModules/02__AppData/VghLantern__AppData__ProjectFileManager__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__ManufacturingTakeoff__.js`
+- `02__Src__AppModules/08__System__UserLogin/Na__UserLogin__Config.json`
+- `02__Src__AppModules/08__System__UserLogin/VghLantern__UserLogin__AccountMenu__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/Na__Specification__Config.json`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__FactorySheets__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__Styles__Main__.css`
+- `60__Dev__WebBuildUtils/VghLantern__DevCheck__ManufacturingSpecs__.cjs`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.28 - 16-Dec-2026
+### FEATURE | Factory Department Specification Tab Overhaul, Five New Diagrammatic Cutting Sheets, Bespoke Department SVG Icons, and Editable Row Descriptions
+
+Adam, 16-Dec-2026, aligning the Specification tab with Vale Garden Houses' six real factory sub-departments and modernising the legacy workshop cutting lists (Stage 1: interactive Specification tab first, leaving Preview & Send PDF formatting untouched for Stage 2):
+
+---
+
+#### WHAT CHANGED
+
+- **Factory Department Specification Landing Page & Navigation (`35__System__SpecificationMode`):**
+  - `VghLantern__Specification__SectionManager__.js` now opens on a modernised Factory Department landing page with bespoke light-lineweight iconographic SVG buttons for **Project Overview** plus the six Vale factory departments: **Timber Shop** (with direct one-click **Saw Mill** and **Machine Shop** jump buttons right on the landing card), **Glass Shop**, **Metal Shop** (with direct one-click **Aluminium** and **Leadwork** jump buttons right on the landing card), **Paint Shop**, **Pre-Assembly**, and **Shipping** (future expansion).
+  - The workspace department navigation bar carries eight ultra-minimal simplified SVG icons (`08__UiIcons__SpecDepartments/Nav/`, automatically inverted to white on active Vale Navy pills) alongside a clean multi-lantern switcher; leaving `Project Overview` parks `#VghLantern__Specification__JobNotesContainer` safely so its DOM and event handlers stay intact.
+  - `VghLantern__Specification__SectionManager__DescribeDocument()` retains its exact existing contract so Preview & Send and PDF export remain completely unchanged.
+  - Nineteen bespoke Vale SVG icons added under `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/` (11 light-lineweight department & sub-department card icons + 8 ultra-minimal navigation bar icons in `Nav/`).
+- **Single-Brain Manufacturing Takeoff Engine (`VghLantern__Geometry__ManufacturingTakeoff__.js`):**
+  - Pure millimetre calculation module deriving every factory department dataset from the solved lantern geometry (`SkeletonSolver`, `GlazeBarLayout`, `BaseFrameAssembly`, `GlazeBarAssembly` including v0.10.27 ridge plumb cuts, `RidgeAssembly`, `HipAssembly` including v0.10.27 hip core convergence plumb cuts, `HipApexCowl`, `QuantityTakeoff`, and `GlazingPanelLayout`).
+  - Assigns Vale Garden Houses' approved material-class part codes: `ST` (Structural Timber), `DT` (Decorative Timber), `PT` (Packer Timber - Not Seen), `SM` (Sheet Material), `AL` (Aluminium Fabrication), `LD` (Leadwork Manufacture), `HW` (Hardware & Pre-Assembly), alongside existing `RU` (Roof Glazing Panel Units).
+  - Implements Vale's Saw Mill rough-sawn timber board ladder (`25, 38, 50, 63, 75, 100` mm, provisional pending factory confirmation; `RawHeight >= FinalHeight + 5 mm`, `RawWidth = FinalWidth + 10 mm`, `RawLength = BlankLength + 10 mm`, splitting runs over `4,600 mm` as `IN 2`, sorted `RawThickness DESC -> RawWidth DESC -> RawLength DESC`).
+  - Implements **Seen vs NOT SEEN** timber grading (concealed head beam, ridge/hip blocking, capping block and ply packers marked `NOT SEEN`), **0.5 mm drum sanding per marked face** (`PreSandThicknessMm`), honest **Long Edge and Short Edge** cut dimensions with mitre/plumb angles, **Paint Shop** visible joinery area (`#.## m2`) and provisional paint tins grouped by finish colour (with outsourced powder-coated aluminium separated into a reference list), **Pre-Assembly** hardware/turnings/fixings kit, and **Shipping** indicative weight and panel breakdown preview.
+- **Flat Unpunched Hip Apex Lead Cowl Blank (`VghLantern__Geometry__HipApexCowl__.js`):**
+  - Added read-only `VghLantern__HipApexCowl__FlatBlankOutline(isApex, stepCount)` exposing the exact 2D flat unpunched blank contour (horseshoe on hipped ridge ends, 360-degree circle on pyramid apexes) without altering any 3D mesh geometry.
+- **Five New Condensed Table + Graphic Diagram Table Cutting Sheets (`VghLantern__Specification__DiagramPrimitives__.js`, `VghLantern__Specification__FactorySheets__.js`):**
+  - Paper-millimetre vector primitive renderer producing clean architectural SVG diagrams for **Rough-Sawn Timber**, **Finished Timber** (mitres/plumb cuts with long-edge & short-edge dimensions and 4-face drum-sanding indicator icon), **Timber Sheet Material**, **Aluminium Fabrication Sheet** (mitres/plumb cuts with long-edge & short-edge dimensions), and **Lead Manufacture Sheet** (flat unpunched sheet strips with dashed fold lines & leg widths, plus the exact Hip Apex Cowl flat blank).
+  - Top-down **Factory Location Plan Diagrams** (`BuildTimberLocationPlan`, `BuildAluminiumLocationPlan`, `BuildLeadLocationPlan`) mounted at the top of Wood Machine Shop, Aluminium Metalwork, and Leadwork, mapping every `ST`, `DT`, `PT`, `SM`, `AL`, and `LD` schedule code onto its real position on the lantern with collision-free bubbles and colour-coded legends.
+  - Lazily built on demand only when a department opens (never at boot or during slider drags) and cached per lantern geometry fingerprint.
+- **Interactive Glass Shop, Roof Vent Sash Glazing & Per-Row Editable `Description` Comments (`GlazingSchedule__.js`, `GlazingScheduleRenderer__.js`, `ProjectSchemaValidator__.js`, `Na__Specification__Config.json`):**
+  - `GlazingSchedule` adds `BuildVentGlazing` and `DepartmentPlan` using Detail Library `44_3001` / `44_1001` stepped 20.4 mm roof vent sash DGU rules (`OuterBarOffsetMm: 70.5`, `MullionHalfGapMm: 3.5`, `HeadDsMm: 69.0`, `InnerStepDsMm: 582.0`, `OuterCillOversailMm: 92.301`), deriving both different glass pane lengths per vent bay unit (outer 4 mm toughened pane `605 mm` oversailing the bottom cill by `92 mm` past the inner 6.4 mm laminated pane `513 mm`), grouping distinct bay widths (such as 3-bay wider centre vs outer bays), and drawing each stepped vent pane and `RU` code bubble directly inside the roof vent frames on the Glass Shop plan while leaving Preview & Send's `Plan` / `Rows` contract untouched.
+  - `GlazingScheduleRenderer__BuildDepartmentHtml` displays explicit 2-pane-per-unit (3-pane for triple glazed) individual glass panel counts for both fixed roof units and opening roof vent sash units (`44_1001`), showing both outer and inner pane dimensions in Table 1, stepped vent cut drawings in Table 2, and an editable `Description` box on every row.
+  - Every cutting-sheet row across all departments includes a user-typable `Description` input persisted under `Lantern__Notes__Config__SpecRowDescriptions` (normalised in `ProjectSchemaValidator`, capped at 300 characters, empty entries pruned, ignored by geometry/projection/factory cache keys so typing notes never triggers geometry rebuilds).
+  - All department definitions, provisional timber/paint/lead/fixing/shipping tunables, and diagram parameters live in `Na__Specification__Config.json` under `VghLantern__Specification__Config__FactoryDepartments`.
+- **Private Factory Reference Protection:**
+  - Excluded `98__TEMP__ValeDocumentsReference/` in both `.gitignore` files and `VirtualServerManager__SyncMap__.json` so private factory reference packs never enter git or sync to the live web server.
+- **Service worker:** version token `2026-12-16-2` only.
+
+#### CHECKED
+
+- `node --check` clean on all 7 modified/new JS files; JSON parse clean on all 3 modified JSON configs; zero raw hex literals in `VghLantern__Specification__Styles__Main__.css`.
+- New headless regression check `60__Dev__WebBuildUtils/VghLantern__DevCheck__ManufacturingSpecs__.cjs` (72 assertions across Standard Hipped Ridge, 8916 mm Large Orangery with `IN 2` splits, Square Pyramid, Leaded Only + No Cornice, 2-Bay Vented + Cresting, and 3-Bay Vented lanterns, proving 18/18 Timber/Aluminium/Lead location plans map every code with zero overlapping bubbles and both 2-bay and 3-bay stepped roof vent glazing schedules list 605 mm outer vs 513 mm inner panes accurately): all 72 passed.
+- Existing dev checks (`SpecPdfTables`, `GlazingSchedule`, `GlazingPanels`, `VentTakeoff`, `RoofVentPlacement`, `RidgeEndCapAndFinial`, `AssetRegistryAndBarEndCap`, `VentDocuments__Matrix --no-pdf`): all passed with zero regressions.
+- Isolated testing server smoke check (`vgh_lantern_test_smoke` on port 8039): 648 requests, 0 failures, `NotDeployed: []`, `Missing: []`, `ServerErrors: []`, 14/14 new assets (3 JS modules + 11 SVGs) served HTTP 200.
+- Not checked: live interactive browser click-through (ready for testing on local port 8031).
+
+#### FILES
+
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__*__.svg` & `Nav/Icon__SpecNav__*__.svg` (19 new SVG icons)
+- `02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json`
+- `02__Src__AppModules/03__AppUtils/VghLantern__AppUtils__ProjectSchemaValidator__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__HipApexCowl__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__ManufacturingTakeoff__.js` (new)
+- `02__Src__AppModules/35__System__SpecificationMode/Na__Specification__Config.json`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__DiagramPrimitives__.js` (new)
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__FactorySheets__.js` (new)
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__GlazingSchedule__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__GlazingScheduleRenderer__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__SectionManager__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__Styles__Main__.css`
+- `60__Dev__WebBuildUtils/VghLantern__DevCheck__ManufacturingSpecs__.cjs` (new)
+- `index.html`
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `VghLantern__DEVLOG__.md`
+- `.gitignore` (app root and repo root) & `Vale__VirtualServerManager/01__AppData/VirtualServerManager__SyncMap__.json`
+
+
+# ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.27 - 16-Dec-2026
+### FEATURE | Rafter-to-ridge plumb cut, roof vent sash excluded from Aluminium Structure, and extended mill-aluminium vent cill bar
+
+Adam, 16-Dec-2026, preparing for realistic aluminium cut sheets:
+1. "the rafter to ridge needs a plumb cut as next we will be working on improving cut sheets so this needs to be more realistic"
+2. "this should not be showing in the 3d view aluminium only framework view" (the opening roof vent sash frame)
+3. "this section needs the correct aluminium material applying and its ends extending to the rafters" (the roof vent kerb cill weather bar `44_2006`)
+
+---
+
+#### WHAT CHANGED
+
+- **Rafter-to-ridge plumb cut (`45_2011` core only):**
+  - `VghLantern__Geometry__GlazeBarLayout__.js` stamps `UpperEnd` (`'start' | 'end' | null`) and `UpperEndKind` (`'ridgeSide' | 'ridgeEnd' | 'hip' | 'apex' | 'ventKerb' | null`) on every bar, including bars moved or added at roof vent edges. Bars stopped at a vent kerb stay `'ventKerb'` (square cut).
+  - `VghLantern__Geometry__GlazeBarAssembly__.js` adds `RidgeCoreWebHalfWidthMm()` (reads `WebHalfWidthAtGlassMm` = 6.0 mm from the ridge system index), `CoreSectionMaxYMm()` (reads `SectionMaxYMm` = 53.0 mm from the glaze bar system index), `RidgePlumbPlane(partKey, bar)`, `RidgePlumbLengthDeltaMm(partKey, bar)` (`(topY * sin p - inset) / cos p`), and `EndTreatments(partKey, bar)` combining the eaves and ridge end rules in one place.
+  - Long-slope common rafters (`ridgeSide`) plumb-cut flush against the vertical side face of the `47_2001` ridge core web (6.0 mm off the ridge centreline); Mode 01 hip-end centre bars (`ridgeEnd`) plumb-cut flush against the vertical end face of the ridge core (0 mm inset). Caps (`45_2021`) and timber trims (`45_2031..2033`) stay unchanged at the ridge.
+  - Both `VghLantern__Env3d__MeshBuilder__GlazeBarComposite__.mjs` and `VghLantern__SketchUpExport__Encoders__GlazeBars__.js` read `EndTreatments`, and `VghLantern__Geometry__QuantityTakeoff__.js` (plus `VghLantern__DevCheck__VentDocuments__Matrix__.cjs`) adds `RidgePlumbLengthDeltaMm` so core cutting lengths match the plumb-cut long point.
+  - `VghLantern__ProjectedEdges__LineworkStore__.mjs` bumps `MODEL_BUILD_TOKEN` to `2026-12-16-hip-ridge-core-plumb-mitre-v14`.
+- **Hip and ridge core convergence plumb mitre (`48_2001` / `47_2001`):**
+  - `VghLantern__Geometry__HipAssembly__.js` adds `ConvergencePlanesForMember`, `BuildHollowVMitredSolid` (splits both outer and inner hollow rings at `x = 0` into two zero-hole C-cap halves per end so hollow aluminium cores build as closed watertight manifolds), `BuildCoreSolid`, and `CoreHeadPlumbLengthDeltaMm` (`SectionMaxYMm * dz / horizRun`, i.e. `61.0 * tan H`).
+  - `VghLantern__Geometry__RidgeAssembly__.js` adds `BuildCoreSolid`, cutting both ridge core ends onto the vertical bisector planes meeting the two converging hip cores at each ridge end centreline (`±22.5°` bevels meeting at the centreline long point, keeping the ordered ridge core length unchanged).
+  - On a Hipped Ridge, both hip cores meet each other face-to-face on the vertical ridge centreline plane and meet the ridge core face-to-face on the 67.5° bisector plane; on a Square or Rectangular Pyramid, all four hip cores meet face-to-face on the angular bisector planes at the apex centreline.
+  - `VghLantern__Env3d__MeshBuilder__SectionSolid__.mjs` shares `BuildPolyhedronSetMesh` across `MeshBuilder__HipAssembly__.mjs` and `MeshBuilder__RidgeAssembly__.mjs`; `VghLantern__SketchUpExport__Encoders__RidgeAndHips__.js` exports the closed manifold cores with chirality-aware `DefinitionTag`s (LH/RH hip pair on a hipped ridge, one shared definition on a square pyramid); `VghLantern__Geometry__QuantityTakeoff__.js` adds `CoreHeadPlumbLengthDeltaMm` per hip to `hip__core`.
+- **Roof vent sash hidden in `Structure Only` and `Aluminium Structure` 3D views:**
+  - `Na__Env3d__RoofVents__Config.json` changes `SlotMap.External.ElementType` from `"Structural"` to `"Trim"` and adds `NonFrameworkGroupUids: ["GRP-03-VENTSASHLEAF"]` (`NonFrameworkElementType: "Trim"`).
+  - `VghLantern__Env3d__RoofVents__HostAdapter__.mjs` demotes any `Structural`-stamped mesh inside `GRP-03-VENTSASHLEAF` (covering the mill-aluminium sash actuator brackets `44_1002` / `44_1003`) to `"Trim"`, keeping sash glass as `"Glazing"` and the stationary kerb cill weather bar (`44_2006`) as `"Structural"` / mill aluminium.
+- **Roof vent kerb cill weather bar (`44_2006`) material and notched end extensions (shared Detail Library SSOT):**
+  - `44_2006__RoofVentProfile__Kerb__CillWeatherBar25x63Ali__ProfileData__.json` changes material from Anthracite Grey / `ExternalCapFinish` to `MAT622__Metal__Extrusion__MillAluminium` (`Region__SlotTag: null`).
+  - `Na__DetailLibrary__RoofVentBuilder__.js` removes `44_2006` from `EXTERNAL_CAP_IDS` and emits left and right notched end extensions (`SWP-KERB-CILL-WBAR-END-L`, `SWP-KERB-CILL-WBAR-END-R`, derived profile `44_2006__CFG_ENDNOTCH` clipped below `v = 33.5 mm`) extending from `+/-(halfW - 41.55)` out to `+/-(halfW - 2.75)` to meet the flanking `45_2011` glaze bar core webs clear of `44_2008` lead flashing, `44_2010` sash extrusion and `45_2021` glaze bar cap, while respecting `SetOut__OutermostPartInsetMm` (2.7 mm).
+- **Service worker:** version token `2026-12-16-1` only.
+
+#### CHECKED
+
+- `node --check` clean on all 9 changed JS/MJS/CJS files; JSON parse clean on all 3 changed JSON files.
+- Lantern Designer dev checks: `AssetRegistryAndBarEndCap`, `GlazingPanels`, `RoofVentPlacement`, `VentTakeoff`, `SketchUpExport__EavesExtension`, `SketchUpExport__RidgeAndHips`, `SketchUpExport__RoofVents`, and `VentDocuments__Matrix --no-pdf` all passed.
+- Direct numeric verification across 10, 22.5, 25 and 45 deg Hipped Ridge (Mode01/Mode02, both orientations, with ETR vents) and Square/Rectangular Pyramid lanterns: ridge plumb plane error `0.000000 mm`, hip/ridge core convergence outer-flange XY seam error `0.000000 mm` with closed manifold 3D and SketchUp solids, takeoff long-point deltas exact, `Aluminium Structure` shows only the 3 `44_2006` mill-aluminium kerb cill meshes (zero sash parts), and combined cill bar span matches `+/-(halfW - 2.75)`.
+- Detail Library unit tests (`SsotRuntime`, `RoofVentRules`, `RoofVentInset`, `RoofVentRound2`, `RoofVentPitch`): all passing.
+- Not checked: live browser visual render or SketchUp desktop import.
+
+#### FILES
+
+- `02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarLayout__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__GlazeBarAssembly__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__HipAssembly__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__RidgeAssembly__.js`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__QuantityTakeoff__.js`
+- `02__Src__AppModules/06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__SectionSolid__.mjs`
+- `02__Src__AppModules/06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__GlazeBarComposite__.mjs`
+- `02__Src__AppModules/06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__HipAssembly__.mjs`
+- `02__Src__AppModules/06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__MeshBuilder__RidgeAssembly__.mjs`
+- `02__Src__AppModules/06__Env3d__ThreeRenderPipeline/Na__Env3d__RoofVents__Config.json`
+- `02__Src__AppModules/06__Env3d__ThreeRenderPipeline/VghLantern__Env3d__RoofVents__HostAdapter__.mjs`
+- `02__Src__AppModules/27__System__ProjectedEdges2d/VghLantern__ProjectedEdges__LineworkStore__.mjs`
+- `02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__GlazeBars__.js`
+- `02__Src__AppModules/80__System__SketchUpExport/VghLantern__SketchUpExport__Encoders__RidgeAndHips__.js`
+- `60__Dev__WebBuildUtils/VghLantern__DevCheck__SketchUpExport__RidgeAndHips__.cjs`
+- `60__Dev__WebBuildUtils/VghLantern__DevCheck__VentDocuments__Matrix__.cjs`
+- `VghLantern__Pwa__ServiceWorker__.js`, `VghLantern__DEVLOG__.md`
+- Shared Detail Library (`Vale__ValeVision__DetailLibrary`): `44_2006__RoofVentProfile__Kerb__CillWeatherBar25x63Ali__ProfileData__.json`, `Na__DetailLibrary__RoofVentBuilder__.js`
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.26 - 11-Dec-2026
 ### FIX | ValeVision covers the whole site again, so Install App says so instead of sending people to ValeVision
 

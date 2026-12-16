@@ -35,6 +35,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.66)
+// - Image export composition (Adam, 16-Dec-2026): Na__Annotations__CompositeExport draws the
+//   visible 2D note cards, leaders and dots onto an exported 3D image canvas when annotations are
+//   on show for the active presentation scene, and Na__Annotations__SetExportScale keeps 3D
+//   volume edge widths WYSIWYG during high-resolution tiled exports. Cached the started runtime
+//   so scene-change refreshes (including batch scene exports) run synchronously.
+//
 // 11-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.36)
 // - Per scene (Adam, 11-Dec-2026: "per project per scene control would be ideal"): a saved scene
 //   may be shown clean (PresentationMode__Scene__HideAnnotations, unticked in the scene's
@@ -88,6 +95,7 @@
         armed        : false,
         active       : false,                                                  // <-- The menu is up
         started      : false,                                                  // <-- The layers have been made and hold what is placed
+        runtime      : null,                                                   // <-- Cached runtime module once started (sync scene refresh and export)
         startPromise : null,
         raw          : null,                                                   // <-- The record's own object
         context      : null,
@@ -143,6 +151,7 @@
                 const sceneData = data.Na__AnnData__Current() || await data.Na__AnnData__Open(state.raw);
                 state.sceneHidden = Na__PresentationMode__ProjectJson__SceneHidesAnnotations(null);
                 await runtime.Na__AnnRun__Start(state.context, sceneData, menu.Na__AnnMenu__StartingState(sceneData));
+                state.runtime = runtime;
                 state.started = true;
             })().finally(() => { state.startPromise = null; });
         }
@@ -184,11 +193,16 @@
         const state  = Na__Annotations__State;
         const detail = (event && event.detail) || {};
         if (detail.isDrawingApproach === true) return;
-        const applied = event && event.type === Na__Annotations__SCENE_APPLIED_EVENT ? detail.sceneId : null;
-        const hidden  = Na__PresentationMode__ProjectJson__SceneHidesAnnotations(applied);
+        const rawApplied = event && event.type === Na__Annotations__SCENE_APPLIED_EVENT ? detail.sceneId : null;
+        const applied    = rawApplied === '__BatchRestorePoint__' ? null : rawApplied;   // <-- Batch restore returns to the active scene's own setting
+        const hidden     = Na__PresentationMode__ProjectJson__SceneHidesAnnotations(applied);
         if (hidden === state.sceneHidden) return;
         state.sceneHidden = hidden;
         if (!state.started) return;
+        if (state.runtime) {
+            state.runtime.Na__AnnRun__Refresh();
+            return;
+        }
         import('./03__System__SceneLayer/Na__Annotations__Runtime__.js')
             .then((runtime) => runtime.Na__AnnRun__Refresh())
             .catch((error) => console.warn('[ValeVision3D Annotations] The scene\'s own setting was not applied:', error && error.message));
@@ -256,6 +270,38 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Scale Volume Edge Widths for High-Resolution Tiled Exports
+    // ------------------------------------------------------------
+    function Na__Annotations__SetExportScale(lineScale, outputHeightPx) {
+        const state = Na__Annotations__State;
+        if (!state.started || !state.runtime) return;
+        state.runtime.Na__AnnRun__SetExportScale(lineScale, outputHeightPx);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Composite Visible 2D Note Cards Onto an Exported 3D Image Canvas
+    // ------------------------------------------------------------
+    // Zero-cost when annotations have not started or are hidden for the active presentation scene.
+    // ------------------------------------------------------------
+    async function Na__Annotations__CompositeExport(canvas, camera, options) {
+        const state = Na__Annotations__State;
+        if (!state.started || !state.runtime || !canvas || !camera) return 0;
+        const snapshot = state.runtime.Na__AnnRun__GetExportSnapshot();
+        if (!snapshot || !snapshot.notes || snapshot.notes.length === 0) return 0;
+        const compositor = await import('./03__System__SceneLayer/Na__Annotations__ExportCompositor__.js');
+        return compositor.Na__AnnExport__CompositeNotes({
+            canvas           : canvas,
+            camera           : camera,
+            notes            : snapshot.notes,
+            kindOf           : snapshot.kindOf,
+            foldedUids       : snapshot.foldedUids,
+            viewportHeightPx : (options && options.viewportHeightPx) || snapshot.viewportHeightPx
+        });
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Is the Annotations System Running on This Page?
     // ------------------------------------------------------------
     function Na__Annotations__IsActive() {
@@ -278,6 +324,8 @@
         Na__Annotations__IsActive,
         Na__Annotations__IsSceneHidden,
         Na__Annotations__EnsureStarted,
+        Na__Annotations__SetExportScale,
+        Na__Annotations__CompositeExport,
         Na__Annotations__GetContentStamp,
         Na__Annotations__SetContentStamp
     };

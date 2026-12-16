@@ -566,26 +566,73 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
 // REGION | Slope Bar Builders
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Horizontal Unit Normal of a Hip Side Web Face
+    // ------------------------------------------------------------
+    // Computes the horizontal unit vector perpendicular to the hip running from
+    // (longSign * RidgeHalfLengthMm, 0) to (longSign * HalfLongMm, shortSign * HalfShortMm),
+    // oriented away from the hip centreline toward lowerPt (the jack rafter's
+    // own eaves side). Works on equal-pitch hipped ridges (45 deg in plan) and
+    // rectangular pyramids alike, in either X or Y ridge orientation.
+    function VghLantern__GlazeBarLayout__HipSideNormal(frame, longSign, shortSign, upperPt, lowerPt) {
+        var hipHead  =  frame.MapTo(longSign * frame.RidgeHalfLengthMm, 0, 0);
+        var hipFoot  =  frame.MapTo(longSign * frame.HalfLongMm, shortSign * frame.HalfShortMm, 0);
+        var tx       =  hipFoot.x - hipHead.x;
+        var ty       =  hipFoot.y - hipHead.y;
+        var len      =  Math.hypot(tx, ty);
+        if (len <= 0) return null;
+
+        var nx  =  -ty / len;
+        var ny  =   tx / len;
+        var vx  =  lowerPt.x - upperPt.x;
+        var vy  =  lowerPt.y - upperPt.y;
+        if ((nx * vx) + (ny * vy) < 0) {
+            nx  =  -nx;
+            ny  =  -ny;
+        }
+        return { x : nx, y : ny, z : 0 };
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | Push a Bar onto the Collection
     // ------------------------------------------------------------
     // eavesEndKey says which endpoint sits on the eaves datum ring: 'start',
-    // 'end' or null (transoms never touch it). Downstream consumers - the 3D
-    // composite's per-part end cuts and the takeoff's per-part lengths - read
-    // the stamp rather than re-deriving it from levels.
-    function VghLantern__GlazeBarLayout__PushBar(bars, id, role, slopeKey, startPt, endPt, eavesEndKey) {
+    // 'end' or null (transoms never touch it). upperEndKey and upperEndKind say
+    // which endpoint sits at the top of the slope and what it meets ('ridgeSide',
+    // 'ridgeEnd', 'hip', 'apex', 'ventKerb' or null). upperCutNormal carries the
+    // horizontal unit normal of the hip side web face on 'hip' jack rafters so
+    // GlazeBarAssembly can cut their aluminium core plumb against 48_2001.
+    function VghLantern__GlazeBarLayout__PushBar(bars, id, role, slopeKey, startPt, endPt, eavesEndKey, upperEndKey, upperEndKind, upperCutNormal) {
         var Solver  =  window.VghLantern__Geometry__SkeletonSolver;
         var length  =  Solver.VghLantern__SkeletonSolver__Distance(startPt, endPt);
         if (length <= 0) return;
 
-        bars.push({
-            Id       : id,
-            Role     : role,
-            SlopeKey : slopeKey,
-            Start    : startPt,
-            End      : endPt,
-            LengthMm : length,
-            EavesEnd : eavesEndKey === 'start' || eavesEndKey === 'end' ? eavesEndKey : null
-        });
+        var record  =  {
+            Id           : id,
+            Role         : role,
+            SlopeKey     : slopeKey,
+            Start        : startPt,
+            End          : endPt,
+            LengthMm     : length,
+            EavesEnd     : eavesEndKey === 'start' || eavesEndKey === 'end' ? eavesEndKey : null,
+            UpperEnd     : upperEndKey === 'start' || upperEndKey === 'end' ? upperEndKey : null,
+            UpperEndKind : upperEndKind || null
+        };
+        if (upperCutNormal) record.UpperCutNormal  =  upperCutNormal;
+        bars.push(record);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | What a Long Slope Bar Meets at Its Upper End
+    // ------------------------------------------------------------
+    // Inboard of the ridge ends on a ridged roof it butts the vertical side face
+    // of the ridge core ('ridgeSide'). On a pyramid it converges on the 'apex'.
+    // Outboard of the ridge ends it stops on a 'hip'.
+    function VghLantern__GlazeBarLayout__LongSlopeUpperEndKind(frame, longOffset) {
+        var endShortOffset  =  VghLantern__GlazeBarLayout__HipShortOffset(frame, longOffset);
+        if (endShortOffset > STATION_TOLERANCE_MM) return 'hip';
+        return frame.RidgeHalfLengthMm > STATION_TOLERANCE_MM ? 'ridgeSide' : 'apex';
     }
     // ------------------------------------------------------------
 
@@ -594,11 +641,17 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
     // ------------------------------------------------------------
     // shortSign selects which long slope: -1 for the -v side, +1 for the +v side.
     function VghLantern__GlazeBarLayout__BuildLongSlopeBars(bars, frame, shortSign, stations, slopeKey) {
-        var i, ends;
+        var i, ends, upperKind, hipNormal, longSign;
 
         for (i = 0; i < stations.length; i++) {
-            ends  =  VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, shortSign, stations[i]);
-            VghLantern__GlazeBarLayout__PushBar(bars, 'bar_' + slopeKey + '_' + i, 'glazingBar', slopeKey, ends.Start, ends.End, 'start');
+            ends       =  VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, shortSign, stations[i]);
+            upperKind  =  VghLantern__GlazeBarLayout__LongSlopeUpperEndKind(frame, stations[i]);
+            hipNormal  =  null;
+            if (upperKind === 'hip') {
+                longSign   =  stations[i] < 0 ? -1 : 1;
+                hipNormal  =  VghLantern__GlazeBarLayout__HipSideNormal(frame, longSign, shortSign, ends.End, ends.Start);
+            }
+            VghLantern__GlazeBarLayout__PushBar(bars, 'bar_' + slopeKey + '_' + i, 'glazingBar', slopeKey, ends.Start, ends.End, 'start', 'end', upperKind, hipNormal);
         }
     }
     // ------------------------------------------------------------
@@ -632,7 +685,7 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
     // construction. shortSign selects which hip of the end, longSign which end.
     function VghLantern__GlazeBarLayout__BuildHipEndBars(bars, frame, longSign, shortSign, stations, slopeKey) {
         var hipKey  =  shortSign < 0 ? 'n' : 'p';                            // <-- Keeps ids unique across the two hips of one end
-        var i, absLongOffset, shortOffset, hipLongOffset, level, startPt, endPt;
+        var i, absLongOffset, shortOffset, hipLongOffset, level, startPt, endPt, hipNormal;
 
         for (i = 0; i < stations.length; i++) {
             hipLongOffset  =  stations[i];
@@ -644,10 +697,11 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
 
             level  =  VghLantern__GlazeBarLayout__LevelAtLongOffset(frame, absLongOffset);
 
-            startPt  =  frame.MapTo(hipLongOffset, shortSign * shortOffset, level);
-            endPt    =  frame.MapTo(longSign * frame.HalfLongMm, shortSign * shortOffset, frame.EavesLevelMm);
+            startPt    =  frame.MapTo(hipLongOffset, shortSign * shortOffset, level);
+            endPt      =  frame.MapTo(longSign * frame.HalfLongMm, shortSign * shortOffset, frame.EavesLevelMm);
+            hipNormal  =  VghLantern__GlazeBarLayout__HipSideNormal(frame, longSign, shortSign, startPt, endPt);
 
-            VghLantern__GlazeBarLayout__PushBar(bars, 'bar_hip_' + slopeKey + '_' + hipKey + '_' + i, 'glazingBar', slopeKey, startPt, endPt, 'end');
+            VghLantern__GlazeBarLayout__PushBar(bars, 'bar_hip_' + slopeKey + '_' + hipKey + '_' + i, 'glazingBar', slopeKey, startPt, endPt, 'end', 'start', 'hip', hipNormal);
         }
     }
     // ------------------------------------------------------------
@@ -663,10 +717,11 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
     // Mode 02 has no bar here on purpose: its pane is centred on the block and
     // straddles this centreline.
     function VghLantern__GlazeBarLayout__BuildHipEndCentreBar(bars, frame, longSign, slopeKey) {
-        var startPt  =  frame.MapTo(longSign * frame.RidgeHalfLengthMm, 0, frame.EavesLevelMm + frame.RiseMm);
-        var endPt    =  frame.MapTo(longSign * frame.HalfLongMm,        0, frame.EavesLevelMm);
+        var startPt    =  frame.MapTo(longSign * frame.RidgeHalfLengthMm, 0, frame.EavesLevelMm + frame.RiseMm);
+        var endPt      =  frame.MapTo(longSign * frame.HalfLongMm,        0, frame.EavesLevelMm);
+        var upperKind  =  frame.RidgeHalfLengthMm > STATION_TOLERANCE_MM ? 'ridgeEnd' : 'apex';
 
-        VghLantern__GlazeBarLayout__PushBar(bars, 'bar_hipcentre_' + slopeKey, 'glazingBar', slopeKey, startPt, endPt, 'end');
+        VghLantern__GlazeBarLayout__PushBar(bars, 'bar_hipcentre_' + slopeKey, 'glazingBar', slopeKey, startPt, endPt, 'end', 'start', upperKind);
     }
     // ------------------------------------------------------------
 
@@ -758,24 +813,27 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
         // moved, or a new bar), so the trims below find it by its id.
         var Solver   =  window.VghLantern__Geometry__SkeletonSolver;
         var frame    =  VghLantern__GlazeBarLayout__ReadFrame(skeleton);
-        var isMove, ends, count;
+        var isMove, ends, upperKind, count;
         for (i = 0; i < placed.BarChanges.length; i++) {
             change  =  placed.BarChanges[i];
             isMove  =  change.Kind === Placement.VGHLANTERN__ROOFVENT__CHANGE_MOVE;
             if (!isMove && change.Kind !== Placement.VGHLANTERN__ROOFVENT__CHANGE_ADD) continue;
-            ends  =  VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, change.SlopeKey === 'short+' ? 1 : -1, change.LongAxisMm);
+            ends       =  VghLantern__GlazeBarLayout__LongSlopeBarEnds(frame, change.SlopeKey === 'short+' ? 1 : -1, change.LongAxisMm);
+            upperKind  =  VghLantern__GlazeBarLayout__LongSlopeUpperEndKind(frame, change.LongAxisMm);
             if (isMove) {
                 bar  =  byId[change.BarId];
                 if (!bar) continue;
                 bar.Start                =  ends.Start;
                 bar.End                  =  ends.End;
                 bar.LengthMm             =  Solver.VghLantern__SkeletonSolver__Distance(ends.Start, ends.End);
+                bar.UpperEnd             =  'end';
+                bar.UpperEndKind         =  upperKind;
                 bar.VentId               =  change.VentId;
                 bar.MovedByVentId        =  change.VentId;                   // <-- Off its block, onto the vent's edge (D37)
                 bar.MovedFromLongAxisMm  =  change.FromLongAxisMm;
             } else {
                 count  =  bars.length;
-                VghLantern__GlazeBarLayout__PushBar(bars, change.BarId, 'glazingBar', change.SlopeKey, ends.Start, ends.End, 'start');
+                VghLantern__GlazeBarLayout__PushBar(bars, change.BarId, 'glazingBar', change.SlopeKey, ends.Start, ends.End, 'start', 'end', upperKind);
                 if (bars.length === count) continue;
                 bar  =  bars.pop();
                 bar.VentId         =  change.VentId;
@@ -805,6 +863,8 @@ const VghLantern__Geometry__GlazeBarLayout = (function() {
                                       y : start.y + (end.y - start.y) * f,
                                       z : start.z + (end.z - start.z) * f };
                 bar.LengthMm     =  change.TopDsMm;
+                bar.UpperEnd         =  'end';
+                bar.UpperEndKind     =  'ventKerb';                          // <-- Stops square against the vent kerb cill bar, never plumb cut against the ridge
                 bar.VentId           =  change.VentId;
                 bar.StoppedByVentId  =  change.VentId;                       // <-- Its top end is the kerb's bottom, cut square, not the ridge
             } else if (change.Kind === Placement.VGHLANTERN__ROOFVENT__CHANGE_REMOVE) {

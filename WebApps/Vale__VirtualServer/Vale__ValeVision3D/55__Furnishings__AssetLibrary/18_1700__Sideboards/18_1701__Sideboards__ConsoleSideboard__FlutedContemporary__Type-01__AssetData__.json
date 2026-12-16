@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "18_1701",
+    "Asset__Name": "Console Sideboard, Fluted Contemporary",
+    "Asset__Description": "Console Sideboard, Fluted Contemporary, 1500 x 380 x 1280 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1700__Sideboards.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1701",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1700",
+        "Identity__SeriesFolder": "18_1700__Sideboards",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__W1500mm_x_D380mm_x_H800mm__.skp",
+        "Source__DefinitionName": "18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__W1500mm_x_D380mm_x_H800mm__",
+        "Source__FileSha256": "01f560c919b65dd6bd76ddb8e72b694a494830dbec26ea5a14f9f4c784734367",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1500,
+        "Size__DepthMm": 380,
+        "Size__HeightMm": 1280
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -750,
+            -380,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            750,
+            0,
+            1280
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -190
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "sideboards",
+            "console",
+            "sideboard",
+            "fluted",
+            "contemporary",
+            "lounge"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 947292,
+            "Version__LineworkBytes": 123860,
+            "Version__Triangles": 12780,
+            "Version__LineSegments": 2729,
+            "Version__SourceSha256": "01f560c919b65dd6bd76ddb8e72b694a494830dbec26ea5a14f9f4c784734367",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

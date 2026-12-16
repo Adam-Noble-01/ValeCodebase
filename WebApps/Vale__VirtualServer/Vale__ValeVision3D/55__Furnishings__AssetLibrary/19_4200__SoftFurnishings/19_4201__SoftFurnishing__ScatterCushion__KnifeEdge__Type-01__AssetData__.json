@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4201",
+    "Asset__Name": "Soft Furnishing, Scatter Cushion, Knife Edge",
+    "Asset__Description": "Soft Furnishing, Scatter Cushion, Knife Edge, 499 x 138 x 401 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4201",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4200",
+        "Identity__SeriesFolder": "19_4200__SoftFurnishings",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__W500mm_x_H400mm__.skp",
+        "Source__DefinitionName": "19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__W500mm_x_H400mm__",
+        "Source__FileSha256": "b8a44aba2d19817298889a7319c33edefa51df0ff9df90dba2176f49a4ce3653",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 499,
+        "Size__DepthMm": 138,
+        "Size__HeightMm": 401
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -252,
+            -77,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            247,
+            61,
+            401
+        ],
+        "Placement__FootprintCentreMm": [
+            -3,
+            -8
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "soft",
+            "furnishing",
+            "scatter",
+            "cushion",
+            "knife",
+            "edge",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 79100,
+            "Version__LineworkBytes": 4080,
+            "Version__Triangles": 760,
+            "Version__LineSegments": 52,
+            "Version__SourceSha256": "b8a44aba2d19817298889a7319c33edefa51df0ff9df90dba2176f49a4ce3653",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

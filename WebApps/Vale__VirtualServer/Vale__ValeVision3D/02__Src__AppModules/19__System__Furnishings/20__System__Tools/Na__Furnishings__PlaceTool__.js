@@ -39,6 +39,13 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.67)
+// - Contextual 3D floating control bar (.na-furn-gizmo) projected beside the selected
+//   piece with Visibility Eye (freeze-off ghost while open, hidden when closed), Move
+//   (click to carry or drag directly) and Rotate (90 degrees, Shift+Click back), plus
+//   Na__FurnTool__ToggleHidden, right-click Hide/Unhide Piece, dashed frozen footprint
+//   rings, and frozen-ghost pass-through when landing carried pieces.
+//
 // 02-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.24)
 // - Escape, Delete / Backspace, R and Shift + R (turn), M and Ctrl + D are
 //   the 3D Model tab file's Cancel, Delete, Turn, TurnBack, Move and Duplicate
@@ -88,11 +95,13 @@
         Na__FurnData__FindItem,
         Na__FurnData__SetTurn,
         Na__FurnData__TidyTurn,
+        Na__FurnData__IsHidden,
+        Na__FurnData__SetHidden,
         Na__FurnData__Work,
         Na__FurnData__IsOnServer
     } from '../02__Core__Data/Na__Furnishings__SceneData__.js';
     import { Na__FurnLib__PinAsset, Na__FurnLib__ResolvePin, Na__FurnLib__PinFromRow } from '../02__Core__Data/Na__Furnishings__Library__.js';
-    import { Na__FurnRun__GetLayer, Na__FurnRun__GetSceneData, Na__FurnRun__SyncItems } from '../03__System__SceneLayer/Na__Furnishings__Runtime__.js';
+    import { Na__FurnRun__GetLayer, Na__FurnRun__GetSceneData, Na__FurnRun__SyncItems, Na__FurnRun__SetEditing } from '../03__System__SceneLayer/Na__Furnishings__Runtime__.js';
     import { Na__FurnLayer__InsertionForCentre, Na__FurnLayer__CentreWorld, Na__FurnLayer__FootprintFor } from '../03__System__SceneLayer/Na__Furnishings__SceneLayer__.js';
     import {
         Na__FurnShell__BeforeChange,
@@ -119,6 +128,14 @@
     const Na__FurnTool__THUMB       = { w : 64, h : 48 };                     // <-- A Replace picture in the menu, 4:3 as the cards
     // ------------------------------------------------------------
 
+    // MODULE CONSTANTS | Contextual 3D Gizmo Button SVGs
+    // ------------------------------------------------------------
+    const Na__FurnTool__SVG_EYE_ON  = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const Na__FurnTool__SVG_EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 18.5C5.6 18.5 2 12 2 12a18.8 18.8 0 0 1 5.06-5.94"/><path d="M9.9 5.74A9.8 9.8 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a18.9 18.9 0 0 1-2.67 3.68"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2.5" y1="2.5" x2="21.5" y2="21.5"/></svg>';
+    const Na__FurnTool__SVG_MOVE    = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>';
+    const Na__FurnTool__SVG_ROTATE  = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></svg>';
+    // ------------------------------------------------------------
+
     // MODULE VARIABLES | What Is Going On
     // ------------------------------------------------------------
     const Na__FurnTool__State = {
@@ -136,7 +153,8 @@
         hoverTimer  : 0,
         rightAt     : null,
         ghost       : null,
-        previewing  : ''                                                       // <-- A Replace picture rested on: its asset
+        previewing  : '',                                                      // <-- A Replace picture rested on: its asset
+        gizmo       : null                                                     // <-- { el, eyeBtn, moveBtn, rotateBtn, lastHidden }
     };
     // ------------------------------------------------------------
 
@@ -226,7 +244,7 @@
         if (!ray) return null;
         const model = Na__VegPick__AtPointer(event.clientX, event.clientY);
         const layer = Na__FurnRun__GetLayer();
-        const piece = layer ? layer.pick(ray, excludeUid || '') : null;
+        const piece = layer ? layer.pick(ray, excludeUid || '', false) : null;
         let best = model ? { point : model.point, normal : model.normal, distance : model.point.distanceTo(ray.origin) } : null;
         if (piece && (!best || piece.distance < best.distance)) best = piece;
         if (best) {
@@ -379,6 +397,23 @@
         }
         item.Furnishings__Item__AssetId = assetId;
         item.Furnishings__Item__PositionMm = Na__FurnLayer__InsertionForCentre(sceneData.Furnishings__SceneData__Assets[assetId], centre, turn);
+        Na__FurnShell__MarkChanged();
+        await Na__FurnRun__SyncItems();
+        Na__FurnTool__Say();
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Freeze or Unfreeze a Piece (Faded Ghost While Open, Hidden When Closed)
+    // ------------------------------------------------------------
+    async function Na__FurnTool__ToggleHidden(targetUid) {
+        const sceneData = Na__FurnRun__GetSceneData();
+        const uid = targetUid || Na__FurnTool__State.selectedUid;
+        const item = uid && sceneData ? Na__FurnData__FindItem(sceneData, uid) : null;
+        if (!item) return;
+        const nextHidden = !Na__FurnData__IsHidden(item);
+        Na__FurnShell__BeforeChange('');
+        Na__FurnData__SetHidden(item, nextHidden);
         Na__FurnShell__MarkChanged();
         await Na__FurnRun__SyncItems();
         Na__FurnTool__Say();
@@ -703,12 +738,14 @@
         }
         const work = Na__FurnData__Work();                                     // <-- Who added it and when
         const uid  = item.Furnishings__Item__Uid;
+        const isHidden = Na__FurnData__IsHidden(item);
         const turnKey = Na__FurnTool__Dev().Furnishings__DevTools__TurnKeyDeg;
         Na__EntPopup__Open({
             title : row ? row.Asset__Name : (pin ? pin.Furnishings__Pin__Name : item.Furnishings__Item__AssetId),
             owner : Na__SceneChanges__OwnerLines(work.summary, 'piece:' + uid, work.me && work.me.code, Na__FurnData__IsOnServer(uid)),
             x : besideX, y,
             rows : [
+                { id : 'naFurnishingsMenuHide', label : isHidden ? 'Unhide Piece' : 'Hide Piece', action : () => Na__FurnTool__ToggleHidden(uid) },
                 { id : 'naFurnishingsMenuTurn', label : 'Turn ' + turnKey, hint : 'R', action : () => Na__FurnTool__TurnSelected(turnKey) },
                 { id : 'naFurnishingsMenuTurnBack', label : 'Turn back ' + turnKey, hint : 'Shift+R', action : () => Na__FurnTool__TurnSelected(-turnKey) },
                 { id : 'naFurnishingsMenuMove', label : 'Move', hint : 'M', action : Na__FurnTool__CarrySelected },
@@ -793,34 +830,244 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Build the Floating Contextual 3D Controls Near the Selected Piece
+    // ------------------------------------------------------------
+    function Na__FurnTool__EnsureGizmo() {
+        const state = Na__FurnTool__State;
+        if (state.gizmo) return state.gizmo;
+
+        const el = document.createElement('div');
+        el.id = 'naFurnishingsContextGizmo';
+        el.className = 'na-furn-gizmo';
+        el.hidden = true;
+
+        const makeBtn = (id, svg, titleText) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = id;
+            btn.className = 'na-furn-gizmo__btn';
+            btn.innerHTML = svg;
+            btn.title = titleText;
+            btn.setAttribute('aria-label', titleText);
+            btn.addEventListener('pointerdown', (event) => { event.stopPropagation(); });
+            btn.addEventListener('click', (event) => { event.stopPropagation(); });
+            return btn;
+        };
+
+        const eyeBtn    = makeBtn('naFurnishingsGizmoEye', Na__FurnTool__SVG_EYE_ON, 'Hide this piece (fades while editing, hidden when Furnishings closes)');
+        const moveBtn   = makeBtn('naFurnishingsGizmoMove', Na__FurnTool__SVG_MOVE, 'Move piece (click to pick up and click to place, or drag directly; M does the same)');
+        const rotateBtn = makeBtn('naFurnishingsGizmoRotate', Na__FurnTool__SVG_ROTATE, 'Turn piece (click for 90 degrees, Shift+Click for -90, or drag to spin freely; R does the same)');
+
+        eyeBtn.addEventListener('click', () => {
+            Na__FurnTool__ToggleHidden();
+        });
+
+        moveBtn.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const item = Na__FurnTool__SelectedItem();
+            if (!item) return;
+            const threshold = Na__FurnTool__Dev().Furnishings__DevTools__DragThresholdPx;
+            const startX = event.clientX, startY = event.clientY;
+            let dragged = false;
+            const onMove = (moved) => {
+                if (!dragged && Math.hypot(moved.clientX - startX, moved.clientY - startY) >= threshold) {
+                    dragged = true;
+                    Na__FurnTool__CarryItem(item, 'drag', null).then(() => Na__FurnTool__FollowPointer(moved));
+                } else if (dragged) {
+                    Na__FurnTool__FollowPointer(moved);
+                }
+            };
+            const onUp = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                if (dragged) {
+                    Na__FurnTool__LandCarry();
+                } else {
+                    Na__FurnTool__CarrySelected();
+                }
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+        });
+
+        rotateBtn.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const item = Na__FurnTool__SelectedItem();
+            const pin  = item ? Na__FurnTool__PinOf(item.Furnishings__Item__AssetId) : null;
+            if (!item || !pin) return;
+            const threshold = Na__FurnTool__Dev().Furnishings__DevTools__DragThresholdPx;
+            const startX = event.clientX, startY = event.clientY;
+            let dragged = false;
+            const onMove = (moved) => {
+                if (!dragged && Math.hypot(moved.clientX - startX, moved.clientY - startY) >= threshold) {
+                    dragged = true;
+                    const rot = Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg);
+                    state.turn = { uid : item.Furnishings__Item__Uid, pin, centre : Na__FurnLayer__CentreWorld(pin, item.Furnishings__Item__PositionMm, rot), rotationDeg : rot };
+                    Na__FurnTool__SetCursor();
+                    Na__FurnTool__FollowTurn(moved);
+                } else if (dragged) {
+                    Na__FurnTool__FollowTurn(moved);
+                }
+            };
+            const onUp = (upEvent) => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                if (dragged) {
+                    Na__FurnTool__EndTurn();
+                } else {
+                    const step = Na__FurnTool__Dev().Furnishings__DevTools__TurnKeyDeg;
+                    Na__FurnTool__TurnSelected(upEvent.shiftKey ? -step : step);
+                }
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+        });
+
+        el.appendChild(eyeBtn);
+        el.appendChild(moveBtn);
+        el.appendChild(rotateBtn);
+        document.body.appendChild(el);
+
+        state.gizmo = { el, eyeBtn, moveBtn, rotateBtn, lastHidden : null };
+        return state.gizmo;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Remove the Floating Contextual 3D Controls
+    // ------------------------------------------------------------
+    function Na__FurnTool__RemoveGizmo() {
+        const state = Na__FurnTool__State;
+        if (!state.gizmo) return;
+        state.gizmo.el.remove();
+        state.gizmo = null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Position and Sync the Floating Contextual 3D Controls Over the Selected Piece
+    // ------------------------------------------------------------
+    function Na__FurnTool__SyncGizmo(selected, pin, positionMm, rotationDeg) {
+        const gizmo = Na__FurnTool__State.gizmo;
+        if (!gizmo) return;
+        const state = Na__FurnTool__State;
+        if (!state.running || !Na__FurnTool__HasTheClicks() || !selected || !pin || state.carry || state.turn || state.previewing || Na__EntPopup__IsOpen()) {
+            gizmo.el.hidden = true;
+            return;
+        }
+        const foot = Na__FurnLayer__FootprintFor(pin, positionMm, rotationDeg, 0);
+        const samplePoints = [
+            [foot.centre.x, foot.centre.y + foot.height, foot.centre.z],
+            [foot.centre.x, foot.centre.y, foot.centre.z]
+        ];
+        foot.corners.forEach((corner) => {
+            samplePoints.push([corner.x, corner.y, corner.z]);
+            samplePoints.push([corner.x, corner.y + foot.height, corner.z]);
+        });
+        const projected = samplePoints.map((pt) => Na__VegOverlay__ToScreen(pt[0], pt[1], pt[2])).filter(Boolean);
+        if (projected.length === 0) {
+            gizmo.el.hidden = true;
+            return;
+        }
+
+        const canvas = state.context.renderer.domElement;
+        const rect   = canvas.getBoundingClientRect();
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        projected.forEach((p) => {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+        });
+        if (maxX < 0 || minX > rect.width || maxY < 0 || minY > rect.height) {
+            gizmo.el.hidden = true;
+            return;
+        }
+
+        const isHidden = Na__FurnData__IsHidden(selected);
+        if (gizmo.lastHidden !== isHidden) {
+            gizmo.lastHidden = isHidden;
+            gizmo.eyeBtn.innerHTML = isHidden ? Na__FurnTool__SVG_EYE_OFF : Na__FurnTool__SVG_EYE_ON;
+            gizmo.eyeBtn.classList.toggle('na-furn-gizmo__btn--off', isHidden);
+            const tip = isHidden
+                ? 'Unhide this piece (currently frozen off)'
+                : 'Hide this piece (fades while editing, hidden when Furnishings closes)';
+            gizmo.eyeBtn.title = tip;
+            gizmo.eyeBtn.setAttribute('aria-label', tip);
+            gizmo.eyeBtn.setAttribute('aria-pressed', String(!isHidden));
+        }
+
+        const leftPanel = document.getElementById('naFurnishingsAssetsPanel');
+        let minClientX  = rect.left + 12;
+        if (leftPanel && !leftPanel.classList.contains('na-veg-panel--folded')) {
+            const pRect = leftPanel.getBoundingClientRect();
+            if (pRect.width > 0) minClientX = Math.max(minClientX, pRect.right + 12);
+        }
+        const halfW   = 58;
+        const maxCliX = Math.max(minClientX + halfW, rect.right - 12 - halfW);
+        const centreX = Math.min(maxCliX, Math.max(minClientX + halfW, rect.left + (minX + maxX) * 0.5));
+
+        let topCliY = rect.top + minY - 42;
+        if (topCliY < rect.top + 68) {
+            const belowFoot = rect.top + maxY + 12;
+            topCliY = belowFoot <= rect.bottom - 108
+                ? belowFoot
+                : Math.min(rect.bottom - 108, Math.max(rect.top + 68, rect.top + (minY + maxY) * 0.5 - 18));
+        }
+        topCliY = Math.min(rect.bottom - 96, Math.max(rect.top + 64, topCliY));
+
+        gizmo.el.style.left = Math.round(centreX) + 'px';
+        gizmo.el.style.top  = Math.round(topCliY) + 'px';
+        gizmo.el.hidden     = false;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Draw the Aids
     // ------------------------------------------------------------
     function Na__FurnTool__Paint(pen) {
         const state = Na__FurnTool__State;
         const sceneData = Na__FurnRun__GetSceneData();
-        if (!sceneData) return;
+        if (!sceneData) {
+            Na__FurnTool__SyncGizmo(null, null, null, 0);
+            return;
+        }
         const ring = Na__FurnTool__Ring();
-        const strong = { colour : ring.Furnishings__Ring__Stroke, fill : ring.Furnishings__Ring__Fill, width : ring.Furnishings__Ring__StrokePx };
-        const soft   = { colour : ring.Furnishings__Ring__HoverStroke, fill : ring.Furnishings__Ring__HoverFill, width : ring.Furnishings__Ring__StrokePx };
-        const dashed = Object.assign({}, strong, { dash : ring.Furnishings__Ring__DashPx });
+        const strong     = { colour : ring.Furnishings__Ring__Stroke, fill : ring.Furnishings__Ring__Fill, width : ring.Furnishings__Ring__StrokePx };
+        const soft       = { colour : ring.Furnishings__Ring__HoverStroke, fill : ring.Furnishings__Ring__HoverFill, width : ring.Furnishings__Ring__StrokePx };
+        const dashed     = Object.assign({}, strong, { dash : ring.Furnishings__Ring__DashPx });
+        const frozenDash = ring.Furnishings__Ring__FrozenDashPx || [5, 4];
+        const frozenSoft = { colour : ring.Furnishings__Ring__FrozenStroke || ring.Furnishings__Ring__HoverStroke, fill : ring.Furnishings__Ring__HoverFill, width : ring.Furnishings__Ring__StrokePx, dash : frozenDash };
+        const frozenSel  = Object.assign({}, strong, { dash : frozenDash });
         const carrying = state.carry ? state.carry.uid : '';
 
         // THE HOVERED PIECE
         if (state.hoverUid && state.hoverUid !== state.selectedUid && state.hoverUid !== carrying) {
             const item = Na__FurnData__FindItem(sceneData, state.hoverUid);
             const pin = item ? Na__FurnTool__PinOf(item.Furnishings__Item__AssetId) : null;
-            if (pin) Na__FurnTool__PaintFoot(pen, pin, item.Furnishings__Item__PositionMm, Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg), soft);
+            if (pin) {
+                const hoverLook = Na__FurnData__IsHidden(item) ? frozenSoft : soft;
+                Na__FurnTool__PaintFoot(pen, pin, item.Furnishings__Item__PositionMm, Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg), hoverLook);
+            }
         }
 
-        // THE SELECTED PIECE | Its ring, a tick to the front, and the turn handle beyond it
+        // THE SELECTED PIECE | Its ring, a tick to the front, the turn handle beyond it, and the contextual 3D bar
         const selected = Na__FurnTool__SelectedItem();
+        let selectedPin = null, selectedPos = null, selectedRot = 0;
         if (selected && selected.Furnishings__Item__Uid !== carrying && !state.previewing) {
             const pin = Na__FurnTool__PinOf(selected.Furnishings__Item__AssetId);
             if (pin) {
                 const turning = state.turn && state.turn.uid === selected.Furnishings__Item__Uid;
                 const rotation = turning ? state.turn.rotationDeg : Na__FurnData__TidyTurn(selected.Furnishings__Item__RotationDeg);
                 const position = turning ? Na__FurnLayer__InsertionForCentre(pin, state.turn.centre, rotation) : selected.Furnishings__Item__PositionMm;
-                Na__FurnTool__PaintFoot(pen, pin, position, rotation, strong);
+                selectedPin = pin;
+                selectedPos = position;
+                selectedRot = rotation;
+                Na__FurnTool__PaintFoot(pen, pin, position, rotation, Na__FurnData__IsHidden(selected) ? frozenSel : strong);
                 const handle = Na__FurnTool__HandleOf({ Furnishings__Item__PositionMm : position, Furnishings__Item__RotationDeg : rotation }, pin);
                 if (handle) {
                     const edge = handle.foot.centre.clone().addScaledVector(handle.foot.front, handle.foot.halfDepth);
@@ -830,6 +1077,7 @@
                 }
             }
         }
+        Na__FurnTool__SyncGizmo(selected, selectedPin, selectedPos, selectedRot);
 
         // WHAT IS BEING CARRIED | Its footprint, dashed, and a dot at its centre
         const carry = state.carry;
@@ -1025,11 +1273,14 @@
         state.context = context;
         state.hooks   = hooks || {};
         state.running = true;
+        Na__FurnRun__SetEditing(true);                                         // <-- Frozen pieces appear as faded ghosts while the panel is open
+        Na__FurnTool__EnsureGizmo();
         Na__VegTools__SetFallback(Na__FurnTool__Tool);
         if (!Na__VegTools__Current()) Na__VegTools__Arm(Na__FurnTool__Tool);
         const canvas = context.renderer.domElement;
         canvas.addEventListener('pointerdown', Na__FurnTool__OnRightDown);
         canvas.addEventListener('contextmenu', Na__FurnTool__OnContextMenu);
+        Na__VegTools__Repaint();
     }
     // ------------------------------------------------------------
 
@@ -1042,6 +1293,8 @@
         state.running = false;
         window.clearTimeout(state.hoverTimer);
         Na__EntPopup__Close();
+        Na__FurnTool__RemoveGizmo();
+        Na__FurnRun__SetEditing(false);                                        // <-- Frozen pieces disappear completely once the panel closes
         const canvas = state.context.renderer.domElement;
         canvas.removeEventListener('pointerdown', Na__FurnTool__OnRightDown);
         canvas.removeEventListener('contextmenu', Na__FurnTool__OnContextMenu);
@@ -1080,7 +1333,8 @@
         Na__FurnTool__CopySelected,
         Na__FurnTool__TurnSelected,
         Na__FurnTool__RemoveSelected,
-        Na__FurnTool__SwapSelected
+        Na__FurnTool__SwapSelected,
+        Na__FurnTool__ToggleHidden
     };
     // ------------------------------------------------------------
 

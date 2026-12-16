@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4003",
+    "Asset__Name": "Potted Plant, Interior, Fiddle Leaf Fig",
+    "Asset__Description": "Potted Plant, Interior, Fiddle Leaf Fig, 1009 x 993 x 1429 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4003",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4000",
+        "Identity__SeriesFolder": "19_4000__PottedPlants",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4003__PottedPlant__Interior__FiddleLeafFig"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4003__PottedPlant__Interior__FiddleLeafFig__Dia420mm__.skp",
+        "Source__DefinitionName": "19_4003__PottedPlant__Interior__FiddleLeafFig__Dia420mm__",
+        "Source__FileSha256": "3008ce135de842fec965441a2d763ce02d25be9c1bda3010e2bcfc6a2c3dede1",
+        "Source__FileModified": "09-Dec-2026 16:21"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1009,
+        "Size__DepthMm": 993,
+        "Size__HeightMm": 1429
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -491,
+            -500,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            518,
+            493,
+            1429
+        ],
+        "Placement__FootprintCentreMm": [
+            13,
+            -3
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "potted",
+            "plant",
+            "interior",
+            "fiddle",
+            "leaf",
+            "fig",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 470592,
+            "Version__LineworkBytes": 31548,
+            "Version__Triangles": 7276,
+            "Version__LineSegments": 544,
+            "Version__SourceSha256": "3008ce135de842fec965441a2d763ce02d25be9c1bda3010e2bcfc6a2c3dede1",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

@@ -11,7 +11,8 @@
                 "18_1000",
                 "18_1100",
                 "18_1200",
-                "18_1300"
+                "18_1300",
+                "18_1700"
             ]
         },
         {
@@ -85,7 +86,17 @@
             "Category__Label": "Lighting",
             "Category__Icon": "01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__Lighting__.svg",
             "Category__Series": [
-                "17_7000"
+                "17_7000",
+                "19_4300"
+            ]
+        },
+        {
+            "Category__Key": "Fireside",
+            "Category__Label": "Fireside",
+            "Category__Icon": "01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__Fireside__.svg",
+            "Category__Series": [
+                "17_9000",
+                "19_4800"
             ]
         },
         {
@@ -94,11 +105,289 @@
             "Category__Icon": "01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__PlantsAndDecor__.svg",
             "Category__Series": [
                 "19_4000",
-                "19_4100"
+                "19_4100",
+                "19_4200",
+                "19_4400",
+                "19_4700"
             ]
         }
     ],
     "FurnishingsLibrary__Index__Assets": [
+        {
+            "Asset__Id": "17_1021",
+            "Asset__Name": "Range Cooker, Traditional Rustic",
+            "Asset__Category": "Kitchen",
+            "Asset__Series": "17_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1040,
+            "Asset__DepthMm": 707,
+            "Asset__HeightMm": 1004,
+            "Asset__FootprintCentreMm": [
+                0,
+                -353
+            ],
+            "Asset__Keywords": [
+                "kitchen",
+                "appliance",
+                "range",
+                "cooker",
+                "traditional",
+                "rustic"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_1000__Kitchen/17_1021__KitchenAppliance__RangeCooker__TraditionalRustic__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 458104,
+                    "Version__LineworkBytes": 55700
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_1102",
+            "Asset__Name": "Fridge Freezer, American Style",
+            "Asset__Category": "Kitchen",
+            "Asset__Series": "17_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__AssetData__.json",
+            "Asset__WidthMm": 912,
+            "Asset__DepthMm": 717,
+            "Asset__HeightMm": 1780,
+            "Asset__FootprintCentreMm": [
+                456,
+                358
+            ],
+            "Asset__Keywords": [
+                "kitchen",
+                "appliance",
+                "fridge",
+                "freezer",
+                "american",
+                "style"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 93220,
+                    "Version__LineworkBytes": 56460
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_1301",
+            "Asset__Name": "Pedal Bin, Cylindrical Dome Top",
+            "Asset__Category": "Kitchen",
+            "Asset__Series": "17_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__AssetData__.json",
+            "Asset__WidthMm": 320,
+            "Asset__DepthMm": 345,
+            "Asset__HeightMm": 660,
+            "Asset__FootprintCentreMm": [
+                0,
+                -172
+            ],
+            "Asset__Keywords": [
+                "kitchen",
+                "pedal",
+                "bin",
+                "cylindrical",
+                "dome",
+                "top"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_1000__Kitchen/17_1301__Kitchen__PedalBin__Cylindrical-DomeTop__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 45052,
+                    "Version__LineworkBytes": 12608
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_7005",
+            "Asset__Name": "Pendant Chandelier, Classical Swag 6 Arm",
+            "Asset__Category": "Lighting",
+            "Asset__Series": "17_7000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1100,
+            "Asset__DepthMm": 968,
+            "Asset__HeightMm": 992,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "lighting",
+                "pendant",
+                "chandelier",
+                "classical",
+                "swag",
+                "arm"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 474640,
+                    "Version__LineworkBytes": 204996
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_9013",
+            "Asset__Name": "Wood Burning Stove, Mendip Willow Pedestal",
+            "Asset__Category": "Fireside",
+            "Asset__Series": "17_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__AssetData__.json",
+            "Asset__WidthMm": 480,
+            "Asset__DepthMm": 433,
+            "Asset__HeightMm": 1065,
+            "Asset__FootprintCentreMm": [
+                0,
+                -37
+            ],
+            "Asset__Keywords": [
+                "heating",
+                "wood",
+                "burning",
+                "stove",
+                "mendip",
+                "willow",
+                "pedestal",
+                "fireside"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_9000__Hvac/17_9013__Heating__WoodBurningStove__MendipWillowPedestal__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 330576,
+                    "Version__LineworkBytes": 156012
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_9014",
+            "Asset__Name": "Wood Burning Stove, Mendip Willow, Hearth",
+            "Asset__Category": "Fireside",
+            "Asset__Series": "17_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__AssetData__.json",
+            "Asset__WidthMm": 1000,
+            "Asset__DepthMm": 1000,
+            "Asset__HeightMm": 1077,
+            "Asset__FootprintCentreMm": [
+                500,
+                -500
+            ],
+            "Asset__Keywords": [
+                "heating",
+                "wood",
+                "burning",
+                "stove",
+                "mendip",
+                "willow",
+                "hearth",
+                "fireside"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 331344,
+                    "Version__LineworkBytes": 152696
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_9015",
+            "Asset__Name": "Wood Burning Stove, Mendip Willow, Vertical Flue",
+            "Asset__Category": "Fireside",
+            "Asset__Series": "17_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_9000__Hvac/17_9015__Heating__WoodBurningStove__MendipWillow__VerticalFlue__Type-03__AssetData__.json",
+            "Asset__WidthMm": 1000,
+            "Asset__DepthMm": 1000,
+            "Asset__HeightMm": 2400,
+            "Asset__FootprintCentreMm": [
+                500,
+                -500
+            ],
+            "Asset__Keywords": [
+                "heating",
+                "wood",
+                "burning",
+                "stove",
+                "mendip",
+                "willow",
+                "vertical",
+                "flue",
+                "fireside"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_9000__Hvac/17_9015__Heating__WoodBurningStove__MendipWillow__VerticalFlue__Type-03__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_9000__Hvac/17_9015__Heating__WoodBurningStove__MendipWillow__VerticalFlue__Type-03__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_9000__Hvac/17_9015__Heating__WoodBurningStove__MendipWillow__VerticalFlue__Type-03__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 443940,
+                    "Version__LineworkBytes": 189020
+                }
+            }
+        },
+        {
+            "Asset__Id": "17_9016",
+            "Asset__Name": "Wood Burning Stove, Mendip Willow, Wall Elbow Flue",
+            "Asset__Category": "Fireside",
+            "Asset__Series": "17_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__AssetData__.json",
+            "Asset__WidthMm": 1000,
+            "Asset__DepthMm": 1000,
+            "Asset__HeightMm": 1800,
+            "Asset__FootprintCentreMm": [
+                500,
+                -500
+            ],
+            "Asset__Keywords": [
+                "heating",
+                "wood",
+                "burning",
+                "stove",
+                "mendip",
+                "willow",
+                "wall",
+                "elbow",
+                "flue",
+                "fireside"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 498448,
+                    "Version__LineworkBytes": 189032
+                }
+            }
+        },
         {
             "Asset__Id": "18_1001",
             "Asset__Name": "Tub Chair",
@@ -127,6 +416,303 @@
                     "Version__ThumbnailFile": "18_1000__Lounge/18_1001__Lounge__Armchair__TubChair__Type-01__0.0.1__Thumbnail__.webp",
                     "Version__MeshBytes": 923184,
                     "Version__LineworkBytes": 0
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1002",
+            "Asset__Name": "Armchair, Curved Frame Rattan Sides",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__AssetData__.json",
+            "Asset__WidthMm": 800,
+            "Asset__DepthMm": 825,
+            "Asset__HeightMm": 784,
+            "Asset__FootprintCentreMm": [
+                0,
+                4
+            ],
+            "Asset__Keywords": [
+                "lounge",
+                "armchair",
+                "curved",
+                "frame",
+                "rattan",
+                "sides"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1000__Lounge/18_1002__Lounge__Armchair__CurvedFrame-RattanSides__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 8125884,
+                    "Version__LineworkBytes": 2664452
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1003",
+            "Asset__Name": "Sofa, Scroll Arm Rattan Sides, Two Seater",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__AssetData__.json",
+            "Asset__WidthMm": 1900,
+            "Asset__DepthMm": 947,
+            "Asset__HeightMm": 890,
+            "Asset__FootprintCentreMm": [
+                950,
+                475
+            ],
+            "Asset__Keywords": [
+                "lounge",
+                "sofa",
+                "scroll",
+                "arm",
+                "rattan",
+                "sides",
+                "two",
+                "seater"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1000__Lounge/18_1003__Lounge__Sofa__ScrollArm-RattanSides__Type-01__TwoSeater__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 7553160,
+                    "Version__LineworkBytes": 138396
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1006",
+            "Asset__Name": "Accent Chair, Bolster Back Splayed Legs",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__AssetData__.json",
+            "Asset__WidthMm": 840,
+            "Asset__DepthMm": 770,
+            "Asset__HeightMm": 670,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "lounge",
+                "accent",
+                "chair",
+                "bolster",
+                "back",
+                "splayed",
+                "legs"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 300708,
+                    "Version__LineworkBytes": 10872
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1011",
+            "Asset__Name": "Side Table, Round, Three Leg",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__AssetData__.json",
+            "Asset__WidthMm": 414,
+            "Asset__DepthMm": 414,
+            "Asset__HeightMm": 370,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "lounge",
+                "side",
+                "table",
+                "round",
+                "three",
+                "leg"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 38864,
+                    "Version__LineworkBytes": 7312
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1014",
+            "Asset__Name": "Coffee Table, Ellipsoid",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1250,
+            "Asset__DepthMm": 800,
+            "Asset__HeightMm": 430,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "lounge",
+                "coffee",
+                "table",
+                "ellipsoid"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 306808,
+                    "Version__LineworkBytes": 43028
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1015",
+            "Asset__Name": "Side Table, Cabriole Round",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__AssetData__.json",
+            "Asset__WidthMm": 600,
+            "Asset__DepthMm": 600,
+            "Asset__HeightMm": 580,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "lounge",
+                "side",
+                "table",
+                "cabriole",
+                "round"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1000__Lounge/18_1015__Lounge__SideTable__CabrioleRound__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 136888,
+                    "Version__LineworkBytes": 33484
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1701",
+            "Asset__Name": "Console Sideboard, Fluted Contemporary",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1700",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1500,
+            "Asset__DepthMm": 380,
+            "Asset__HeightMm": 1280,
+            "Asset__FootprintCentreMm": [
+                0,
+                -190
+            ],
+            "Asset__Keywords": [
+                "sideboards",
+                "console",
+                "sideboard",
+                "fluted",
+                "contemporary",
+                "lounge"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1700__Sideboards/18_1701__Sideboards__ConsoleSideboard__FlutedContemporary__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 947292,
+                    "Version__LineworkBytes": 123860
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_1702",
+            "Asset__Name": "Slender Sideboard, Fluted Contemporary",
+            "Asset__Category": "Lounge",
+            "Asset__Series": "18_1700",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1200,
+            "Asset__DepthMm": 300,
+            "Asset__HeightMm": 1164,
+            "Asset__FootprintCentreMm": [
+                0,
+                -150
+            ],
+            "Asset__Keywords": [
+                "sideboards",
+                "slender",
+                "sideboard",
+                "fluted",
+                "contemporary",
+                "lounge"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1807016,
+                    "Version__LineworkBytes": 95836
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_3003",
+            "Asset__Name": "Arrangement, X Frame Table, 1800mm, 6 Seater",
+            "Asset__Category": "Dining",
+            "Asset__Series": "18_3000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_3000__Dining/18_3003__Dining__Arrangement__XFrameTable__1800mm__6-Seater__AssetData__.json",
+            "Asset__WidthMm": 3000,
+            "Asset__DepthMm": 2100,
+            "Asset__HeightMm": 820,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "dining",
+                "arrangement",
+                "frame",
+                "table",
+                "1800mm",
+                "seater"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_3000__Dining/18_3003__Dining__Arrangement__XFrameTable__1800mm__6-Seater__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_3000__Dining/18_3003__Dining__Arrangement__XFrameTable__1800mm__6-Seater__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_3000__Dining/18_3003__Dining__Arrangement__XFrameTable__1800mm__6-Seater__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1608024,
+                    "Version__LineworkBytes": 137596
                 }
             }
         },
@@ -194,6 +780,851 @@
                     "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9002__OutdoorLiving__Arrangement__WroughtIronRoundTable__1100mm__4-Seater__0.0.1__Thumbnail__.webp",
                     "Version__MeshBytes": 1035656,
                     "Version__LineworkBytes": 316800
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4001",
+            "Asset__Name": "Potted Plant, Exterior, Olive Tree",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__AssetData__.json",
+            "Asset__WidthMm": 738,
+            "Asset__DepthMm": 867,
+            "Asset__HeightMm": 1440,
+            "Asset__FootprintCentreMm": [
+                7,
+                -4
+            ],
+            "Asset__Keywords": [
+                "potted",
+                "plant",
+                "exterior",
+                "olive",
+                "tree",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4000__PottedPlants/19_4001__PottedPlant__Exterior__OliveTree__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1316224,
+                    "Version__LineworkBytes": 10108
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4002",
+            "Asset__Name": "Potted Plant, Interior, Willow Leaf Ficus",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__AssetData__.json",
+            "Asset__WidthMm": 945,
+            "Asset__DepthMm": 840,
+            "Asset__HeightMm": 1456,
+            "Asset__FootprintCentreMm": [
+                -7,
+                14
+            ],
+            "Asset__Keywords": [
+                "potted",
+                "plant",
+                "interior",
+                "willow",
+                "leaf",
+                "ficus",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 916384,
+                    "Version__LineworkBytes": 29756
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4003",
+            "Asset__Name": "Potted Plant, Interior, Fiddle Leaf Fig",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__AssetData__.json",
+            "Asset__WidthMm": 1009,
+            "Asset__DepthMm": 993,
+            "Asset__HeightMm": 1429,
+            "Asset__FootprintCentreMm": [
+                13,
+                -3
+            ],
+            "Asset__Keywords": [
+                "potted",
+                "plant",
+                "interior",
+                "fiddle",
+                "leaf",
+                "fig",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4000__PottedPlants/19_4003__PottedPlant__Interior__FiddleLeafFig__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 470592,
+                    "Version__LineworkBytes": 31548
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4005",
+            "Asset__Name": "Potted Plant, Interior, Bird Of Paradise",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__AssetData__.json",
+            "Asset__WidthMm": 743,
+            "Asset__DepthMm": 652,
+            "Asset__HeightMm": 1224,
+            "Asset__FootprintCentreMm": [
+                -54,
+                -22
+            ],
+            "Asset__Keywords": [
+                "potted",
+                "plant",
+                "interior",
+                "bird",
+                "of",
+                "paradise",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 831168,
+                    "Version__LineworkBytes": 37080
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4007",
+            "Asset__Name": "Potted Plant, Interior, Pilea Peperomioides",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__AssetData__.json",
+            "Asset__WidthMm": 210,
+            "Asset__DepthMm": 194,
+            "Asset__HeightMm": 242,
+            "Asset__FootprintCentreMm": [
+                1,
+                -6
+            ],
+            "Asset__Keywords": [
+                "potted",
+                "plant",
+                "interior",
+                "pilea",
+                "peperomioides",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 539784,
+                    "Version__LineworkBytes": 24016
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4102",
+            "Asset__Name": "Decor Vase, Interior, Olive Branches Wall Backed",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__AssetData__.json",
+            "Asset__WidthMm": 622,
+            "Asset__DepthMm": 417,
+            "Asset__HeightMm": 995,
+            "Asset__FootprintCentreMm": [
+                33,
+                -63
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "vase",
+                "interior",
+                "olive",
+                "branches",
+                "wall",
+                "backed",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 424672,
+                    "Version__LineworkBytes": 56828
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4111",
+            "Asset__Name": "Decor Vase, Interior, Leafy Sprigs",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__AssetData__.json",
+            "Asset__WidthMm": 309,
+            "Asset__DepthMm": 199,
+            "Asset__HeightMm": 386,
+            "Asset__FootprintCentreMm": [
+                4,
+                -12
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "vase",
+                "interior",
+                "leafy",
+                "sprigs",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4111__DecorVase__Interior__LeafySprigs__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 623232,
+                    "Version__LineworkBytes": 48128
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4112",
+            "Asset__Name": "Decor Vase, Interior, Hydrangea",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__AssetData__.json",
+            "Asset__WidthMm": 289,
+            "Asset__DepthMm": 228,
+            "Asset__HeightMm": 364,
+            "Asset__FootprintCentreMm": [
+                -1,
+                -7
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "vase",
+                "interior",
+                "hydrangea",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1437540,
+                    "Version__LineworkBytes": 15368
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4121",
+            "Asset__Name": "Decor Bowl, Interior, Pedestal Ceramic River Stones",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__AssetData__.json",
+            "Asset__WidthMm": 210,
+            "Asset__DepthMm": 210,
+            "Asset__HeightMm": 79,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "bowl",
+                "interior",
+                "pedestal",
+                "ceramic",
+                "river",
+                "stones",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 168636,
+                    "Version__LineworkBytes": 13740
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4122",
+            "Asset__Name": "Decor Object, Interior, Sculptural Ceramic Arch",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__AssetData__.json",
+            "Asset__WidthMm": 136,
+            "Asset__DepthMm": 42,
+            "Asset__HeightMm": 128,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "object",
+                "interior",
+                "sculptural",
+                "ceramic",
+                "arch",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4122__DecorObject__Interior__SculpturalCeramicArch__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 14800,
+                    "Version__LineworkBytes": 8428
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4123",
+            "Asset__Name": "Decor Vase, Interior, Minimalist Ceramic Duo",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__AssetData__.json",
+            "Asset__WidthMm": 219,
+            "Asset__DepthMm": 145,
+            "Asset__HeightMm": 235,
+            "Asset__FootprintCentreMm": [
+                -5,
+                -6
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "vase",
+                "interior",
+                "minimalist",
+                "ceramic",
+                "duo",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4123__DecorVase__Interior__MinimalistCeramicDuo__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 127308,
+                    "Version__LineworkBytes": 17416
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4124",
+            "Asset__Name": "Decor Tray, Interior, Round Metallic Mirrored",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__AssetData__.json",
+            "Asset__WidthMm": 440,
+            "Asset__DepthMm": 440,
+            "Asset__HeightMm": 32,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "tray",
+                "interior",
+                "round",
+                "metallic",
+                "mirrored",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 124280,
+                    "Version__LineworkBytes": 25348
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4125",
+            "Asset__Name": "Decor Candle, Interior, Fluted Glass Votive",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__AssetData__.json",
+            "Asset__WidthMm": 110,
+            "Asset__DepthMm": 110,
+            "Asset__HeightMm": 110,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "candle",
+                "interior",
+                "fluted",
+                "glass",
+                "votive",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 212900,
+                    "Version__LineworkBytes": 72048
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4126",
+            "Asset__Name": "Decor Arrangement, Interior, Dining Table Centerpiece",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__AssetData__.json",
+            "Asset__WidthMm": 595,
+            "Asset__DepthMm": 440,
+            "Asset__HeightMm": 454,
+            "Asset__FootprintCentreMm": [
+                53,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "arrangement",
+                "interior",
+                "dining",
+                "table",
+                "centerpiece",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1569472,
+                    "Version__LineworkBytes": 172288
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4201",
+            "Asset__Name": "Soft Furnishing, Scatter Cushion, Knife Edge",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4200",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__AssetData__.json",
+            "Asset__WidthMm": 499,
+            "Asset__DepthMm": 138,
+            "Asset__HeightMm": 401,
+            "Asset__FootprintCentreMm": [
+                -3,
+                -8
+            ],
+            "Asset__Keywords": [
+                "soft",
+                "furnishing",
+                "scatter",
+                "cushion",
+                "knife",
+                "edge",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4200__SoftFurnishings/19_4201__SoftFurnishing__ScatterCushion__KnifeEdge__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 79100,
+                    "Version__LineworkBytes": 4080
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4221",
+            "Asset__Name": "Soft Furnishing, Throw Blanket, Draped",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4200",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__AssetData__.json",
+            "Asset__WidthMm": 390,
+            "Asset__DepthMm": 438,
+            "Asset__HeightMm": 292,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "soft",
+                "furnishing",
+                "throw",
+                "blanket",
+                "draped",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4200__SoftFurnishings/19_4221__SoftFurnishing__ThrowBlanket__Draped__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 168564,
+                    "Version__LineworkBytes": 10816
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4301",
+            "Asset__Name": "Table Lamp, Interior, Ceramic Urn",
+            "Asset__Category": "Lighting",
+            "Asset__Series": "19_4300",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__AssetData__.json",
+            "Asset__WidthMm": 270,
+            "Asset__DepthMm": 270,
+            "Asset__HeightMm": 310,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "table",
+                "lamp",
+                "interior",
+                "ceramic",
+                "urn",
+                "lighting"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4300__Lamps/19_4301__TableLamp__Interior__CeramicUrn__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 226096,
+                    "Version__LineworkBytes": 35232
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4302",
+            "Asset__Name": "Desk Lamp, Interior, Angled Arm Bell Shade",
+            "Asset__Category": "Lighting",
+            "Asset__Series": "19_4300",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__AssetData__.json",
+            "Asset__WidthMm": 160,
+            "Asset__DepthMm": 340,
+            "Asset__HeightMm": 415,
+            "Asset__FootprintCentreMm": [
+                0,
+                -56
+            ],
+            "Asset__Keywords": [
+                "desk",
+                "lamp",
+                "interior",
+                "angled",
+                "arm",
+                "bell",
+                "shade",
+                "lighting"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4300__Lamps/19_4302__DeskLamp__Interior__AngledArm-BellShade__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 213740,
+                    "Version__LineworkBytes": 30360
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4303",
+            "Asset__Name": "Table Lamp, Interior, Crossed Frame Drum Shade",
+            "Asset__Category": "Lighting",
+            "Asset__Series": "19_4300",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__AssetData__.json",
+            "Asset__WidthMm": 360,
+            "Asset__DepthMm": 360,
+            "Asset__HeightMm": 600,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "table",
+                "lamp",
+                "interior",
+                "crossed",
+                "frame",
+                "drum",
+                "shade",
+                "lighting"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4300__Lamps/19_4303__TableLamp__Interior__CrossedFrame-DrumShade__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 142456,
+                    "Version__LineworkBytes": 30540
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4304",
+            "Asset__Name": "Floor Lamp, Interior, Tripod Drum Shade",
+            "Asset__Category": "Lighting",
+            "Asset__Series": "19_4300",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__AssetData__.json",
+            "Asset__WidthMm": 475,
+            "Asset__DepthMm": 495,
+            "Asset__HeightMm": 1560,
+            "Asset__FootprintCentreMm": [
+                0,
+                24
+            ],
+            "Asset__Keywords": [
+                "floor",
+                "lamp",
+                "interior",
+                "tripod",
+                "drum",
+                "shade",
+                "lighting"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4300__Lamps/19_4304__FloorLamp__Interior__Tripod-DrumShade__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 70200,
+                    "Version__LineworkBytes": 28728
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4305",
+            "Asset__Name": "Table Lamp, Interior, Sculptural Ceramic Drum Shade",
+            "Asset__Category": "Lighting",
+            "Asset__Series": "19_4300",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__AssetData__.json",
+            "Asset__WidthMm": 280,
+            "Asset__DepthMm": 280,
+            "Asset__HeightMm": 480,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "table",
+                "lamp",
+                "interior",
+                "sculptural",
+                "ceramic",
+                "drum",
+                "shade",
+                "lighting"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4300__Lamps/19_4305__TableLamp__Interior__SculpturalCeramic-DrumShade__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 97808,
+                    "Version__LineworkBytes": 19844
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4401",
+            "Asset__Name": "Decor Books, Interior, Stacked Pair",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4400",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__AssetData__.json",
+            "Asset__WidthMm": 194,
+            "Asset__DepthMm": 244,
+            "Asset__HeightMm": 48,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "books",
+                "interior",
+                "stacked",
+                "pair",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 8772,
+                    "Version__LineworkBytes": 6360
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4701",
+            "Asset__Name": "Artwork, Interior, Framed Architectural Relief",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4700",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1000,
+            "Asset__DepthMm": 45,
+            "Asset__HeightMm": 1300,
+            "Asset__FootprintCentreMm": [
+                0,
+                -22
+            ],
+            "Asset__Keywords": [
+                "artwork",
+                "interior",
+                "framed",
+                "architectural",
+                "relief",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4700__Artwork/19_4701__Artwork__Interior__FramedArchitecturalRelief__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 34508,
+                    "Version__LineworkBytes": 23732
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4702",
+            "Asset__Name": "Artwork, Interior, Framed Kandinsky Relief",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4700",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1100,
+            "Asset__DepthMm": 48,
+            "Asset__HeightMm": 850,
+            "Asset__FootprintCentreMm": [
+                0,
+                -24
+            ],
+            "Asset__Keywords": [
+                "artwork",
+                "interior",
+                "framed",
+                "kandinsky",
+                "relief",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4700__Artwork/19_4702__Artwork__Interior__FramedKandinskyRelief__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 100528,
+                    "Version__LineworkBytes": 58924
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4801",
+            "Asset__Name": "Log Store, Steel Frame Stacked Logs",
+            "Asset__Category": "Fireside",
+            "Asset__Series": "19_4800",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__AssetData__.json",
+            "Asset__WidthMm": 360,
+            "Asset__DepthMm": 340,
+            "Asset__HeightMm": 520,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "fireside",
+                "log",
+                "store",
+                "steel",
+                "frame",
+                "stacked",
+                "logs"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4800__Fireside/19_4801__Fireside__LogStore__SteelFrame-StackedLogs__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 213200,
+                    "Version__LineworkBytes": 126260
                 }
             }
         }

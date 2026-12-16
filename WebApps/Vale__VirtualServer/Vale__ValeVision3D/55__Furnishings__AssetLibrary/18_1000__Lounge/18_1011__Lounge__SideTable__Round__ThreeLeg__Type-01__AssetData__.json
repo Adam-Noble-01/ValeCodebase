@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "18_1011",
+    "Asset__Name": "Side Table, Round, Three Leg",
+    "Asset__Description": "Side Table, Round, Three Leg, 414 x 414 x 370 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1000__Lounge.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1011",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1000",
+        "Identity__SeriesFolder": "18_1000__Lounge",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__Dia413mm_x_H370mm__.skp",
+        "Source__DefinitionName": "18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__Dia413mm_x_H370mm__",
+        "Source__FileSha256": "16a93d9d7e137d1c209cfb8b3aa9aa172e408e99c4f33ad2f19128087664dae6",
+        "Source__FileModified": "20-Nov-2026 07:56"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 414,
+        "Size__DepthMm": 414,
+        "Size__HeightMm": 370
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -207,
+            -207,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            207,
+            207,
+            370
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lounge",
+            "side",
+            "table",
+            "round",
+            "three",
+            "leg"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1000__Lounge/18_1011__Lounge__SideTable__Round__ThreeLeg__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 38864,
+            "Version__LineworkBytes": 7312,
+            "Version__Triangles": 872,
+            "Version__LineSegments": 136,
+            "Version__SourceSha256": "16a93d9d7e137d1c209cfb8b3aa9aa172e408e99c4f33ad2f19128087664dae6",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

@@ -64,6 +64,21 @@
    ---------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   16-Dec-2026 - Version 0.10.29 - MODEL_BUILD_TOKEN bumped to v16: jack rafter
+                 aluminium cores (45_2011) meeting hips take a vertical compound
+                 plumb-mitre cut flush against the 48_2001 hip core vertical
+                 side web (6 mm off hip line); stopped glaze bar cores under
+                 roof vents extend +26 mm up-slope over the 44_2006 front lip to
+                 butt its upright web, and 44_2006 left/right end extensions
+                 step cleanly around the flanking glaze bar glazing wings.
+   16-Dec-2026 - Version 0.10.27 - MODEL_BUILD_TOKEN bumped to v13: aluminium
+                 glaze bar cores (45_2011) meeting the ridge take a vertical
+                 plumb cut against the ridge core web / ridge end, the hip and
+                 ridge aluminium cores (48_2001 / 47_2001) plumb-mitre together
+                 at the convergence centreline, and the roof vent kerb cill
+                 weather bar (44_2006) extends with notched ends to the flanking
+                 rafter webs in mill finish aluminium. Every stored drawing
+                 renders again under the new token.
    11-Dec-2026 - Version 0.10.23 - MODEL_BUILD_TOKEN bumped to v12: the spire
                  finial (50_2001) obsolete -30..+30 mm mounting spigot was
                  removed and its geometry raised by 70 mm so its base seats
@@ -175,7 +190,19 @@
     // spigot was removed and its body raised by 70 mm so it seats flat at local
     // Z 100 mm on top of the ridge end cap (47_1011 / 47_1012), matching 50_1001.
     // Every stored drawing of a spire lantern renders again.
-    const MODEL_BUILD_TOKEN  =  '2026-12-11-spire-finial-seating-v12';
+    // 16-Dec-2026 (v0.10.27): aluminium glaze bar cores (45_2011) meeting the
+    // ridge take a vertical plumb cut against the ridge core web / ridge end,
+    // hip and ridge cores (48_2001 / 47_2001) plumb-mitre at the convergence
+    // centreline, and the vent kerb cill weather bar (44_2006) extends with
+    // notched ends to the flanking rafter webs. Every stored drawing renders again.
+    // 16-Dec-2026 (v0.10.29): jack rafter aluminium cores (45_2011) meeting hips
+    // take a vertical compound plumb-mitre cut flush onto the 48_2001 hip core
+    // side web (6 mm off hip line), stopped glaze bar cores under roof vents
+    // extend +26 mm up-slope over 44_2006's front glazing lip to butt flush
+    // against its upright web, and 44_2006's left/right end extensions step
+    // cleanly around the flanking glaze bar wings (v = 5.05..33.5 tongue over
+    // the 19.5 mm wing). Every stored drawing renders again.
+    const MODEL_BUILD_TOKEN  =  '2026-12-16-jack-rafter-hip-plumb-cut-v16';
     // ------------------------------------------------------------
 
 

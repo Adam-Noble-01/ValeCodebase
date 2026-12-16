@@ -6,7 +6,7 @@
         "ValeSpec__ProjectFile__Metadata__DocumentName": "Orangery",
         "ValeSpec__ProjectFile__Metadata__DocumentStatus": "In Progress",
         "ValeSpec__ProjectFile__Metadata__DateCreated": "2026-04-17",
-        "ValeSpec__ProjectFile__Metadata__DateModified": "2026-09-16",
+        "ValeSpec__ProjectFile__Metadata__DateModified": "2026-12-16",
         "ValeSpec__ProjectFile__Metadata__DateIssued": "2026-06-23",
         "ValeSpec__ProjectFile__Metadata__RevisionCode": "A",
         "ValeSpec__ProjectFile__Metadata__Author": "Adam Noble"
@@ -43,7 +43,7 @@
                     "Assembly__ProgressState__Config__CompletedSteps__Hooks": false,
                     "Assembly__ProgressState__Config__CompletedSteps__Misc": false
                 },
-                "Assembly__ProgressState__Config__ActiveStepId": "dimensions"
+                "Assembly__ProgressState__Config__ActiveStepId": "doorType"
             },
             "Assembly__Hinge__Config": {
                 "Assembly__Hinge__Config__HingesPerLeaf": 4,

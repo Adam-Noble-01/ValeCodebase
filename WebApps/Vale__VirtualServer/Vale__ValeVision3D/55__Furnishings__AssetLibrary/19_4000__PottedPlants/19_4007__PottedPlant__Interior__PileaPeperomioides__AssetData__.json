@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4007",
+    "Asset__Name": "Potted Plant, Interior, Pilea Peperomioides",
+    "Asset__Description": "Potted Plant, Interior, Pilea Peperomioides, 210 x 194 x 242 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4007",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4000",
+        "Identity__SeriesFolder": "19_4000__PottedPlants",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4007__PottedPlant__Interior__PileaPeperomioides"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4007__PottedPlant__Interior__PileaPeperomioides__Dia125mm__.skp",
+        "Source__DefinitionName": "19_4007__PottedPlant__Interior__PileaPeperomioides__Dia125mm__",
+        "Source__FileSha256": "a541b0d32acf3f6bf8c35b86178acd74eccd3d2c342e8948c139fc1d74617944",
+        "Source__FileModified": "09-Dec-2026 16:21"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 210,
+        "Size__DepthMm": 194,
+        "Size__HeightMm": 242
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -104,
+            -103,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            106,
+            91,
+            242
+        ],
+        "Placement__FootprintCentreMm": [
+            1,
+            -6
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "potted",
+            "plant",
+            "interior",
+            "pilea",
+            "peperomioides",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4000__PottedPlants/19_4007__PottedPlant__Interior__PileaPeperomioides__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 539784,
+            "Version__LineworkBytes": 24016,
+            "Version__Triangles": 8114,
+            "Version__LineSegments": 474,
+            "Version__SourceSha256": "a541b0d32acf3f6bf8c35b86178acd74eccd3d2c342e8948c139fc1d74617944",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

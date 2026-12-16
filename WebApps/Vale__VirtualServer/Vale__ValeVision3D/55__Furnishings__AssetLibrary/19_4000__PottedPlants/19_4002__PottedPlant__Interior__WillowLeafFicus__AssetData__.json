@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4002",
+    "Asset__Name": "Potted Plant, Interior, Willow Leaf Ficus",
+    "Asset__Description": "Potted Plant, Interior, Willow Leaf Ficus, 945 x 840 x 1456 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4002",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4000",
+        "Identity__SeriesFolder": "19_4000__PottedPlants",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4002__PottedPlant__Interior__WillowLeafFicus"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4002__PottedPlant__Interior__WillowLeafFicus__Dia430mm__.skp",
+        "Source__DefinitionName": "19_4002__PottedPlant__Interior__WillowLeafFicus__Dia430mm__",
+        "Source__FileSha256": "d72ac44495c2bb93cdec6c5b22c08b9539c2f234b76d20ab38857d566493a526",
+        "Source__FileModified": "09-Dec-2026 16:20"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 945,
+        "Size__DepthMm": 840,
+        "Size__HeightMm": 1456
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -479,
+            -406,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            466,
+            434,
+            1456
+        ],
+        "Placement__FootprintCentreMm": [
+            -7,
+            14
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "potted",
+            "plant",
+            "interior",
+            "willow",
+            "leaf",
+            "ficus",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4000__PottedPlants/19_4002__PottedPlant__Interior__WillowLeafFicus__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 916384,
+            "Version__LineworkBytes": 29756,
+            "Version__Triangles": 13956,
+            "Version__LineSegments": 512,
+            "Version__SourceSha256": "d72ac44495c2bb93cdec6c5b22c08b9539c2f234b76d20ab38857d566493a526",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

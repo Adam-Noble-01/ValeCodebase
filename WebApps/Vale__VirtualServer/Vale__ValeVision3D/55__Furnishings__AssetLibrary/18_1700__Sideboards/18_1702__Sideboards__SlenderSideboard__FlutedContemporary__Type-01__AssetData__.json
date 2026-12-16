@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "18_1702",
+    "Asset__Name": "Slender Sideboard, Fluted Contemporary",
+    "Asset__Description": "Slender Sideboard, Fluted Contemporary, 1200 x 300 x 1164 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1700__Sideboards.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1702",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1700",
+        "Identity__SeriesFolder": "18_1700__Sideboards",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__W1200mm_x_D300mm_x_H800mm__.skp",
+        "Source__DefinitionName": "18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__W1200mm_x_D300mm_x_H800mm__",
+        "Source__FileSha256": "a6e9be4f5e27b3d4cefd17151b5f1a5a61cb41a2b302e5f09ffcee99f396fc7a",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1200,
+        "Size__DepthMm": 300,
+        "Size__HeightMm": 1164
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -600,
+            -300,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            600,
+            0,
+            1164
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -150
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "sideboards",
+            "slender",
+            "sideboard",
+            "fluted",
+            "contemporary",
+            "lounge"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1700__Sideboards/18_1702__Sideboards__SlenderSideboard__FlutedContemporary__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1807016,
+            "Version__LineworkBytes": 95836,
+            "Version__Triangles": 22732,
+            "Version__LineSegments": 1892,
+            "Version__SourceSha256": "a6e9be4f5e27b3d4cefd17151b5f1a5a61cb41a2b302e5f09ffcee99f396fc7a",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

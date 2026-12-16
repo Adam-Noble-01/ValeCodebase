@@ -1,0 +1,70 @@
+{
+    "Asset__Id": "18_1014",
+    "Asset__Name": "Coffee Table, Ellipsoid",
+    "Asset__Description": "Coffee Table, Ellipsoid, 1250 x 800 x 430 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1000__Lounge.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1014",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1000",
+        "Identity__SeriesFolder": "18_1000__Lounge",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__L1250mm_x_W800mm_x_H430mm__.skp",
+        "Source__DefinitionName": "18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__L1250mm_x_W800mm_x_H430mm__",
+        "Source__FileSha256": "e1c6c07e4048c592ca093f46b358a12ccbf88ace1aaeb68313714faac171b4a7",
+        "Source__FileModified": "10-Dec-2026 08:35"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1250,
+        "Size__DepthMm": 800,
+        "Size__HeightMm": 430
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -625,
+            -400,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            625,
+            400,
+            430
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lounge",
+            "coffee",
+            "table",
+            "ellipsoid"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1000__Lounge/18_1014__Lounge__CoffeeTable__Ellipsoid__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 306808,
+            "Version__LineworkBytes": 43028,
+            "Version__Triangles": 6872,
+            "Version__LineSegments": 1264,
+            "Version__SourceSha256": "e1c6c07e4048c592ca093f46b358a12ccbf88ace1aaeb68313714faac171b4a7",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

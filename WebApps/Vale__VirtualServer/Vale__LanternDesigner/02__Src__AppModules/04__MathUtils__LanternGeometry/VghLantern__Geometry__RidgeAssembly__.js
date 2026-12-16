@@ -106,6 +106,9 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
     const STATION_MATCH_MM     =  1e-6;                                      // <-- Two run cuts closer than this are one cut
     const LONG_SLOPE_DOT_MIN   =  0.5;                                       // <-- A vent's outward direction must face across the ridge, not along it
     const STILL_PITCH_EPSILON  =  1e-9;                                      // <-- At the vent record's canonical pitch the vent has not moved: no follow at all
+    const CONVERGENCE_MATCH_MM    =  1.5;                                    // <-- Hip head matching a ridge end within this tolerance
+    const CORE_SOFT_EDGE_DEG      =  5.0;                                    // <-- Keep V-mitre nose crease crisp while softening flat coplanar seams
+    const MIN_MITRED_RIDGE_MM     =  20.0;                                   // <-- Below this ridge length the two 8.3mm end bevels would cross each other
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -942,6 +945,112 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Build the Plumb-Mitred Ridge Core Solid (47_2001)
+    // ------------------------------------------------------------
+    // Cuts both ends of the ridge core onto the vertical bisector planes meeting
+    // the two converging hip cores at each ridge end centreline, so the ridge
+    // core and both hip cores meet face-to-face with zero gap and zero overlap.
+    // The centreline long point stays on ridge.Start and ridge.End, so the
+    // ordered ridge core cutting length is unchanged.
+    function VghLantern__RidgeAssembly__BuildCoreSolid(parts, skeleton) {
+        if (!Array.isArray(parts) || !skeleton) return null;
+
+        var HipGeometry  =  window.VghLantern__Geometry__HipAssembly || null;
+        if (!HipGeometry
+            || typeof HipGeometry.VghLantern__HipAssembly__ConvergencePlanesForMember !== 'function'
+            || typeof HipGeometry.VghLantern__HipAssembly__BuildHollowVMitredSolid !== 'function') {
+            return null;
+        }
+
+        var ridge  =  VghLantern__RidgeAssembly__RidgeMember(skeleton);
+        if (!ridge) return null;
+
+        var lengthMm  =  Math.hypot(
+            ridge.End.x - ridge.Start.x,
+            ridge.End.y - ridge.Start.y,
+            ridge.End.z - ridge.Start.z);
+        if (!(lengthMm >= MIN_MITRED_RIDGE_MM)) return null;
+
+        var corePart  =  null;
+        var i;
+        for (i = 0; i < parts.length; i++) {
+            if (parts[i] && parts[i].PartKey === 'core') { corePart = parts[i]; break; }
+        }
+        if (!corePart || !Array.isArray(corePart.Faces) || corePart.Faces.length === 0) return null;
+
+        var rDir    =  VghLantern__RidgeAssembly__PlanDirection(ridge);
+        var along   =  { x : rDir.x, y : rDir.y, z : 0 };
+        var across  =  { x : -rDir.y, y : rDir.x, z : 0 };                    // <-- cross(Z, Along): right-handed section +x
+        var up      =  { x : 0, y : 0, z : 1 };
+
+        var allHips      =  HipGeometry.VghLantern__HipAssembly__HipMembers(skeleton);
+        var startNeigh   =  [];
+        var endNeigh     =  [];
+        var hip, hPlan;
+
+        for (i = 0; i < allHips.length; i++) {
+            hip    =  allHips[i];
+            hPlan  =  HipGeometry.VghLantern__HipAssembly__PlanDirection(hip);
+            if (Math.hypot(hip.End.x - ridge.Start.x, hip.End.y - ridge.Start.y) <= CONVERGENCE_MATCH_MM) {
+                startNeigh.push({ x : -hPlan.x, y : -hPlan.y });
+            } else if (Math.hypot(hip.End.x - ridge.End.x, hip.End.y - ridge.End.y) <= CONVERGENCE_MATCH_MM) {
+                endNeigh.push({ x : -hPlan.x, y : -hPlan.y });
+            }
+        }
+
+        var startPlanes  =  HipGeometry.VghLantern__HipAssembly__ConvergencePlanesForMember(
+            ridge.Start, { x : rDir.x, y : rDir.y }, across, startNeigh);
+        var endPlanes    =  HipGeometry.VghLantern__HipAssembly__ConvergencePlanesForMember(
+            ridge.End, { x : -rDir.x, y : -rDir.y }, across, endNeigh);
+        if (!startPlanes || !endPlanes) return null;
+
+        function planeToLocal(planeMm) {
+            var rx  =  planeMm.Point.x - ridge.Start.x;
+            var ry  =  planeMm.Point.y - ridge.Start.y;
+            var rz  =  planeMm.Point.z - ridge.Start.z;
+            return {
+                Point : {
+                    x : (rx * across.x) + (ry * across.y) + (rz * across.z),
+                    y : (rx * up.x)     + (ry * up.y)     + (rz * up.z),
+                    z : (rx * along.x)  + (ry * along.y)  + (rz * along.z)
+                },
+                Normal : {
+                    x : (planeMm.Normal.x * across.x) + (planeMm.Normal.y * across.y) + (planeMm.Normal.z * across.z),
+                    y : (planeMm.Normal.x * up.x)     + (planeMm.Normal.y * up.y)     + (planeMm.Normal.z * up.z),
+                    z : (planeMm.Normal.x * along.x)  + (planeMm.Normal.y * along.y)  + (planeMm.Normal.z * along.z)
+                }
+            };
+        }
+
+        var solid  =  HipGeometry.VghLantern__HipAssembly__BuildHollowVMitredSolid(
+            corePart.Faces[0],
+            planeToLocal(startPlanes.Pos),
+            planeToLocal(startPlanes.Neg),
+            planeToLocal(endPlanes.Pos),
+            planeToLocal(endPlanes.Neg),
+            CORE_SOFT_EDGE_DEG);
+        if (!solid || !(solid.LocalLengthMm > MIN_RIDGE_LENGTH_MM)) return null;
+
+        solid.PartKey        =  'core';
+        solid.DefinitionTag  =  'L' + String(Math.round(lengthMm * 10));
+
+        return {
+            Transform : {
+                Origin      : VghLantern__RidgeAssembly__Copy(ridge.Start),
+                XAxis       : across,
+                YAxis       : up,
+                ZAxis       : along,
+                ScaleFactor : 1.0
+            },
+            LengthMm      : lengthMm,
+            LocalLengthMm : solid.LocalLengthMm,
+            DefinitionTag : solid.DefinitionTag,
+            Solid         : solid
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | A Cache Key for a Stretched Block
     // ------------------------------------------------------------
     // The stretch is cheap but not free - 3432 vertices - and the block is
@@ -976,6 +1085,7 @@ const VghLantern__Geometry__RidgeAssembly = (function() {
         VghLantern__RidgeAssembly__BeamEndPlanes     : VghLantern__RidgeAssembly__BeamEndPlanes,
         VghLantern__RidgeAssembly__CappingEndPlanes  : VghLantern__RidgeAssembly__CappingEndPlanes,
         VghLantern__RidgeAssembly__EndPlanesForPart  : VghLantern__RidgeAssembly__EndPlanesForPart,
+        VghLantern__RidgeAssembly__BuildCoreSolid    : VghLantern__RidgeAssembly__BuildCoreSolid,
         VghLantern__RidgeAssembly__StretchBlockMesh  : VghLantern__RidgeAssembly__StretchBlockMesh,
         VghLantern__RidgeAssembly__BlockCacheKey     : VghLantern__RidgeAssembly__BlockCacheKey
     };

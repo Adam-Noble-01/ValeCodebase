@@ -96,7 +96,7 @@ def na_main():
     furnishings = json.loads(client.tool('vv3d_furnishings_library', {'sources': True})['result']['content'][0]['text'])
     Na__Check('the furnishings library lists assets with sizes and versions',
               len(furnishings['assets']) > 0 and all(min(row['sizeMm']) > 0 and row['versions'] for row in furnishings['assets']), len(furnishings['assets']))
-    Na__Check('the furnishings library has its eleven categories', len(furnishings['categories']) == 11, len(furnishings['categories']))
+    Na__Check('the furnishings library has its twelve categories', len(furnishings['categories']) == 12, len(furnishings['categories']))
     Na__Check('the core library sources are listed, ported ones marked',
               len(furnishings['sources']) > 100 and any(row['ported'] for row in furnishings['sources']), len(furnishings['sources']))
     refused, text = Na__Refused(client.tool('vv3d_furnishings_import_skp', {}))
@@ -123,6 +123,12 @@ def na_main():
     Na__Check('a real furnishings edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_furnishings_edit', {'project': project, 'target': 'real', 'dry_run': True}))
     Na__Check('a furnishings edit with nothing to change is refused', refused and 'Nothing to change' in text, text)
+    furn_dry = json.loads(client.tool('vv3d_furnishings_edit', {
+        'project': project, 'target': 'real', 'dry_run': True,
+        'add': [{'asset_id': furnishings['assets'][0]['id'], 'centre_mm': [0, 0, 0], 'hidden': True}]}
+    )['result']['content'][0]['text'])
+    Na__Check('a dry run furnishings edit records hidden true on a frozen piece and writes nothing',
+              furn_dry['written'] is None and len(furn_dry['items']) >= 1 and furn_dry['items'][-1].get('hidden') is True, furn_dry['items'][-1:])
     refused, text = Na__Refused(client.tool('vv3d_annotations_edit', {'project': project, 'target': 'real', 'remove': ['V9999']}))   # <-- Annotations: MCP 1.3.3
     Na__Check('a real annotations edit without confirm_real_data is refused', refused and 'confirm_real_data' in text, text)
     refused, text = Na__Refused(client.tool('vv3d_annotations_edit', {'project': project, 'target': 'real', 'dry_run': True}))

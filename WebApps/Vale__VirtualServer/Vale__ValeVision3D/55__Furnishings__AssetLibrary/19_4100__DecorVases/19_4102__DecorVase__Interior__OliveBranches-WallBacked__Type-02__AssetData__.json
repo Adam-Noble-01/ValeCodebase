@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "19_4102",
+    "Asset__Name": "Decor Vase, Interior, Olive Branches Wall Backed",
+    "Asset__Description": "Decor Vase, Interior, Olive Branches Wall Backed, 622 x 417 x 995 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4102",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__Dia290mm_x_H1000mm__.skp",
+        "Source__DefinitionName": "19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__Dia290mm_x_H1000mm__",
+        "Source__FileSha256": "3664a174b79c6f054701639c095fb94561b825bcfae5251b2ddc0f9762f95409",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 622,
+        "Size__DepthMm": 417,
+        "Size__HeightMm": 995
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -278,
+            -272,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            344,
+            145,
+            995
+        ],
+        "Placement__FootprintCentreMm": [
+            33,
+            -63
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "vase",
+            "interior",
+            "olive",
+            "branches",
+            "wall",
+            "backed",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4102__DecorVase__Interior__OliveBranches-WallBacked__Type-02__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 424672,
+            "Version__LineworkBytes": 56828,
+            "Version__Triangles": 7196,
+            "Version__LineSegments": 2016,
+            "Version__SourceSha256": "3664a174b79c6f054701639c095fb94561b825bcfae5251b2ddc0f9762f95409",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

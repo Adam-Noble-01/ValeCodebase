@@ -38,6 +38,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.66)
+// - getFoldedUids(): exposes the set of cards folded to their badge on screen so the image
+//   export compositor matches the viewer's current card state.
+//
 // 11-Dec-2026 - Version 0.0.1 (ValeVision3D v2.99.35)
 // - Initial build.
 //
@@ -417,6 +421,14 @@
         // ------------------------------------------------------------
 
 
+        // FUNCTION | Which Note Cards Are Currently Folded to Their Badge
+        // ------------------------------------------------------------
+        function getFoldedUids() {
+            return new Set(state.folded);
+        }
+        // ------------------------------------------------------------
+
+
         // FUNCTION | What Is on the Page, for a Check
         // ------------------------------------------------------------
         function stats() {
@@ -447,7 +459,7 @@
         }
         // ------------------------------------------------------------
 
-        return { sync, setShown, setEditable, setSelected, refresh, stats, dispose };
+        return { sync, setShown, setEditable, setSelected, refresh, getFoldedUids, stats, dispose };
     }
     // ------------------------------------------------------------
 

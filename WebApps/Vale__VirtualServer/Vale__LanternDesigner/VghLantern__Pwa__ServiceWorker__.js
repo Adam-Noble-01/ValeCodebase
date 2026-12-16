@@ -41,6 +41,22 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   16-Dec-2026 - Lantern Designer v0.10.30
+   - Version token only: removed trailing footer arrows on Specification splash
+     cards and rebuilt Wood Machine Shop, Aluminium Metalwork and Leadwork
+     location plans with TrueVision-style dashed cubic S-curve spline leaders
+     coding every single member instance (1:1 schedule Qty parity).
+   16-Dec-2026 - Lantern Designer v0.10.29
+   - Version token only: upgraded shared Vale Live Update modal (30 s polling,
+     push details, pre-reload save flush, Check for Updates menu) and confirmed
+     Vale Timber Shop yard stock lengths (16-Dec-2026).
+   16-Dec-2026 - Lantern Designer v0.10.28
+   - Version token only: factory department Specification tab overhaul (Timber Shop,
+     Glass Shop, Metal Shop, Paint Shop, Pre-Assembly, Shipping), bespoke SVG icons,
+     and new cutting sheet renderers.
+   16-Dec-2026 - Lantern Designer v0.10.27
+   - Version token only: rafter-to-ridge plumb cut, vent sash hidden in Aluminium
+     Structure view, and mill-aluminium notched kerb cill weather bar extensions.
    11-Dec-2026 - Lantern Designer v0.10.26
    - Version token only: Install App says when ValeVision covers this page by design.
    11-Dec-2026 - Lantern Designer v0.10.25
@@ -52,7 +68,7 @@
 
    ============================================================================= */
 
-var VGHLANTERN_SW_VERSION = '2026-12-11-3';
+var VGHLANTERN_SW_VERSION = '2026-12-16-4';
 var VGHLANTERN_SW_SHELL   = 'vghlantern-shell-' + VGHLANTERN_SW_VERSION;
 var VGHLANTERN_SW_LAUNCH  = [                                                  // <-- Kept from install: the installed app always opens
     './',

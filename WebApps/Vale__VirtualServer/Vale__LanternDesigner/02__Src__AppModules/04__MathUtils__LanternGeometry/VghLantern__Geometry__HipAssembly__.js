@@ -96,7 +96,10 @@ const VghLantern__Geometry__HipAssembly = (function() {
     const FALLBACK_GLAZING_OUTER_OFF_MM  =  36.0;
     const FALLBACK_BLOCKING_NOSE_X_MM    =  24.886;
     const FALLBACK_FLASHING_ROOT_X_MM    =  29.736;
+    const FALLBACK_CORE_MAX_Y_MM         =  61.0;
+    const FALLBACK_CORE_SOFT_DEG         =  5.0;
     const FALLBACK_SOFT_EDGE_MAX_DEG     =  20.0;
+    const CONVERGENCE_MATCH_MM           =  1.5;
     const SECTION_AXIS_EPSILON           =  1e-4;
     const PLANE_PARALLEL_EPSILON         =  1e-6;
     const VECTOR_LENGTH_EPSILON          =  1e-9;
@@ -1400,6 +1403,394 @@ const VghLantern__Geometry__HipAssembly = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | The Top Section Height of the Hip Core (48_2001)
+    // ------------------------------------------------------------
+    // Read from the hip system index core entry so the head plumb-cut long-point
+    // delta tracks the authored profile rather than hardcoding 61mm.
+    function VghLantern__HipAssembly__CoreSectionMaxYMm() {
+        var loader  =  VghLantern__HipAssembly__Loader();
+        var parts   =  (loader && typeof loader.VghLantern__HipSystemLoader__DescribeParts === 'function')
+            ? loader.VghLantern__HipSystemLoader__DescribeParts(null)
+            : null;
+        var i, val;
+
+        if (Array.isArray(parts)) {
+            for (i = 0; i < parts.length; i++) {
+                if (parts[i] && parts[i].PartKey === 'core') {
+                    val  =  Number(parts[i].SectionMaxYMm);
+                    if (isFinite(val) && val > 0) return val;
+                }
+            }
+        }
+        return FALLBACK_CORE_MAX_Y_MM;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Long-Point Length Delta Added by the Hip Core Head Plumb Cut
+    // ------------------------------------------------------------
+    // Every hip core meets the convergence centreline on two vertical plumb
+    // mitre planes that angle back from x = 0, so the cutting long point sits on
+    // the centreline at top-of-core (sx = 0, sy = SectionMaxYMm). Sliding that
+    // point along the hip slope onto the vertical line through hip.End adds
+    // SectionMaxYMm * tan(hipSlope) = SectionMaxYMm * dz / horizRun.
+    function VghLantern__HipAssembly__CoreHeadPlumbLengthDeltaMm(hip) {
+        if (!hip || !hip.Start || !hip.End) return 0;
+
+        var horizRun  =  Math.hypot(hip.End.x - hip.Start.x, hip.End.y - hip.Start.y);
+        var rise      =  hip.End.z - hip.Start.z;
+        if (!(horizRun > VECTOR_LENGTH_EPSILON) || !(rise > 0)) return 0;
+
+        return (VghLantern__HipAssembly__CoreSectionMaxYMm() * rise) / horizRun;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Normalise a 2D Loop to Requested Winding and Split x = 0
+    // ------------------------------------------------------------
+    // windingSign = +1 for CCW outer rings, -1 for CW hole rings.
+    function VghLantern__HipAssembly__PrepareRingAtAxis(rawPoints, windingSign) {
+        if (!Array.isArray(rawPoints) || rawPoints.length < 3) return null;
+
+        var copy  =  [];
+        var i, area = 0, a, b;
+
+        for (i = 0; i < rawPoints.length; i++) {
+            copy.push({ x : Number(rawPoints[i].x) || 0, y : Number(rawPoints[i].y) || 0 });
+        }
+
+        for (i = 0; i < copy.length; i++) {
+            a     =  copy[i];
+            b     =  copy[(i + 1) % copy.length];
+            area  += (a.x * b.y) - (b.x * a.y);
+        }
+        if ((windingSign >= 0 && area < 0) || (windingSign < 0 && area > 0)) copy.reverse();
+
+        var out  =  [];
+        var t;
+        for (i = 0; i < copy.length; i++) {
+            a  =  copy[i];
+            b  =  copy[(i + 1) % copy.length];
+            out.push({ x : (Math.abs(a.x) < SECTION_AXIS_EPSILON ? 0 : a.x), y : a.y });
+
+            if ((a.x < -SECTION_AXIS_EPSILON && b.x > SECTION_AXIS_EPSILON)
+                || (a.x > SECTION_AXIS_EPSILON && b.x < -SECTION_AXIS_EPSILON)) {
+                t  =  (0 - a.x) / (b.x - a.x);
+                out.push({ x : 0, y : a.y + (t * (b.y - a.y)) });
+            }
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Walk One Ring Between Two Indices Inclusive
+    // ------------------------------------------------------------
+    function VghLantern__HipAssembly__WalkRing(startIdx, endIdx, ringLen, indexOffset) {
+        var walk  =  [];
+        var k     =  startIdx;
+        var guard =  0;
+        while (guard <= ringLen) {
+            walk.push(indexOffset + k);
+            if (k === endIdx) break;
+            k  =  (k + 1) % ringLen;
+            guard++;
+        }
+        return walk;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build a Closed Manifold V-Mitred Extrusion (Solid or Hollow)
+    // ------------------------------------------------------------
+    // Handles both single-loop sections (solid) and sections with one inner hole
+    // crossing x = 0 (47_2001 ridge core and 48_2001 hip core). Splitting both
+    // rings along x = 0 turns the Pos (x >= 0) and Neg (x <= 0) cap halves into
+    // simple planar C-polygons with zero holes, guaranteeing a watertight closed
+    // manifold in both Env3d and SketchUpExport.
+    function VghLantern__HipAssembly__BuildHollowVMitredSolid(face, startPosL, startNegL, endPosL, endNegL, softMaxDeg) {
+        if (!face || !Array.isArray(face.Points) || !Array.isArray(face.Rings) || face.Rings.length === 0) return null;
+
+        var outerSpan  =  face.Rings[0];
+        var rawOuter   =  face.Points.slice(outerSpan.Start, outerSpan.Start + outerSpan.Count);
+
+        if (face.Rings.length === 1) {
+            return VghLantern__HipAssembly__BuildVMitredSolid(
+                rawOuter, startPosL, startNegL, endPosL, endNegL, softMaxDeg);
+        }
+        if (face.Rings.length !== 2) return null;
+
+        var holeSpan  =  face.Rings[1];
+        var rawHole   =  face.Points.slice(holeSpan.Start, holeSpan.Start + holeSpan.Count);
+
+        var outerPts  =  VghLantern__HipAssembly__PrepareRingAtAxis(rawOuter,  1);
+        var holePts   =  VghLantern__HipAssembly__PrepareRingAtAxis(rawHole,  -1);
+        if (!outerPts || !holePts) return null;
+
+        var nOut   =  outerPts.length;
+        var nHole  =  holePts.length;
+        var i;
+
+        var outX0   =  [];
+        var holeX0  =  [];
+        for (i = 0; i < nOut;  i++) { if (Math.abs(outerPts[i].x) < SECTION_AXIS_EPSILON) outX0.push(i); }
+        for (i = 0; i < nHole; i++) { if (Math.abs(holePts[i].x)  < SECTION_AXIS_EPSILON) holeX0.push(i); }
+        if (outX0.length !== 2 || holeX0.length !== 2) return null;
+
+        var oTop  =  outerPts[outX0[0]].y >= outerPts[outX0[1]].y ? outX0[0] : outX0[1];
+        var oBot  =  outerPts[outX0[0]].y >= outerPts[outX0[1]].y ? outX0[1] : outX0[0];
+        var hTop  =  holePts[holeX0[0]].y >= holePts[holeX0[1]].y ? holeX0[0] : holeX0[1];
+        var hBot  =  holePts[holeX0[0]].y >= holePts[holeX0[1]].y ? holeX0[1] : holeX0[0];
+
+        if (!(outerPts[oBot].y < holePts[hBot].y && holePts[hBot].y < holePts[hTop].y && holePts[hTop].y < outerPts[oTop].y)) {
+            return null;
+        }
+
+        // Outer is CCW: oBot -> oTop walks +x, oTop -> oBot walks -x.
+        // Hole is CW:   hTop -> hBot walks +x, hBot -> hTop walks -x.
+        var outerPos  =  VghLantern__HipAssembly__WalkRing(oBot, oTop, nOut,  0);
+        var outerNeg  =  VghLantern__HipAssembly__WalkRing(oTop, oBot, nOut,  0);
+        var holePos   =  VghLantern__HipAssembly__WalkRing(hTop, hBot, nHole, nOut);
+        var holeNeg   =  VghLantern__HipAssembly__WalkRing(hBot, hTop, nHole, nOut);
+
+        var ringPts    =  outerPts.concat(holePts);
+        var totalRing  =  ringPts.length;
+        var vertices   =  [];
+
+        for (i = 0; i < totalRing; i++) {
+            vertices.push(VghLantern__HipAssembly__SlideLocalToPlane(
+                ringPts[i].x, ringPts[i].y, ringPts[i].x >= 0 ? startPosL : startNegL));
+        }
+        for (i = 0; i < totalRing; i++) {
+            vertices.push(VghLantern__HipAssembly__SlideLocalToPlane(
+                ringPts[i].x, ringPts[i].y, ringPts[i].x >= 0 ? endPosL : endNegL));
+        }
+
+        var faces  =  [];
+        var k, j, a, b;
+
+        for (k = 0; k < nOut; k++) {
+            j  =  (k + 1) % nOut;
+            faces.push([k, j, totalRing + j, totalRing + k]);
+        }
+        for (k = 0; k < nHole; k++) {
+            j  =  (k + 1) % nHole;
+            a  =  nOut + k;
+            b  =  nOut + j;
+            faces.push([a, b, totalRing + b, totalRing + a]);
+        }
+
+        var posCap  =  outerPos.concat(holePos);
+        var negCap  =  outerNeg.concat(holeNeg);
+
+        // Start cap (normal points along -Z / outward)
+        faces.push(posCap.slice().reverse());
+        faces.push(negCap.slice().reverse());
+
+        // End cap (normal points along +Z / outward)
+        faces.push(posCap.map(function(idx) { return totalRing + idx; }));
+        faces.push(negCap.map(function(idx) { return totalRing + idx; }));
+
+        var minZ = vertices[0].z, maxZ = vertices[0].z;
+        for (i = 1; i < vertices.length; i++) {
+            if (vertices[i].z < minZ) minZ = vertices[i].z;
+            if (vertices[i].z > maxZ) maxZ = vertices[i].z;
+        }
+
+        return {
+            Vertices      : vertices,
+            Faces         : faces,
+            Edges         : VghLantern__HipAssembly__ComputeEdgeStyles(vertices, faces, softMaxDeg),
+            LocalLengthMm : maxZ - minZ
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Vertical Plumb Bisector Planes at One Member Convergence Point
+    // ------------------------------------------------------------
+    // Given a convergence point, this member's outward unit plan ray leaving that
+    // point, this member's horizontal Across axis (section +x), and the outward
+    // unit plan rays of every other member meeting at the same point, returns
+    // { Pos, Neg, PosDeg, NegDeg } in model mm. Pos cuts section x >= 0 and Neg
+    // cuts section x <= 0 along the vertical bisector planes to the two angular
+    // neighbours around the junction.
+    function VghLantern__HipAssembly__ConvergencePlanesForMember(point, memberOutDir, memberAcross, neighbourOutDirs) {
+        if (!point || !memberOutDir || !memberAcross || !Array.isArray(neighbourOutDirs) || neighbourOutDirs.length === 0) {
+            return null;
+        }
+
+        var mLen  =  Math.hypot(memberOutDir.x, memberOutDir.y);
+        if (mLen < VECTOR_LENGTH_EPSILON) return null;
+        var ux  =  memberOutDir.x / mLen;
+        var uy  =  memberOutDir.y / mLen;
+
+        var bestCcw     =  null;
+        var bestCcwAng  =  Infinity;
+        var bestCw      =  null;
+        var bestCwAng   =  -Infinity;
+        var i, n, nLen, nx, ny, dotVal, crossVal, ang;
+
+        for (i = 0; i < neighbourOutDirs.length; i++) {
+            n     =  neighbourOutDirs[i];
+            if (!n) continue;
+            nLen  =  Math.hypot(n.x, n.y);
+            if (nLen < VECTOR_LENGTH_EPSILON) continue;
+            nx        =  n.x / nLen;
+            ny        =  n.y / nLen;
+            dotVal    =  (ux * nx) + (uy * ny);
+            crossVal  =  (ux * ny) - (uy * nx);
+            ang       =  Math.atan2(crossVal, dotVal);
+
+            if (ang > 1e-4 && ang < (Math.PI - 1e-4) && ang < bestCcwAng) {
+                bestCcwAng  =  ang;
+                bestCcw     =  { x : nx, y : ny };
+            }
+            if (ang < -1e-4 && ang > (-Math.PI + 1e-4) && ang > bestCwAng) {
+                bestCwAng   =  ang;
+                bestCw      =  { x : nx, y : ny };
+            }
+        }
+
+        if (!bestCcw || !bestCw) return null;
+
+        function buildBisector(nb) {
+            var bx    =  ux + nb.x;
+            var by    =  uy + nb.y;
+            var bLen  =  Math.hypot(bx, by);
+            if (bLen < VECTOR_LENGTH_EPSILON) return null;
+            bx  /=  bLen;
+            by  /=  bLen;
+
+            // Vertical plane containing bisector ray (bx, by, 0) through point
+            var pnx  =  -by;
+            var pny  =  bx;
+            if (((pnx * ux) + (pny * uy)) > 0) {
+                pnx  =  -pnx;
+                pny  =  -pny;
+            }
+
+            var acrossDot  =  (memberAcross.x * bx) + (memberAcross.y * by);
+            var cosHalf    =  Math.max(-1, Math.min(1, (ux * bx) + (uy * by)));
+            var halfDeg    =  Math.acos(cosHalf) / DEG_TO_RAD;
+
+            return {
+                Plane     : {
+                    Point  : { x : point.x, y : point.y, z : point.z },
+                    Normal : { x : pnx,     y : pny,     z : 0 }
+                },
+                AcrossDot : acrossDot,
+                HalfDeg   : halfDeg
+            };
+        }
+
+        var bCcw  =  buildBisector(bestCcw);
+        var bCw   =  buildBisector(bestCw);
+        if (!bCcw || !bCw) return null;
+
+        var posEntry  =  bCcw.AcrossDot >= bCw.AcrossDot ? bCcw : bCw;
+        var negEntry  =  bCcw.AcrossDot >= bCw.AcrossDot ? bCw  : bCcw;
+
+        return {
+            Pos    : posEntry.Plane,
+            Neg    : negEntry.Plane,
+            PosDeg : posEntry.HalfDeg,
+            NegDeg : negEntry.HalfDeg
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build the Plumb-Mitred Hip Core Solid (48_2001)
+    // ------------------------------------------------------------
+    // Extends the hip core 42.5mm past the eaves datum (square cut, welded to
+    // the eaves extrusion) and plumb-mitres its head on the two vertical
+    // bisector planes meeting the ridge core and adjacent hip core(s) at the
+    // convergence centreline. Returns { Transform, LengthMm, LocalLengthMm,
+    // DefinitionTag, Solid } or null if no convergence neighbours exist.
+    function VghLantern__HipAssembly__BuildCoreSolid(hip, parts, skeleton, pitchDegrees) {
+        if (!hip || !Array.isArray(parts) || !skeleton) return null;
+
+        var corePart  =  null;
+        var i;
+        for (i = 0; i < parts.length; i++) {
+            if (parts[i] && parts[i].PartKey === 'core') { corePart = parts[i]; break; }
+        }
+        if (!corePart || !Array.isArray(corePart.Faces) || corePart.Faces.length === 0) return null;
+
+        var basis  =  VghLantern__HipAssembly__MemberBasis(hip);
+        if (!basis) return null;
+
+        var hipPlan     =  VghLantern__HipAssembly__PlanDirection(hip);
+        var hipOutDir   =  { x : -hipPlan.x, y : -hipPlan.y };
+        var neighbours  =  [];
+
+        // Collect the ridge ray (if any ridge ends at hip.End) and every other
+        // hip meeting hip.End.
+        var RidgeGeometry  =  window.VghLantern__Geometry__RidgeAssembly || null;
+        var ridge          =  (RidgeGeometry && typeof RidgeGeometry.VghLantern__RidgeAssembly__RidgeMember === 'function')
+            ? RidgeGeometry.VghLantern__RidgeAssembly__RidgeMember(skeleton)
+            : null;
+
+        if (ridge) {
+            var rDir  =  RidgeGeometry.VghLantern__RidgeAssembly__PlanDirection(ridge);
+            if (Math.hypot(ridge.Start.x - hip.End.x, ridge.Start.y - hip.End.y) <= CONVERGENCE_MATCH_MM) {
+                neighbours.push({ x : rDir.x, y : rDir.y });
+            } else if (Math.hypot(ridge.End.x - hip.End.x, ridge.End.y - hip.End.y) <= CONVERGENCE_MATCH_MM) {
+                neighbours.push({ x : -rDir.x, y : -rDir.y });
+            }
+        }
+
+        var allHips  =  VghLantern__HipAssembly__HipMembers(skeleton);
+        var other, oPlan;
+        for (i = 0; i < allHips.length; i++) {
+            other  =  allHips[i];
+            if (!other || other === hip) continue;
+            if (Math.hypot(other.End.x - hip.End.x, other.End.y - hip.End.y) > CONVERGENCE_MATCH_MM) continue;
+            if (Math.hypot(other.Start.x - hip.Start.x, other.Start.y - hip.Start.y) <= CONVERGENCE_MATCH_MM) continue;
+            oPlan  =  VghLantern__HipAssembly__PlanDirection(other);
+            neighbours.push({ x : -oPlan.x, y : -oPlan.y });
+        }
+
+        var headPlanes  =  VghLantern__HipAssembly__ConvergencePlanesForMember(
+            hip.End, hipOutDir, basis.Across, neighbours);
+        if (!headPlanes) return null;
+
+        var ends       =  VghLantern__HipAssembly__EndTreatments();
+        var footZ      =  -(Number(ends.CoreExtensionAlongPitchMm) || FALLBACK_CORE_EXTENSION_MM);
+        var footLocal  =  { Point : { x : 0, y : 0, z : footZ }, Normal : { x : 0, y : 0, z : 1 } };
+        var headPosL   =  VghLantern__HipAssembly__PlaneToLocal(headPlanes.Pos, basis);
+        var headNegL   =  VghLantern__HipAssembly__PlaneToLocal(headPlanes.Neg, basis);
+
+        var solid  =  VghLantern__HipAssembly__BuildHollowVMitredSolid(
+            corePart.Faces[0], footLocal, footLocal, headPosL, headNegL, FALLBACK_CORE_SOFT_DEG);
+        if (!solid || !(solid.LocalLengthMm > MIN_HIP_LENGTH_MM)) return null;
+
+        var lenTag    =  String(Math.round(basis.LengthMm * 10));
+        var pitchTag  =  String(Math.round((Number(pitchDegrees) || 0) * 10));
+        var posTag    =  String(Math.round(headPlanes.PosDeg * 10));
+        var negTag    =  String(Math.round(headPlanes.NegDeg * 10));
+
+        solid.PartKey        =  'core';
+        solid.DefinitionTag  =  'L' + lenTag + '_P' + pitchTag + '_A' + posTag + '_' + negTag;
+
+        return {
+            Transform : {
+                Origin      : basis.Origin,
+                XAxis       : basis.Across,
+                YAxis       : basis.Up,
+                ZAxis       : basis.Along,
+                ScaleFactor : 1.0
+            },
+            LengthMm      : basis.LengthMm,
+            LocalLengthMm : solid.LocalLengthMm,
+            DefinitionTag : solid.DefinitionTag,
+            Solid         : solid
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Transform One Hip-Local Solid Into Model Millimetre Coordinates
     // ------------------------------------------------------------
     function VghLantern__HipAssembly__TransformSolidToModel(solid, transform) {
@@ -1457,6 +1848,11 @@ const VghLantern__Geometry__HipAssembly = (function() {
         VghLantern__HipAssembly__RunForPart                  : VghLantern__HipAssembly__RunForPart,
         VghLantern__HipAssembly__EavesCornerPlanes           : VghLantern__HipAssembly__EavesCornerPlanes,
         VghLantern__HipAssembly__BuildCornerClosureSolids    : VghLantern__HipAssembly__BuildCornerClosureSolids,
+        VghLantern__HipAssembly__CoreSectionMaxYMm           : VghLantern__HipAssembly__CoreSectionMaxYMm,
+        VghLantern__HipAssembly__CoreHeadPlumbLengthDeltaMm  : VghLantern__HipAssembly__CoreHeadPlumbLengthDeltaMm,
+        VghLantern__HipAssembly__BuildHollowVMitredSolid     : VghLantern__HipAssembly__BuildHollowVMitredSolid,
+        VghLantern__HipAssembly__ConvergencePlanesForMember  : VghLantern__HipAssembly__ConvergencePlanesForMember,
+        VghLantern__HipAssembly__BuildCoreSolid              : VghLantern__HipAssembly__BuildCoreSolid,
         VghLantern__HipAssembly__TransformSolidToModel       : VghLantern__HipAssembly__TransformSolidToModel
     };
 

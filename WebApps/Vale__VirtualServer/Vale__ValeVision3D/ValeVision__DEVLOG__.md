@@ -1,6 +1,75 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.67 - 16-Dec-2026 - Furnishings Contextual 3D Controls, Freeze-Off Ghosting, 42 New Interior Assets, and Cloud Sync Two-Way Adoption
+
+### Adam: "we need a smarter way to deal with assets so in the furniture tab when its open we have more controls of each asset such as a visibility eye that appears on the selected object and allows you to turn it off and it shows a faded rendition and then hides it entirely from visibility when the furniture tab is closed, and then also a button to allow for move and rotate but contextural to the item you've selected so they appear near the 3d object ... we should probably add all of the furnituyre and decor assets from those models to the standard furniture library."
+
+**What was wrong:**
+- Interior furniture, lighting, fireside stoves, plants and tabletop decor in models such as `64722__Harvey__MaxModel` and `64610__Corrett__InteriorModel` were still baked into static SketchUp tags (`27__ProposedBuilding__Fixtures`, `28__ProposedBuilding__Furniture`, `29__ProposedBuilding__InteriorDecor`), and `55__Furnishings__AssetLibrary` held only 3 outdoor/dining starter assets.
+- Once placed in ValeVision 3D, a piece could only be deleted rather than frozen off in the model, and moving or turning a piece from the UI meant reaching across to the left panel instead of acting contextually beside the 3D object.
+- `template.clone(true)` in `Na__Furnishings__SceneLayer__.js` shared material instances across every copy of the same asset, so fading one piece would have faded every copy of that asset.
+
+**Now:**
+- **42 new interior furniture, lighting, decor and fireside assets ported (`55__Furnishings__AssetLibrary`, 45 total validated assets across 12 categories):**
+  - Expanded `FurnishingsLibrary__Register__.json` (0.0.2) with 7 series (`17_9000` Wood-Burning Stoves, `18_1700` Sideboards, `19_4200` Soft Furnishings, `19_4300` Lamps, `19_4400` Decor Books, `19_4700` Artwork, `19_4800` Fireside) and a 12th category `Fireside` with house-style icon `Icon__FurnishingsCategory__Fireside__.svg`.
+  - Filed Harvey's two new coded SketchUp assets (`18_1015` Cabriole Round Side Table, `19_4801` Fireside Steel Log Store) into `Na__CoreLib__3dAssets`, fixed `Na__ValeVisionMcp__FurnishingsSkpExporter__.rb` (0.0.2) to skip excluded helper entities such as `00__OriginPoint` when measuring geometry bounds and hard edges, and ported all 42 freestanding furniture, chandelier, lamp, plant, vase, artwork, book, cushion and stove assets (`Na__Furnishings__BuildUtil__Library__.py validate` and `index --check`: 45 assets, 0 errors, 0 warnings).
+- **Contextual floating 3D controls beside the selected object (`Na__Furnishings__PlaceTool__.js` 0.0.3, `Na__Furnishings__Styles__Panels__.css` 0.0.2):**
+  - Selecting a piece in 3D or in `In This Project` projects a floating three-button `.na-furn-gizmo` bar (`#naFurnishingsGizmoEye`, `#naFurnishingsGizmoMove`, `#naFurnishingsGizmoRotate`) directly beside the piece's 3D bounding box on screen, clamped cleanly clear of the left panel and viewport edges.
+  - `Visibility Eye` freezes or unfreezes the piece; `Move` supports both click-to-carry and direct press-and-drag across floor or tabletop surfaces; `Rotate` supports both click-to-turn 90 degrees (`Shift+Click` for -90) and direct press-and-drag 15-degree-snap spinning around the footprint centre.
+- **Freeze-Off ghosting while editing, hidden when closed (`Na__Furnishings__SceneData__.js` 0.0.2, `Na__Furnishings__SceneLayer__.js` 0.0.2, `Na__Furnishings__Runtime__.js` 0.0.2, `Na__Furnishings__.js` 0.0.2, `Na__Furnishings__AssetBrowser__.js` 0.1.1):**
+  - Per-piece `Furnishings__Item__Hidden: true` (omitted when false) travels through the item-wise placed-assets save, Undo/Redo history, and MCP tools (`vv3d_furnishings_get`, `vv3d_furnishings_edit`).
+  - `isolateNodeMaterials` clones mesh and fat-line materials per placed piece (preserving `LineMaterial.onBeforeCompile` and the shared `lineResolution` vector and disposing owned clones cleanly) so freezing one armchair fades only that armchair (`FrozenGhostPercent: 78`, dashed selection/hover footprint ring, pass-through surface picking so active pieces never stack onto ghosts).
+  - Closing the Furnishings panel sets `editing = false` and `piece.node.visible = false` on every frozen piece at once, excluding frozen pieces from the Layout Editor content stamp, client views, normal 3D viewing and image exports.
+- **Companion Cloud Sync 0.7.4 upgrade (`12__FurnishingsSync` 0.0.2):**
+  - Automatically adopts standard library components from `27__ProposedBuilding__Fixtures`, `28__ProposedBuilding__Furniture`, and `29__ProposedBuilding__InteriorDecor` groups onto `05__ValeVision__FurnishingsProxies` at exact world pose (with local bounds and upright/unscaled guards that leave project-customised items untouched in their model group), and syncs frozen pieces both ways onto `05__ValeVision__FurnishingsProxies__Frozen` (visibility off in SketchUp, never deleted).
+
+**Changed:**
+- New: `01__AppAssets__ValeVision/UiIcons__MenuIcons__FurnishingsCategories/Icon__FurnishingsCategory__Fireside__.svg`; 42 asset folders and WebP cards under `55__Furnishings__AssetLibrary/`.
+- Changed, app: `02__Src__AppModules/19__System__Furnishings/Na__Furnishings__.js` (0.0.1 -> 0.0.2), `Na__Furnishings__AppConfig__.json` (0.0.2 -> 0.0.3), `02__Core__Data/Na__Furnishings__SceneData__.js` (0.0.1 -> 0.0.2), `03__System__SceneLayer/Na__Furnishings__SceneLayer__.js` (0.0.1 -> 0.0.2), `03__System__SceneLayer/Na__Furnishings__Runtime__.js` (0.0.1 -> 0.0.2), `10__Ui__Panels/Na__Furnishings__AssetBrowser__.js` (0.1.0 -> 0.1.1), `10__Ui__Panels/Na__Furnishings__Styles__Panels__.css` (0.0.1 -> 0.0.2), `20__System__Tools/Na__Furnishings__PlaceTool__.js` (0.0.2 -> 0.0.3), `README__Furnishings__.md`.
+- Changed, library & MCP: `55__Furnishings__AssetLibrary/FurnishingsLibrary__Register__.json` (0.0.1 -> 0.0.2), `FurnishingsLibrary__Index__.json`, `Na__Furnishings__BuildUtil__Library__.py` (0.0.1 -> 0.0.2); `96__Dev__McpServer__Python/Na__ValeVisionMcp__FurnishingsSkpExporter__.rb` (0.0.1 -> 0.0.2), `Na__ValeVisionMcp__Tools__Furnishings__.py` (0.0.1 -> 0.0.2), `Na__ValeVisionMcp__FurnishingsSums__.mjs` (0.0.1 -> 0.0.2), `Na__ValeVisionMcp__Selftest__.py`.
+
+**Checked:**
+- `vv3d_check.py changed` (with `VGH_ESLINT_DIR` installed): syntax and JSON all clean, 0 undeclared names across ESLint, 343-module boot graph and 781 modules clean.
+- `Na__Furnishings__BuildUtil__Library__.py validate` and `index --check`: 45 assets, 0 errors, 0 warnings.
+- `Na__ValeVisionMcp__Selftest__.py`: 92 checks, 0 failed.
+- Live E2E round-trip on disposable scratch SketchUp 2027 clone of `Harvey__MaxModel__1.2.0__.skp` against isolated sandbox port 8046 (`64722__Harvey__MaxModel`, both closed afterwards): verified 25 standard library items auto-adopted from model groups at exact world heights (including coffee-table props at 440..710 mm) while 4 project-customised/scaled items stayed safely untouched in their model groups; verified two-way freeze/unfreeze sync between ValeVision 3D and SketchUp `05__ValeVision__FurnishingsProxies__Frozen`; visually verified in headless Edge with GPU that `.na-furn-gizmo` (`Eye`, `Move`, `Rotate`) floats over the selected 3D armchair, clicking `Eye` turns it into a 22%-opacity faded ghost with dashed ring while the Furnishings panel is open, and closing the panel hides frozen pieces completely (`node.visible === false`).
+
+**Not checked:** Real-project Cloud Sync run on Adam's live SketchUp files (local git changes remain uncommitted).
+
+**Live (Adam: "push to live ensure eveything is live"), 16-Dec-2026 17:19 UTC:** `valevision3d` (job `20261216-171947`, deploy stamp `20261216-171950`, `+169 ~10 -0`, 39.58 MB across `19__System__Furnishings`, `Icon__FurnishingsCategory__Fireside__.svg`, and `55__Furnishings__AssetLibrary`; `valevision3d` and `server-api` both `0.00 MB` pending after push); checked through Cloudflare (`/valevision/` 200, `/valevision/api/health` 200, `/ValeApps__DeployStamp__.json` `20261216-171950` with 179 URLs, and byte-for-byte SHA-256 match across every changed JS, CSS, JSON, SVG, GLB and WebP file; 4 SSH sessions total).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.66 - 16-Dec-2026 - Composite Visible Annotations onto Exported 3D Images
+
+### Adam: "ValeVision 3D - Update the image exporter to compose the new annotations when they are visible in the presentation scene"
+
+**What was wrong:**
+- 2D annotation note cards, numbered badges, leaders and anchor dots live as HTML/SVG page elements over the WebGL canvas, so exporting an image (Download Image in Viewport or Custom mode, Presentation Scenes Batch Download All Images, or Create Drawing) captured only the 3D WebGL canvas and left out every note card.
+- 3D annotation volume edges (`LineSegments2`) did not scale with export resolution during high-resolution tiled exports, so dotted/dashed volume outlines became proportionally thinner at 2K/4K than on screen.
+- Scene-change refreshes in `Na__Annotations__.js` imported the runtime asynchronously on every scene switch, and batch restore (`__BatchRestorePoint__`) did not map back to the active scene's `HideAnnotations` setting.
+
+**Now:**
+- **2D annotation note compositor (`18__System__Annotations/03__System__SceneLayer/Na__Annotations__ExportCompositor__.js`, 0.0.1):**
+  - Lazily loaded through the annotations door (`Na__Annotations__CompositeExport`) after post-processing (`Enhance Whitecard`) on 3D exports only, so crisp note typography and badge colours are never washed out or haloed by Levels/HighPassSharpen, and 2D drawings, Layout Editor sheets and AI Render Layers stay untouched.
+  - Honours `Na__AnnRun__IsOnShow()` (the `Show Annotations` toggle, the active presentation scene's `PresentationMode__Scene__HideAnnotations` flag, and staff editing state), viewer permissions (`Na__AnnData__ForViewer`), and folded badge state (`getFoldedUids()`).
+  - Projects each note's anchor and label using the export's exact aspect ratio (`canvas.width / canvas.height`) and Vertical Perspective Correction shear when active, drawing at WYSIWYG scale (`canvas.height / viewportHeightPx`) so 1K, 2K, 3K and 4K exports match the live viewport's card layout and proportions.
+- **3D volume export line-width compensation (`Na__Annotations__SceneLayer__.js` 0.0.4, `Na__ImageExport__StaticExport__TiledRenderer.js` 1.7.1):**
+  - Scales volume `LineMaterial` edge widths by `profileExportScale` and feeds full output height into `tameDashes` for the duration of a tiled export, restoring live widths in `finally`.
+- **Synchronous scene-change refresh for batch exports (`Na__Annotations__.js` 0.0.3):**
+  - Caches the started runtime reference so switching presentation scenes during `Download All Images` updates annotation visibility synchronously before each scene's capture, and maps `__BatchRestorePoint__` back to the active scene's own `HideAnnotations` setting.
+
+**Changed:**
+- New: `02__Src__AppModules/18__System__Annotations/03__System__SceneLayer/Na__Annotations__ExportCompositor__.js` (0.0.1).
+- Changed: `02__Src__AppModules/18__System__Annotations/Na__Annotations__.js` (0.0.2 -> 0.0.3), `03__System__SceneLayer/Na__Annotations__Runtime__.js` (0.0.2 -> 0.0.3), `03__System__SceneLayer/Na__Annotations__NoteLayer__.js` (0.0.1 -> 0.0.2), `03__System__SceneLayer/Na__Annotations__SceneLayer__.js` (0.0.3 -> 0.0.4), `README__Annotations__.md`; `02__Src__AppModules/30__System__ImageExport/Na__UiFeature__ImageExport__Controls.js`, `Na__ImageExport__StaticExport__TiledRenderer.js` (1.7.0 -> 1.7.1).
+
+**Checked:**
+- `vv3d_check.py changed`: syntax and JSON clean, 343-module boot graph unchanged (compositor is lazy-loaded on export only), 781 modules scanned OK, every import and exported name resolves.
+- Live headless Edge Playwright E2E check on isolated sandbox port 8068 (`64135__Washington`, stopped afterwards): verified 2D note cards, badges, leaders and anchor dots composite onto a 3:2 (`1536x1024`) custom export when annotations are visible in the presentation scene (`19,437` differing pixels vs clean export), omit completely (`0` notes drawn) when `PresentationMode__Scene__HideAnnotations` is true or `Show Annotations` is off, and restore cleanly after `__BatchRestorePoint__`.
+
+**Not checked:** ESLint (`VGH_ESLINT_DIR` unset on this PC); visual inspection in a headed browser and live deploy (uncommitted, not pushed).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.65 - 15-Dec-2026 - Live Collaboration (Agents and People in One Project, No Reload) and the Vale Draftsman MCP Tools
 
 ### Adam: "Can you see the live agent / user interaction updates we made to TrueVision 3D? allowing agents to also use the app, showing a chip and allowing live drawings without the annouing refresh? I want to add the same feature to ValeVision 3d but because its on a live server the agent needs to have access like a user to make live server realtime file edits."

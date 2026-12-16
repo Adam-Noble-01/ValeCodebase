@@ -1,0 +1,71 @@
+{
+    "Asset__Id": "19_4112",
+    "Asset__Name": "Decor Vase, Interior, Hydrangea",
+    "Asset__Description": "Decor Vase, Interior, Hydrangea, 289 x 228 x 364 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4112",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4112__DecorVase__Interior__Hydrangea"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4112__DecorVase__Interior__Hydrangea__Dia130mm_x_H364mm__.skp",
+        "Source__DefinitionName": "19_4112__DecorVase__Interior__Hydrangea__Dia130mm_x_H364mm__#1",
+        "Source__FileSha256": "bef31e6a574b2826c5f64733a4638000bcdb317176a104bb960d3182bc241f45",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 289,
+        "Size__DepthMm": 228,
+        "Size__HeightMm": 364
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -145,
+            -121,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            144,
+            107,
+            364
+        ],
+        "Placement__FootprintCentreMm": [
+            -1,
+            -7
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "vase",
+            "interior",
+            "hydrangea",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4112__DecorVase__Interior__Hydrangea__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1437540,
+            "Version__LineworkBytes": 15368,
+            "Version__Triangles": 17012,
+            "Version__LineSegments": 256,
+            "Version__SourceSha256": "bef31e6a574b2826c5f64733a4638000bcdb317176a104bb960d3182bc241f45",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

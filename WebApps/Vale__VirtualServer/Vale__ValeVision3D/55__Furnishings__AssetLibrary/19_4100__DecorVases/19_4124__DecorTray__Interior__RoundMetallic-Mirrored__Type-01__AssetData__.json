@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4124",
+    "Asset__Name": "Decor Tray, Interior, Round Metallic Mirrored",
+    "Asset__Description": "Decor Tray, Interior, Round Metallic Mirrored, 440 x 440 x 32 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4124",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__Dia440mm_x_H32mm__.skp",
+        "Source__DefinitionName": "19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__Dia440mm_x_H32mm__",
+        "Source__FileSha256": "505f8978ef16935df4ff4bd145c2defe59920ca622009b393123b8408bf902ed",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 440,
+        "Size__DepthMm": 440,
+        "Size__HeightMm": 32
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -220,
+            -220,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            220,
+            220,
+            32
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "tray",
+            "interior",
+            "round",
+            "metallic",
+            "mirrored",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4124__DecorTray__Interior__RoundMetallic-Mirrored__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 124280,
+            "Version__LineworkBytes": 25348,
+            "Version__Triangles": 1144,
+            "Version__LineSegments": 432,
+            "Version__SourceSha256": "505f8978ef16935df4ff4bd145c2defe59920ca622009b393123b8408bf902ed",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

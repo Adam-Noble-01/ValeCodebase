@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "19_4121",
+    "Asset__Name": "Decor Bowl, Interior, Pedestal Ceramic River Stones",
+    "Asset__Description": "Decor Bowl, Interior, Pedestal Ceramic River Stones, 210 x 210 x 79 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4121",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__Dia210mm_x_H78mm__.skp",
+        "Source__DefinitionName": "19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__Dia210mm_x_H78mm__",
+        "Source__FileSha256": "0fc7ad930bd15bf650c5b485b2e0e5ecdb6d5c4cac507ac0076989fea5d01aa1",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 210,
+        "Size__DepthMm": 210,
+        "Size__HeightMm": 79
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -105,
+            -105,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            105,
+            105,
+            79
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "bowl",
+            "interior",
+            "pedestal",
+            "ceramic",
+            "river",
+            "stones",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4121__DecorBowl__Interior__PedestalCeramic-RiverStones__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 168636,
+            "Version__LineworkBytes": 13740,
+            "Version__Triangles": 2108,
+            "Version__LineSegments": 224,
+            "Version__SourceSha256": "0fc7ad930bd15bf650c5b485b2e0e5ecdb6d5c4cac507ac0076989fea5d01aa1",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

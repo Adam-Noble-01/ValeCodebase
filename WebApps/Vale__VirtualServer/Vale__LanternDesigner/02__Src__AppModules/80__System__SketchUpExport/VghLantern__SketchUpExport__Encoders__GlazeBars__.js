@@ -119,22 +119,24 @@ const VghLantern__SketchUpExport__Encoders__GlazeBars = (function() {
 // REGION | Eaves End Treatment
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | The Eaves End Treatment for One Bar of One Part
+    // FUNCTION | The Combined Eaves and Ridge End Treatments for One Bar Part
     // ------------------------------------------------------------
     // Answers where this part's bar actually starts and stops, and whether
-    // either end is cut on a plane rather than square. A bar with no eaves end -
-    // a transom, or a leg running hip to ridge - passes through untouched, as
-    // does any build reaching here without the geometry module.
-    //
-    // Mirrors VghLantern__Env3d__MeshBuilder__GlazeBarComposite's treatment
-    // exactly, minus the conversion to world space that the viewport needs and
-    // this exporter does not.
+    // either end is cut on a plane rather than square. Delegates to
+    // VghLantern__Geometry__GlazeBarAssembly__EndTreatments so the SketchUp
+    // prisms carry the exact same eaves extensions, trim plumb cuts and core
+    // ridge plumb cuts as the 3D viewport and projected drawings.
     //
     // @param partKey  'core' | 'cap' | 'trim'
     // @param bar       One bar record from the GlazeBarSet
     // @return          { StartMm, EndMm, StartPlane, EndPlane }
     function VghLantern__EncodersGlazeBars__EavesTreatment(partKey, bar) {
         var untouched  =  { StartMm: bar.Start, EndMm: bar.End, StartPlane: null, EndPlane: null };
+
+        var BarAssembly  =  window.VghLantern__Geometry__GlazeBarAssembly;
+        if (BarAssembly && typeof BarAssembly.VghLantern__GlazeBarAssembly__EndTreatments === 'function') {
+            return BarAssembly.VghLantern__GlazeBarAssembly__EndTreatments(partKey, bar);
+        }
 
         var Assembly  =  window.VghLantern__Geometry__BaseFrameAssembly;
         if (!Assembly) return untouched;

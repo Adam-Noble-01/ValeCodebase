@@ -928,7 +928,10 @@
         }
         if (key === 'density') state.root.classList.toggle('is-compact', Na__SiSel__GetOption('density') === 'compact');
         if (key && key.startsWith('filter.')) Na__SiShell__PaintFilterButton();
-        if (key === 'linesFollowMesh') Na__SiLink.Na__SiLink__SetPairLinework(Na__SiSel__GetOption('linesFollowMesh') !== false);
+        if (key === 'linesFollowMesh') {
+            Na__SiLink.Na__SiLink__SetPairLinework(Na__SiSel__GetOption('linesFollowMesh') !== false);
+            Na__SiShell__PaintToolbar();
+        }
         if (key === 'sizeBy' || key === 'colourBy') Na__SiShell__PaintMeasureSelects();
         if (key === 'autoRefresh' && Na__SiSel__GetOption('autoRefresh') !== false && state.stale) Na__SiShell__Refresh();
         if (key === 'autoRefresh') Na__SiShell__PaintStatus();
@@ -996,6 +999,11 @@
         const heat = Na__SiShell__State.heat;
         return !!(heat && typeof heat.Na__SiHeat__IsOn === 'function' && heat.Na__SiHeat__IsOn());
     }
+    function Na__SiShell__TogglePairLines() {
+        const next = !(Na__SiSel__GetOption('linesFollowMesh') !== false);
+        Na__SiSel__SetOption('linesFollowMesh', next);
+        Na__SiShell__Say(next ? 'Pair mesh & linework: on' : 'Pair mesh & linework: off');
+    }
     function Na__SiShell__TogglePick() {
         const on = !Na__SiLink.Na__SiLink__IsPicking();
         Na__SiLink.Na__SiLink__SetPickMode(on, (id) => {
@@ -1013,10 +1021,11 @@
     // ------------------------------------------------------------
     function Na__SiShell__PaintToolbar() {
         const p = Na__SiShell__State.parts;
-        if (p.pick)    { p.pick.classList.toggle('is-on', Na__SiLink.Na__SiLink__IsPicking()); p.pick.setAttribute('aria-pressed', String(Na__SiLink.Na__SiLink__IsPicking())); }
-        if (p.isolate) { p.isolate.classList.toggle('is-on', Na__SiLink.Na__SiLink__IsIsolated()); p.isolate.setAttribute('aria-pressed', String(Na__SiLink.Na__SiLink__IsIsolated())); }
-        if (p.density) p.density.classList.toggle('is-on', Na__SiSel__GetOption('density') === 'compact');
-        if (p.heat)    { p.heat.classList.toggle('is-on', Na__SiShell__HeatIsOn()); p.heat.setAttribute('aria-pressed', String(Na__SiShell__HeatIsOn())); }
+        if (p.pick)      { p.pick.classList.toggle('is-on', Na__SiLink.Na__SiLink__IsPicking()); p.pick.setAttribute('aria-pressed', String(Na__SiLink.Na__SiLink__IsPicking())); }
+        if (p.isolate)   { p.isolate.classList.toggle('is-on', Na__SiLink.Na__SiLink__IsIsolated()); p.isolate.setAttribute('aria-pressed', String(Na__SiLink.Na__SiLink__IsIsolated())); }
+        if (p.heat)      { p.heat.classList.toggle('is-on', Na__SiShell__HeatIsOn()); p.heat.setAttribute('aria-pressed', String(Na__SiShell__HeatIsOn())); }
+        if (p.pairLines) { const on = Na__SiSel__GetOption('linesFollowMesh') !== false; p.pairLines.classList.toggle('is-on', on); p.pairLines.setAttribute('aria-pressed', String(on)); }
+        if (p.density)   p.density.classList.toggle('is-on', Na__SiSel__GetOption('density') === 'compact');
     }
     // ------------------------------------------------------------
 
@@ -1471,10 +1480,13 @@
         state.parts.isolate = Na__SiShell__IconButton('Isolate', 'Isolate', 'Show only the selection in 3D (I); Esc leaves', 'na-si-shell__toggle', () => Na__SiShell__ToggleIsolate(), 'Isolate');
         state.parts.heat = Na__SiShell__IconButton('HeatIn3d', 'Heat in 3D', 'Heat in 3D: colour the model by how dense each part is', 'na-si-shell__toggle', () => Na__SiShell__ToggleHeat(), 'Heat in 3D');
         state.parts.heat.setAttribute('aria-pressed', 'false');
+        state.parts.pairLines = Na__SiShell__IconButton('PairLines', 'Pair mesh & linework', 'Pair mesh & linework: hiding, showing or isolating switches the matching mesh and linework together', 'na-si-shell__toggle', () => Na__SiShell__TogglePairLines(), 'Pair lines');
+        state.parts.pairLines.setAttribute('aria-pressed', 'true');
         bar.appendChild(Na__SiShell__El('span', 'na-si-shell__toggle-rule'));         // <-- The 1 px rule after Colour by, in a window 1240 px and wider (U1)
         bar.appendChild(state.parts.pick);
         bar.appendChild(state.parts.isolate);
         bar.appendChild(state.parts.heat);
+        bar.appendChild(state.parts.pairLines);
         bar.appendChild(Na__SiShell__IconButton('Restore', 'Restore', 'Restore: show again what the inspector hid', null, () => Na__SiShell__Restore()));
         bar.appendChild(Na__SiShell__PopoverButton('ViewOptions', 'View options', 'Names, rows, auto refresh, linework, app objects', Na__SiShell__FillViewOptions).wrap);
         bar.appendChild(Na__SiShell__PopoverButton('Export', 'Export', 'Copy or download the tree and the snapshot', Na__SiShell__FillExport).wrap);

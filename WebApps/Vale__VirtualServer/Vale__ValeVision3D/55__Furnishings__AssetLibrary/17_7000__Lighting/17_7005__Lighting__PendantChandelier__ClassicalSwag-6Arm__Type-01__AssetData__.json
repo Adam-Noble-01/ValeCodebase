@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "17_7005",
+    "Asset__Name": "Pendant Chandelier, Classical Swag 6 Arm",
+    "Asset__Description": "Pendant Chandelier, Classical Swag 6 Arm, 1100 x 968 x 992 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_7000__Lighting.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_7005",
+        "Identity__Set": "17",
+        "Identity__Series": "17_7000",
+        "Identity__SeriesFolder": "17_7000__Lighting",
+        "Identity__Category": "Lighting",
+        "Identity__FileStem": "17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__Dia1100mm__.skp",
+        "Source__DefinitionName": "17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__Dia1100mm__",
+        "Source__FileSha256": "2406a4ee898d0005b9cf138c30fcf0329a365c1f43eef47a8f7b4a216a20fc3d",
+        "Source__FileModified": "08-Dec-2026 11:34"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1100,
+        "Size__DepthMm": 968,
+        "Size__HeightMm": 992
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -550,
+            -484,
+            -987
+        ],
+        "Placement__BoundsMaxMm": [
+            550,
+            484,
+            5
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lighting",
+            "pendant",
+            "chandelier",
+            "classical",
+            "swag",
+            "arm"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_7000__Lighting/17_7005__Lighting__PendantChandelier__ClassicalSwag-6Arm__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 474640,
+            "Version__LineworkBytes": 204996,
+            "Version__Triangles": 22296,
+            "Version__LineSegments": 16296,
+            "Version__SourceSha256": "2406a4ee898d0005b9cf138c30fcf0329a365c1f43eef47a8f7b4a216a20fc3d",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

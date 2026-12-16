@@ -246,7 +246,26 @@ const VghLantern__Specification__GlazingSchedule = (function() {
                 BreakZigMm       : Num(draw, 'BreakZigMm'),
                 BreakOverrunMm   : Num(draw, 'BreakOverrunMm'),
                 BreakLineMm      : Num(draw, 'BreakLineMm')
-            }
+            },
+            VentGlazing : (function(vg) {
+                var v  =  vg || {};
+                return {
+                    AssetId               : String(v.AssetId               || '44_1001'),
+                    OuterBarOffsetMm      : Number(v.OuterBarOffsetMm)      || 70.5,
+                    MullionHalfGapMm      : Number(v.MullionHalfGapMm)      || 3.5,
+                    HeadDsMm              : Number(v.HeadDsMm)              || 69.0,
+                    InnerStepDsMm         : Number(v.InnerStepDsMm)         || 582.0,
+                    OuterCillOversailMm   : Number(v.OuterCillOversailMm)   || 92.301,
+                    StandardKerbUpSlopeMm : Number(v.StandardKerbUpSlopeMm) || 631.0,
+                    MinPaneWidthMm        : Number(v.MinPaneWidthMm)        || 60.0,
+                    GlassTypeText         : String(v.GlassTypeText          || 'Stepped Vent DGU (44_1001)'),
+                    ThicknessText         : String(v.ThicknessText          || '20.4 mm'),
+                    PanesText             : String(v.PanesText              || '4 toughened / 6.4 laminated'),
+                    CavityText            : String(v.CavityText             || '10 mm argon filled'),
+                    GlassFillColour       : String(v.GlassFillColour        || '#dcebf5'),
+                    StepLineColour        : String(v.StepLineColour         || '#2b547e')
+                };
+            })(cfg.VentGlazing)
         };
     }
     // ------------------------------------------------------------
@@ -612,17 +631,225 @@ const VghLantern__Specification__GlazingSchedule = (function() {
     // ------------------------------------------------------------
 
 
-    // SUB FUNCTION | Outline and Name Each Roof Vent on the Plan
+    // SUB FUNCTION | Derive Stepped Roof Vent Sash Glazing Units (44_1001, 2x Different Lengths)
     // ------------------------------------------------------------
-    // Where a vent sits there is no glazing unit (its sash glass is the vent's own
-    // part, D11), so without this the plan shows an empty hole that reads as missing
-    // glass. The footprint is read from the layout's own vent cuts and panes, never
-    // worked out again: across its span on the ridge (the long axis), from the ridge
-    // down to the top of the panes the layout shortened under it, or to the eaves
-    // when it runs into the eaves. Plan mm, x right and y back, as the panel rings.
-    function VghLantern__GlazingSchedule__PushPlanVents(primitives, panelSet, rings, toPaper, scale, style) {
+    // Uses the Detail Library 44_3001 / 44_1001 stepped 20.4 mm sash DGU rules
+    // (Outer 4 mm toughened pane oversails bottom cill by 92.301 mm past the inner
+    // 6.4 mm laminated pane) across every bay of every placed roof vent.
+    function VghLantern__GlazingSchedule__BuildVentGlazing(skeleton, barSet, style, startTypeNumber) {
+        var vp  =  barSet ? barSet.VentPlacement : null;
+        if (!vp || !vp.Enabled || !Array.isArray(vp.Vents) || vp.Vents.length === 0) {
+            return { Panels: [], Rows: [], PanelCount: 0, TotalAreaSqM: 0, TotalAreaText: '' };
+        }
+
+        var vg         =  style.VentGlazing;
+        var skMeta     =  (skeleton && skeleton.Meta) || {};
+        var pitchDeg   =  Number(skMeta.PitchDegrees) || 22.5;
+        var pitchRad   =  pitchDeg * (Math.PI / 180);
+        var cosP       =  Math.cos(pitchRad);
+        var sinP       =  Math.sin(pitchRad);
+
+        // Read s0(theta) coefficients from RoofVentRulesLoader when loaded (SSOT), fallback to 44_3001 values
+        var RulesLoad  =  window.VghLantern__AppData__RoofVentRulesLoader;
+        var rules      =  RulesLoad && typeof RulesLoad.VghLantern__RoofVentRulesLoader__GetRules === 'function'
+            ? RulesLoad.VghLantern__RoofVentRulesLoader__GetRules()
+            : null;
+        var dTimber    =  (rules && rules.RidgeDatumS0 && Number(rules.RidgeDatumS0.DTimberMm))     || 28.0;
+        var soffitDep  =  (rules && rules.RidgeDatumS0 && Number(rules.RidgeDatumS0.SoffitDepthMm)) || 45.0;
+        var s0         =  (dTimber + (soffitDep * sinP)) / Math.max(0.1, cosP);
+
+        var alongAxis  =  vp.LongAxis === 'y' ? 'y' : 'x';
+        var rawPanels  =  [];
+        var v, vt, bays, stations, upSlope, deltaSlope, innerLenMm, outerLenMm, sign;
+        var b, x0, x1, paneW, aHead, aStep, aOuter, corners, stepPts, midAlong, midAcross;
+
+        for (v = 0; v < vp.Vents.length; v++) {
+            vt         =  vp.Vents[v];
+            bays       =  Math.max(1, Number(vt.Bays) || 1);
+            stations   =  Array.isArray(vt.BarCentresXmm) && vt.BarCentresXmm.length === bays + 1
+                ? vt.BarCentresXmm
+                : null;
+            if (!stations) continue;
+
+            upSlope    =  (vt.DetailParams && Number(vt.DetailParams.VentUpSlopeMm)) || vg.StandardKerbUpSlopeMm;
+            deltaSlope =  upSlope - vg.StandardKerbUpSlopeMm;
+            innerLenMm =  (vg.InnerStepDsMm - vg.HeadDsMm) + deltaSlope;
+            outerLenMm =  innerLenMm + vg.OuterCillOversailMm;
+            sign       =  (vt.Side === 'front' || vt.Side === 'left') ? -1 : 1;
+
+            aHead      =  sign * ((s0 + vg.HeadDsMm) * cosP);
+            aStep      =  sign * ((s0 + vg.InnerStepDsMm + deltaSlope) * cosP);
+            aOuter     =  sign * ((s0 + vg.InnerStepDsMm + deltaSlope + vg.OuterCillOversailMm) * cosP);
+
+            for (b = 0; b < bays; b++) {
+                x0     =  (b === 0)        ? (Number(stations[b])     + vg.OuterBarOffsetMm) : (Number(stations[b])     + vg.MullionHalfGapMm);
+                x1     =  (b === bays - 1) ? (Number(stations[b + 1]) - vg.OuterBarOffsetMm) : (Number(stations[b + 1]) - vg.MullionHalfGapMm);
+                paneW  =  Math.max(vg.MinPaneWidthMm, x1 - x0);
+
+                corners = [
+                    [x0, aHead],
+                    [x1, aHead],
+                    [x1, aOuter],
+                    [x0, aOuter]
+                ].map(function(q) {
+                    return alongAxis === 'x' ? { x: q[0], y: q[1] } : { x: q[1], y: q[0] };
+                });
+
+                stepPts = [
+                    alongAxis === 'x' ? { x: x0, y: aStep } : { x: aStep, y: x0 },
+                    alongAxis === 'x' ? { x: x1, y: aStep } : { x: aStep, y: x1 }
+                ];
+
+                midAlong  =  (x0 + x1) * 0.5;
+                midAcross =  (aHead + aStep) * 0.5;
+
+                rawPanels.push({
+                    Id            : 'ventPane__' + vt.Id + '__bay' + (b + 1),
+                    VentId        : vt.Id,
+                    Side          : vt.Side || '',
+                    BayIndex      : b + 1,
+                    WidthMm       : paneW,
+                    LengthMm      : outerLenMm,
+                    UnitWidthMm   : paneW,
+                    UnitLengthMm  : innerLenMm,
+                    OversailMm    : vg.OuterCillOversailMm,
+                    AreaSqMm      : paneW * outerLenMm,
+                    UnitAreaSqMm  : paneW * innerLenMm,
+                    PlanRing      : corners,
+                    PlanStepLine  : stepPts,
+                    PlanCentre    : alongAxis === 'x' ? { x: midAlong, y: midAcross } : { x: midAcross, y: midAlong },
+                    Code          : ''
+                });
+            }
+        }
+
+        if (!rawPanels.length) {
+            return { Panels: [], Rows: [], PanelCount: 0, TotalAreaSqM: 0, TotalAreaText: '' };
+        }
+
+        // Group identical vent panes (within 0.5 mm on width, outer length and inner length)
+        var groups  =  [];
+        var i, j, p, match;
+        for (i = 0; i < rawPanels.length; i++) {
+            p      =  rawPanels[i];
+            match  =  null;
+            for (j = 0; j < groups.length; j++) {
+                if (Math.abs(groups[j].WidthMm      - p.WidthMm)      <= 0.5 &&
+                    Math.abs(groups[j].LengthMm     - p.LengthMm)     <= 0.5 &&
+                    Math.abs(groups[j].UnitLengthMm - p.UnitLengthMm) <= 0.5) {
+                    match  =  groups[j];
+                    break;
+                }
+            }
+            if (!match) {
+                match  =  {
+                    WidthMm      : p.WidthMm,
+                    LengthMm     : p.LengthMm,
+                    UnitWidthMm  : p.UnitWidthMm,
+                    UnitLengthMm : p.UnitLengthMm,
+                    OversailMm   : p.OversailMm,
+                    AreaSqMm     : p.AreaSqMm,
+                    UnitAreaSqMm : p.UnitAreaSqMm,
+                    Panels       : [],
+                    VentIds      : []
+                };
+                groups.push(match);
+            }
+            match.Panels.push(p);
+            if (match.VentIds.indexOf(p.VentId) === -1) match.VentIds.push(p.VentId);
+        }
+
+        // Largest outer pane area first (then widest), matching RU numbering rules
+        groups.sort(function(a, b) {
+            if (Math.abs(b.AreaSqMm - a.AreaSqMm) > 1) return b.AreaSqMm - a.AreaSqMm;
+            return b.WidthMm - a.WidthMm;
+        });
+
+        var ventStyle  =  Object.assign({}, style, {
+            GlassFill : vg.GlassFillColour,
+            StepLine  : vg.StepLineColour
+        });
+        var rows       =  [];
+        var totalSqMm  =  0;
+        var g, code, w, outL, innL, stepY, typeObj, lenText, unitLenText, widText, areaText, unitAreaText;
+
+        for (i = 0; i < groups.length; i++) {
+            g       =  groups[i];
+            code    =  'RU' + String(startTypeNumber + i + 1).padStart(2, '0');
+            for (j = 0; j < g.Panels.length; j++) g.Panels[j].Code = code;
+
+            w       =  g.WidthMm;
+            outL    =  g.LengthMm;
+            innL    =  g.UnitLengthMm;
+            stepY   =  Math.max(0, outL - innL);
+            typeObj =  {
+                Code                : code,
+                WidthMm             : w,
+                LengthMm            : outL,
+                UnitWidthMm         : w,
+                UnitLengthMm        : innL,
+                OuterOutline2d      : [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: outL }, { x: 0, y: outL }],
+                Outline2d           : [{ x: 0, y: stepY }, { x: w, y: stepY }, { x: w, y: outL }, { x: 0, y: outL }],
+                Edges               : [
+                    { Kind: 'eaves', LengthMm: w },
+                    { Kind: 'bar',   LengthMm: outL },
+                    { Kind: 'ridge', LengthMm: w },
+                    { Kind: 'bar',   LengthMm: outL }
+                ],
+                CornerAnglesDegrees : [90, 90, 90, 90]
+            };
+
+            lenText       =  VghLantern__GlazingSchedule__Mm(outL, style);
+            unitLenText   =  VghLantern__GlazingSchedule__Mm(innL, style);
+            widText       =  VghLantern__GlazingSchedule__Mm(w, style);
+            areaText      =  VghLantern__GlazingSchedule__SqM(g.AreaSqMm, style);
+            unitAreaText  =  VghLantern__GlazingSchedule__SqM(g.UnitAreaSqMm, style);
+            totalSqMm    +=  g.AreaSqMm * g.Panels.length;
+
+            rows.push({
+                Code            : code,
+                IsVentGlazing   : true,
+                AssetId         : vg.AssetId,
+                VentIds         : g.VentIds.slice(),
+                Quantity        : g.Panels.length,
+                LengthText      : lenText,
+                UnitLengthText  : style.UnitPrefix + unitLenText,
+                InnerLengthText : unitLenText,
+                OversailText    : VghLantern__GlazingSchedule__Mm(g.OversailMm, style),
+                WidthText       : widText,
+                UnitWidthText   : '',
+                AreaText        : areaText,
+                UnitAreaText    : unitAreaText !== areaText ? style.UnitPrefix + unitAreaText : '',
+                GlassTypeText   : vg.GlassTypeText,
+                GlassPanesText  : vg.PanesText,
+                ThicknessText   : vg.ThicknessText,
+                CavityText      : vg.CavityText,
+                Drawing         : VghLantern__GlazingSchedule__BuildPanelDrawing(typeObj, ventStyle)
+            });
+        }
+
+        return {
+            Panels        : rawPanels,
+            Rows          : rows,
+            PanelCount    : rawPanels.length,
+            TotalAreaSqM  : totalSqMm / SQMM_PER_SQM,
+            TotalAreaText : VghLantern__GlazingSchedule__SqM(totalSqMm, style) + style.AreaSuffix
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Outline and Name Each Roof Vent on the Plan (With Optional Sash Glazing Panes)
+    // ------------------------------------------------------------
+    // When ventGlazing is null (Preview & Send contract), renders the existing
+    // dashed vent outline + centred label untouched. When ventGlazing is supplied
+    // (Glass Shop department plan), draws every stepped vent bay glass pane inside
+    // each vent opening, its dashed inner-pane step line, its RU code bubble, and
+    // a small corner vent tag so nothing overlaps.
+    function VghLantern__GlazingSchedule__PushPlanVents(primitives, panelSet, rings, toPaper, scale, style, ventGlazing, fixedBubbleR) {
         var cuts  =  (panelSet.Meta && Array.isArray(panelSet.Meta.VentCuts)) ? panelSet.Meta.VentCuts : [];
         var cfg   =  style.Plan;
+        var hasVentPanes  =  !!(ventGlazing && Array.isArray(ventGlazing.Panels) && ventGlazing.Panels.length > 0);
         var i, c, j, k, panel, along, across, sign, lower, sum, count, a, label, box, wPaper, hPaper, textW, textH;
 
         for (i = 0; i < cuts.length; i++) {
@@ -659,6 +886,40 @@ const VghLantern__Specification__GlazingSchedule = (function() {
             box     =  VghLantern__GlazingSchedule__Bounds(points.map(function(p) { return { x : p[0], y : p[1] }; }));
             wPaper  =  box.MaxX - box.MinX;
             hPaper  =  box.MaxY - box.MinY;
+
+            if (hasVentPanes) {
+                // Draw each stepped vent bay glass pane inside this vent opening
+                var vg    =  style.VentGlazing;
+                var mine  =  ventGlazing.Panels.filter(function(vp) { return vp.VentId === c.VentId; });
+                var vpIdx, vp, pPts, sPts, pBox, pW, pH, vR, vFont, ctr;
+                for (vpIdx = 0; vpIdx < mine.length; vpIdx++) {
+                    vp    =  mine[vpIdx];
+                    pPts  =  vp.PlanRing.map(toPaper);
+                    sPts  =  vp.PlanStepLine.map(toPaper);
+                    primitives.push({ Kind : KIND_POLYGON, Points : pPts, Fill : vg.GlassFillColour,
+                                      Stroke : style.Ink, StrokeMm : cfg.PanelLineMm, Dash : null, Ref : vp.Id });
+                    primitives.push({ Kind : KIND_POLYLINE, Points : sPts, Stroke : vg.StepLineColour,
+                                      StrokeMm : 0.2, Dash : [1.0, 0.7] });
+
+                    pBox  =  VghLantern__GlazingSchedule__Bounds(pPts.map(function(q) { return { x : q[0], y : q[1] }; }));
+                    pW    =  pBox.MaxX - pBox.MinX;
+                    pH    =  pBox.MaxY - pBox.MinY;
+                    vR    =  Math.max(cfg.BubbleMinMm * 0.88, Math.min(fixedBubbleR || cfg.BubbleMaxMm, Math.min(pW, pH) * 0.42));
+                    vFont =  vR * cfg.BubbleFont;
+                    ctr   =  toPaper(vp.PlanCentre);
+                    primitives.push({ Kind : KIND_CIRCLE, Cx : ctr[0], Cy : ctr[1], R : vR,
+                                      Fill : style.BubbleFill, Stroke : vg.StepLineColour, StrokeMm : cfg.BubbleLineMm + 0.08, Ref : vp.Id });
+                    VghLantern__GlazingSchedule__PushCentredText(primitives, ctr[0], ctr[1], vp.Code, vFont, vg.StepLineColour, 'bold');
+                }
+                // Compact corner vent id tag near the ridge edge, clear of bay bubbles
+                var tagFont  =  Math.min(cfg.VentFontMm, 1.85);
+                var tagY     =  sign > 0 ? (box.MaxY - 0.6) : (box.MinY + (tagFont * CAP_HEIGHT_RATIO) + 0.6);
+                if (wPaper > 6 && hPaper > 5) {
+                    VghLantern__GlazingSchedule__PushText(primitives, box.MinX + 0.8, tagY, c.VentId, tagFont, cfg.VentColour, 'left', 'bold');
+                }
+                continue;
+            }
+
             textH   =  cfg.VentFontMm * CAP_HEIGHT_RATIO;
             label   =  cfg.VentLabel.replace('{id}', c.VentId);
             textW   =  VghLantern__GlazingSchedule__TextWidthMm(label, cfg.VentFontMm);
@@ -679,7 +940,7 @@ const VghLantern__Specification__GlazingSchedule = (function() {
     // box rather than drawn to a scale: the plan identifies panels, the table sizes
     // them. Each panel is drawn as its top pane outline seen from above (the glass
     // a person standing over the roof sees), inside the outer upstand outline.
-    function VghLantern__GlazingSchedule__BuildPlan(panelSet, skeleton, style) {
+    function VghLantern__GlazingSchedule__BuildPlan(panelSet, skeleton, style, ventGlazing) {
         var cfg       =  style.Plan;
         var meta      =  skeleton.Meta || {};
         var halfW     =  (Number(meta.WidthMm) || 0) / 2;
@@ -738,7 +999,7 @@ const VghLantern__Specification__GlazingSchedule = (function() {
                               Stroke : style.Ink, StrokeMm : cfg.PanelLineMm, Dash : null, Ref : panel.Id });
         });
 
-        VghLantern__GlazingSchedule__PushPlanVents(primitives, panelSet, rings, toPaper, scale, style);
+        VghLantern__GlazingSchedule__PushPlanVents(primitives, panelSet, rings, toPaper, scale, style, ventGlazing || null, radius);
 
         panelSet.Panels.forEach(function(panel, i) {
             var centre  =  toPaper(centres[i]);
@@ -1292,12 +1553,20 @@ const VghLantern__Specification__GlazingSchedule = (function() {
             CavityText    : buildUp.HasBuildUp ? (buildUp.CavityText || '-') + (buildUp.IsProvisional ? style.Marker : '') : style.NoBuildUp,
             IsProvisional : buildUp.IsProvisional,
             HasBuildUp    : buildUp.HasBuildUp,
-            Plan          : null,
-            Rows          : [],
-            TotalAreaSqM  : 0,
-            TotalAreaText : '',
-            TotalLabel    : '',
-            Warnings      : []
+            Plan                  : null,
+            DepartmentPlan        : null,
+            Rows                  : [],
+            VentRows              : [],
+            VentPanelCount        : 0,
+            VentTotalAreaSqM      : 0,
+            VentTotalAreaText     : '',
+            TotalAreaSqM          : 0,
+            TotalAreaText         : '',
+            TotalLabel            : '',
+            CombinedPanelCount    : 0,
+            CombinedTotalAreaSqM  : 0,
+            CombinedTotalAreaText : '',
+            Warnings              : []
         };
 
         if (!Solver || !Bars || !Layout) {
@@ -1321,7 +1590,17 @@ const VghLantern__Specification__GlazingSchedule = (function() {
             schedule.Warnings.push('The glazing spec "' + (spec || 'none') + '" has no glass build-up, so its thickness and cavity print as ' + style.NoBuildUp + '.');
         }
 
-        schedule.Plan  =  VghLantern__GlazingSchedule__BuildPlan(panelSet, skeleton, style);
+        schedule.Plan  =  VghLantern__GlazingSchedule__BuildPlan(panelSet, skeleton, style, null);
+
+        // Roof vent sash stepped glazing (44_1001, 2 panes of different lengths per vent bay unit)
+        var ventGlazing  =  VghLantern__GlazingSchedule__BuildVentGlazing(skeleton, barSet, style, panelSet.Types.length);
+        schedule.VentRows          =  ventGlazing.Rows;
+        schedule.VentPanelCount    =  ventGlazing.PanelCount;
+        schedule.VentTotalAreaSqM  =  ventGlazing.TotalAreaSqM;
+        schedule.VentTotalAreaText =  ventGlazing.TotalAreaText;
+        schedule.DepartmentPlan    =  ventGlazing.PanelCount > 0
+            ? VghLantern__GlazingSchedule__BuildPlan(panelSet, skeleton, style, ventGlazing)
+            : schedule.Plan;
 
         // THE GLASS AREA | Each unit's top pane, the sealed unit's beneath where it
         // differs, and the total glass of every unit on the lantern (Adam, 20-Oct-2026:
@@ -1355,6 +1634,9 @@ const VghLantern__Specification__GlazingSchedule = (function() {
         schedule.TotalAreaSqM   =  totalSqMm / SQMM_PER_SQM;
         schedule.TotalAreaText  =  VghLantern__GlazingSchedule__SqM(totalSqMm, style) + style.AreaSuffix;
         schedule.TotalLabel     =  style.TotalLabel.replace('{count}', String(panelSet.Panels.length));
+        schedule.CombinedPanelCount    =  panelSet.Panels.length + ventGlazing.PanelCount;
+        schedule.CombinedTotalAreaSqM  =  schedule.TotalAreaSqM + ventGlazing.TotalAreaSqM;
+        schedule.CombinedTotalAreaText =  VghLantern__GlazingSchedule__SqM((totalSqMm + (ventGlazing.TotalAreaSqM * SQMM_PER_SQM)), style) + style.AreaSuffix;
 
         return schedule;
     }

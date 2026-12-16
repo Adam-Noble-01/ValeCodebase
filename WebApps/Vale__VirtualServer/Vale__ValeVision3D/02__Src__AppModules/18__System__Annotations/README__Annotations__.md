@@ -12,7 +12,7 @@ Adam, 11-Dec-2026: "Add a 3d annotations system similar to the system used in Va
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Picture or aid? | **A volume is a picture element** in the 3D view (its faces and fat-line edges are in the scene). **A note is an aid:** an HTML card over the canvas, so no export, thumbnail, video or sheet prints it. The tools' previews, size chips and the measurements box are aids |
+| 1 | Picture or aid? | **A volume is a picture element** in the 3D view (its faces and fat-line edges are in the scene, with edge widths scaled during tiled exports). **A note is an HTML/SVG overlay on screen** and is composited onto 3D Image Exports (Download Image, Batch Download All Images, Create Drawing) when annotations are on show in the active presentation scene (v2.99.66); never on thumbnails, videos, 2D drawings, Layout Editor sheets or AI Render Layers. The tools' previews, size chips and the measurements box are aids |
 | 2 | Which render paths? | Volumes: every perspective render of the scene. Hidden for every orthographic camera, so never on a plan, section or elevation. The Layout Editor's snapshot fingerprint carries the annotations stamp, so a sheet's 3D picture redraws when a volume changes |
 | 3 | Does it move on its own? | No. Every change calls the render request; note cards follow the camera through the app's render hook |
 | 4 | Both engines? | Yes. Volumes are on layer 1 (recipe a): drawn by the scene render in PureEngine and MaxEngine, out of the normal, depth and profile captures, so they take no black outline. Seen in both, 11-Dec-2026 |
@@ -44,8 +44,9 @@ Adam, 11-Dec-2026: "Add a 3d annotations system similar to the system used in Va
 | `02__Core__Data/Na__Annotations__VolumeMaths__.js` | `Na__AnnBox` | Pure sums: the grid, the base plane, the three clicks, a face under a ray, push and pull |
 | `02__Core__Data/Na__Annotations__VcbParse__.js` | `Na__AnnVcb` | Typed sizes to mm |
 | `02__Core__Data/Na__Annotations__History__.js` | `Na__AnnHist` | Undo and Redo |
-| `03__System__SceneLayer/Na__Annotations__SceneLayer__.js` | `Na__AnnLayer` | Volumes in the scene: faces, fat-line edges, the dash cap |
+| `03__System__SceneLayer/Na__Annotations__SceneLayer__.js` | `Na__AnnLayer` | Volumes in the scene: faces, fat-line edges, the dash cap, export line-width scale |
 | `03__System__SceneLayer/Na__Annotations__NoteLayer__.js` | `Na__AnnNotes` | Note cards and leaders over the canvas |
+| `03__System__SceneLayer/Na__Annotations__ExportCompositor__.js` | `Na__AnnExport` | Composites visible 2D note cards, leaders and anchor dots onto 3D image exports |
 | `03__System__SceneLayer/Na__Annotations__Runtime__.js` | `Na__AnnRun` | Makes both layers and keeps them in line with the project's object |
 | `10__Ui__Panels/Na__Annotations__MenuSection__.js` | `Na__AnnMenu` | Tools & Settings > Annotations: Show Annotations, and the staff panel |
 | `10__Ui__Panels/Na__Annotations__PanelShell__.js` | `Na__AnnShell` | The panel's frame: Save, Undo, Redo, the unsaved-work question |
@@ -71,4 +72,4 @@ Outside this folder, for this system only: `96__Dev__McpServer__Python/Na__ValeV
 - **On show is three things:** the Show Annotations tick, the scene on show, and whether the staff panel is open. Ask `Na__AnnRun__IsOnShow`, never the tick alone.
 - **An edge is found from triangles.** The side two triangles of one flat face share is a diagonal and is left out (`Na__AnnSnap__RealSides`); a face and its back sharing a side is still a real edge.
 - **Volumes always draw in front of the model (v2.99.37):** no depth test on faces or edges, drawn last. Never give them one back: a line lying in a wall is lost in it.
-- **Notes never print, and show through walls.** Both are open questions for Adam, not oversights.
+- **Notes print on 3D Image Exports when on show (v2.99.66), and still show through walls.** Whether notes should occlude behind walls remains an open question for Adam.

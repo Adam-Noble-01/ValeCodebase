@@ -630,6 +630,55 @@ const VghLantern__AppData__ProjectFileManager = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Await All Queued and In-Flight Saves (Before Reloading for an Update)
+    // ------------------------------------------------------------
+    // Resolves { ok: true } once every active save chain has completed, or
+    // { ok: false, error } if an unresolved save conflict or write failure exists.
+    function VghLantern__ProjectFileManager__FlushPendingSaves() {
+        var conflictIds  =  Object.keys(VghLantern__ProjectFileManager__Conflicts);
+        if (conflictIds.length) {
+            return Promise.resolve({
+                ok    : false,
+                error : 'A save conflict needs your decision before reloading.'
+            });
+        }
+
+        var ids      =  Object.keys(VghLantern__ProjectFileManager__SaveChains);
+        var pending  =  Object.keys(VghLantern__ProjectFileManager__PendingSave);
+        var i, id;
+        for (i = 0; i < pending.length; i++) {
+            id  =  pending[i];
+            if (ids.indexOf(id) < 0) ids.push(id);
+        }
+
+        if (!ids.length) return Promise.resolve({ ok: true });
+
+        var tasks  =  ids.map(function(libId) {
+            var chain  =  VghLantern__ProjectFileManager__SaveChains[libId] || Promise.resolve({ ok: true });
+            return chain.then(function(res) {
+                if (VghLantern__ProjectFileManager__PendingSave[libId]) {
+                    return VghLantern__ProjectFileManager__FlushSave(libId);
+                }
+                return res || { ok: true };
+            });
+        });
+
+        return Promise.all(tasks).then(function(results) {
+            for (var j = 0; j < results.length; j++) {
+                var r  =  results[j];
+                if (r && r.ok === false && r.error !== 'view only') {
+                    return { ok: false, error: r.error || 'Could not save pending changes before reloading.' };
+                }
+            }
+            if (Object.keys(VghLantern__ProjectFileManager__Conflicts).length) {
+                return { ok: false, error: 'A save conflict needs your decision before reloading.' };
+            }
+            return { ok: true };
+        });
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Delete a Design (the library project and its other apps' work stay)
     // ------------------------------------------------------------
     function VghLantern__ProjectFileManager__DeleteProject(libraryId) {
@@ -752,6 +801,7 @@ const VghLantern__AppData__ProjectFileManager = (function() {
         VghLantern__ProjectFileManager__LoadProject          : VghLantern__ProjectFileManager__LoadProject,
         VghLantern__ProjectFileManager__FetchProject         : VghLantern__ProjectFileManager__FetchProject,
         VghLantern__ProjectFileManager__SaveProject          : VghLantern__ProjectFileManager__SaveProject,
+        VghLantern__ProjectFileManager__FlushPendingSaves    : VghLantern__ProjectFileManager__FlushPendingSaves,
         VghLantern__ProjectFileManager__DeleteProject        : VghLantern__ProjectFileManager__DeleteProject,
         VghLantern__ProjectFileManager__SyncFromServer       : VghLantern__ProjectFileManager__SyncFromServer,
         VghLantern__ProjectFileManager__SearchLibrary        : VghLantern__ProjectFileManager__SearchLibrary,

@@ -2,7 +2,7 @@
     "Furnishings__AppConfig__Meta": {
         "Meta__FileName"    : "Na__Furnishings__AppConfig__.json",
         "Meta__Description" : "The furnishings system's defaults. A project's Furnishings__SceneData is born with a full copy of the scene data block, and from then on the project's own values win. Nothing here is fetched on a project with nothing placed, unless staff open the menu.",
-        "Meta__Version"     : "0.0.2",
+        "Meta__Version"     : "0.0.3",
         "Meta__Created"     : "25-Nov-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
 
@@ -27,8 +27,10 @@
     },
 
     "Furnishings__Transparency__Config": {
-        "Furnishings__Transparency__Description" : "The Transparency slider. At 0 nothing changes: the pieces keep the model's own opaque materials.",
-        "Furnishings__Transparency__MaxPercent"  : 90
+        "Furnishings__Transparency__Description"            : "The Transparency slider, and the ghost look of a piece frozen off while the Furnishings panel is open.",
+        "Furnishings__Transparency__MaxPercent"             : 90,
+        "Furnishings__Transparency__FrozenGhostPercent"     : 78,
+        "Furnishings__Transparency__FrozenGhostPercentNote" : "How transparent a frozen-off piece (Hidden true) draws while the Furnishings panel is open: faded so staff can still see, select, move and unhide it, then hidden completely once the panel closes."
     },
 
     "Furnishings__DevTools__Config": {
@@ -66,13 +68,15 @@
     },
 
     "Furnishings__Ring__Config": {
-        "Furnishings__Ring__Description" : "What shows round a piece being interacted with: its footprint, padded, on the tools' 2D canvas over the model, so it can never print. People's colours, so the three systems read as one family.",
-        "Furnishings__Ring__Stroke"      : "#5F7A91",
-        "Furnishings__Ring__StrokePx"    : 2,
-        "Furnishings__Ring__DashPx"      : [7, 5],
-        "Furnishings__Ring__Fill"        : "rgba(95, 122, 145, 0.16)",
-        "Furnishings__Ring__HoverStroke" : "rgba(95, 122, 145, 0.65)",
-        "Furnishings__Ring__HoverFill"   : "rgba(95, 122, 145, 0.08)",
-        "Furnishings__Ring__FootDotPx"   : 5
+        "Furnishings__Ring__Description"  : "What shows round a piece being interacted with: its footprint, padded, on the tools' 2D canvas over the model, so it can never print. People's colours, so the three systems read as one family.",
+        "Furnishings__Ring__Stroke"       : "#5F7A91",
+        "Furnishings__Ring__StrokePx"     : 2,
+        "Furnishings__Ring__DashPx"       : [7, 5],
+        "Furnishings__Ring__Fill"         : "rgba(95, 122, 145, 0.16)",
+        "Furnishings__Ring__HoverStroke"  : "rgba(95, 122, 145, 0.65)",
+        "Furnishings__Ring__HoverFill"    : "rgba(95, 122, 145, 0.08)",
+        "Furnishings__Ring__FrozenStroke" : "rgba(95, 122, 145, 0.55)",
+        "Furnishings__Ring__FrozenDashPx" : [5, 4],
+        "Furnishings__Ring__FootDotPx"    : 5
     }
 }

@@ -77,6 +77,15 @@ ValeVision and ValeVision 3D.
   layout both follow, so the preview and the PDF break at the same rows). Thickness and cavity come from
   `VghLantern__Glazing__Options__Config__BuildUps` in the main config, provisional typical values marked * until Vale's
   glazing panel design confirms them. `60__Dev__WebBuildUtils\VghLantern__DevCheck__GlazingSchedule__.cjs` proves it.
+- **Factory Department Specification Sheets (v0.10.28):** the Specification tab opens on a Factory Department landing page
+  with bespoke Vale SVG buttons for **Project Overview** plus the six factory sub-departments: **Timber Shop** (Saw Mill
+  and Wood Machine Shop), **Glass Shop**, **Metal Shop** (Aluminium Metalwork and Leadwork), **Paint Shop**, **Pre-Assembly**,
+  and **Shipping** (future expansion). Pure millimetre derivation lives in
+  `04__MathUtils__LanternGeometry\VghLantern__Geometry__ManufacturingTakeoff__.js`, using approved material-class part
+  codes (`ST`, `DT`, `PT`, `SM`, `AL`, `LD`, `HW`, alongside `RU`); diagrammatic cutting sheets render lazily on demand via
+  `35__System__SpecificationMode\VghLantern__Specification__DiagramPrimitives__.js` and `...FactorySheets__.js`, with
+  editable per-row `Description` comments saved in `Lantern__Notes__Config__SpecRowDescriptions`.
+  `60__Dev__WebBuildUtils\VghLantern__DevCheck__ManufacturingSpecs__.cjs` proves it.
 - **Measuring in the 3D View (v0.10.1):** the **Measure** section of the 3D View Tools menu audits the built model.
   **Vertex to Vertex** boxes the corner nearest the cursor (AutoCAD's endpoint square); **Face to Face** puts a ring on
   the face under it (Polycam's reticle). From the first point the red, green and blue axes (SketchUp's colours: model

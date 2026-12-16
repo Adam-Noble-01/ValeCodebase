@@ -288,7 +288,14 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
                 if (hipPart.PartKey === 'beam') {
                     hipRunMm  =  Math.max(0, hipTotalMm - (beamLoss * hipCount));
                 } else if (hipPart.PartKey === 'core') {
-                    hipRunMm  =  hipTotalMm + (coreGain * hipCount);
+                    var coreHeadGain  =  0;
+                    if (typeof HipGeometry.VghLantern__HipAssembly__CoreHeadPlumbLengthDeltaMm === 'function'
+                        && Array.isArray(hipMembers)) {
+                        for (var hc = 0; hc < hipMembers.length; hc++) {
+                            coreHeadGain  +=  HipGeometry.VghLantern__HipAssembly__CoreHeadPlumbLengthDeltaMm(hipMembers[hc]);
+                        }
+                    }
+                    hipRunMm  =  hipTotalMm + (coreGain * hipCount) + coreHeadGain;
                 } else {
                     hipRunMm  =  hipTotalMm + (coverGain * hipCount);          // <-- Blocking and flashing oversail to the glass edge
                 }
@@ -344,37 +351,44 @@ const VghLantern__Geometry__QuantityTakeoff = (function() {
     // ------------------------------------------------------------
 
 
-    // HELPER FUNCTION | Apply the Per-Part Eaves End Adjustment to Bar Lengths
+    // HELPER FUNCTION | Apply Per-Part Eaves and Ridge End Adjustments to Bar Lengths
     // ------------------------------------------------------------
     // Returns { Members, TotalMm }: the same bar records where no adjustment
     // applies, shallow copies with an adjusted LengthMm where one does. The
-    // delta comes from the BaseFrameAssembly geometry module - core and cap
-    // extensions along the pitch, trim plumb cut to the long point - so this
-    // list and the 3D solids are cut by one set of maths. Without the module
-    // the datum lengths pass through untouched.
+    // eaves delta comes from BaseFrameAssembly (core and cap extensions along
+    // the pitch, trim plumb cut to the long point) and the ridge plumb cut long
+    // point delta for the aluminium core comes from GlazeBarAssembly, so this
+    // cutting list, the 3D solids and the SketchUp prisms share one set of maths.
     function VghLantern__QuantityTakeoff__AdjustedBarMembers(partKey, members, eavesLevelMm, trimDepthMm) {
-        var Assembly  =  window.VghLantern__Geometry__BaseFrameAssembly;
-        var out       =  [];
-        var totalMm   =  0;
-        var i, bar, deltaMm;
+        var Assembly     =  window.VghLantern__Geometry__BaseFrameAssembly;
+        var BarAssembly  =  window.VghLantern__Geometry__GlazeBarAssembly;
+        var out          =  [];
+        var totalMm      =  0;
+        var i, bar, eavesDeltaMm, ridgeDeltaMm, deltaMm;
 
         for (i = 0; i < members.length; i++) {
-            bar      =  members[i];
-            deltaMm  =  Assembly
+            bar           =  members[i];
+            eavesDeltaMm  =  Assembly
                 ? Assembly.VghLantern__BaseFrameAssembly__PartLengthDeltaMm(partKey, bar, eavesLevelMm, trimDepthMm)
                 : 0;
+            ridgeDeltaMm  =  (BarAssembly && typeof BarAssembly.VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm === 'function')
+                ? BarAssembly.VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm(partKey, bar)
+                : 0;
+            deltaMm       =  eavesDeltaMm + ridgeDeltaMm;
 
             if (deltaMm === 0) {
                 out.push(bar);
             } else {
                 out.push({
-                    Id       : bar.Id,
-                    Role     : bar.Role,
-                    SlopeKey : bar.SlopeKey,
-                    Start    : bar.Start,
-                    End      : bar.End,
-                    EavesEnd : bar.EavesEnd,
-                    LengthMm : bar.LengthMm + deltaMm
+                    Id           : bar.Id,
+                    Role         : bar.Role,
+                    SlopeKey     : bar.SlopeKey,
+                    Start        : bar.Start,
+                    End          : bar.End,
+                    EavesEnd     : bar.EavesEnd,
+                    UpperEnd     : bar.UpperEnd,
+                    UpperEndKind : bar.UpperEndKind,
+                    LengthMm     : bar.LengthMm + deltaMm
                 });
             }
             totalMm  +=  out[out.length - 1].LengthMm;

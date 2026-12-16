@@ -32,6 +32,11 @@
 # -----------------------------------------------------------------------------
 #
 # DEVELOPMENT LOG:
+# 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+# - na_geometry_bounds and na_hard_edges skip entities excluded by the GLB Builder
+#   (Na__Helpers__EntityExcluded?, such as 00__OriginPoint datum crosses inside
+#   standard components), so bounds match the exported GLB pair to 0.0 mm.
+#
 # 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 # - Initial build.
 #
@@ -105,8 +110,8 @@ module Na__FurnishingsSkpExporter
         line_path = File.join(staging_dir, "#{code}__LineworkModel__.glb")
         mesh_ok   = builder.Na__GlbEngine__ExportEntitiesToGlb([instance], mesh_path) && File.exist?(mesh_path)
         line_ok   = builder.Na__LineworkEngine__ExportLineworkToGlb([instance], line_path) && File.exist?(line_path)
-        hard      = na_hard_edges(definition.entities)
-        bounds    = na_geometry_bounds(definition)                                # <-- What the pair holds, not definition.bounds, which can be stale (18_9002: 4.4 mm high)
+        hard      = na_hard_edges(definition.entities, builder)
+        bounds    = na_geometry_bounds(definition, builder)                       # <-- What the pair holds, not definition.bounds, which can be stale (18_9002: 4.4 mm high)
         cached    = definition.bounds
 
         # NO LINEWORK IS RIGHT WHEN NOTHING IS HARD | The builder writes no file when every edge is
@@ -135,22 +140,27 @@ module Na__FurnishingsSkpExporter
     # which can be bigger than anything in it: 18_9002's said 1101.03 mm high, its geometry 1096.63.
     # Each definition's points are read once and transformed for every instance of it.
     # ---------------------------------------------------------------
-    def self.na_geometry_bounds(definition)
+    def self.na_excluded?(builder, entity)
+        builder && builder.respond_to?(:Na__Helpers__EntityExcluded?) && builder.Na__Helpers__EntityExcluded?(entity)
+    end
+
+    def self.na_geometry_bounds(definition, builder = nil)
         box = Geom::BoundingBox.new
-        na_add_points(definition.entities, Geom::Transformation.new, box, {}, true)
+        na_add_points(definition.entities, Geom::Transformation.new, box, {}, true, builder)
         box.empty? ? definition.bounds : box
     end
 
-    def self.na_add_points(entities, transformation, box, cache, shown)
+    def self.na_add_points(entities, transformation, box, cache, shown, builder = nil)
         faces, edges = cache[[entities.object_id, shown]] ||= begin
-            face_points = entities.grep(Sketchup::Face).flat_map(&:vertices).uniq.map(&:position)
-            edge_points = shown ? entities.grep(Sketchup::Edge).reject { |e| e.soft? || e.smooth? || e.hidden? }.flat_map(&:vertices).uniq.map(&:position) : []
+            face_points = entities.grep(Sketchup::Face).reject { |f| na_excluded?(builder, f) }.flat_map(&:vertices).uniq.map(&:position)
+            edge_points = shown ? entities.grep(Sketchup::Edge).reject { |e| e.soft? || e.smooth? || e.hidden? || na_excluded?(builder, e) }.flat_map(&:vertices).uniq.map(&:position) : []
             [face_points, edge_points]
         end
         (faces + edges).each { |point| box.add(point.transform(transformation)) }
         entities.each do |entity|
             next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-            na_add_points(entity.definition.entities, transformation * entity.transformation, box, cache, shown && !entity.hidden?)
+            next if na_excluded?(builder, entity)
+            na_add_points(entity.definition.entities, transformation * entity.transformation, box, cache, shown && !entity.hidden?, builder)
         end
     end
     # ------------------------------------------------------------
@@ -158,14 +168,15 @@ module Na__FurnishingsSkpExporter
 
     # FUNCTION | The Edges the Linework Would Draw: Not Soft, Smooth or Hidden, at Any Depth
     # ------------------------------------------------------------
-    def self.na_hard_edges(entities, seen = {})
+    def self.na_hard_edges(entities, builder = nil, seen = {})
         count = 0
         entities.each do |entity|
+            next if na_excluded?(builder, entity)
             if entity.is_a?(Sketchup::Edge)
                 count += 1 unless entity.soft? || entity.smooth? || entity.hidden?
             elsif (entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)) && !entity.hidden?
                 definition = entity.definition
-                seen[definition] ||= na_hard_edges(definition.entities, seen)
+                seen[definition] ||= na_hard_edges(definition.entities, builder, seen)
                 count += seen[definition]
             end
         end

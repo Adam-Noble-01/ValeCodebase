@@ -993,12 +993,42 @@ const VghLantern__AppUtils__ProjectSchemaValidator = (function() {
     // ------------------------------------------------------------
     // DocumentWarning is user-authored and surfaces as a red warning on the
     // Specification document; InternalComments is staff-only and never printed.
+    // SpecRowDescriptions holds per-row editable factory workshop notes keyed by
+    // stable specification row id (e.g. 'timber__ridge__beam').
     function VghLantern__SchemaValidator__NormaliseNotes(lantern) {
         var didMutate  =  false;
         var notesCfg   =  lantern['Lantern__Notes__Config'];
 
         if (VghLantern__SchemaValidator__ApplyStringField(notesCfg, 'Lantern__Notes__Config__DocumentWarning', '')) didMutate  =  true;
         if (VghLantern__SchemaValidator__ApplyStringField(notesCfg, 'Lantern__Notes__Config__InternalComments', '')) didMutate  =  true;
+
+        var descKey  =  'Lantern__Notes__Config__SpecRowDescriptions';
+        var rawMap   =  notesCfg[descKey];
+        if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
+            notesCfg[descKey]  =  {};
+            didMutate          =  true;
+        } else {
+            var keys  =  Object.keys(rawMap);
+            var k, val, clean;
+            for (k = 0; k < keys.length; k++) {
+                val  =  rawMap[keys[k]];
+                if (typeof val !== 'string') {
+                    delete rawMap[keys[k]];
+                    didMutate  =  true;
+                    continue;
+                }
+                clean  =  val.slice(0, 300);
+                if (clean.trim().length === 0) {
+                    delete rawMap[keys[k]];
+                    didMutate  =  true;
+                    continue;
+                }
+                if (clean !== val) {
+                    rawMap[keys[k]]  =  clean;
+                    didMutate        =  true;
+                }
+            }
+        }
 
         return didMutate;
     }

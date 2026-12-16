@@ -164,6 +164,23 @@ sandbox.console = Object.assign({}, console, { error: (...a) => { brainErrors.pu
             def ? `(${def.VertexCount} vertices, ${def.FaceCount} faces, vol ${m.vol.toFixed(0)} mm3)` : '');
     });
 
+    // Plumb-mitred aluminium cores: ridgeCore is one closed manifold, hipCore
+    // carries left-hand and right-hand closed manifold definitions on a hipped
+    // ridge (2 mirrored pairs) or 1 shared definition on a square pyramid.
+    const ridgeCoreParts = parts.filter(p => role(p) === 'ridgeCore');
+    const ridgeCoreDef   = ridgeCoreParts.length === 1 ? definitionFor(ridgeCoreParts[0].DefinitionKey) : null;
+    const ridgeCoreMan   = definitionManifold(ridgeCoreDef);
+    check('ridgeCore exports as a closed manifold plumb-mitred definition',
+        ridgeCoreParts.length === 1 && ridgeCoreMan.ok,
+        ridgeCoreDef ? `(${ridgeCoreDef.VertexCount} vertices, ${ridgeCoreDef.FaceCount} faces, vol ${ridgeCoreMan.vol.toFixed(0)} mm3)` : '');
+
+    const hipCoreParts   = parts.filter(p => role(p) === 'hipCore');
+    const hipCoreDefKeys = [...new Set(hipCoreParts.map(p => p.DefinitionKey))];
+    const hipCoreMans    = hipCoreDefKeys.map(k => definitionManifold(definitionFor(k)));
+    check('hipCore exports as closed manifold plumb-mitred definitions (LH/RH pair on hipped ridge)',
+        hipCoreParts.length === hipCount && hipCoreDefKeys.length >= 1 && hipCoreDefKeys.length <= 2 && hipCoreMans.every(m => m.ok),
+        `(${hipCoreDefKeys.length} def(s), vols ${hipCoreMans.map(m => m.vol.toFixed(0)).join(' / ')} mm3)`);
+
     const blocks = parts.filter(p => role(p) === 'ridgeBlock');
     check('a block was placed at every ridge end', blocks.length === 2, `(${blocks.length} placed)`);
     check('the block travels with exactly one definition',

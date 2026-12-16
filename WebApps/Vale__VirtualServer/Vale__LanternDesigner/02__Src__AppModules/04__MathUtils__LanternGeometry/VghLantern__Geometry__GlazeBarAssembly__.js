@@ -85,10 +85,47 @@ const VghLantern__Geometry__GlazeBarAssembly = (function() {
     const VERTICAL_DOT_LIMIT  =  0.999;                                      // <-- Above this a bar is effectively vertical
     const MIN_BAR_LENGTH_MM   =  0.5;                                        // <-- Below this a bar is degenerate
 
-    // Mirror the glaze bar system index. Used only if the loader is absent, which
-    // a correctly ordered script load never allows.
-    const FALLBACK_SEAT_SECTION_Y_MM  =  36.908;
-    const FALLBACK_END_CAP_ASSET_ID   =  '45_1001';
+    // Mirror the glaze bar and ridge system indexes. Used only if the loaders are
+    // absent, which a correctly ordered script load never allows.
+    const FALLBACK_SEAT_SECTION_Y_MM      =  36.908;
+    const FALLBACK_END_CAP_ASSET_ID       =  '45_1001';
+    const FALLBACK_RIDGE_WEB_HALF_MM      =  6.0;                            // <-- 47_2001 Ridge Core WebHalfWidthAtGlassMm
+    const FALLBACK_HIP_WEB_HALF_MM        =  6.0;                            // <-- 48_2001 Hip Core WebHalfWidthAtGlassMm
+    const FALLBACK_CORE_SECTION_MAX_Y_MM  =  53.0;                           // <-- 45_2011 Glaze Bar Core SectionMaxYMm
+
+    // Convex hull extreme vertices of 45_2011 Glaze Bar Core (section x, y mm).
+    // Evaluating an oblique vertical cut plane across these eight corners gives
+    // the exact saw-cut long point and short point at every pitch (10..45 deg)
+    // and every hip plan angle (matches full 19-vertex section within 0.001 mm).
+    const FALLBACK_CORE_EXTREME_POINTS  =  [
+        { x:  19.5, y:   5.0 },
+        { x: -19.5, y:   5.0 },
+        { x:  19.5, y:   0.0 },
+        { x: -19.5, y:   0.0 },
+        { x:   5.0, y:  53.0 },
+        { x:  -5.0, y:  53.0 },
+        { x:  2.52, y: -20.0 },
+        { x: -2.52, y: -20.0 }
+    ];
+
+    const PART_KEY_CORE  =  'core';
+    const PART_KEY_CAP   =  'cap';
+    const PART_KEY_TRIM  =  'trim';
+
+    const UPPER_KIND_RIDGE_SIDE  =  'ridgeSide';                             // <-- Long slope bar meeting the vertical side web of 47_2001
+    const UPPER_KIND_RIDGE_END   =  'ridgeEnd';                              // <-- Hip end centre bar meeting the vertical end face of 47_2001
+    const UPPER_KIND_HIP         =  'hip';                                   // <-- Jack rafter meeting the vertical side web of 48_2001 hip core
+    const UPPER_KIND_VENT_KERB   =  'ventKerb';                              // <-- Stopped bar below a roof vent meeting 44_2006 kerb cill weather bar
+
+    // A stopped bar under a roof vent ends at the down-slope face of the 71 mm
+    // kerb bottom timber rail (44_2003, ds - s0 = 631 mm), where the glaze bar
+    // cap (45_2021) and internal trim (45_2032) stop. The mill-aluminium kerb
+    // cill weather bar (44_2006) sits on the same kerb rail with its front
+    // upright web face at ds - s0 = 605 mm and front glazing lip at 605..620 mm
+    // (v = -5..0 mm). Extending the stopped glaze bar aluminium core (45_2011)
+    // by 26 mm up-slope seats its glazing wings (v = 0..5 mm) across the lip
+    // and butts its upright web flush against 44_2006 at every roof pitch.
+    const VENT_KERB_CORE_EXTENSION_MM  =  26.0;
 
     const DEG_TO_RAD  =  Math.PI / 180;
     // ------------------------------------------------------------
@@ -107,6 +144,60 @@ const VghLantern__Geometry__GlazeBarAssembly = (function() {
     }
     function VghLantern__GlazeBarAssembly__BaseFrame() {
         return window.VghLantern__Geometry__BaseFrameAssembly || null;
+    }
+    function VghLantern__GlazeBarAssembly__RidgeLoader() {
+        return window.VghLantern__AppData__RidgeSystemLoader || null;
+    }
+    function VghLantern__GlazeBarAssembly__HipLoader() {
+        return window.VghLantern__AppData__HipSystemLoader || null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Half Width of the Ridge Core Vertical Web (synchronous)
+    // ------------------------------------------------------------
+    // Read from VghLantern__RidgeSystem__Index__.json (47_2001 core part) so the
+    // plumb cut plane lands flush against the vertical face of the ridge web
+    // without hardcoding the section thickness here.
+    function VghLantern__GlazeBarAssembly__RidgeCoreWebHalfWidthMm() {
+        var ridgeLoader  =  VghLantern__GlazeBarAssembly__RidgeLoader();
+        var corePart     =  (ridgeLoader && typeof ridgeLoader.VghLantern__RidgeSystemLoader__GetPart === 'function')
+            ? ridgeLoader.VghLantern__RidgeSystemLoader__GetPart(PART_KEY_CORE)
+            : null;
+        var value  =  corePart ? Number(corePart.WebHalfWidthAtGlassMm) : NaN;
+        return (isFinite(value) && value >= 0) ? value : FALLBACK_RIDGE_WEB_HALF_MM;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Half Width of the Hip Core Vertical Web (synchronous)
+    // ------------------------------------------------------------
+    // Read from VghLantern__HipSystem__Index__.json (48_2001 core part) so every
+    // jack rafter core plumb-mitres flush against the vertical side web face of
+    // the 12 mm hip core web (x = +/-6 mm, flat from section y -40.5 to +58 mm).
+    function VghLantern__GlazeBarAssembly__HipCoreWebHalfWidthMm() {
+        var hipLoader  =  VghLantern__GlazeBarAssembly__HipLoader();
+        var corePart   =  (hipLoader && typeof hipLoader.VghLantern__HipSystemLoader__GetPart === 'function')
+            ? hipLoader.VghLantern__HipSystemLoader__GetPart(PART_KEY_CORE)
+            : null;
+        var value  =  corePart ? Number(corePart.WebHalfWidthAtGlassMm) : NaN;
+        return (isFinite(value) && value >= 0) ? value : FALLBACK_HIP_WEB_HALF_MM;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Top Section Height of the Glaze Bar Core (synchronous)
+    // ------------------------------------------------------------
+    // Read from VghLantern__GlazeBarSystem__Index__.json (45_2011 core part).
+    // The top of the section is the long point of a vertical plumb cut at the
+    // ridge, which sets the workshop ordering length in QuantityTakeoff.
+    function VghLantern__GlazeBarAssembly__CoreSectionMaxYMm() {
+        var loader    =  VghLantern__GlazeBarAssembly__Loader();
+        var corePart  =  (loader && typeof loader.VghLantern__GlazeBarSystemLoader__GetPart === 'function')
+            ? loader.VghLantern__GlazeBarSystemLoader__GetPart(PART_KEY_CORE)
+            : null;
+        var value  =  corePart ? Number(corePart.SectionMaxYMm) : NaN;
+        return (isFinite(value) && value > 0) ? value : FALLBACK_CORE_SECTION_MAX_Y_MM;
     }
     // ------------------------------------------------------------
 
@@ -458,17 +549,333 @@ const VghLantern__Geometry__GlazeBarAssembly = (function() {
 
 
 // -----------------------------------------------------------------------------
+// REGION | Ridge Plumb Cut and Combined Bar End Treatments
+// -----------------------------------------------------------------------------
+
+    // HELPER FUNCTION | The Plumb Cut Inset for a Bar's Upper End, or Null
+    // ------------------------------------------------------------
+    // Only the aluminium glaze bar core takes the vertical plumb cut against the
+    // ridge core. Long slope commons ('ridgeSide') butt the vertical side face
+    // of the 12 mm ridge core web (WebHalfWidthAtGlassMm = 6 mm off the ridge
+    // centreline). Hip end centre bars ('ridgeEnd') butt the flat vertical end
+    // of the ridge core at the ridge end point (0 mm inset). Bars stopping on a
+    // hip, pyramid apex or roof vent kerb return null and stay square cut.
+    function VghLantern__GlazeBarAssembly__RidgePlumbInsetMm(partKey, bar) {
+        if (partKey !== PART_KEY_CORE || !bar) return null;
+        if (bar.StoppedByVentId) return null;
+        if (bar.UpperEnd !== 'start' && bar.UpperEnd !== 'end') return null;
+
+        if (bar.UpperEndKind === UPPER_KIND_RIDGE_SIDE) {
+            return VghLantern__GlazeBarAssembly__RidgeCoreWebHalfWidthMm();
+        }
+        if (bar.UpperEndKind === UPPER_KIND_RIDGE_END) {
+            return 0;
+        }
+        return null;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Vertical Plumb Cut Plane at a Bar's Ridge End (Model mm)
+    // ------------------------------------------------------------
+    // Returns { EndKey, InsetMm, Plane : { Point, Normal } } in model mm, or null
+    // when this part/bar takes no ridge plumb cut. The plane is vertical with a
+    // horizontal normal pointing down-slope away from the ridge, placed InsetMm
+    // horizontally off the ridge datum endpoint.
+    function VghLantern__GlazeBarAssembly__RidgePlumbPlane(partKey, bar) {
+        var inset  =  VghLantern__GlazeBarAssembly__RidgePlumbInsetMm(partKey, bar);
+        if (inset === null) return null;
+
+        var upper  =  bar.UpperEnd === 'start' ? bar.Start : bar.End;
+        var lower  =  bar.UpperEnd === 'start' ? bar.End   : bar.Start;
+        if (!upper || !lower) return null;
+
+        var hx    =  lower.x - upper.x;
+        var hy    =  lower.y - upper.y;
+        var hLen  =  Math.hypot(hx, hy);
+        if (hLen <= 0) return null;
+
+        var nx  =  hx / hLen;
+        var ny  =  hy / hLen;
+
+        return {
+            EndKey  : bar.UpperEnd,
+            InsetMm : inset,
+            Plane   : {
+                Point  : { x : upper.x + (nx * inset), y : upper.y + (ny * inset), z : upper.z },
+                Normal : { x : nx, y : ny, z : 0 }
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | The Vertical Plumb-Mitre Plane at a Jack Rafter's Hip End (Model mm)
+    // ------------------------------------------------------------
+    // Returns { EndKey, InsetMm, Plane : { Point, Normal } } in model mm, or null
+    // when this part/bar does not meet a hip core side web. The hip core's
+    // Across axis is purely horizontal, so its side web face at section x = +/-6
+    // mm (flat from section y -40.51 to +58.00 mm) is an exact vertical plane
+    // parallel to the hip plan line. Every vertex of 45_2011 lands inside
+    // [-26.6, +57.7 mm] on that face across 10..45 deg, so the jack rafter core
+    // butts flush onto 48_2001 with zero interpenetration and zero gap.
+    function VghLantern__GlazeBarAssembly__HipPlumbPlane(partKey, bar) {
+        if (partKey !== PART_KEY_CORE || !bar) return null;
+        if (bar.StoppedByVentId) return null;
+        if (bar.UpperEndKind !== UPPER_KIND_HIP) return null;
+        if (bar.UpperEnd !== 'start' && bar.UpperEnd !== 'end') return null;
+
+        var rawNormal  =  bar.UpperCutNormal;
+        if (!rawNormal) return null;
+
+        var nLen  =  Math.hypot(Number(rawNormal.x) || 0, Number(rawNormal.y) || 0);
+        if (nLen <= 0) return null;
+
+        var upper  =  bar.UpperEnd === 'start' ? bar.Start : bar.End;
+        var lower  =  bar.UpperEnd === 'start' ? bar.End   : bar.Start;
+        if (!upper || !lower) return null;
+
+        var nx  =  (Number(rawNormal.x) || 0) / nLen;
+        var ny  =  (Number(rawNormal.y) || 0) / nLen;
+        if ((nx * (lower.x - upper.x)) + (ny * (lower.y - upper.y)) < 0) {
+            nx  =  -nx;
+            ny  =  -ny;
+        }
+
+        var inset  =  VghLantern__GlazeBarAssembly__HipCoreWebHalfWidthMm();
+        return {
+            EndKey  : bar.UpperEnd,
+            InsetMm : inset,
+            Plane   : {
+                Point  : { x : upper.x + (nx * inset), y : upper.y + (ny * inset), z : upper.z },
+                Normal : { x : nx, y : ny, z : 0 }
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Exact Axial Long/Short Point Deltas for an Upper Cut Plane
+    // ------------------------------------------------------------
+    // Projects the outer convex corners of 45_2011 along the bar's own up-slope
+    // axis onto plane, returning { LongPointDeltaMm, ShortPointDeltaMm } relative
+    // to the upper datum endpoint (positive lengthens the cut bar past upper).
+    // At shallow pitches (10..15 deg) the glazing wing tip (+/-19.5, 5.0) sets
+    // the long point on a hip compound cut; at steeper pitches the cap-head
+    // corner (+/-5.0, 53.0) sets it.
+    function VghLantern__GlazeBarAssembly__PlaneCutAxialExtentMm(bar, plane) {
+        if (!bar || !plane || !plane.Point || !plane.Normal) return null;
+        if (bar.UpperEnd !== 'start' && bar.UpperEnd !== 'end') return null;
+
+        var upper  =  bar.UpperEnd === 'start' ? bar.Start : bar.End;
+        var lower  =  bar.UpperEnd === 'start' ? bar.End   : bar.Start;
+        if (!upper || !lower) return null;
+
+        var basis  =  VghLantern__GlazeBarAssembly__Basis(lower, upper);
+        if (!basis) return null;
+
+        var along   =  basis.Along;                                           // <-- Unit vector pointing UP-SLOPE toward upper
+        var across  =  basis.Across;
+        var up      =  basis.Up;
+        var n       =  plane.Normal;
+        var denom   =  (along.x * n.x) + (along.y * n.y) + (along.z * n.z);
+        if (Math.abs(denom) < 1e-6) return null;
+
+        var maxSlide  =  -Infinity;
+        var minSlide  =   Infinity;
+        var i, pt, px, py, pz, slide;
+
+        for (i = 0; i < FALLBACK_CORE_EXTREME_POINTS.length; i++) {
+            pt     =  FALLBACK_CORE_EXTREME_POINTS[i];
+            px     =  upper.x + (across.x * pt.x) + (up.x * pt.y);
+            py     =  upper.y + (across.y * pt.x) + (up.y * pt.y);
+            pz     =  upper.z + (across.z * pt.x) + (up.z * pt.y);
+            slide  =  (((plane.Point.x - px) * n.x)
+                    +  ((plane.Point.y - py) * n.y)
+                    +  ((plane.Point.z - pz) * n.z)) / denom;
+            if (slide > maxSlide) maxSlide  =  slide;
+            if (slide < minSlide) minSlide  =  slide;
+        }
+
+        return {
+            LongPointDeltaMm  : maxSlide,
+            ShortPointDeltaMm : minSlide
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Up-Slope Core Extension Into a Roof Vent Kerb Cill Bar
+    // ------------------------------------------------------------
+    // Returns 26 mm for the aluminium core (45_2011) on a bar stopped under a
+    // roof vent ('ventKerb'), so the core runs past the timber kerb bottom rail
+    // face (ds - s0 = 631 mm) over the 44_2006 glazing lip to butt flush against
+    // the 44_2006 vertical upright web (ds - s0 = 605 mm). Cap and trim stay at
+    // the timber kerb face (return 0).
+    function VghLantern__GlazeBarAssembly__VentKerbCoreExtensionMm(partKey, bar) {
+        if (partKey !== PART_KEY_CORE || !bar) return 0;
+        if (bar.UpperEndKind !== UPPER_KIND_VENT_KERB) return 0;
+        if (bar.UpperEnd !== 'start' && bar.UpperEnd !== 'end') return 0;
+        return VENT_KERB_CORE_EXTENSION_MM;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Extend a Bar's Upper Endpoint Along Its Own Slope
+    // ------------------------------------------------------------
+    function VghLantern__GlazeBarAssembly__ExtendedUpperPoint(bar, extensionMm) {
+        if (!bar || !bar.Start || !bar.End || !(extensionMm > 0)) return null;
+        if (bar.UpperEnd !== 'start' && bar.UpperEnd !== 'end') return null;
+
+        var upper  =  bar.UpperEnd === 'start' ? bar.Start : bar.End;
+        var lower  =  bar.UpperEnd === 'start' ? bar.End   : bar.Start;
+        var dx     =  upper.x - lower.x;
+        var dy     =  upper.y - lower.y;
+        var dz     =  upper.z - lower.z;
+        var len    =  Math.sqrt((dx * dx) + (dy * dy) + (dz * dz));
+        if (len < MIN_BAR_LENGTH_MM) return null;
+
+        return {
+            EndKey : bar.UpperEnd,
+            Point  : {
+                x : upper.x + ((dx / len) * extensionMm),
+                y : upper.y + ((dy / len) * extensionMm),
+                z : upper.z + ((dz / len) * extensionMm)
+            }
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Per-Part Length Delta at the Upper End of a Bar (Long Point)
+    // ------------------------------------------------------------
+    // Positive lengthens the ordered bar beyond its upper datum point, negative
+    // shortens it. Three cases apply to the aluminium core (45_2011):
+    //
+    //   1. Vent kerb stopped bar ('ventKerb'): square-cut +26 mm up-slope so the
+    //      core runs over the 44_2006 front lip to butt its upright web face.
+    //   2. Jack rafter meeting a hip ('hip'): vertical plumb-mitre cut flush
+    //      against the 48_2001 hip core vertical side web (6 mm off hip line);
+    //      long point is evaluated across the 45_2011 outer corners.
+    //   3. Ridge vertical plumb cut ('ridgeSide' / 'ridgeEnd'): for a section of
+    //      height topY above the datum cut on a vertical plane set inset
+    //      horizontally back from the ridge datum:
+    //
+    //          delta  =  (topY * sin(pitch) - inset) / cos(pitch)
+    //
+    // Matching the 3D solid and SketchUp prism to floating-point precision so
+    // workshop cut sheets are honest.
+    function VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm(partKey, bar) {
+        var ventExt  =  VghLantern__GlazeBarAssembly__VentKerbCoreExtensionMm(partKey, bar);
+        if (ventExt > 0) return ventExt;
+
+        var hipCut  =  VghLantern__GlazeBarAssembly__HipPlumbPlane(partKey, bar);
+        if (hipCut && hipCut.Plane) {
+            var hipExtent  =  VghLantern__GlazeBarAssembly__PlaneCutAxialExtentMm(bar, hipCut.Plane);
+            return hipExtent ? hipExtent.LongPointDeltaMm : 0;
+        }
+
+        var inset  =  VghLantern__GlazeBarAssembly__RidgePlumbInsetMm(partKey, bar);
+        if (inset === null || !bar.Start || !bar.End) return 0;
+
+        var plan  =  Math.hypot(bar.End.x - bar.Start.x, bar.End.y - bar.Start.y);
+        var dz    =  Math.abs(bar.End.z - bar.Start.z);
+        if (plan <= 0) return 0;
+
+        var pitchRad  =  Math.atan2(dz, plan);
+        var cosP      =  Math.cos(pitchRad);
+        if (cosP <= 0) return 0;
+
+        var topY  =  VghLantern__GlazeBarAssembly__CoreSectionMaxYMm();
+        return ((topY * Math.sin(pitchRad)) - inset) / cosP;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Combined Eaves and Upper End Treatments for One Bar Part
+    // ------------------------------------------------------------
+    // The single answer both Env3d (MeshBuilder__GlazeBarComposite) and the
+    // SketchUp exporter (Encoders__GlazeBars) consume, in model millimetres:
+    //
+    //     { StartMm, EndMm, StartPlane, EndPlane }
+    //
+    // Eaves rules come from BaseFrameAssembly (core +42.5 mm along pitch, cap
+    // +170 mm along pitch, trim plumb cut 18 mm inboard); upper-end rules add
+    // the core's +26 mm vent-kerb extension to 44_2006 or vertical ridge plumb
+    // cut against the ridge core web or ridge end.
+    function VghLantern__GlazeBarAssembly__EndTreatments(partKey, bar) {
+        var out  =  {
+            StartMm    : bar.Start,
+            EndMm      : bar.End,
+            StartPlane : null,
+            EndPlane   : null
+        };
+
+        var BaseFrame  =  VghLantern__GlazeBarAssembly__BaseFrame();
+        if (BaseFrame && (bar.EavesEnd === 'start' || bar.EavesEnd === 'end')) {
+            if (partKey === PART_KEY_CORE || partKey === PART_KEY_CAP) {
+                var iface      =  BaseFrame.VghLantern__BaseFrameAssembly__EavesInterface();
+                var extension  =  (partKey === PART_KEY_CORE)
+                    ? iface.GlazeBarCoreExtensionAlongPitchMm
+                    : iface.GlazeBarCapExtensionAlongPitchMm;
+                var extended   =  BaseFrame.VghLantern__BaseFrameAssembly__ExtendedEavesPoint(bar, undefined, extension);
+                if (extended) {
+                    if (extended.EndKey === 'start') out.StartMm  =  extended.Point;
+                    if (extended.EndKey === 'end')   out.EndMm    =  extended.Point;
+                }
+            } else if (partKey === PART_KEY_TRIM) {
+                var eavesPlane  =  BaseFrame.VghLantern__BaseFrameAssembly__TrimPlumbPlane(bar, undefined);
+                if (eavesPlane) {
+                    if (bar.EavesEnd === 'start') out.StartPlane  =  eavesPlane;
+                    if (bar.EavesEnd === 'end')   out.EndPlane    =  eavesPlane;
+                }
+            }
+        }
+
+        var ventExt  =  VghLantern__GlazeBarAssembly__VentKerbCoreExtensionMm(partKey, bar);
+        if (ventExt > 0) {
+            var ventUpper  =  VghLantern__GlazeBarAssembly__ExtendedUpperPoint(bar, ventExt);
+            if (ventUpper) {
+                if (ventUpper.EndKey === 'start') out.StartMm  =  ventUpper.Point;
+                if (ventUpper.EndKey === 'end')   out.EndMm    =  ventUpper.Point;
+            }
+        }
+
+        var upperCut  =  VghLantern__GlazeBarAssembly__RidgePlumbPlane(partKey, bar)
+                      || VghLantern__GlazeBarAssembly__HipPlumbPlane(partKey, bar);
+        if (upperCut && upperCut.Plane) {
+            if (upperCut.EndKey === 'start') out.StartPlane  =  upperCut.Plane;
+            if (upperCut.EndKey === 'end')   out.EndPlane    =  upperCut.Plane;
+        }
+
+        return out;
+    }
+    // ------------------------------------------------------------
+
+// endregion -------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
 // REGION | Public API
 // -----------------------------------------------------------------------------
 
     // PUBLIC API
     // ------------------------------------------------------------
     return {
-        VghLantern__GlazeBarAssembly__EndCapGeometry    : VghLantern__GlazeBarAssembly__EndCapGeometry,
-        VghLantern__GlazeBarAssembly__ResolveRotation   : VghLantern__GlazeBarAssembly__ResolveRotation,
-        VghLantern__GlazeBarAssembly__EndCapPlacements  : VghLantern__GlazeBarAssembly__EndCapPlacements,
-        VghLantern__GlazeBarAssembly__WorldBasis        : VghLantern__GlazeBarAssembly__WorldBasis,
-        VghLantern__GlazeBarAssembly__Basis             : VghLantern__GlazeBarAssembly__Basis
+        VghLantern__GlazeBarAssembly__EndCapGeometry          : VghLantern__GlazeBarAssembly__EndCapGeometry,
+        VghLantern__GlazeBarAssembly__ResolveRotation         : VghLantern__GlazeBarAssembly__ResolveRotation,
+        VghLantern__GlazeBarAssembly__EndCapPlacements        : VghLantern__GlazeBarAssembly__EndCapPlacements,
+        VghLantern__GlazeBarAssembly__WorldBasis              : VghLantern__GlazeBarAssembly__WorldBasis,
+        VghLantern__GlazeBarAssembly__Basis                   : VghLantern__GlazeBarAssembly__Basis,
+        VghLantern__GlazeBarAssembly__RidgeCoreWebHalfWidthMm  : VghLantern__GlazeBarAssembly__RidgeCoreWebHalfWidthMm,
+        VghLantern__GlazeBarAssembly__HipCoreWebHalfWidthMm    : VghLantern__GlazeBarAssembly__HipCoreWebHalfWidthMm,
+        VghLantern__GlazeBarAssembly__CoreSectionMaxYMm        : VghLantern__GlazeBarAssembly__CoreSectionMaxYMm,
+        VghLantern__GlazeBarAssembly__RidgePlumbPlane          : VghLantern__GlazeBarAssembly__RidgePlumbPlane,
+        VghLantern__GlazeBarAssembly__HipPlumbPlane            : VghLantern__GlazeBarAssembly__HipPlumbPlane,
+        VghLantern__GlazeBarAssembly__PlaneCutAxialExtentMm    : VghLantern__GlazeBarAssembly__PlaneCutAxialExtentMm,
+        VghLantern__GlazeBarAssembly__VentKerbCoreExtensionMm  : VghLantern__GlazeBarAssembly__VentKerbCoreExtensionMm,
+        VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm  : VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm,
+        VghLantern__GlazeBarAssembly__EndTreatments            : VghLantern__GlazeBarAssembly__EndTreatments
     };
 
 // endregion -------------------------------------------------------------------

@@ -16,6 +16,10 @@
  * - A card with no picture yet shows its name alone, on a plain ground.
  *
  * DEVELOPMENT LOG:
+ * 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+ * - Added floating 3D contextual control bar (.na-furn-gizmo) for selected pieces and
+ *   per-row Visibility Eye controls (.na-furn-project-row, .na-furn-row-eye).
+ *
  * 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
  * - Initial build, after Na__Entourage__Styles__Panels__.css.
  *
@@ -238,6 +242,107 @@
         overflow                           : hidden;
         text-overflow                      : ellipsis;
         white-space                        : nowrap;
+    }
+
+/* endregion ------------------------------------------------------------------- */
+
+
+/* -----------------------------------------------------------------------------
+ * REGION | Contextual 3D Controls and Freeze-Off Visibility Rows
+ * ----------------------------------------------------------------------------- */
+
+    .na-furn-gizmo {
+        position                           : fixed;
+        z-index                            : 980;
+        display                            : inline-flex;
+        align-items                        : center;
+        gap                                : 4px;
+        padding                            : 4px 5px;
+        transform                          : translate(-50%, 0);
+        border                             : 1px solid rgba(23, 43, 58, 0.22);
+        border-radius                      : 20px;
+        background                         : rgba(255, 255, 255, 0.96);
+        box-shadow                         : 0 4px 14px rgba(15, 28, 39, 0.20);
+        backdrop-filter                    : blur(6px);
+        pointer-events                     : auto;
+        user-select                        : none;
+    }
+
+    .na-furn-gizmo[hidden] {
+        display                            : none;
+    }
+
+    .na-furn-gizmo__btn {
+        display                            : inline-flex;
+        align-items                        : center;
+        justify-content                    : center;
+        width                              : 28px;
+        height                             : 28px;
+        padding                            : 0;
+        border                             : 1px solid transparent;
+        border-radius                      : 14px;
+        background                         : transparent;
+        color                              : #172b3a;
+        cursor                             : pointer;
+        transition                         : background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .na-furn-gizmo__btn:hover {
+        border-color                       : rgba(23, 43, 58, 0.20);
+        background                         : #eef3f8;
+    }
+
+    .na-furn-gizmo__btn--off {
+        border-color                       : rgba(163, 50, 42, 0.28);
+        background                         : rgba(163, 50, 42, 0.10);
+        color                              : #8f2d26;
+    }
+
+    .na-furn-gizmo__btn--off:hover {
+        border-color                       : rgba(163, 50, 42, 0.48);
+        background                         : rgba(163, 50, 42, 0.16);
+    }
+
+    .na-furn-project-row {
+        display                            : flex;
+        align-items                        : stretch;
+        gap                                : 4px;
+        margin-bottom                      : 3px;
+    }
+
+    .na-furn-project-row__main {
+        flex                               : 1 1 auto;
+        min-width                          : 0;
+        margin-bottom                      : 0;
+    }
+
+    .na-furn-project-row--frozen .na-furn-project-row__name {
+        opacity                            : 0.58;
+    }
+
+    .na-furn-row-eye {
+        display                            : inline-flex;
+        align-items                        : center;
+        justify-content                    : center;
+        flex                               : 0 0 28px;
+        width                              : 28px;
+        padding                            : 0;
+        border                             : 1px solid rgba(23, 43, 58, 0.14);
+        border-radius                      : 6px;
+        background                         : #ffffff;
+        color                              : #172b3a;
+        cursor                             : pointer;
+    }
+
+    .na-furn-row-eye:hover {
+        border-color                       : #172b3a;
+        background                         : #eef3f8;
+    }
+
+    .na-furn-row-eye--off {
+        border-color                       : rgba(163, 50, 42, 0.28);
+        background                         : rgba(163, 50, 42, 0.08);
+        color                              : #8f2d26;
     }
 
 /* endregion ------------------------------------------------------------------- */

@@ -54,7 +54,9 @@
 
     <!-- Updates: after a source push, the changed files are refreshed in this browser (the Server Manager's deploy stamp) -->
     <script src="/AppAssets__CommonApplicationAssets/Shared__AppUpdate/ValeShared__AppUpdate__.js"
-            data-app-base="/lantern-designer/" data-app-name="Lantern Designer"></script>
+            data-app-base="/lantern-designer/" data-app-extra-bases="/detail-library/" data-app-name="Lantern Designer"
+            data-app-version-url="02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json"
+            data-app-version-path="VghLantern__Application__Config.VghLantern__Application__Config__AppVersion"></script>
     <!-- Activity: what happens here goes into the activity ledger (the Server Manager's tab 05, User activity) -->
     <script src="/AppAssets__CommonApplicationAssets/Shared__ActivityLog/ValeShared__ActivityLog__.js"
             data-app="lantern" data-api-base="/lantern-designer/api/" data-project-param="project"></script>
@@ -321,6 +323,7 @@
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__PlanSizeBasis__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__ConstraintResolver__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__QuantityTakeoff__.js"></script>
+    <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__ManufacturingTakeoff__.js"></script>
     <script src="02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__SettingOutModel__.js"></script>
 
     <!-- 2D Environment - SVG Render Pipeline (consumes geometry, never touches Three) -->
@@ -445,6 +448,8 @@
     <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__ScheduleRenderer__.js"></script>
     <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__GlazingSchedule__.js"></script>
     <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__GlazingScheduleRenderer__.js"></script>
+    <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__DiagramPrimitives__.js"></script>
+    <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__FactorySheets__.js"></script>
     <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__JobNotes__.js"></script>
     <script src="02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__SectionManager__.js"></script>
 

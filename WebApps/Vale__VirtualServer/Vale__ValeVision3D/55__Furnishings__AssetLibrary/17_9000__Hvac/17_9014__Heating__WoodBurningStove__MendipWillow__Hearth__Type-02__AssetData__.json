@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "17_9014",
+    "Asset__Name": "Wood Burning Stove, Mendip Willow, Hearth",
+    "Asset__Description": "Wood Burning Stove, Mendip Willow, Hearth, 1000 x 1000 x 1077 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_9000__Hvac.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_9014",
+        "Identity__Set": "17",
+        "Identity__Series": "17_9000",
+        "Identity__SeriesFolder": "17_9000__Hvac",
+        "Identity__Category": "Fireside",
+        "Identity__FileStem": "17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__W1000mm_x_D1000mm_x_H1077mm__.skp",
+        "Source__DefinitionName": "17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__W1000mm_x_D1000mm_x_H1077mm__",
+        "Source__FileSha256": "35b487e20d74eb59b78ddf8df1197fa379bc80bc4d20ccc3e2c6e9b2be23d9dc",
+        "Source__FileModified": "10-Dec-2026 14:11"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1000,
+        "Size__DepthMm": 1000,
+        "Size__HeightMm": 1077
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            0,
+            -1000,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            1000,
+            0,
+            1077
+        ],
+        "Placement__FootprintCentreMm": [
+            500,
+            -500
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "heating",
+            "wood",
+            "burning",
+            "stove",
+            "mendip",
+            "willow",
+            "hearth",
+            "fireside"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_9000__Hvac/17_9014__Heating__WoodBurningStove__MendipWillow__Hearth__Type-02__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 331344,
+            "Version__LineworkBytes": 152696,
+            "Version__Triangles": 6260,
+            "Version__LineSegments": 2705,
+            "Version__SourceSha256": "35b487e20d74eb59b78ddf8df1197fa379bc80bc4d20ccc3e2c6e9b2be23d9dc",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

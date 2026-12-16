@@ -35,6 +35,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
+// - Per-piece freeze-off visibility (Furnishings__Item__Hidden, omitted when false):
+//   Na__FurnData__IsHidden and Na__FurnData__SetHidden, carried through ItemToBuild
+//   and ItemKey.
+//
 // 25-Nov-2026 - Version 0.0.1 (ValeVision3D v2.99.1)
 // - Initial build, after Na__Entourage__SceneData__.js.
 //
@@ -169,6 +174,24 @@
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Is a Piece Frozen Off (Hidden When the Furnishings Panel Is Closed)?
+    // ------------------------------------------------------------
+    function Na__FurnData__IsHidden(item) {
+        return !!(item && item.Furnishings__Item__Hidden === true);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Freeze or Unfreeze a Piece, Leaving the Key Out When Visible
+    // ------------------------------------------------------------
+    function Na__FurnData__SetHidden(item, hidden) {
+        if (!item) return;
+        if (hidden === true) item.Furnishings__Item__Hidden = true;
+        else delete item.Furnishings__Item__Hidden;
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | A Saved Piece, as the Layer Wants It
     // ------------------------------------------------------------
     function Na__FurnData__ItemToBuild(item) {
@@ -177,6 +200,7 @@
             assetId     : item.Furnishings__Item__AssetId,
             positionMm  : item.Furnishings__Item__PositionMm,
             rotationDeg : Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg),
+            hidden      : Na__FurnData__IsHidden(item),
             key         : Na__FurnData__ItemKey(item)
         };
     }
@@ -189,7 +213,8 @@
         return [
             item.Furnishings__Item__AssetId,
             item.Furnishings__Item__PositionMm,
-            Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg)
+            Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg),
+            Na__FurnData__IsHidden(item) ? '1' : '0'
         ].join('|');
     }
     // ------------------------------------------------------------
@@ -432,6 +457,8 @@
         Na__FurnData__Normalise,
         Na__FurnData__TidyTurn,
         Na__FurnData__SetTurn,
+        Na__FurnData__IsHidden,
+        Na__FurnData__SetHidden,
         Na__FurnData__ItemToBuild,
         Na__FurnData__ItemKey,
         Na__FurnData__NextUid,

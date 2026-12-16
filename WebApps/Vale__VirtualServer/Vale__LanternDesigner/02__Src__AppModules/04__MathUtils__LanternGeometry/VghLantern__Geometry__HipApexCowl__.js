@@ -1383,6 +1383,59 @@ const VghLantern__Geometry__HipApexCowl = (function() {
     // ------------------------------------------------------------
 
 
+    // FUNCTION | Sample the Flat 2D Unpunched Lead Blank Contour (Model mm)
+    // ------------------------------------------------------------
+    // Pure read-only wrapper around BlankRayRadius so the Lead Manufacture Sheet
+    // draws the exact flat blank the 3D cowl drapes from, without duplicating a
+    // single formula. Returns { Points: [[u,v]...], MinU, MaxU, MinV, MaxV,
+    // WidthMm, LengthMm, AreaSqMm, CollarRadiusMm, IsApex }.
+    function VghLantern__HipApexCowl__FlatBlankOutline(isApex, stepCount) {
+        var cfg    =  VghLantern__HipApexCowl__Config();
+        var steps  =  Math.max(24, Math.round(Number(stepCount) || 96));
+        var pts    =  [];
+        var minU   =  Infinity;
+        var maxU   = -Infinity;
+        var minV   =  Infinity;
+        var maxV   = -Infinity;
+        var i, theta, r, u, v;
+
+        for (i = 0; i < steps; i++) {
+            theta  =  -Math.PI + ((i / steps) * TWO_PI);
+            r      =  VghLantern__HipApexCowl__BlankRayRadius(theta, isApex === true, cfg);
+            u      =  r * Math.cos(theta);
+            v      =  r * Math.sin(theta);
+            pts.push([u, v]);
+            if (u < minU) minU = u;
+            if (u > maxU) maxU = u;
+            if (v < minV) minV = v;
+            if (v > maxV) maxV = v;
+        }
+
+        // Shoelace area in mm2
+        var area2  =  0;
+        var a, b;
+        for (i = 0; i < pts.length; i++) {
+            a       =  pts[i];
+            b       =  pts[(i + 1) % pts.length];
+            area2  +=  (a[0] * b[1]) - (b[0] * a[1]);
+        }
+
+        return {
+            Points         : pts,
+            MinU           : minU,
+            MaxU           : maxU,
+            MinV           : minV,
+            MaxV           : maxV,
+            LengthMm       : maxU - minU,
+            WidthMm        : maxV - minV,
+            AreaSqMm       : Math.abs(area2) * 0.5,
+            CollarRadiusMm : cfg.BossCollarRadiusMm,
+            IsApex         : isApex === true
+        };
+    }
+    // ------------------------------------------------------------
+
+
     // FUNCTION | Build Every Hip Apex Cowl Solid for a Solved Lantern
     // ------------------------------------------------------------
     function VghLantern__HipApexCowl__BuildCowls(skeleton, barSet, lantern, sectionInputs) {
@@ -1431,6 +1484,7 @@ const VghLantern__Geometry__HipApexCowl = (function() {
     return {
         VghLantern__HipApexCowl__Config                 : VghLantern__HipApexCowl__Config,
         VghLantern__HipApexCowl__Placements             : VghLantern__HipApexCowl__Placements,
+        VghLantern__HipApexCowl__FlatBlankOutline       : VghLantern__HipApexCowl__FlatBlankOutline,
         VghLantern__HipApexCowl__BuildCowls             : VghLantern__HipApexCowl__BuildCowls,
         VghLantern__HipApexCowl__TransformSolidToModel  : VghLantern__HipApexCowl__TransformSolidToModel
     };

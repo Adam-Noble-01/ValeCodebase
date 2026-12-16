@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "17_1102",
+    "Asset__Name": "Fridge Freezer, American Style",
+    "Asset__Description": "Fridge Freezer, American Style, 912 x 717 x 1780 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_1000__Kitchen.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_1102",
+        "Identity__Set": "17",
+        "Identity__Series": "17_1000",
+        "Identity__SeriesFolder": "17_1000__Kitchen",
+        "Identity__Category": "Kitchen",
+        "Identity__FileStem": "17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__L912mmxW716mm__.skp",
+        "Source__DefinitionName": "17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__L912mmxW716mm__",
+        "Source__FileSha256": "7e7ae904711ebcf991219132addedd834f0c76678352860a8a9836f32e116fb2",
+        "Source__FileModified": "22-Oct-2026 14:19"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 912,
+        "Size__DepthMm": 717,
+        "Size__HeightMm": 1780
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            0,
+            -1,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            912,
+            716,
+            1780
+        ],
+        "Placement__FootprintCentreMm": [
+            456,
+            358
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "kitchen",
+            "appliance",
+            "fridge",
+            "freezer",
+            "american",
+            "style"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_1000__Kitchen/17_1102__KitchenAppliance__FridgeFreezer__AmericanStyle__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 93220,
+            "Version__LineworkBytes": 56460,
+            "Version__Triangles": 1972,
+            "Version__LineSegments": 1152,
+            "Version__SourceSha256": "7e7ae904711ebcf991219132addedd834f0c76678352860a8a9836f32e116fb2",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

@@ -1,0 +1,76 @@
+{
+    "Asset__Id": "17_9016",
+    "Asset__Name": "Wood Burning Stove, Mendip Willow, Wall Elbow Flue",
+    "Asset__Description": "Wood Burning Stove, Mendip Willow, Wall Elbow Flue, 1000 x 1000 x 1800 mm (width, depth, height), from the core component library's 17__Building__Fixtures/17_9000__Hvac.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "17_9016",
+        "Identity__Set": "17",
+        "Identity__Series": "17_9000",
+        "Identity__SeriesFolder": "17_9000__Hvac",
+        "Identity__Category": "Fireside",
+        "Identity__FileStem": "17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "17__Building__Fixtures/17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__W1000mm_x_D1000mm_x_H1800mm__.skp",
+        "Source__DefinitionName": "17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__W1000mm_x_D1000mm_x_H1800mm__",
+        "Source__FileSha256": "3609ca776e9dc1c63eab52c4658913b9e487f8a9a581e71eb1411939bb203abd",
+        "Source__FileModified": "10-Dec-2026 14:11"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1000,
+        "Size__DepthMm": 1000,
+        "Size__HeightMm": 1800
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            0,
+            -1000,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            1000,
+            0,
+            1800
+        ],
+        "Placement__FootprintCentreMm": [
+            500,
+            -500
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "heating",
+            "wood",
+            "burning",
+            "stove",
+            "mendip",
+            "willow",
+            "wall",
+            "elbow",
+            "flue",
+            "fireside"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "17_9000__Hvac/17_9016__Heating__WoodBurningStove__MendipWillow__WallElbowFlue__Type-04__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 498448,
+            "Version__LineworkBytes": 189032,
+            "Version__Triangles": 8772,
+            "Version__LineSegments": 3353,
+            "Version__SourceSha256": "3609ca776e9dc1c63eab52c4658913b9e487f8a9a581e71eb1411939bb203abd",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

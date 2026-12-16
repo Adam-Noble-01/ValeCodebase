@@ -24,11 +24,15 @@
     #VghLantern__Specification__Container {
         box-sizing                     : border-box;
         width                          : 100%;
-        max-width                      : var(--VghLantern_SpecDocumentMaxWidth, 252mm);
+        max-width                      : min(1320px, 100%);
         margin                         : 0 auto;
         padding                        : var(--Vale_Spacing_Large);
         font-family                    : var(--Vale_FontFamily);
         color                          : var(--Vale_TextPrimary);
+    }
+
+    .VghLantern__Spec__NotesParked {
+        display                        : none;
     }
 
     .VghLantern__Spec__EmptyState {
@@ -57,11 +61,86 @@
         border-radius                  : var(--Vale_BorderRadius);
     }
 
+    .VghLantern__Spec__Header--spec {
+        display                        : flex;
+        align-items                    : stretch;
+        justify-content                : space-between;
+        gap                            : var(--Vale_Spacing_Large);
+        border-top-width               : 3px;
+    }
+
+    .VghLantern__Spec__Header--status-draft       { border-top-color: var(--VghLantern_StatusDraft);       }
+    .VghLantern__Spec__Header--status-forApproval { border-top-color: var(--VghLantern_StatusForApproval); }
+    .VghLantern__Spec__Header--status-issued      { border-top-color: var(--VghLantern_StatusIssued);      }
+
+    .VghLantern__Spec__HeaderMain {
+        flex                           : 1 1 auto;
+        min-width                      : 0;
+        display                        : flex;
+        flex-direction                 : column;
+        justify-content                : space-between;
+        gap                            : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__HeaderTitleRow {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        align-items                    : center;
+        justify-content                : space-between;
+        gap                            : var(--Vale_Spacing_Small) var(--Vale_Spacing_Medium);
+    }
+
     .VghLantern__Spec__HeaderTitle {
         margin                         : 0 0 var(--Vale_Spacing_Medium) 0;
         font-size                      : var(--Vale_FontSize_Heading);
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__Header--spec .VghLantern__Spec__HeaderTitle {
+        margin                         : 0;
+    }
+
+    .VghLantern__Spec__StatusGroup {
+        display                        : inline-flex;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Small);
+        flex-shrink                    : 0;
+    }
+
+    .VghLantern__Spec__StatusBadge {
+        display                        : inline-flex;
+        align-items                    : center;
+        padding                        : 3px 11px;
+        border-radius                  : 999px;
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        line-height                    : 1.4;
+        color                          : var(--Vale_TextLight);
+        white-space                    : nowrap;
+    }
+
+    .VghLantern__Spec__StatusBadge--draft       { background: var(--VghLantern_StatusDraft);       }
+    .VghLantern__Spec__StatusBadge--forApproval { background: var(--VghLantern_StatusForApproval); }
+    .VghLantern__Spec__StatusBadge--issued      { background: var(--VghLantern_StatusIssued);      }
+
+    .VghLantern__Spec__StatusSelect {
+        padding                        : 4px 10px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_TextPrimary);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+    }
+
+    .VghLantern__Spec__StatusSelect:hover,
+    .VghLantern__Spec__StatusSelect:focus {
+        outline                        : none;
+        border-color                   : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundWhite);
     }
 
     .VghLantern__Spec__HeaderGrid {
@@ -70,29 +149,120 @@
         gap                            : var(--Vale_Spacing_Small) var(--Vale_Spacing_Large);
     }
 
+    .VghLantern__Spec__HeaderMetaRow {
+        display                        : flex;
+        flex-wrap                      : nowrap;
+        align-items                    : flex-start;
+        gap                            : var(--Vale_Spacing_Medium) var(--Vale_Spacing_Large);
+        padding                        : var(--Vale_Spacing_Small) 0;
+        border-top                     : 1px solid var(--Vale_BorderLight);
+        border-bottom                  : 1px solid var(--Vale_BorderLight);
+    }
+
     .VghLantern__Spec__HeaderField {
         display                        : flex;
         flex-direction                 : column;
         gap                            : 2px;
+        min-width                      : 0;
     }
 
+    .VghLantern__Spec__HeaderField--wide    { flex: 1.25 1 0; min-width: 0; }
+    .VghLantern__Spec__HeaderField--compact { flex: 0.75 0 auto; min-width: 54px; }
+    .VghLantern__Spec__HeaderField--tight   { flex: 0 0 auto; white-space: nowrap; }
+
     .VghLantern__Spec__HeaderLabel {
-        font-size                      : var(--Vale_FontSize_Small);
+        font-size                      : calc(11px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         text-transform                 : uppercase;
         letter-spacing                 : 0.04em;
         color                          : var(--Vale_TextSubtle);
+        white-space                    : nowrap;
     }
 
     .VghLantern__Spec__HeaderValue {
         font-size                      : var(--Vale_FontSize_Standard);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_TextPrimary);
+        overflow                       : hidden;
+        text-overflow                  : ellipsis;
+        white-space                    : nowrap;
     }
 
     .VghLantern__Spec__HeaderTimestamp {
         margin                         : var(--Vale_Spacing_Medium) 0 0 0;
         font-size                      : var(--Vale_FontSize_Small);
         color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__Header--spec .VghLantern__Spec__HeaderTimestamp {
+        margin                         : 0;
+    }
+
+    /* Docked Top-Right Project Overview Card Inside Specification Header */
+    .VghLantern__Spec__HeaderOverviewCard {
+        flex                           : 0 0 212px;
+        display                        : flex;
+        flex-direction                 : column;
+        align-items                    : center;
+        justify-content                : center;
+        gap                            : 4px;
+        padding                        : var(--Vale_Spacing_Medium);
+        text-align                     : center;
+        font-family                    : var(--Vale_FontFamily);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+        transition                     : border-color var(--Vale_Transition_Fast),
+                                         background var(--Vale_Transition_Fast),
+                                         transform var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__HeaderOverviewCard:hover {
+        border-color                   : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundWhite);
+        transform                      : translateY(-1px);
+    }
+
+    .VghLantern__Spec__HeaderOverviewCard--active {
+        border                         : 2px solid var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundWhite);
+    }
+
+    .VghLantern__Spec__HeaderOverviewIcon {
+        display                        : block;
+        width                          : 48px;
+        height                         : 48px;
+        object-fit                     : contain;
+        margin-bottom                  : 2px;
+    }
+
+    .VghLantern__Spec__HeaderOverviewTitle {
+        font-size                      : var(--Vale_FontSize_Standard);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__HeaderOverviewSub {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        line-height                    : 1.35;
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    @media (max-width: 920px) {
+        .VghLantern__Spec__Header--spec {
+            flex-direction             : column;
+        }
+        .VghLantern__Spec__HeaderMetaRow {
+            flex-wrap                  : wrap;
+        }
+        .VghLantern__Spec__HeaderOverviewCard {
+            flex                       : 0 0 auto;
+            flex-direction             : row;
+            justify-content            : flex-start;
+            text-align                 : left;
+            gap                        : var(--Vale_Spacing_Medium);
+        }
     }
 
 /* #endregion ------------------------------------------------------------------- */
@@ -407,6 +577,1146 @@
     .VghLantern__Spec__JobNotesCounter {
         font-variant-numeric           : tabular-nums;
         white-space                    : nowrap;
+    }
+
+/* #endregion ------------------------------------------------------------------- */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Factory Department Landing Page & Navigation (v0.10.28)
+ * ----------------------------------------------------------------------------- */
+
+    .VghLantern__Spec__Landing {
+        padding                        : var(--Vale_Spacing_Large);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__LandingIntro {
+        margin-bottom                  : var(--Vale_Spacing_Large);
+    }
+
+    .VghLantern__Spec__LandingTitle {
+        margin                         : 0 0 4px 0;
+        font-size                      : var(--Vale_FontSize_Heading);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__LandingSubtitle {
+        margin                         : 0;
+        font-size                      : var(--Vale_FontSize_Standard);
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__DeptGrid {
+        display                        : grid;
+        grid-template-columns          : repeat(3, minmax(0, 1fr));
+        gap                            : var(--Vale_Spacing_Medium);
+    }
+
+    @media (max-width: 920px) {
+        .VghLantern__Spec__DeptGrid {
+            grid-template-columns      : repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 580px) {
+        .VghLantern__Spec__DeptGrid {
+            grid-template-columns      : 1fr;
+        }
+    }
+
+    .VghLantern__Spec__DeptCard {
+        display                        : flex;
+        flex-direction                 : column;
+        justify-content                : space-between;
+        align-items                    : stretch;
+        height                         : 100%;
+        padding                        : 0;
+        text-align                     : center;
+        font-family                    : var(--Vale_FontFamily);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        overflow                       : hidden;
+        cursor                         : pointer;
+        transition                     : border-color var(--Vale_Transition_Fast),
+                                         box-shadow var(--Vale_Transition_Fast),
+                                         transform var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__DeptCard:hover {
+        border-color                   : var(--Vale_PrimaryBrand);
+        transform                      : translateY(-2px);
+    }
+
+    .VghLantern__Spec__DeptCard--future {
+        border-style                   : dashed;
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    .VghLantern__Spec__DeptCard--hasSubs {
+        cursor                         : default;
+    }
+
+    .VghLantern__Spec__DeptCardMain {
+        flex                           : 1 1 auto;
+        display                        : flex;
+        flex-direction                 : column;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Small);
+        width                          : 100%;
+        padding                        : var(--Vale_Spacing_Medium) var(--Vale_Spacing_Medium) var(--Vale_Spacing_Medium);
+        text-align                     : center;
+        font-family                    : var(--Vale_FontFamily);
+        background                     : transparent;
+        border                         : none;
+        cursor                         : pointer;
+        box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__DeptCardMain--static {
+        cursor                         : inherit;
+    }
+
+    .VghLantern__Spec__DeptCard:hover .VghLantern__Spec__DeptCardMain--static,
+    .VghLantern__Spec__DeptCardMain:hover {
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    .VghLantern__Spec__DeptCardTop {
+        display                        : flex;
+        align-items                    : center;
+        justify-content                : space-between;
+        width                          : 100%;
+        margin-bottom                  : 2px;
+    }
+
+    .VghLantern__Spec__DeptStep {
+        display                        : inline-flex;
+        align-items                    : center;
+        justify-content                : center;
+        min-width                      : 26px;
+        height                         : 22px;
+        padding                        : 0 7px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        font-variant-numeric           : tabular-nums;
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : 999px;
+    }
+
+    .VghLantern__Spec__DeptStage {
+        font-size                      : calc(10.5px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        text-transform                 : uppercase;
+        letter-spacing                 : 0.05em;
+        color                          : var(--Vale_TextSubtle);
+    }
+
+    .VghLantern__Spec__DeptCardFoot {
+        display                        : flex;
+        align-items                    : center;
+        justify-content                : center;
+        min-height                     : 44px;
+        width                          : 100%;
+        padding                        : 8px 12px;
+        background                     : var(--Vale_BackgroundLight);
+        border-top                     : 1px solid var(--Vale_BorderLight);
+        box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__DeptCardFootLink {
+        font-size                      : calc(11.5px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__DeptCard:hover .VghLantern__Spec__DeptCardFootLink {
+        text-decoration                : underline;
+    }
+
+    .VghLantern__Spec__DeptCardFoot--future .VghLantern__Spec__DeptBadge {
+        margin-top                     : 0;
+    }
+
+    .VghLantern__Spec__DeptSubLinks {
+        display                        : grid;
+        grid-template-columns          : 1fr 1fr;
+        gap                            : 6px;
+        min-height                     : 44px;
+        width                          : 100%;
+        padding                        : 8px 10px;
+        background                     : var(--Vale_BackgroundLight);
+        border-top                     : 1px solid var(--Vale_BorderLight);
+        box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__DeptSubJump {
+        display                        : inline-flex;
+        align-items                    : center;
+        justify-content                : center;
+        gap                            : 5px;
+        padding                        : 6px 8px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+        white-space                    : nowrap;
+        transition                     : border-color var(--Vale_Transition_Fast),
+                                         background var(--Vale_Transition_Fast),
+                                         color var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__DeptSubJump:hover {
+        border-color                   : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_PrimaryBrand);
+        color                          : var(--Vale_TextLight);
+    }
+
+    .VghLantern__Spec__DeptSubJump:hover .VghLantern__Spec__DeptSubJumpIcon {
+        filter                         : brightness(0) invert(1);
+    }
+
+    .VghLantern__Spec__DeptSubJumpIcon {
+        display                        : block;
+        width                          : 16px;
+        height                         : 16px;
+        flex-shrink                    : 0;
+        object-fit                     : contain;
+    }
+
+    .VghLantern__Spec__DeptCardIconWrap {
+        display                        : flex;
+        align-items                    : center;
+        justify-content                : center;
+        width                          : 84px;
+        height                         : 84px;
+    }
+
+    .VghLantern__Spec__DeptCardIcon {
+        display                        : block;
+        width                          : 76px;
+        height                         : 76px;
+        object-fit                     : contain;
+    }
+
+    .VghLantern__Spec__DeptCardBody {
+        display                        : flex;
+        flex-direction                 : column;
+        align-items                    : center;
+        gap                            : 4px;
+    }
+
+    .VghLantern__Spec__DeptCardTitle {
+        font-size                      : var(--Vale_FontSize_SubHeading);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__DeptCardSubtitle {
+        font-size                      : var(--Vale_FontSize_Small);
+        line-height                    : 1.4;
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__DeptBadge {
+        display                        : inline-block;
+        margin-top                     : 4px;
+        padding                        : 2px 8px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : 999px;
+    }
+
+    .VghLantern__Spec__DeptBadge--future {
+        color                          : var(--Vale_TextSecondary);
+        background                     : var(--Vale_BackgroundWhite);
+    }
+
+    /* Department Workspace Top Navigation Bar */
+    .VghLantern__Spec__DeptToolbar {
+        display                        : flex;
+        flex-direction                 : column;
+        gap                            : var(--Vale_Spacing_Small);
+        padding                        : var(--Vale_Spacing_Medium);
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__DeptToolbarRow {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Small);
+    }
+
+    .VghLantern__Spec__BackBtn {
+        display                        : inline-flex;
+        align-items                    : center;
+        gap                            : 6px;
+        padding                        : 6px 12px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+    }
+
+    .VghLantern__Spec__BackBtn:hover {
+        border-color                   : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__DeptPills {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        gap                            : 6px;
+    }
+
+    .VghLantern__Spec__DeptPill {
+        display                        : inline-flex;
+        align-items                    : center;
+        gap                            : 6px;
+        padding                        : 6px 12px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_TextSecondary);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+    }
+
+    .VghLantern__Spec__NavIcon {
+        display                        : block;
+        width                          : 15px;
+        height                         : 15px;
+        flex-shrink                    : 0;
+        object-fit                     : contain;
+        opacity                        : 0.78;
+    }
+
+    .VghLantern__Spec__BackBtn .VghLantern__Spec__NavIcon,
+    .VghLantern__Spec__DeptPill:hover .VghLantern__Spec__NavIcon {
+        opacity                        : 1;
+    }
+
+    .VghLantern__Spec__DeptPill:hover {
+        color                          : var(--Vale_PrimaryBrand);
+        border-color                   : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__DeptPill--active {
+        color                          : var(--Vale_TextLight);
+        background                     : var(--Vale_PrimaryBrand);
+        border-color                   : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__DeptPill--active .VghLantern__Spec__NavIcon {
+        opacity                        : 1;
+        filter                         : brightness(0) invert(1);
+    }
+
+    .VghLantern__Spec__LanternBar {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Small);
+        padding-top                    : var(--Vale_Spacing_Small);
+        border-top                     : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__LanternBarLabel {
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        text-transform                 : uppercase;
+        letter-spacing                 : 0.04em;
+        color                          : var(--Vale_TextSubtle);
+    }
+
+    .VghLantern__Spec__LanternTabs {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        gap                            : 6px;
+    }
+
+    .VghLantern__Spec__LanternTab {
+        padding                        : 5px 10px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : var(--Vale_FontSize_Small);
+        color                          : var(--Vale_TextPrimary);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+    }
+
+    .VghLantern__Spec__LanternTab--active {
+        border-color                   : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundWhite);
+        box-shadow                     : inset 0 -2px 0 var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__LanternTabDims {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    /* Sub-Department Switcher Cards (Timber Shop & Metal Shop) */
+    .VghLantern__Spec__SubDeptGrid {
+        display                        : grid;
+        grid-template-columns          : repeat(auto-fit, minmax(260px, 1fr));
+        gap                            : var(--Vale_Spacing_Medium);
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__SubDeptCard {
+        display                        : flex;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Medium);
+        padding                        : var(--Vale_Spacing_Medium);
+        text-align                     : left;
+        font-family                    : var(--Vale_FontFamily);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        cursor                         : pointer;
+        transition                     : border-color var(--Vale_Transition_Fast),
+                                         background var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__SubDeptCard:hover {
+        border-color                   : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    .VghLantern__Spec__SubDeptCard--active {
+        border                         : 2px solid var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    .VghLantern__Spec__SubDeptIcon {
+        display                        : block;
+        width                          : 56px;
+        height                         : 56px;
+        flex-shrink                    : 0;
+        object-fit                     : contain;
+    }
+
+    .VghLantern__Spec__SubDeptText {
+        display                        : flex;
+        flex-direction                 : column;
+        gap                            : 2px;
+    }
+
+    .VghLantern__Spec__SubDeptTitle {
+        font-size                      : var(--Vale_FontSize_Standard);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__SubDeptSubtitle {
+        font-size                      : var(--Vale_FontSize_Small);
+        color                          : var(--Vale_TextSecondary);
+    }
+
+/* #endregion ------------------------------------------------------------------- */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Factory Manufacturing Cutting Sheets, Badges & Diagrams (v0.10.28)
+ * ----------------------------------------------------------------------------- */
+
+    .VghLantern__Spec__FactorySheet {
+        padding                        : var(--Vale_Spacing_Large);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__SheetHead {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        justify-content                : space-between;
+        align-items                    : flex-start;
+        gap                            : var(--Vale_Spacing_Small);
+        padding-bottom                 : var(--Vale_Spacing_Medium);
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+        border-bottom                  : 2px solid var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__SheetTitle {
+        margin                         : 0 0 4px 0;
+        font-size                      : var(--Vale_FontSize_SubHeading);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__SheetSubtitle {
+        margin                         : 0;
+        font-size                      : var(--Vale_FontSize_Small);
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__SheetMetaChips {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        gap                            : 6px;
+    }
+
+    .VghLantern__Spec__MetaChip {
+        padding                        : 3px 10px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : 999px;
+        white-space                    : nowrap;
+    }
+
+    .VghLantern__Spec__ProvisionalBanner {
+        display                        : flex;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Small);
+        padding                        : var(--Vale_Spacing_Small) var(--Vale_Spacing_Medium);
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+        font-size                      : var(--Vale_FontSize_Small);
+        color                          : var(--Vale_TextPrimary);
+        background                     : var(--VghLantern_WarningBackground);
+        border-left                    : 3px solid var(--VghLantern_WarningOrange);
+        border-radius                  : 0 var(--Vale_BorderRadius) var(--Vale_BorderRadius) 0;
+    }
+
+    .VghLantern__Spec__ProvisionalTag {
+        padding                        : 2px 6px;
+        font-size                      : calc(10px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        letter-spacing                 : 0.04em;
+        color                          : var(--Vale_TextLight);
+        background                     : var(--VghLantern_WarningOrange);
+        border-radius                  : 3px;
+        flex-shrink                    : 0;
+    }
+
+    .VghLantern__Spec__ProvisionalMini {
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--VghLantern_WarningOrange);
+    }
+
+    /* Confirmed Vale Timber Shop Yard Stock Reference */
+    .VghLantern__Spec__StockRef {
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-left                    : 3px solid var(--VghLantern_StatusIssued);
+        border-radius                  : 0 var(--Vale_BorderRadius) var(--Vale_BorderRadius) 0;
+    }
+
+    .VghLantern__Spec__StockRefSummary {
+        display                        : flex;
+        align-items                    : center;
+        gap                            : var(--Vale_Spacing_Small);
+        padding                        : var(--Vale_Spacing_Small) var(--Vale_Spacing_Medium);
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_TextPrimary);
+        cursor                         : pointer;
+        user-select                    : none;
+    }
+
+    .VghLantern__Spec__StockRefTag {
+        padding                        : 2px 6px;
+        font-size                      : calc(10px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        letter-spacing                 : 0.04em;
+        color                          : var(--Vale_TextLight);
+        background                     : var(--VghLantern_StatusIssued);
+        border-radius                  : 3px;
+        flex-shrink                    : 0;
+    }
+
+    .VghLantern__Spec__StockRefBody {
+        padding                        : var(--Vale_Spacing_Small) var(--Vale_Spacing_Medium) var(--Vale_Spacing_Medium);
+        border-top                     : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__StockGrid {
+        display                        : grid;
+        grid-template-columns          : repeat(auto-fit, minmax(175px, 1fr));
+        gap                            : var(--Vale_Spacing_Small);
+    }
+
+    .VghLantern__Spec__StockCard {
+        padding                        : var(--Vale_Spacing_Small) var(--Vale_Spacing_Medium);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__StockSpecies {
+        margin-bottom                  : 4px;
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__StockList {
+        margin                         : 0;
+        padding-left                   : 16px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        line-height                    : 1.55;
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__StockFootnote {
+        margin                         : var(--Vale_Spacing_Small) 0 0 0;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__TableGroupTitle {
+        margin                         : var(--Vale_Spacing_Large) 0 var(--Vale_Spacing_Small) 0;
+        font-size                      : var(--Vale_FontSize_Standard);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__TableScroll {
+        width                          : 100%;
+        overflow-x                     : auto;
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__FactoryTable .VghLantern__Spec__TableCell,
+    .VghLantern__Spec__DiagramTable .VghLantern__Spec__TableCell {
+        vertical-align                 : middle;
+    }
+
+    .VghLantern__Spec__CenterCell {
+        text-align                     : center;
+    }
+
+    .VghLantern__Spec__CellSub {
+        margin-top                     : 2px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__CellSub--buyin {
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--VghLantern_WarningOrange);
+    }
+
+    .VghLantern__Spec__SheetDivider {
+        height                         : 1px;
+        margin                         : var(--Vale_Spacing_XLarge) 0 var(--Vale_Spacing_Large) 0;
+        background                     : var(--Vale_BorderLight);
+    }
+
+    /* Part Code Badges (IdeaSpace mid-grey at rest, Vale brand blue on hover / jump highlight) */
+    .VghLantern__Spec__CodeBadge {
+        display                        : inline-block;
+        min-width                      : 44px;
+        padding                        : 3px 7px;
+        text-align                     : center;
+        font-size                      : calc(12px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        font-variant-numeric           : tabular-nums;
+        color                          : var(--Vale_TextLight);
+        background                     : var(--Vale_TextSecondary);
+        border-radius                  : 4px;
+        white-space                    : nowrap;
+        transition                     : background var(--Vale_Transition_Fast), color var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__CodeBadge--PT,
+    .VghLantern__Spec__CodeBadge--SM {
+        background                     : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__FactoryTable tbody tr:hover .VghLantern__Spec__CodeBadge,
+    .VghLantern__Spec__DiagramTable tbody tr:hover .VghLantern__Spec__CodeBadge,
+    .VghLantern__Spec__CodeBadge:hover,
+    .VghLantern__Spec__Row--highlighted .VghLantern__Spec__CodeBadge {
+        background                     : var(--Vale_PrimaryBrand);
+        color                          : var(--Vale_TextLight);
+    }
+
+    /* Highlighted Schedule Row (double-click bubble jump target) */
+    .VghLantern__Spec__Row--highlighted td {
+        background                     : var(--Vale_HoverBackground);
+        transition                     : background var(--Vale_Transition_Standard);
+    }
+
+    .VghLantern__Spec__Row--highlighted td:first-child {
+        box-shadow                     : inset 3px 0 0 var(--VghLantern_AccentBlue);
+    }
+
+    @keyframes VghLantern__Spec__RowFlash {
+        0%   { background: var(--Vale_ActiveBackground); }
+        100% { background: var(--Vale_HoverBackground); }
+    }
+
+    .VghLantern__Spec__Row--highlighted td {
+        animation                      : VghLantern__Spec__RowFlash 0.65s ease-out;
+    }
+
+    /* Seen / Unseen, Mill / Powder, Lead Gauge Pills */
+    .VghLantern__Spec__Pill {
+        display                        : inline-block;
+        padding                        : 2px 7px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        border-radius                  : 999px;
+        white-space                    : nowrap;
+    }
+
+    .VghLantern__Spec__Pill--seen {
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__Pill--unseen {
+        color                          : var(--Vale_TextPrimary);
+        background                     : var(--VghLantern_WarningBackground);
+        border                         : 1px solid var(--VghLantern_WarningOrange);
+    }
+
+    .VghLantern__Spec__Pill--mill,
+    .VghLantern__Spec__Pill--lead {
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__Pill--powder {
+        color                          : var(--Vale_TextLight);
+        background                     : var(--Vale_PrimaryBrand);
+    }
+
+    /* Editable Description Inputs */
+    .VghLantern__Spec__DescCell {
+        min-width                      : 190px;
+    }
+
+    .VghLantern__Spec__RowDescWrap {
+        display                        : flex;
+        flex-direction                 : column;
+        gap                            : 3px;
+    }
+
+    .VghLantern__Spec__RowDescHint {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+        line-height                    : 1.3;
+    }
+
+    .VghLantern__Spec__RowDescInput {
+        width                          : 100%;
+        padding                        : 5px 8px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : var(--Vale_FontSize_Small);
+        color                          : var(--Vale_TextPrimary);
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__RowDescInput:focus {
+        outline                        : none;
+        border-color                   : var(--VghLantern_AccentBlue);
+    }
+
+    /* Graphic Table SVG Cells */
+    .VghLantern__Spec__GraphicCell {
+        width                          : 260px;
+        min-width                      : 240px;
+        padding                        : 6px;
+        background                     : var(--Vale_BackgroundWhite);
+    }
+
+    .VghLantern__Spec__FactorySvg {
+        display                        : block;
+        width                          : 100%;
+        max-width                      : 270px;
+        height                         : auto;
+        margin                         : 0 auto;
+    }
+
+    .VghLantern__Spec__DrumSandSvg {
+        display                        : inline-block;
+        vertical-align                 : middle;
+    }
+
+    /* Factory Location Plan Diagrams & Legends */
+    .VghLantern__Spec__LocationPlanStack {
+        display                        : flex;
+        flex-direction                 : column;
+        gap                            : var(--Vale_Spacing_Medium);
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__LocationPlanStack .VghLantern__Spec__LocationPlan {
+        margin-bottom                  : 0;
+    }
+
+    .VghLantern__Spec__LocationPlan {
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__LocationPlanHeader {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        justify-content                : space-between;
+        align-items                    : center;
+        gap                            : 8px;
+        margin-bottom                  : var(--Vale_Spacing_Small);
+        padding-bottom                 : 6px;
+        border-bottom                  : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__LocationPlanTitle {
+        font-size                      : var(--Vale_FontSize_Small);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        letter-spacing                 : 0.01em;
+    }
+
+    .VghLantern__Spec__LocationPlanMeta {
+        display                        : inline-flex;
+        align-items                    : center;
+        flex-wrap                      : wrap;
+        gap                            : 10px;
+    }
+
+    .VghLantern__Spec__LocationPlanHint {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__LocationPlanCount {
+        padding                        : 2px 8px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_TextSecondary);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : 999px;
+    }
+
+    /* Interactive Annotation Bubbles (Click = Component Name Popover, Double-Click = Locate Row) */
+    .VghLantern__Spec__MapBubble {
+        cursor                         : pointer;
+        outline                        : none;
+    }
+
+    .VghLantern__Spec__MapBubble circle {
+        transition                     : stroke-width var(--Vale_Transition_Fast), fill var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__MapBubble:hover circle,
+    .VghLantern__Spec__MapBubble:focus-visible circle {
+        stroke                         : var(--VghLantern_AccentBlue);
+        stroke-width                   : 0.56;
+    }
+
+    .VghLantern__Spec__MapBubble--active circle {
+        stroke                         : var(--VghLantern_AccentBlue);
+        stroke-width                   : 0.64;
+        fill                           : var(--Vale_BackgroundWhite);
+    }
+
+    .VghLantern__Spec__BubblePopover {
+        position                       : fixed;
+        z-index                        : var(--Vale_ZIndex_Tooltip);
+        min-width                      : 230px;
+        max-width                      : 340px;
+        padding                        : 10px 12px;
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 1px solid var(--Vale_PrimaryBrand);
+        border-top                     : 3px solid var(--VghLantern_AccentBlue);
+        border-radius                  : var(--Vale_BorderRadius);
+        box-shadow                     : var(--VghLantern_ViewportOverlayShadow);
+        font-family                    : var(--Vale_FontFamily);
+        color                          : var(--Vale_TextPrimary);
+        box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__BubblePopoverHead {
+        display                        : flex;
+        align-items                    : center;
+        gap                            : 8px;
+    }
+
+    .VghLantern__Spec__BubblePopoverCode {
+        display                        : inline-block;
+        padding                        : 2px 7px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        font-variant-numeric           : tabular-nums;
+        color                          : var(--Vale_TextLight);
+        background                     : var(--Vale_PrimaryBrand);
+        border-radius                  : 4px;
+        flex-shrink                    : 0;
+    }
+
+    .VghLantern__Spec__BubblePopoverName {
+        flex                           : 1;
+        font-size                      : var(--Vale_FontSize_Standard);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        line-height                    : 1.3;
+    }
+
+    .VghLantern__Spec__BubblePopoverClose {
+        padding                        : 0 4px;
+        font-size                      : 16px;
+        line-height                    : 1;
+        color                          : var(--Vale_TextSecondary);
+        background                     : transparent;
+        border                         : none;
+        cursor                         : pointer;
+    }
+
+    .VghLantern__Spec__BubblePopoverClose:hover {
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__BubblePopoverDetail {
+        margin-top                     : 6px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        line-height                    : 1.4;
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__BubblePopoverFoot {
+        display                        : flex;
+        align-items                    : center;
+        gap                            : 8px;
+        margin-top                     : 8px;
+        padding-top                    : 6px;
+        border-top                     : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__BubblePopoverJump {
+        padding                        : 2px 8px;
+        font-family                    : var(--Vale_FontFamily);
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        color                          : var(--Vale_PrimaryBrand);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : 4px;
+        cursor                         : pointer;
+        transition                     : background var(--Vale_Transition_Fast), border-color var(--Vale_Transition_Fast), color var(--Vale_Transition_Fast);
+    }
+
+    .VghLantern__Spec__BubblePopoverJump:hover {
+        background                     : var(--Vale_PrimaryBrand);
+        border-color                   : var(--Vale_PrimaryBrand);
+        color                          : var(--Vale_TextLight);
+    }
+
+    .VghLantern__Spec__BubblePopoverHint {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__LocationPlanSvg {
+        display                        : block;
+        width                          : 100%;
+        max-width                      : 920px;
+        height                         : auto;
+        margin                         : 0 auto;
+    }
+
+    .VghLantern__Spec__PlanLegend {
+        display                        : flex;
+        flex-wrap                      : wrap;
+        justify-content                : center;
+        gap                            : 10px 18px;
+        margin-top                     : var(--Vale_Spacing_Small);
+        padding-top                    : var(--Vale_Spacing_Small);
+        border-top                     : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__PlanLegend--glass {
+        margin-top                     : 0;
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+        padding                        : 8px 12px;
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__LegendItem {
+        display                        : inline-flex;
+        align-items                    : center;
+        gap                            : 6px;
+        font-size                      : var(--Vale_FontSize_Small);
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__LegendDot {
+        display                        : inline-block;
+        width                          : 11px;
+        height                         : 11px;
+        border-radius                  : 50%;
+        background                     : var(--Vale_BackgroundWhite);
+        border                         : 2px solid var(--Vale_PrimaryBrand);
+        box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__LegendDot--ST,
+    .VghLantern__Spec__LegendDot--ALMill,
+    .VghLantern__Spec__LegendDot--RU {
+        border-color                   : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__LegendDot--DT,
+    .VghLantern__Spec__LegendDot--VentGlass {
+        border-color                   : var(--VghLantern_AccentBlue);
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    .VghLantern__Spec__LegendDot--PT {
+        border-color                   : var(--VghLantern_WarningOrange);
+        border-style                   : dashed;
+        background                     : var(--VghLantern_WarningBackground);
+    }
+
+    .VghLantern__Spec__LegendDot--SM,
+    .VghLantern__Spec__LegendDot--LD5 {
+        border-color                   : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__LegendDot--ALCoat {
+        border-color                   : var(--VghLantern_AccentBlue);
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    .VghLantern__Spec__LegendDot--LD4 {
+        border-color                   : var(--Vale_TextSecondary);
+        border-style                   : dashed;
+    }
+
+    .VghLantern__Spec__Pill--ventGlass {
+        color                          : var(--VghLantern_AccentBlue);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--VghLantern_AccentBlue);
+        margin-top                     : 3px;
+    }
+
+    .VghLantern__Spec__VentGlassRow {
+        background                     : var(--Vale_BackgroundLight);
+    }
+
+    /* Paint Shop & Shipping KPI Cards */
+    .VghLantern__Spec__KpiStrip {
+        display                        : grid;
+        grid-template-columns          : repeat(auto-fit, minmax(180px, 1fr));
+        gap                            : var(--Vale_Spacing_Medium);
+        margin-bottom                  : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__KpiCard {
+        display                        : flex;
+        flex-direction                 : column;
+        gap                            : 4px;
+        padding                        : var(--Vale_Spacing_Medium);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-top                     : 3px solid var(--Vale_PrimaryBrand);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__KpiLabel {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        text-transform                 : uppercase;
+        letter-spacing                 : 0.04em;
+        color                          : var(--Vale_TextSubtle);
+    }
+
+    .VghLantern__Spec__KpiValue {
+        font-size                      : var(--Vale_FontSize_Heading);
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        font-variant-numeric           : tabular-nums;
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__KpiSub {
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        color                          : var(--Vale_TextSecondary);
+    }
+
+    .VghLantern__Spec__FutureGrid {
+        display                        : grid;
+        grid-template-columns          : repeat(auto-fit, minmax(260px, 1fr));
+        gap                            : var(--Vale_Spacing_Medium);
+        margin-top                     : var(--Vale_Spacing_Medium);
+    }
+
+    .VghLantern__Spec__FutureCard {
+        padding                        : var(--Vale_Spacing_Medium);
+        background                     : var(--Vale_BackgroundLight);
+        border                         : 1px dashed var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+    }
+
+    .VghLantern__Spec__FutureCard h4 {
+        margin                         : 0 0 6px 0;
+        font-size                      : var(--Vale_FontSize_Standard);
+        color                          : var(--Vale_PrimaryBrand);
+    }
+
+    .VghLantern__Spec__FutureCard p {
+        margin                         : 0;
+        font-size                      : var(--Vale_FontSize_Small);
+        line-height                    : 1.5;
+        color                          : var(--Vale_TextSecondary);
+    }
+
+/* #endregion ------------------------------------------------------------------- */
+
+
+/* #region ----------------------------------------------------------------------
+ * REGION | Responsive Phone Rules
+ * ----------------------------------------------------------------------------- */
+
+    @media (max-width: 480px) {
+        #VghLantern__Specification__Container {
+            padding                    : var(--Vale_Spacing_Small);
+        }
+
+        .VghLantern__Spec__FactorySheet,
+        .VghLantern__Spec__Landing {
+            padding                    : var(--Vale_Spacing_Medium);
+        }
+
+        .VghLantern__Spec__DeptGrid {
+            grid-template-columns      : 1fr;
+        }
     }
 
 /* #endregion ------------------------------------------------------------------- */

@@ -34,6 +34,14 @@
 //   their plumb faces on the ridge core web; the ridge lead and flashing
 //   block bend to the new slope. The canonical pitch runs none of it.
 //
+// DEVELOPMENT LOG:
+// 16-Dec-2026 - Two-step notched mill-aluminium end extensions on 44_2006 kerb
+//               cill weather bar: outer shoulder (v <= 33.5) runs from
+//               +/-(halfW - 41.55) to +/-(halfW - 19.55) clear of the flanking
+//               glaze bar wing and timber trim; inner upright tongue
+//               (5.05 <= v <= 33.5) continues across the glazing wing to
+//               +/-(halfW - 2.75) against the flanking 45_2011 core web.
+//
 // =============================================================================
 
 
@@ -93,7 +101,12 @@
         sashSeatMaxTurnDeg      : 1.0,                                          // <-- Guard: a host glass top needing a bigger seat turn is not under this sash (refused)
         cappingCutStepMm        : 0.25,                                         // <-- Hinge-bay capping: the Front roll cut height is searched in these steps...
         cappingCutRoundMm       : 0.1,                                          // <-- ...and rounded up to this, so its derived asset id is stable
-        hingeLeafRecordTolMm    : 0.01                                          // <-- SetOut__Hinges' kerb leaf (envelope, section, extent) must be this builder's own measure within this, or the build warns (DATUM D29)
+        hingeLeafRecordTolMm    : 0.01,                                         // <-- SetOut__Hinges' kerb leaf (envelope, section, extent) must be this builder's own measure within this, or the build warns (DATUM D29)
+        cillBarFullHalfInsetMm  : 41.55,                                        // <-- 44_2006 full-height centre run stops 0.05 mm inside the 41.5 mm cheek flashing / kerb upstand
+        cillBarWingClearMm      : 19.55,                                        // <-- 44_2006 outer notched shoulder (with front glazing lip) stops 0.05 mm outside the flanking 45_2011 wing and 45_2032 trim (19.5 mm)
+        cillBarFlankClearMm     : 2.75,                                         // <-- 44_2006 inner upright tongue runs to 0.25 mm weld clearance off the flanking 45_2011 core web (2.5 mm) and stays 0.05 mm inside SetOut__OutermostPartInsetMm (2.7 mm, 44_2008)
+        cillBarTongueBottomVMm  : 5.05,                                         // <-- Inner tongue soffit sits 0.05 mm above the flanking 45_2011 glazing wing (v = 0..5.0) and clear of 45_2032 timber trim below
+        cillBarNotchTopVMm      : 33.5                                          // <-- Notched end top height: 0.5 mm below 44_2008 lead pan (34.0), 1.79 mm below 44_2010 sash (35.29), 3.41 mm below 45_2021 cap (36.91)
     });
 
     const Na__DlRoofVent__FINISH_LABELS = Object.freeze({
@@ -112,7 +125,6 @@
 
     const Na__DlRoofVent__EXTERNAL_CAP_IDS = new Set([
         '44_1005',
-        '44_2006',
         '44_2007',
         '44_2010',
         '44_2013',
@@ -2334,7 +2346,7 @@
         pushSweep('CFG-RV-UPST-R',          kerbUid, '44_2004', 'Kerb Right Weather Upstand (68x20)', pt(halfW, uBot, 0.0), pt(halfW, -39.0, 0.0), false, null, null, [55, 0, 45]);
         pushSweep('CFG-RV-UPST-HEAD',       kerbUid, '44_2004', 'Kerb Head Weather Upstand (68x20)', pt(halfW - 41.5, 2.5, 0.0), pt(-halfW + 41.5, 2.5, 0.0), false, null, null, [0, 45, 55]);
         pushSweep('SWP-KERB-HEAD-PLY',      kerbUid, '44_2005', '12mm Kerb Head Flashing Deck Plywood (44_2005)', pt(-halfW + 41.55, 0.0, 0.05), pt(halfW - 41.55, 0.0, 0.05), false, null, null, [0, 55, 70]);
-        pushSweep('CFG-RV-CILL-WBAR',       kerbUid, '44_2006', 'Kerb Cill Weather Bar (25x63 Ali)', pt(-halfW + 21.5, uBot, 0.0), pt(halfW - 21.5, uBot, 0.0), false, null, null, [0, -95, 35]);
+        pushSweep('SWP-KERB-CILL-WBAR',     kerbUid, '44_2006', '25x63mm Aluminium Kerb Cill Weather Bar (44_2006)', pt(-halfW + Na__DlRoofVent__CAD.cillBarFullHalfInsetMm, uBot, 0.0), pt(halfW - Na__DlRoofVent__CAD.cillBarFullHalfInsetMm, uBot, 0.0), false, null, null, [0, -95, 35]);
         pushSweep('CFG-RV-FLASH-L',         kerbUid, '44_2008', 'Left Cheek Code 4 Lead Flashing', pt(-halfW, -39.05, 0.0), pt(-halfW, uKerbEnd + 11.0, 0.0), false, null, null, [-110, 0, 75]);
         pushSweep('CFG-RV-FLASH-R',         kerbUid, '44_2008', 'Right Cheek Code 4 Lead Flashing', pt(halfW, uKerbEnd + 11.0, 0.0), pt(halfW, -39.05, 0.0), false, null, null, [110, 0, 75]);
         pushSweep('SWP-FLASH-HEAD-APRON',   kerbUid, '44_2009', 'Head Code 4 Lead Apron Flashing (44_2009)', pt(-halfW + 41.60, 0.05, 0.10), pt(halfW - 41.60, 0.05, 0.10), false, null, null, [0, 85, 95]);
@@ -2363,6 +2375,199 @@
         return out;
     }
     // ------------------------------------------------------------
+
+    // HELPER FUNCTION | Clip a 2D Profile Ring to a Vertical Band [minV, maxV]
+    // ------------------------------------------------------------
+    function Na__DlRoofVent__ClipRingHalfPlaneV(ring, limitV, keepBelow) {
+        const out = [];
+        for (let i = 0; i < ring.length; i++) {
+            const p   = ring[i];
+            const q   = ring[(i + 1) % ring.length];
+            const pv  = Number(p[1]);
+            const qv  = Number(q[1]);
+            const pIn = keepBelow ? (pv <= limitV + 1e-6) : (pv >= limitV - 1e-6);
+            const qIn = keepBelow ? (qv <= limitV + 1e-6) : (qv >= limitV - 1e-6);
+            if (pIn) {
+                const clampedV = keepBelow ? Math.min(pv, limitV) : Math.max(pv, limitV);
+                out.push([Na__DlRoofVent__Round3(Number(p[0])), Na__DlRoofVent__Round3(clampedV)]);
+            }
+            if (pIn !== qIn) {
+                const t  = (limitV - pv) / (qv - pv);
+                const ix = Number(p[0]) + t * (Number(q[0]) - Number(p[0]));
+                out.push([Na__DlRoofVent__Round3(ix), Na__DlRoofVent__Round3(limitV)]);
+            }
+        }
+        const dedup = [];
+        for (let i = 0; i < out.length; i++) {
+            const pt   = out[i];
+            const prev = dedup.length ? dedup[dedup.length - 1] : null;
+            if (!prev || Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) > 1e-3) dedup.push(pt);
+        }
+        if (dedup.length > 1 && Math.hypot(dedup[0][0] - dedup[dedup.length - 1][0], dedup[0][1] - dedup[dedup.length - 1][1]) <= 1e-3) {
+            dedup.pop();
+        }
+        return dedup;
+    }
+
+    // HELPER FUNCTION | Derive Notched-End Profile for 44_2006 Kerb Cill Bar
+    // ------------------------------------------------------------
+    // Clips the 25 x 63 mm mill-aluminium kerb cill weather bar (44_2006)
+    // horizontally to [minVMm, maxVMm]. Used twice per vent:
+    //   - 44_2006__CFG_ENDNOTCH  (v <= 33.5)       outer shoulder with front lip
+    //   - 44_2006__CFG_ENDTONGUE (5.05 <= v <= 33.5) upright web tongue over
+    //     the flanking 45_2011 glazing wing (v = 0..5.0) to its 2.5 mm web.
+    function Na__DlRoofVent__BuildNotchedCillBarProfile(baseDoc, minVMm, maxVMm, noteSuffix) {
+        const doc   = JSON.parse(JSON.stringify(baseDoc));
+        const prof  = doc.DetailAsset__Record__Profile2d;
+        const reg   = prof && Array.isArray(prof.Profile__Regions) ? prof.Profile__Regions[0] : null;
+        if (!reg || !Array.isArray(reg.Region__OuterRingMm) || reg.Region__OuterRingMm.length < 3) return doc;
+
+        let dedup = reg.Region__OuterRingMm.map((p) => [Number(p[0]), Number(p[1])]);
+        if (Number.isFinite(maxVMm)) dedup = Na__DlRoofVent__ClipRingHalfPlaneV(dedup, maxVMm, true);
+        if (Number.isFinite(minVMm)) dedup = Na__DlRoofVent__ClipRingHalfPlaneV(dedup, minVMm, false);
+        if (dedup.length < 3) return doc;
+
+        reg.Region__OuterRingMm = dedup;
+        reg.Region__Material    = 'MAT622__Metal__Extrusion__MillAluminium';
+        reg.Region__SlotTag     = null;
+        delete reg.Region__VerticesMm;
+        delete reg.Region__Triangles;
+
+        let area2 = 0.0;
+        const blo = [Infinity, Infinity];
+        const bhi = [-Infinity, -Infinity];
+        const edges = [];
+        for (let i = 0; i < dedup.length; i++) {
+            const p = dedup[i];
+            const q = dedup[(i + 1) % dedup.length];
+            area2  += p[0] * q[1] - q[0] * p[1];
+            blo[0]  = Math.min(blo[0], p[0]); blo[1] = Math.min(blo[1], p[1]);
+            bhi[0]  = Math.max(bhi[0], p[0]); bhi[1] = Math.max(bhi[1], p[1]);
+            edges.push({
+                Edge__StartMm             : [p[0], p[1]],
+                Edge__EndMm               : [q[0], q[1]],
+                Edge__Material            : 'MTE103__LineColour__DarkGrey__L40',
+                Edge__ColourHex           : '#666666',
+                Edge__IsDisplayed         : true,
+                Edge__IsSoft              : false,
+                Edge__IsSmooth            : false,
+                Edge__IsHidden            : false,
+                Edge__StartVertexIsSoft   : false,
+                Edge__StartVertexIsSmooth : false,
+                Edge__StartVertexIsHidden : false,
+                Edge__StartVertexMaterial : 'MTE103__LineColour__DarkGrey__L40',
+                Edge__StartVertexColourHex: '#666666'
+            });
+        }
+        reg.Region__AreaSqMm         = Na__DlRoofVent__Round3(Math.abs(area2) * 0.5);
+        prof.Profile__PerimeterEdges = edges;
+        if (prof.Profile__BoundsMm) {
+            prof.Profile__BoundsMm.MinMm          = blo.map(Na__DlRoofVent__Round3);
+            prof.Profile__BoundsMm.MaxMm          = bhi.map(Na__DlRoofVent__Round3);
+            prof.Profile__BoundsMm.WidthAcrossMm  = Na__DlRoofVent__Round3(bhi[0] - blo[0]);
+            prof.Profile__BoundsMm.DepthOutwardMm = Na__DlRoofVent__Round3(bhi[1] - blo[1]);
+        }
+        delete prof.LanternCompat__Plan2dPaths;
+        delete doc.Na__Asset__Plan2D__Top;
+        delete doc.DetailAsset__Record__Views2d;
+        doc.DetailAsset__Record__Geometry3d = {
+            Geometry__Mode : 'InlineMesh3d', Geometry__VerticesMm : [], Geometry__Normals : [], Geometry__Uvs : [], Geometry__Faces : [], Geometry__Edges : []
+        };
+        if (doc.DetailAsset__Record__Specification) {
+            doc.DetailAsset__Record__Specification.Spec__DefaultFaceMat = 'MAT622__Metal__Extrusion__MillAluminium';
+            doc.DetailAsset__Record__Specification.Spec__ResourceIds    = ['RES-MAT-MILL-ALUMINIUM'];
+            doc.DetailAsset__Record__Specification.Spec__GeometryNote   = 'Notched end extension of 44_2006 ' + (noteSuffix || '');
+        }
+        return doc;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Emit Two-Step Notched End Extensions on 44_2006
+    // ------------------------------------------------------------
+    // Extends the kerb cill weather bar from +/-(halfW - 41.55) out to
+    // +/-(halfW - 2.75) in two clash-free steps:
+    //   1. Outer shoulder (+/-(halfW - 41.55) to +/-(halfW - 19.55), v <= 33.5):
+    //      carries both the front glazing lip and upright web right up to the
+    //      flanking glaze bar glazing wing and 45_2032 timber trim.
+    //   2. Inner tongue (+/-(halfW - 19.55) to +/-(halfW - 2.75), 5.05 <= v <= 33.5):
+    //      carries only the 5 mm upright web cleanly over the flanking 45_2011
+    //      glazing wing (v = 0..5.0) to weld against its 2.5 mm upright web.
+    function Na__DlRoofVent__BuildCillBarEndExtensionNodes(nextNodes, halfW, kerbUid, derivedAsst) {
+        const C = Na__DlRoofVent__CAD;
+        if (!derivedAsst || !derivedAsst['44_2006']) return [];
+
+        let cillNode = null;
+        for (let i = 0; i < nextNodes.length; i++) {
+            const n = nextNodes[i];
+            if (n && n.Node__RefValeId === '44_2006' && n.Node__Sweep && Array.isArray(n.Node__Sweep.Sweep__StartSuMm)) {
+                cillNode = n;
+                break;
+            }
+        }
+        if (!cillNode) return [];
+
+        const xInner = Na__DlRoofVent__Round4(halfW - C.cillBarFullHalfInsetMm);
+        const xMid   = Na__DlRoofVent__Round4(halfW - C.cillBarWingClearMm);
+        const xOuter = Na__DlRoofVent__Round4(halfW - C.cillBarFlankClearMm);
+        if (!(xMid - xInner > 1.0) || !(xOuter - xMid > 1.0)) return [];
+
+        const notchId  = '44_2006__CFG_ENDNOTCH';
+        const tongueId = '44_2006__CFG_ENDTONGUE';
+        if (!derivedAsst[notchId]) {
+            derivedAsst[notchId] = Na__DlRoofVent__BuildNotchedCillBarProfile(
+                derivedAsst['44_2006'], null, C.cillBarNotchTopVMm,
+                'trimmed at v <= ' + C.cillBarNotchTopVMm + ' mm clear of 44_2008 lead flashing and stopping at the flanking 45_2011 glazing wing.'
+            );
+        }
+        if (!derivedAsst[tongueId]) {
+            derivedAsst[tongueId] = Na__DlRoofVent__BuildNotchedCillBarProfile(
+                derivedAsst['44_2006'], C.cillBarTongueBottomVMm, C.cillBarNotchTopVMm,
+                'upright web tongue (' + C.cillBarTongueBottomVMm + ' <= v <= ' + C.cillBarNotchTopVMm + ' mm) passing over the flanking 45_2011 glazing wing to meet its 2.5 mm core web.'
+            );
+        }
+
+        const sw  = cillNode.Node__Sweep;
+        const y0  = Number(sw.Sweep__StartSuMm[1]) || 0.0;
+        const z0  = Number(sw.Sweep__StartSuMm[2]) || 0.0;
+        const up  = Array.isArray(sw.Sweep__UpSuVector) ? sw.Sweep__UpSuVector.slice() : Na__DlRoofVent__ROOF_NORMAL_SU.slice();
+        const off = Array.isArray(sw.Sweep__DatumOffsetMm) ? sw.Sweep__DatumOffsetMm.slice() : [0.0, 0.0];
+        const flp = Boolean(sw.Sweep__FlipAcrossX);
+        const exp = Array.isArray(cillNode.Node__ExplodeOffsetMm) ? cillNode.Node__ExplodeOffsetMm.slice() : [0.0, -95.0, 35.0];
+
+        const makeEndNode = (uid, refId, label, xStart, xEnd, showStartCap, showEndCap) => ({
+            Node__Uid             : uid,
+            Node__ParentUid       : cillNode.Node__ParentUid || kerbUid,
+            Node__Kind            : 'ProfileSweepInstance',
+            Node__RefValeId       : refId,
+            Node__Label           : label,
+            Node__Quantity        : 1,
+            Node__PositionSuMm    : [0.0, 0.0, 0.0],
+            Node__RotationSuDeg   : [0.0, 0.0, 0.0],
+            Node__Scale           : [1.0, 1.0, 1.0],
+            Node__ExplodeOffsetMm : exp.slice(),
+            Node__Sweep           : {
+                Sweep__StartSuMm         : [xStart, y0, z0],
+                Sweep__EndSuMm           : [xEnd,   y0, z0],
+                Sweep__UpSuVector        : up.slice(),
+                Sweep__DatumOffsetMm     : off.slice(),
+                Sweep__FlipAcrossX       : flp,
+                Sweep__StartCutPlane     : { PointSuMm : [xStart, y0, z0], NormalSuVector : [-1.0, 0.0, 0.0] },
+                Sweep__EndCutPlane       : { PointSuMm : [xEnd,   y0, z0], NormalSuVector : [ 1.0, 0.0, 0.0] },
+                Sweep__ShowStartCapEdges : showStartCap,
+                Sweep__ShowEndCapEdges   : showEndCap
+            }
+        });
+
+        return [
+            makeEndNode('SWP-KERB-CILL-WBAR-END-L',    notchId,  'Left Notched End Shoulder - Kerb Cill Weather Bar (44_2006)',  -xMid,   -xInner, true,  false),
+            makeEndNode('SWP-KERB-CILL-WBAR-END-R',    notchId,  'Right Notched End Shoulder - Kerb Cill Weather Bar (44_2006)',  xInner,  xMid,   false, true),
+            makeEndNode('SWP-KERB-CILL-WBAR-TONGUE-L', tongueId, 'Left Upright Web Tongue - Kerb Cill Weather Bar (44_2006)',    -xOuter, -xMid,   true,  false),
+            makeEndNode('SWP-KERB-CILL-WBAR-TONGUE-R', tongueId, 'Right Upright Web Tongue - Kerb Cill Weather Bar (44_2006)',    xMid,    xOuter, false, true)
+        ];
+    }
+    // ------------------------------------------------------------
+
 
 // endregion -------------------------------------------------------------------
 
@@ -4100,6 +4305,10 @@
             );
             for (let s = 0; s < builtSweeps.length; s++) nextNodes.push(builtSweeps[s]);
         }
+
+        // 4A-2. Emit Left and Right Notched End Extensions on 44_2006 Kerb Cill Weather Bar to Meet Flanking Rafter Webs
+        const cillEndNodes = Na__DlRoofVent__BuildCillBarEndExtensionNodes(nextNodes, halfW, kerbUid, derivedAsst);
+        for (let ce = 0; ce < cillEndNodes.length; ce++) nextNodes.push(cillEndNodes[ce]);
 
         // 4B. Rev 02 Item 4: Emit Seated Twin-Reed Cable Channel Cover Bead (44_2016) Across All 4 Kerb Rails
         if (derivedAsst['44_2016'] || templates.cableBead) {

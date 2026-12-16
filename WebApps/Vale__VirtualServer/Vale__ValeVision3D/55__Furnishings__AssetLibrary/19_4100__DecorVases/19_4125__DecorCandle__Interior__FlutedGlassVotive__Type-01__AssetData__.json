@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4125",
+    "Asset__Name": "Decor Candle, Interior, Fluted Glass Votive",
+    "Asset__Description": "Decor Candle, Interior, Fluted Glass Votive, 110 x 110 x 110 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4125",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__Dia110mm_x_H110mm__.skp",
+        "Source__DefinitionName": "19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__Dia110mm_x_H110mm__",
+        "Source__FileSha256": "2816a2d9bdb0b9025ef9135f54bd5d16c7a512a37285b78ea52317632452b5e8",
+        "Source__FileModified": "02-Dec-2026 11:22"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 110,
+        "Size__DepthMm": 110,
+        "Size__HeightMm": 110
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -55,
+            -55,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            55,
+            55,
+            110
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "candle",
+            "interior",
+            "fluted",
+            "glass",
+            "votive",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4125__DecorCandle__Interior__FlutedGlassVotive__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 212900,
+            "Version__LineworkBytes": 72048,
+            "Version__Triangles": 3632,
+            "Version__LineSegments": 1264,
+            "Version__SourceSha256": "2816a2d9bdb0b9025ef9135f54bd5d16c7a512a37285b78ea52317632452b5e8",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

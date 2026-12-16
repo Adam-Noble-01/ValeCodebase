@@ -1,0 +1,72 @@
+{
+    "Asset__Id": "19_4401",
+    "Asset__Name": "Decor Books, Interior, Stacked Pair",
+    "Asset__Description": "Decor Books, Interior, Stacked Pair, 194 x 244 x 48 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4401",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4400",
+        "Identity__SeriesFolder": "19_4400__DecorBooks",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4401__DecorBooks__Interior__StackedPair__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4401__DecorBooks__Interior__StackedPair__Type-01__W215mm_x_D150mm__.skp",
+        "Source__DefinitionName": "19_4401__DecorBooks__Interior__StackedPair__Type-01__W215mm_x_D150mm__",
+        "Source__FileSha256": "5b8eca6b3d8c805ab5b5834b3db8b20531c6692214da6147ea3abb24b806ca7f",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 194,
+        "Size__DepthMm": 244,
+        "Size__HeightMm": 48
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -97,
+            -122,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            97,
+            122,
+            48
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "books",
+            "interior",
+            "stacked",
+            "pair",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4400__DecorBooks/19_4401__DecorBooks__Interior__StackedPair__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 8772,
+            "Version__LineworkBytes": 6360,
+            "Version__Triangles": 120,
+            "Version__LineSegments": 92,
+            "Version__SourceSha256": "5b8eca6b3d8c805ab5b5834b3db8b20531c6692214da6147ea3abb24b806ca7f",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

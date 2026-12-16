@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "19_4005",
+    "Asset__Name": "Potted Plant, Interior, Bird Of Paradise",
+    "Asset__Description": "Potted Plant, Interior, Bird Of Paradise, 743 x 652 x 1224 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4005",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4000",
+        "Identity__SeriesFolder": "19_4000__PottedPlants",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4005__PottedPlant__Interior__BirdOfParadise"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4005__PottedPlant__Interior__BirdOfParadise__Dia320mm__.skp",
+        "Source__DefinitionName": "19_4005__PottedPlant__Interior__BirdOfParadise__Dia320mm__",
+        "Source__FileSha256": "71d453b416f3c3986f358c7f5c99a43b5ae6a1e95b992b6636f5527580ffe0af",
+        "Source__FileModified": "01-Dec-2026 08:27"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 743,
+        "Size__DepthMm": 652,
+        "Size__HeightMm": 1224
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -426,
+            -348,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            317,
+            304,
+            1224
+        ],
+        "Placement__FootprintCentreMm": [
+            -54,
+            -22
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "potted",
+            "plant",
+            "interior",
+            "bird",
+            "of",
+            "paradise",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4000__PottedPlants/19_4005__PottedPlant__Interior__BirdOfParadise__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 831168,
+            "Version__LineworkBytes": 37080,
+            "Version__Triangles": 9160,
+            "Version__LineSegments": 660,
+            "Version__SourceSha256": "71d453b416f3c3986f358c7f5c99a43b5ae6a1e95b992b6636f5527580ffe0af",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

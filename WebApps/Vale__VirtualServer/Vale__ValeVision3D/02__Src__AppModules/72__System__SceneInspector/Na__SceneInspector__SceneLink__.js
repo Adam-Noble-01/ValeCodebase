@@ -344,30 +344,52 @@
 // REGION | Hide, Show and Isolate
 // -----------------------------------------------------------------------------
 
+    // HELPER FUNCTION | Is an Object a Leaf Drawable (no children: e.g. a LineSegments2 or single Mesh)?
+    // ------------------------------------------------------------
+    function Na__SiLink__IsDrawableLeaf(object) {
+        if (!object) return false;
+        const drawable = !!(object.isMesh || object.isLine || object.isLineSegments || object.isLineSegments2 || object.isLine2 || object.isPoints);
+        return drawable && (!object.children || object.children.length === 0);
+    }
+    // ------------------------------------------------------------
+
+
     // HELPER FUNCTION | The Linework (or Mesh) That Pairs With an Object, or Null
     // ------------------------------------------------------------
     // A role root pairs with the other root of its category; an object inside
     // one pairs with the object at the same path of names under the partner
-    // root (a cabinet with its cabinet, a leg with that leg). Anything else
-    // has no pair: SK02's merged material batches ("27__...FixturesDefault")
-    // share their root's general "Linework" nodes, and matching them by their
-    // leading number paired every batch with one towel radiator's lines.
+    // root (a cabinet with its cabinet, a leg with that leg). A multi-primitive
+    // mesh split by GLTFLoader (Group -> [Mesh1, Mesh2]) whose partner under
+    // LineworkRoot is a single leaf LineSegments2 of the Group's name also
+    // pairs with that leaf. Anything else has no pair: SK02's merged material
+    // batches ("27__...FixturesDefault") share their root's general "Linework"
+    // nodes, and matching them by their leading number paired every batch with
+    // one towel radiator's lines.
     // ------------------------------------------------------------
     function Na__SiLink__PartnerOf(object) {
-        let root  = object;
-        const path = [];                                                      // <-- Names from the root's child down to the object
+        let root   = object;
+        const path = [];                                                      // <-- { name, occ } from the root's child down to the object
         while (root && !Na__SiSeam__ModelRoleOf(root)) {                      // <-- Which roots pair is the app's to say (the seams)
-            path.unshift(root.name);
+            const siblings = root.parent && root.parent.children ? root.parent.children.filter((c) => c.name === root.name) : [];
+            const occ      = siblings.indexOf(root);
+            path.unshift({ name : root.name, occ : occ >= 0 ? occ : 0 });
             root = root.parent;
         }
         if (!root || !root.parent) return null;
         const partner = Na__SiSeam__PartnerRootOf(root);
         if (!partner) return null;
-        let match = partner;
-        for (const name of path) {                                            // <-- The same path of names down the other tree, or no pair
-            if (!name) return null;
-            match = match.children.find((c) => c.name === name);
-            if (!match) return null;
+        let match        = partner;
+        let matchedDepth = 0;
+        for (const step of path) {                                            // <-- The same path of names down the other tree, or a matched leaf drawable
+            if (!step.name) return null;
+            const matches = (match.children || []).filter((c) => c.name === step.name);
+            const next    = matches[step.occ] || matches[0] || null;
+            if (!next) {
+                if (matchedDepth > 0 && Na__SiLink__IsDrawableLeaf(match)) return match;
+                return null;
+            }
+            match = next;
+            matchedDepth++;
         }
         return match;
     }
@@ -394,6 +416,9 @@
     // ------------------------------------------------------------
     function Na__SiLink__SetPairLinework(on) {
         Na__SiLink__State.pairLinework = on !== false;
+    }
+    function Na__SiLink__IsPairLinework() {
+        return Na__SiLink__State.pairLinework;
     }
     // ------------------------------------------------------------
 
@@ -423,9 +448,17 @@
     // FUNCTION | Show These Objects
     // ------------------------------------------------------------
     function Na__SiLink__Show(ids) {
-        const state = Na__SiLink__State;
-        Na__SiLink__ObjectsWithPartners(ids).forEach((object) => {
+        const state   = Na__SiLink__State;
+        const targets = Na__SiLink__ObjectsWithPartners(ids);
+        targets.forEach((object) => {
             Na__SiLink__SetVisible(state.hidden, object, true);
+            if (state.pairLinework && object.children && object.children.length > 0) {
+                object.traverse((desc) => {                                   // <-- Restore sub-meshes the inspector itself hid under a shown partner group
+                    if (desc !== object && state.hidden.has(desc) && desc.visible === false) {
+                        desc.visible = true;
+                    }
+                });
+            }
         });
         Na__RenderLoop__RequestRender();
     }
@@ -754,6 +787,7 @@
         Na__SiLink__HideEverything,
         Na__SiLink__IsEverythingHidden,
         Na__SiLink__SetPairLinework,
+        Na__SiLink__IsPairLinework,
         Na__SiLink__SetPickMode,
         Na__SiLink__IsPicking,
         Na__SiLink__BoxMm,

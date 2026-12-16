@@ -1,0 +1,73 @@
+{
+    "Asset__Id": "18_1006",
+    "Asset__Name": "Accent Chair, Bolster Back Splayed Legs",
+    "Asset__Description": "Accent Chair, Bolster Back Splayed Legs, 840 x 770 x 670 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_1000__Lounge.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "16-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_1006",
+        "Identity__Set": "18",
+        "Identity__Series": "18_1000",
+        "Identity__SeriesFolder": "18_1000__Lounge",
+        "Identity__Category": "Lounge",
+        "Identity__FileStem": "18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__W840mm_x_D770mm_x_H670mm__.skp",
+        "Source__DefinitionName": "18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__W840mm_x_D770mm_x_H670mm__",
+        "Source__FileSha256": "b29b681abe5ccec3ff7a79641b8c869e6ff430017348240946be2c8832bad183",
+        "Source__FileModified": "10-Dec-2026 13:34"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 840,
+        "Size__DepthMm": 770,
+        "Size__HeightMm": 670
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -420,
+            -385,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            420,
+            385,
+            670
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "lounge",
+            "accent",
+            "chair",
+            "bolster",
+            "back",
+            "splayed",
+            "legs"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "16-Dec-2026",
+            "Version__MeshFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_1000__Lounge/18_1006__Lounge__AccentChair__BolsterBack-SplayedLegs__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 300708,
+            "Version__LineworkBytes": 10872,
+            "Version__Triangles": 4894,
+            "Version__LineSegments": 288,
+            "Version__SourceSha256": "b29b681abe5ccec3ff7a79641b8c869e6ff430017348240946be2c8832bad183",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

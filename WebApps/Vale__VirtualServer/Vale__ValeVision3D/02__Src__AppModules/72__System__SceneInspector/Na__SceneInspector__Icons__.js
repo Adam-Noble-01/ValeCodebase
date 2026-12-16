@@ -76,6 +76,7 @@
         Filter       : '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
         ViewOptions  : '<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>',
         PickIn3d     : '<path d="M5 3l12 6.5-5.2 1.6L9.5 16z"/><path d="M12 12l6 6"/>',
+        PairLines    : '<path d="M10 13a5 5 0 0 0 7.54.54l2-2a5 5 0 0 0-7.07-7.07l-1.15 1.15"/><path d="M14 11a5 5 0 0 0-7.54-.54l-2 2a5 5 0 0 0 7.07 7.07l1.15-1.15"/>',
         HeatIn3d     : '<path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 2 1.5 3 3 3-1-3 0-5.5 0-8z"/>',
         Isolate      : '<rect x="8" y="8" width="8" height="8" rx="1"/><path d="M3 7V4h3"/><path d="M18 4h3v3"/><path d="M21 17v3h-3"/><path d="M6 20H3v-3"/>',
         ShowAll      : '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M12 2v2"/><path d="M12 20v2"/>',

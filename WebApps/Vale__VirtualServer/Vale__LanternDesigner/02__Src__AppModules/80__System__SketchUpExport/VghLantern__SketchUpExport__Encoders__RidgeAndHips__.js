@@ -215,12 +215,14 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
     // flashing, then the two capping parts on the type that has them - so a
     // leaded only ridge simply produces four prisms instead of six without this
     // function knowing what a ridge type is.
-    async function VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, records, barSet, warnings) {
+    async function VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, result, barSet, warnings) {
         var Sweep     =  VghLantern__EncodersRidgeHips__Sweep();
         var Factory   =  VghLantern__EncodersRidgeHips__Factory();
         var Geometry  =  VghLantern__EncodersRidgeHips__RidgeGeometry();
         var Loader    =  VghLantern__EncodersRidgeHips__RidgeLoader();
         if (!Geometry || !Loader) return;
+
+        var records  =  result.Parts;
 
         var member  =  Geometry.VghLantern__RidgeAssembly__RidgeMember(skeleton);
         if (!member) return;                                                  // <-- A pyramid has no ridge, which is a roof form rather than a fault
@@ -251,6 +253,48 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
             part  =  parts[p];
             look  =  RIDGE_PRESENTATION[part.PartKey];
             if (!look || !Array.isArray(part.Faces) || part.Faces.length === 0) continue;
+
+            // PLUMB-MITRED RIDGE CORE | Double-bevel vertical plumb cuts at both
+            // ridge ends meeting the converging hip cores at the centreline.
+            if (part.PartKey === 'core' && typeof Geometry.VghLantern__RidgeAssembly__BuildCoreSolid === 'function') {
+                var builtRidgeCore  =  Geometry.VghLantern__RidgeAssembly__BuildCoreSolid(parts, skeleton);
+                if (builtRidgeCore && builtRidgeCore.Solid) {
+                    var rcDefKey  =  'ridge__core__' + builtRidgeCore.DefinitionTag;
+                    var rcDefName =  look.NameKey + '__' + builtRidgeCore.DefinitionTag;
+                    var rcDef     =  VghLantern__EncodersRidgeHips__ProceduralDefinition(
+                        builtRidgeCore.Solid, rcDefKey, rcDefName, part.AssetId || '');
+                    if (rcDef) {
+                        result.Definitions.push(rcDef);
+                        record  =  Factory.VghLantern__SketchUpExport__PartFactory__Instance(
+                            rcDef.Key,
+                            builtRidgeCore.Transform,
+                            {
+                                Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(look.NameKey, {
+                                                  Index : VghLantern__EncodersRidgeHips__Pad(1)
+                                              }),
+                                TagKey      : look.TagKey,
+                                MaterialKey : look.MaterialKey,
+                                Attributes  : {
+                                    PartRole        : 'ridgeCore',
+                                    PartCode        : part.AssetId  || '',
+                                    PartName        : part.PartName || '',
+                                    ElementRole     : part.ElementRole || '',
+                                    SpecMaterial    : part.SpecMaterial || '',
+                                    MemberId        : member.Id || '',
+                                    RidgeTypeKey    : typeKey,
+                                    DatumLengthMm   : member.LengthMm,
+                                    LengthMm        : Math.round(builtRidgeCore.LocalLengthMm * 1000) / 1000,
+                                    BeamDepthMm     : null,
+                                    StandardDepthMm : null,
+                                    DepthStandardPitchDeg : depths.SnappedPitchDegrees,
+                                    Finish          : VghLantern__EncodersRidgeHips__FinishForPart(look.MaterialKey, finishes)
+                                }
+                            });
+                        if (record) records.push(record);
+                        continue;
+                    }
+                }
+            }
 
             // The geometry brain's runs: each with its own end points, its own
             // section and its own end planes (only the beam is cut back at the
@@ -461,6 +505,18 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
             }
         }
 
+        // Pre-solve plumb-mitred hip core solids per hip
+        var corePerHip     =  [];
+        var hasMitredCore  =  typeof Geometry.VghLantern__HipAssembly__BuildCoreSolid === 'function';
+        var builtCore;
+        if (hasMitredCore) {
+            for (ch = 0; ch < hips.length; ch++) {
+                builtCore  =  Geometry.VghLantern__HipAssembly__BuildCoreSolid(hips[ch], parts, skeleton, pitchDeg);
+                if (!builtCore) { hasMitredCore = false; break; }
+                corePerHip.push(builtCore);
+            }
+        }
+
         var definitionsByKey  =  {};
         var typeKey           =  Loader.VghLantern__HipSystemLoader__TypeKey(lantern);
         var p, h, f, part, look, hip, run, prism, record, solid, defKey, defName, def;
@@ -469,6 +525,55 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
             part  =  parts[p];
             look  =  HIP_PRESENTATION[part.PartKey];
             if (!look || !Array.isArray(part.Faces) || part.Faces.length === 0) continue;
+
+            if (hasMitredCore && part.PartKey === 'core') {
+                for (h = 0; h < hips.length; h++) {
+                    hip    =  hips[h];
+                    solid  =  corePerHip[h].Solid;
+                    if (!solid) continue;
+
+                    defKey   =  'hip__core__' + solid.DefinitionTag;
+                    defName  =  look.NameKey + '__' + solid.DefinitionTag;
+                    if (!Object.prototype.hasOwnProperty.call(definitionsByKey, defKey)) {
+                        def  =  VghLantern__EncodersRidgeHips__ProceduralDefinition(
+                            solid, defKey, defName, part.AssetId || '');
+                        definitionsByKey[defKey]  =  def;
+                        if (def) result.Definitions.push(def);
+                    }
+                    def  =  definitionsByKey[defKey];
+                    if (!def) continue;
+
+                    record  =  Factory.VghLantern__SketchUpExport__PartFactory__Instance(
+                        def.Key,
+                        corePerHip[h].Transform,
+                        {
+                            Name        : Factory.VghLantern__SketchUpExport__PartFactory__Name(look.NameKey, {
+                                              Index : VghLantern__EncodersRidgeHips__Pad(h + 1)
+                                          }),
+                            TagKey      : look.TagKey,
+                            MaterialKey : look.MaterialKey,
+                            Attributes  : {
+                                PartRole        : 'hipCore',
+                                PartCode        : part.AssetId  || '',
+                                PartName        : part.PartName || '',
+                                ElementRole     : part.ElementRole || '',
+                                SpecMaterial    : part.SpecMaterial || '',
+                                MemberId        : hip.Id || '',
+                                HipTypeKey      : typeKey,
+                                DatumLengthMm   : hip.LengthMm,
+                                LengthMm        : Math.round(solid.LocalLengthMm * 1000) / 1000,
+                                BeamDepthMm     : null,
+                                StandardDepthMm : null,
+                                DepthStandardPitchDeg : depths.SnappedPitchDegrees,
+                                OversailMm      : 0,
+                                Finish          : VghLantern__EncodersRidgeHips__FinishForPart(look.MaterialKey, finishes)
+                            }
+                        });
+
+                    if (record) records.push(record);
+                }
+                continue;
+            }
 
             if (hasCornerClosure && (part.PartKey === 'blocking' || part.PartKey === 'flashing')) {
                 for (h = 0; h < hips.length; h++) {
@@ -962,7 +1067,7 @@ const VghLantern__SketchUpExport__Encoders__RidgeAndHips = (function() {
                 + 'mm; ' + depths.Hip.RequestedAdjustmentMm + 'mm was requested.');
         }
 
-        await VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, result.Parts, barSet, warnings);
+        await VghLantern__EncodersRidgeHips__Ridge(skeleton, lantern, depths, pitchDeg, finishes, result, barSet, warnings);
         await VghLantern__EncodersRidgeHips__Hips(skeleton, lantern, depths, pitchDeg, finishes, result, warnings);
         await VghLantern__EncodersRidgeHips__ApexCowl(skeleton, barSet, lantern, depths, pitchDeg, result);
         await VghLantern__EncodersRidgeHips__Block(skeleton, lantern, depths, result);

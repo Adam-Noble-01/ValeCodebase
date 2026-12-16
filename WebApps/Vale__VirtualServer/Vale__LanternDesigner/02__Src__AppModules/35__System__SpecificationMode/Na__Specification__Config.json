@@ -223,7 +223,24 @@
             "AreaDecimalPlaces"         : 2,
             "AreaUnitSuffix"            : " m2",
             "TotalLabel"                : "Total glass, all {count} units",
-            "AreaNote"                  : "Adam, 20-Oct-2026: 'have a square m2 0.00m2 column for each and have a total glass 0.00m2 value at the end, per side is irrelevant its the total of all of the panels'. The Area column is one unit's top pane (the sealed unit's beneath where it differs), to the nearest 0.01 m2, its unit in the column heading as Length mm and Width mm are; the total row closing the table is every unit on the lantern, summed from the exact areas. The old per-slope Glazing Areas section is switched off."
+            "AreaNote"                  : "Adam, 20-Oct-2026: 'have a square m2 0.00m2 column for each and have a total glass 0.00m2 value at the end, per side is irrelevant its the total of all of the panels'. The Area column is one unit's top pane (the sealed unit's beneath where it differs), to the nearest 0.01 m2, its unit in the column heading as Length mm and Width mm are; the total row closing the table is every unit on the lantern, summed from the exact areas. The old per-slope Glazing Areas section is switched off.",
+            "VentGlazing": {
+                "Note"                  : "Detail Library 44_3001 / 44_1001 stepped 20.4 mm roof vent sash DGU glass rules (16-Dec-2026). Each vent bay holds 1 sealed unit made of 2 individual panes of different lengths: outer 4 mm toughened pane oversails the bottom cill by 92.301 mm past the inner 6.4 mm laminated stepped pane.",
+                "AssetId"               : "44_1001",
+                "OuterBarOffsetMm"      : 70.5,
+                "MullionHalfGapMm"      : 3.5,
+                "HeadDsMm"              : 69.0,
+                "InnerStepDsMm"         : 582.0,
+                "OuterCillOversailMm"   : 92.301,
+                "StandardKerbUpSlopeMm" : 631.0,
+                "MinPaneWidthMm"        : 60.0,
+                "GlassTypeText"         : "Stepped Vent DGU (44_1001)",
+                "ThicknessText"         : "20.4 mm",
+                "PanesText"             : "4 toughened / 6.4 laminated",
+                "CavityText"            : "10 mm argon filled",
+                "GlassFillColour"       : "#dcebf5",
+                "StepLineColour"        : "#2b547e"
+            }
         },
 
         "VghLantern__Specification__Config__RoofFormLabels": {
@@ -231,6 +248,249 @@
             "pyramid"      : "Pyramid",
             "gable"        : "Gable",
             "mono-pitch"   : "Mono Pitch"
+        },
+
+        "VghLantern__Specification__Config__FactoryDepartments": {
+            "Description"               : "Vale factory sub-department navigation, timber/paint/lead/shipping calculation rules, and diagrammatic manufacturing sheet settings (v0.10.28, 16-Dec-2026). Every allowance and coverage rate lives here so factory updates are a JSON edit rather than a code change.",
+            "LandingTitle"              : "Factory Specification & Cutting Sheets",
+            "LandingSubtitle"           : "Follow the Vale production workflow from raw timber through metalwork, glazing, finishing, pre-assembly and shipping.",
+            "IconsBasePath"             : "01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/",
+            "NavIconsBasePath"          : "01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Nav/",
+            "AllDeptsNavIconFile"       : "Icon__SpecNav__AllDepartments__.svg",
+            "Departments": [
+                {
+                    "Key"               : "overview",
+                    "Label"             : "Project Overview",
+                    "Subtitle"          : "Schedule, finishes & job notes",
+                    "IconFile"          : "Icon__SpecDept__ProjectOverview__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__ProjectOverview__.svg",
+                    "Placement"         : "header",
+                    "Status"            : "active",
+                    "SubDepartments"    : []
+                },
+                {
+                    "Key"               : "timberShop",
+                    "StepNumber"        : "01",
+                    "StageLabel"        : "Timber Fabrication",
+                    "Label"             : "Timber Shop",
+                    "Subtitle"          : "Saw Mill rough cuts & machined joinery",
+                    "IconFile"          : "Icon__SpecDept__TimberShop__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__TimberShop__.svg",
+                    "Status"            : "active",
+                    "SubDepartments"    : [
+                        {
+                            "Key"       : "sawMill",
+                            "Label"     : "Saw Mill",
+                            "ShortLabel": "Saw Mill",
+                            "Subtitle"  : "Rough-sawn timber cutting list",
+                            "IconFile"  : "Icon__SpecDept__SawMill__.svg"
+                        },
+                        {
+                            "Key"       : "woodMachineShop",
+                            "Label"     : "Wood Machine Shop",
+                            "ShortLabel": "Machine Shop",
+                            "Subtitle"  : "Finished timber & sheet material",
+                            "IconFile"  : "Icon__SpecDept__WoodMachineShop__.svg"
+                        }
+                    ]
+                },
+                {
+                    "Key"               : "metalShop",
+                    "StepNumber"        : "02",
+                    "StageLabel"        : "Metal Fabrication",
+                    "Label"             : "Metal Shop",
+                    "Subtitle"          : "Aluminium sections & flat leadwork",
+                    "IconFile"          : "Icon__SpecDept__MetalShop__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__MetalShop__.svg",
+                    "Status"            : "active",
+                    "SubDepartments"    : [
+                        {
+                            "Key"       : "aluminiumMetalwork",
+                            "Label"     : "Aluminium Metalwork",
+                            "ShortLabel": "Aluminium",
+                            "Subtitle"  : "Cut, mitred & welded extrusions",
+                            "IconFile"  : "Icon__SpecDept__AluminiumMetalwork__.svg"
+                        },
+                        {
+                            "Key"       : "leadwork",
+                            "Label"     : "Leadwork",
+                            "ShortLabel": "Leadwork",
+                            "Subtitle"  : "Flat unpunched flashings & cowls",
+                            "IconFile"  : "Icon__SpecDept__Leadwork__.svg"
+                        }
+                    ]
+                },
+                {
+                    "Key"               : "glassShop",
+                    "StepNumber"        : "03",
+                    "StageLabel"        : "Glazing",
+                    "Label"             : "Glass Shop",
+                    "Subtitle"          : "Double-glazed RU & vent sash sheets",
+                    "FooterLabel"       : "Open Glass Cutting Sheets",
+                    "IconFile"          : "Icon__SpecDept__GlassShop__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__GlassShop__.svg",
+                    "Status"            : "active",
+                    "SubDepartments"    : []
+                },
+                {
+                    "Key"               : "paintShop",
+                    "StepNumber"        : "04",
+                    "StageLabel"        : "Finishing",
+                    "Label"             : "Paint Shop",
+                    "Subtitle"          : "Painted area (m2) & paint tin count",
+                    "FooterLabel"       : "Open Paint Schedule",
+                    "IconFile"          : "Icon__SpecDept__PaintShop__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__PaintShop__.svg",
+                    "Status"            : "active",
+                    "SubDepartments"    : []
+                },
+                {
+                    "Key"               : "preAssembly",
+                    "StepNumber"        : "05",
+                    "StageLabel"        : "Assembly",
+                    "Label"             : "Pre-Assembly",
+                    "Subtitle"          : "Hardware, turnings & workshop kit",
+                    "FooterLabel"       : "Open Pre-Assembly Kit",
+                    "IconFile"          : "Icon__SpecDept__PreAssembly__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__PreAssembly__.svg",
+                    "Status"            : "active",
+                    "SubDepartments"    : []
+                },
+                {
+                    "Key"               : "shipping",
+                    "StepNumber"        : "06",
+                    "StageLabel"        : "Dispatch",
+                    "Label"             : "Shipping",
+                    "Subtitle"          : "Weights, panels & packing (Future)",
+                    "FooterLabel"       : "Future Expansion",
+                    "IconFile"          : "Icon__SpecDept__Shipping__.svg",
+                    "NavIconFile"       : "Icon__SpecNav__Shipping__.svg",
+                    "Status"            : "future",
+                    "SubDepartments"    : []
+                }
+            ],
+
+            "TimberRules": {
+                "Provisional"                   : false,
+                "StockConfirmedDate"            : "16-Dec-2026",
+                "StockReferenceNote"            : "Vale Timber Shop current yard stock (16-Dec-2026): Sapele, Douglas Fir (D/F), Tulipwood and Accoya. Reflects current yard stock rather than full commercial availability; bespoke sections and non-stock Accoya are bought in per job.",
+                "StandardBoardThicknessesMm"    : [25, 38, 50, 63, 75, 100, 125, 150],
+                "MinHeightPlaningAllowanceMm"   : 5,
+                "WidthPlaningAllowanceMm"       : 10,
+                "LengthRawTrimAllowanceMm"      : 10,
+                "BlankMachiningAllowanceMm"     : 75,
+                "BlankLengthRoundStepMm"        : 50,
+                "MaxSinglePieceLengthMm"        : 4800,
+                "CurrentTimberStock"            : {
+                    "Sapele": [
+                        { "Imperial": "1\"",     "ThicknessMm": 25,  "MaxLengthMm": 5100 },
+                        { "Imperial": "1 1/2\"", "ThicknessMm": 38,  "MaxLengthMm": 4800 },
+                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 4800 },
+                        { "Imperial": "2 1/2\"", "ThicknessMm": 63,  "MaxLengthMm": 5700 },
+                        { "Imperial": "3\"",     "ThicknessMm": 75,  "MaxLengthMm": 5100 },
+                        { "Imperial": "4\"",     "ThicknessMm": 100, "MaxLengthMm": 4800 }
+                    ],
+                    "Douglas Fir": [
+                        { "Imperial": "1\"",     "ThicknessMm": 25,  "MaxLengthMm": 3600 },
+                        { "Imperial": "1 1/2\"", "ThicknessMm": 38,  "MaxLengthMm": 3000 },
+                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 5100 },
+                        { "Imperial": "2 1/2\"", "ThicknessMm": 63,  "MaxLengthMm": 6000 },
+                        { "Imperial": "3\"",     "ThicknessMm": 75,  "MaxLengthMm": 6600 },
+                        { "Imperial": "4\"",     "ThicknessMm": 100, "MaxLengthMm": 7200 }
+                    ],
+                    "Tulipwood": [
+                        { "Imperial": "1\"",     "ThicknessMm": 25,  "MaxLengthMm": 4900 },
+                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 4800 },
+                        { "Imperial": "2 1/2\"", "ThicknessMm": 63,  "MaxLengthMm": 3600 }
+                    ],
+                    "Accoya": [
+                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 4800 }
+                    ]
+                },
+                "DrumSandingPassMm"             : 0.5,
+                "DrumSandingNote"               : "Adam, 16-Dec-2026: A drum sander pass removes 0.5 mm of material from each marked face. Pre-sanding moulder size adds 0.5 mm per marked face on the affected axis.",
+                "SheetStockWidthMm"             : 1220,
+                "SheetStockLengthMm"            : 2440,
+                "SheetWasteFactor"              : 1.15
+            },
+
+            "PaintRules": {
+                "Provisional"                   : true,
+                "ProvisionalNote"               : "Provisional Paint Shop figures (12 m2/L coverage, 3 coats, 10% wastage, 2.5 L tins) until Vale Paint Shop confirms exact production rates.",
+                "CoverageSqMPerLitre"           : 12,
+                "CoatCount"                     : 3,
+                "CoatSummary"                   : "1 x primer + 2 x finish coats",
+                "WasteFactor"                   : 1.1,
+                "TinVolumeLitres"               : 2.5,
+                "TinLabel"                      : "2.5 L tin"
+            },
+
+            "LeadRules": {
+                "Code4WeightKgPerSqM"           : 20.41,
+                "Code5WeightKgPerSqM"           : 25.4,
+                "Code4ThicknessMm"              : 1.8,
+                "Code5ThicknessMm"              : 2.24,
+                "BaseCoverGirthMm"              : 188,
+                "RidgeFlashingGirthMm"          : 290,
+                "HipFlashingGirthMm"            : 178,
+                "EavesCornerFoldMarginMm"       : 14,
+                "GirthNote"                     : "Measured from the authored CAD section profiles in 06__Data__LanternProfileLibrary (46_1003, 47_2121, 48_2121); pitch-adapted live where leg geometry changes with roof pitch."
+            },
+
+            "PreAssemblyFixings": {
+                "Provisional"                   : true,
+                "ProvisionalNote"               : "Indicative workshop fixings derived from Vale technical drawings (stainless pins, eaves Torx screws and neoprene glazing tape). Confirm against job hardware schedule.",
+                "PinSpacingMm"                  : 2500,
+                "EavesScrewSpacingMm"           : 600,
+                "NeopreneTapeAllowanceFactor"   : 1.05
+            },
+
+            "ShippingRules": {
+                "Provisional"                   : true,
+                "ProvisionalNote"               : "Future expansion area. Weights below are indicative geometric estimates only; full panel breakdown, crate sizing and wrapping calculators will follow.",
+                "GlassDensityKgPerSqMPerMm"     : 2.5,
+                "TimberDensityKgPerCuM"         : 640,
+                "AluminiumDensityKgPerCuM"      : 2700
+            },
+
+            "RowDescriptions": {
+                "MaxCharacters"                 : 300,
+                "AutosaveDebounceMs"            : 700,
+                "PlaceholderText"               : "Add workshop note..."
+            },
+
+            "Diagrams": {
+                "FontFamily"                    : "Helvetica, Arial, 'Liberation Sans', sans-serif",
+                "InkColour"                     : "#172b3a",
+                "TimberFillColour"              : "#f4ede2",
+                "TimberRawOutlineColour"        : "#8c6d46",
+                "SheetFillColour"               : "#efe8d8",
+                "AluminiumFillColour"           : "#e6eef2",
+                "LeadFillColour"                : "#dce2e6",
+                "FoldLineColour"                : "#4a6a82",
+                "DimensionColour"               : "#cc3333",
+                "CellWidthMm"                   : 74,
+                "CellHeightMm"                  : 36,
+                "LeadCellWidthMm"               : 74,
+                "LeadCellHeightMm"              : 42,
+                "SheetCellWidthMm"              : 74,
+                "SheetCellHeightMm"             : 40,
+                "PlanMaxWidthMm"                : 224,
+                "PlanMaxHeightMm"               : 146,
+                "PlanPaddingMm"                 : 4.5,
+                "PlanMarginXMm"                 : 24,
+                "PlanMarginTopMm"               : 20,
+                "PlanMarginBotMm"               : 23,
+                "PlanBubbleMinRadiusMm"         : 2.6,
+                "PlanBubbleMaxRadiusMm"         : 3.35,
+                "PlanBubbleGapMm"               : 1.15,
+                "PlanSplineStubMm"              : 2.2,
+                "PlanSplineTension"             : 0.54,
+                "PlanTipRingRadiusMm"           : 0.72,
+                "PlanLeaderStrokeMm"            : 0.21,
+                "PlanLeaderDashMm"              : [1.05, 0.72],
+                "PlanFrontLabel"                : "FRONT"
+            }
         }
     }
 }

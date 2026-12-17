@@ -162,6 +162,8 @@ const project = {
 // Minimal mock DOM nodes for SectionManager.Render() landing & parking tests
 function makeMockEl(id) {
     const classes = new Set();
+    const attrs = {};
+    const listeners = {};
     return {
         id,
         innerHTML  : '',
@@ -174,6 +176,10 @@ function makeMockEl(id) {
             contains(c)  { return classes.has(c); },
             toggle(c, f) { const on = f === undefined ? !classes.has(c) : !!f; if (on) classes.add(c); else classes.delete(c); return on; }
         },
+        setAttribute(k, v) { attrs[k] = String(v); },
+        getAttribute(k)    { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+        hasAttribute(k)    { return Object.prototype.hasOwnProperty.call(attrs, k); },
+        removeAttribute(k) { delete attrs[k]; },
         appendChild(child) {
             if (child.parentNode && child.parentNode.children) {
                 const idx = child.parentNode.children.indexOf(child);
@@ -183,9 +189,16 @@ function makeMockEl(id) {
             this.children.push(child);
             return child;
         },
-        querySelector()    { return null; },
-        querySelectorAll() { return []; },
-        addEventListener() {}
+        removeChild(child) {
+            const idx = this.children.indexOf(child);
+            if (idx >= 0) this.children.splice(idx, 1);
+            child.parentNode = null;
+            return child;
+        },
+        querySelector()        { return null; },
+        querySelectorAll()     { return []; },
+        addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+        _dispatch(ev, payload)   { (listeners[ev] || []).forEach(fn => fn(payload)); }
     };
 }
 
@@ -208,8 +221,18 @@ function makeSandbox() {
     sandbox.window = sandbox;
     sandbox.addEventListener = () => {};
     sandbox.dispatchEvent = () => {};
+    const mockBody = makeMockEl('body');
     sandbox.document = {
-        getElementById: id => domNodes[id] || null
+        body: mockBody,
+        createElement: tag => {
+            const el = makeMockEl(tag);
+            Object.defineProperty(el, 'id', {
+                get() { return el._id || ''; },
+                set(v) { el._id = v; if (v) domNodes[v] = el; }
+            });
+            return el;
+        },
+        getElementById: id => (domNodes[id] && (id !== 'VghLantern__Spec__BubblePopover' || domNodes[id].parentNode)) ? domNodes[id] : null
     };
     sandbox.VghLantern__AppCore__StateManager = {
         VghLantern__StateManager__GetAppConfig       : () => appConfig,
@@ -343,6 +366,29 @@ const check = (label, ok, detail) => {
     check('editing a row Description note does NOT rebuild or invalidate the manufacturing cache',
         fBuilds() === 1, `(builds=${fBuilds()})`);
 
+    // 3b. Clicking location-map bubbles renders live vector Profile SVG in popover with zero extra builds
+    SectionManager.VghLantern__Specification__SectionManager__Init();
+    function clickMockBubble(code, name) {
+        const b = makeMockEl('g');
+        b.classList.add('VghLantern__Spec__MapBubble');
+        b.setAttribute('data-vghlantern-bubble-code', code);
+        b.setAttribute('data-vghlantern-bubble-name', name);
+        b.setAttribute('data-vghlantern-bubble-detail', 'Test detail');
+        b.closest = sel => sel === '.VghLantern__Spec__MapBubble' ? b : null;
+        domNodes.VghLantern__Specification__SectionsContainer._dispatch('click', { target: b, stopPropagation() {} });
+        const pop = sb.document.getElementById('VghLantern__Spec__BubblePopover');
+        return pop ? pop.innerHTML : '';
+    }
+    const popAl = clickMockBubble('AL01', 'Glaze Bar Core');
+    const popDt = clickMockBubble('DT01', 'Octagonal Ridge Block');
+    const popLd = clickMockBubble('LD01', 'Base Cover Flashing');
+    check('clicking AL, DT & LD bubbles renders live Profile SVG inside popover with zero extra builds',
+        fBuilds() === 1 &&
+        popAl.indexOf('VghLantern__Spec__BubblePopoverSvg') !== -1 && popAl.indexOf('<span>PROFILE</span>') !== -1 &&
+        popDt.indexOf('VghLantern__Spec__BubblePopoverSvg') !== -1 &&
+        popLd.indexOf('VghLantern__Spec__BubblePopoverSvg') !== -1,
+        `(builds=${fBuilds()})`);
+
     const origPitch = l0.Lantern__RoofPitch__Config.Lantern__RoofPitch__Config__PitchDegrees;
     l0.Lantern__RoofPitch__Config.Lantern__RoofPitch__Config__PitchDegrees = 26;
     FactorySheets.VghLantern__Specification__FactorySheets__ForLantern(l0);
@@ -420,12 +466,14 @@ const check = (label, ok, detail) => {
             sandOk && timberEdgesOk && hasUnseen && hasSanded,
             `(sanded=${mfg.TimberFinished.filter(r => r.SandPassCount > 0).length}, notSeen=${mfg.TimberFinished.filter(r => !r.Seen).length})`);
 
-        // 4d. Aluminium Fabrication: valid edges + v0.10.27 ridge plumb cut check
+        // 4d. Aluminium Fabrication: valid edges + ridge plumb, compound hip jack & ridge V-mitre checks
         const aluEdgesOk = mfg.AluminiumFabrication.every(r => r.LongEdgeMm >= r.ShortEdgeMm && r.ShortEdgeMm > 0);
         const isHipped   = lantern.Lantern__Form__Config.Lantern__Form__Config__RoofForm !== 'Pyramid';
-        const hasRidgePlumbCore = mfg.AluminiumFabrication.some(r => r.ProfileId === '45_2011' && r.CutKind === 'plumbOneEnd' && r.LongEdgeMm > r.ShortEdgeMm);
-        check(`${title}: Aluminium edges valid${isHipped ? ' & 45_2011 glaze bar core carries v0.10.27 ridge plumb cut' : ''}`,
-            aluEdgesOk && (!isHipped || hasRidgePlumbCore));
+        const hasRidgePlumbCore  = mfg.AluminiumFabrication.some(r => r.ProfileId === '45_2011' && r.CutKind === 'plumbOneEnd' && r.LongEdgeMm > r.ShortEdgeMm);
+        const hasCompoundHipJack = mfg.AluminiumFabrication.some(r => r.ProfileId === '45_2011' && r.CutKind === 'compoundHip' && r.LongEdgeMm > r.ShortEdgeMm);
+        const hasRidgeVMitre     = mfg.AluminiumFabrication.some(r => r.ProfileId === '47_2001' && r.CutKind === 'vMitrePlanBoth' && r.LongEdgeMm > r.ShortEdgeMm);
+        check(`${title}: Aluminium edges valid${isHipped ? ' & 45_2011 plumb/compoundHip + 47_2001 V-mitre cuts present' : ' & 45_2011 compoundHip jack cuts present'}`,
+            aluEdgesOk && hasCompoundHipJack && (!isHipped || (hasRidgePlumbCore && hasRidgeVMitre)));
 
         // 4e. Lead Manufacture: flat unpunched fold leg sum + HipApexCowl blank
         const foldSumOk = mfg.LeadManufacture.filter(r => r.ShapeKind === 'flatFoldStrip').every(r => {
@@ -478,11 +526,46 @@ const check = (label, ok, detail) => {
             !badTokens && svgOpen > 10 && svgOpen === svgClose && hasInputs >= 15 && has2Pane && hasLocSvg && hasInteractiveBubbles,
             `(svgs=${svgOpen}, descInputs=${hasInputs}, locPlans=${hasLocSvg}, interactiveBubbles=${hasInteractiveBubbles})`);
 
+        // 4g-bis. Profile cross-section column & 3D mini-isometric Cut & Mitre diagrams
+        const Prim = sb.VghLantern__Specification__DiagramPrimitives;
+        const dCfg = factoryCfg.Diagrams || {};
+        const timberProfileCells = (renderedViews[1].match(/VghLantern__Spec__ProfileSvg/g) || []).length;
+        const aluProfileCells    = (renderedViews[2].match(/VghLantern__Spec__ProfileSvg/g) || []).length;
+        const hasProfileHeaders  = />Profile<\/th>/.test(renderedViews[1]) && />Profile<\/th>/.test(renderedViews[2]);
+        let diagBoundsOk = true, diagBadNote = '';
+        function verifyCellDiag(diag, tag) {
+            if (!diag || !(diag.WidthMm > 0) || !(diag.HeightMm > 0) || !Array.isArray(diag.Primitives) || diag.Primitives.length < 3) {
+                diagBoundsOk = false; diagBadNote = tag + ':empty'; return;
+            }
+            diag.Primitives.forEach(pr => {
+                if (Array.isArray(pr.Points)) {
+                    pr.Points.forEach(pt => {
+                        if (!isFinite(pt[0]) || !isFinite(pt[1]) || pt[0] < -0.5 || pt[0] > diag.WidthMm + 0.5 || pt[1] < -0.5 || pt[1] > diag.HeightMm + 0.5) {
+                            diagBoundsOk = false; diagBadNote = `${tag}:pt(${pt[0].toFixed(1)},${pt[1].toFixed(1)})`;
+                        }
+                    });
+                } else if (pr.Kind === 'Text') {
+                    if (!isFinite(pr.X) || !isFinite(pr.BaselineY) || pr.X < 0.5 || pr.X > diag.WidthMm - 0.5 || pr.BaselineY < 1.8 || pr.BaselineY > diag.HeightMm - 0.6) {
+                        diagBoundsOk = false; diagBadNote = `${tag}:txt(${pr.X.toFixed(1)},${pr.BaselineY.toFixed(1)} "${pr.Text}")`;
+                    }
+                }
+            });
+        }
+        mfg.TimberFinished.forEach(it => {
+            verifyCellDiag(Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(it, dCfg, dCfg.TimberFillColour), it.Code + ':prof');
+            verifyCellDiag(Prim.VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(it, dCfg, dCfg.TimberFillColour), it.Code + ':iso');
+        });
+        mfg.AluminiumFabrication.forEach(it => {
+            verifyCellDiag(Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(it, dCfg, dCfg.AluminiumFillColour), it.Code + ':prof');
+            verifyCellDiag(Prim.VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(it, dCfg, dCfg.AluminiumFillColour), it.Code + ':iso');
+        });
+        check(`${title}: Profile column & 3D mini-isometric Cut & Mitre diagrams fit viewBox cleanly`,
+            hasProfileHeaders && timberProfileCells === mfg.TimberFinished.length && aluProfileCells === mfg.AluminiumFabrication.length && diagBoundsOk,
+            diagBadNote || `(timberProfiles=${timberProfileCells}, aluProfiles=${aluProfileCells})`);
+
         // 4h. Location Plans (Wood Machine Shop A+B, Aluminium Metalwork A+B, Leadwork):
         //     EVERY SINGLE MEMBER INSTANCE coded (PlacedCodes[code] === row.Qty),
         //     TrueVision cubic S-curve splines present, ZERO overlapping bubbles & ZERO out-of-bounds
-        const Prim = sb.VghLantern__Specification__DiagramPrimitives;
-        const dCfg = factoryCfg.Diagrams || {};
         function verifyPlanGroup(plans, expectedRows, label) {
             if (!Array.isArray(plans) || plans.length === 0 || plans.some(p => !p || !Array.isArray(p.Placed))) {
                 return { ok: false, note: label + ' missing' };

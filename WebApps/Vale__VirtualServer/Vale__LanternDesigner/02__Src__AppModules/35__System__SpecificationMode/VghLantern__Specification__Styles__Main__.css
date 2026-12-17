@@ -21,10 +21,25 @@
  * REGION | Mode Container
  * ----------------------------------------------------------------------------- */
 
+    #VghLantern__Specification__Container,
+    .VghLantern__Spec__BubblePopover {
+        --Vale_UIScale                 : 1.02;
+        --Vale_BorderRadius            : calc(8px * var(--Vale_UIScale));
+        --Vale_Spacing_Small           : calc(9px * var(--Vale_UIScale));
+        --Vale_Spacing_Medium          : calc(17px * var(--Vale_UIScale));
+        --Vale_Spacing_Large           : calc(25px * var(--Vale_UIScale));
+        --Vale_Spacing_XLarge          : calc(34px * var(--Vale_UIScale));
+        --Vale_FontSize_Title          : calc(26px * var(--Vale_UIScale));
+        --Vale_FontSize_Heading        : calc(24px * var(--Vale_UIScale));
+        --Vale_FontSize_SubHeading     : calc(18.5px * var(--Vale_UIScale));
+        --Vale_FontSize_Standard       : calc(14.5px * var(--Vale_UIScale));
+        --Vale_FontSize_Small          : calc(13.2px * var(--Vale_UIScale));
+    }
+
     #VghLantern__Specification__Container {
         box-sizing                     : border-box;
         width                          : 100%;
-        max-width                      : min(1320px, 100%);
+        max-width                      : min(1520px, 100%);
         margin                         : 0 auto;
         padding                        : var(--Vale_Spacing_Large);
         font-family                    : var(--Vale_FontFamily);
@@ -171,7 +186,7 @@
     .VghLantern__Spec__HeaderField--tight   { flex: 0 0 auto; white-space: nowrap; }
 
     .VghLantern__Spec__HeaderLabel {
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-size                      : calc(11.5px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         text-transform                 : uppercase;
         letter-spacing                 : 0.04em;
@@ -200,12 +215,12 @@
 
     /* Docked Top-Right Project Overview Card Inside Specification Header */
     .VghLantern__Spec__HeaderOverviewCard {
-        flex                           : 0 0 212px;
+        flex                           : 0 0 236px;
         display                        : flex;
         flex-direction                 : column;
         align-items                    : center;
         justify-content                : center;
-        gap                            : 4px;
+        gap                            : 5px;
         padding                        : var(--Vale_Spacing_Medium);
         text-align                     : center;
         font-family                    : var(--Vale_FontFamily);
@@ -231,8 +246,8 @@
 
     .VghLantern__Spec__HeaderOverviewIcon {
         display                        : block;
-        width                          : 48px;
-        height                         : 48px;
+        width                          : 54px;
+        height                         : 54px;
         object-fit                     : contain;
         margin-bottom                  : 2px;
     }
@@ -244,8 +259,8 @@
     }
 
     .VghLantern__Spec__HeaderOverviewSub {
-        font-size                      : calc(11px * var(--Vale_UIScale));
-        line-height                    : 1.35;
+        font-size                      : calc(11.8px * var(--Vale_UIScale));
+        line-height                    : 1.38;
         color                          : var(--Vale_TextSecondary);
     }
 
@@ -386,6 +401,7 @@
         margin-bottom                  : var(--Vale_Spacing_Medium);
         border-collapse                : collapse;
         font-size                      : var(--Vale_FontSize_Small);
+        line-height                    : 1.42;
     }
 
     .VghLantern__Spec__Table:last-child {
@@ -393,16 +409,17 @@
     }
 
     .VghLantern__Spec__TableHeadCell {
-        padding                        : var(--Vale_Spacing_Small);
+        padding                        : 10px 11px;
         text-align                     : left;
         font-weight                    : var(--Vale_FontWeight_SemiBold);
+        letter-spacing                 : 0.01em;
         white-space                    : nowrap;
         color                          : var(--Vale_TextLight);
         background                     : var(--Vale_PrimaryBrand);
     }
 
     .VghLantern__Spec__TableCell {
-        padding                        : var(--Vale_Spacing_Small);
+        padding                        : 10px 11px;
         border-bottom                  : 1px solid var(--Vale_BorderLight);
         color                          : var(--Vale_TextPrimary);
     }
@@ -798,14 +815,14 @@
         display                        : flex;
         align-items                    : center;
         justify-content                : center;
-        width                          : 84px;
-        height                         : 84px;
+        width                          : 94px;
+        height                         : 94px;
     }
 
     .VghLantern__Spec__DeptCardIcon {
         display                        : block;
-        width                          : 76px;
-        height                         : 76px;
+        width                          : 86px;
+        height                         : 86px;
         object-fit                     : contain;
     }
 
@@ -867,8 +884,8 @@
     .VghLantern__Spec__BackBtn {
         display                        : inline-flex;
         align-items                    : center;
-        gap                            : 6px;
-        padding                        : 6px 12px;
+        gap                            : 7px;
+        padding                        : 7px 14px;
         font-family                    : var(--Vale_FontFamily);
         font-size                      : var(--Vale_FontSize_Small);
         font-weight                    : var(--Vale_FontWeight_SemiBold);
@@ -886,14 +903,14 @@
     .VghLantern__Spec__DeptPills {
         display                        : flex;
         flex-wrap                      : wrap;
-        gap                            : 6px;
+        gap                            : 7px;
     }
 
     .VghLantern__Spec__DeptPill {
         display                        : inline-flex;
         align-items                    : center;
-        gap                            : 6px;
-        padding                        : 6px 12px;
+        gap                            : 7px;
+        padding                        : 7px 14px;
         font-family                    : var(--Vale_FontFamily);
         font-size                      : var(--Vale_FontSize_Small);
         font-weight                    : var(--Vale_FontWeight_SemiBold);
@@ -906,8 +923,8 @@
 
     .VghLantern__Spec__NavIcon {
         display                        : block;
-        width                          : 15px;
-        height                         : 15px;
+        width                          : 17px;
+        height                         : 17px;
         flex-shrink                    : 0;
         object-fit                     : contain;
         opacity                        : 0.78;
@@ -1082,8 +1099,8 @@
     }
 
     .VghLantern__Spec__MetaChip {
-        padding                        : 3px 10px;
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        padding                        : 4px 12px;
+        font-size                      : calc(11.8px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_PrimaryBrand);
         background                     : var(--Vale_BackgroundLight);
@@ -1194,7 +1211,7 @@
 
     .VghLantern__Spec__TableGroupTitle {
         margin                         : var(--Vale_Spacing_Large) 0 var(--Vale_Spacing_Small) 0;
-        font-size                      : var(--Vale_FontSize_Standard);
+        font-size                      : calc(15.5px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_PrimaryBrand);
     }
@@ -1215,8 +1232,9 @@
     }
 
     .VghLantern__Spec__CellSub {
-        margin-top                     : 2px;
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        margin-top                     : 3px;
+        font-size                      : calc(11.8px * var(--Vale_UIScale));
+        line-height                    : 1.38;
         color                          : var(--Vale_TextSecondary);
     }
 
@@ -1234,15 +1252,15 @@
     /* Part Code Badges (IdeaSpace mid-grey at rest, Vale brand blue on hover / jump highlight) */
     .VghLantern__Spec__CodeBadge {
         display                        : inline-block;
-        min-width                      : 44px;
-        padding                        : 3px 7px;
+        min-width                      : 50px;
+        padding                        : 4px 9px;
         text-align                     : center;
-        font-size                      : calc(12px * var(--Vale_UIScale));
+        font-size                      : calc(12.6px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         font-variant-numeric           : tabular-nums;
         color                          : var(--Vale_TextLight);
         background                     : var(--Vale_TextSecondary);
-        border-radius                  : 4px;
+        border-radius                  : 5px;
         white-space                    : nowrap;
         transition                     : background var(--Vale_Transition_Fast), color var(--Vale_Transition_Fast);
     }
@@ -1282,8 +1300,8 @@
     /* Seen / Unseen, Mill / Powder, Lead Gauge Pills */
     .VghLantern__Spec__Pill {
         display                        : inline-block;
-        padding                        : 2px 7px;
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        padding                        : 3px 9px;
+        font-size                      : calc(11.8px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         border-radius                  : 999px;
         white-space                    : nowrap;
@@ -1315,24 +1333,24 @@
 
     /* Editable Description Inputs */
     .VghLantern__Spec__DescCell {
-        min-width                      : 190px;
+        min-width                      : 215px;
     }
 
     .VghLantern__Spec__RowDescWrap {
         display                        : flex;
         flex-direction                 : column;
-        gap                            : 3px;
+        gap                            : 4px;
     }
 
     .VghLantern__Spec__RowDescHint {
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-size                      : calc(11.8px * var(--Vale_UIScale));
         color                          : var(--Vale_TextSecondary);
-        line-height                    : 1.3;
+        line-height                    : 1.38;
     }
 
     .VghLantern__Spec__RowDescInput {
         width                          : 100%;
-        padding                        : 5px 8px;
+        padding                        : 7px 10px;
         font-family                    : var(--Vale_FontFamily);
         font-size                      : var(--Vale_FontSize_Small);
         color                          : var(--Vale_TextPrimary);
@@ -1348,17 +1366,34 @@
     }
 
     /* Graphic Table SVG Cells */
+    .VghLantern__Spec__ProfileCell {
+        width                          : 122px;
+        min-width                      : 112px;
+        padding                        : 8px 6px;
+        background                     : var(--Vale_BackgroundWhite);
+        border-right                   : 1px solid var(--Vale_BorderSubtle);
+        text-align                     : center;
+    }
+
+    .VghLantern__Spec__ProfileSvg {
+        display                        : block;
+        width                          : 100%;
+        max-width                      : 112px;
+        height                         : auto;
+        margin                         : 0 auto;
+    }
+
     .VghLantern__Spec__GraphicCell {
-        width                          : 260px;
-        min-width                      : 240px;
-        padding                        : 6px;
+        width                          : 314px;
+        min-width                      : 286px;
+        padding                        : 8px;
         background                     : var(--Vale_BackgroundWhite);
     }
 
     .VghLantern__Spec__FactorySvg {
         display                        : block;
         width                          : 100%;
-        max-width                      : 270px;
+        max-width                      : 308px;
         height                         : auto;
         margin                         : 0 auto;
     }
@@ -1396,7 +1431,7 @@
     }
 
     .VghLantern__Spec__LocationPlanTitle {
-        font-size                      : var(--Vale_FontSize_Small);
+        font-size                      : var(--Vale_FontSize_Standard);
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_PrimaryBrand);
         letter-spacing                 : 0.01em;
@@ -1410,13 +1445,13 @@
     }
 
     .VghLantern__Spec__LocationPlanHint {
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-size                      : calc(12px * var(--Vale_UIScale));
         color                          : var(--Vale_TextSecondary);
     }
 
     .VghLantern__Spec__LocationPlanCount {
-        padding                        : 2px 8px;
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        padding                        : 3px 10px;
+        font-size                      : calc(12px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_TextSecondary);
         background                     : var(--Vale_BackgroundLight);
@@ -1449,9 +1484,9 @@
     .VghLantern__Spec__BubblePopover {
         position                       : fixed;
         z-index                        : var(--Vale_ZIndex_Tooltip);
-        min-width                      : 230px;
-        max-width                      : 340px;
-        padding                        : 10px 12px;
+        min-width                      : 280px;
+        max-width                      : 380px;
+        padding                        : 12px 14px;
         background                     : var(--Vale_BackgroundWhite);
         border                         : 1px solid var(--Vale_PrimaryBrand);
         border-top                     : 3px solid var(--VghLantern_AccentBlue);
@@ -1460,6 +1495,51 @@
         font-family                    : var(--Vale_FontFamily);
         color                          : var(--Vale_TextPrimary);
         box-sizing                     : border-box;
+    }
+
+    .VghLantern__Spec__BubblePopoverGraphic {
+        margin-top                     : 8px;
+        border                         : 1px solid var(--Vale_BorderLight);
+        border-radius                  : var(--Vale_BorderRadius);
+        background                     : var(--Vale_BackgroundLight);
+        overflow                       : hidden;
+    }
+
+    .VghLantern__Spec__BubblePopoverGraphicHead {
+        display                        : flex;
+        align-items                    : center;
+        justify-content                : space-between;
+        gap                            : 8px;
+        padding                        : 4px 10px;
+        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-weight                    : var(--Vale_FontWeight_SemiBold);
+        letter-spacing                 : 0.04em;
+        color                          : var(--Vale_TextSubtle);
+        border-bottom                  : 1px solid var(--Vale_BorderLight);
+    }
+
+    .VghLantern__Spec__BubblePopoverGraphicBox {
+        display                        : flex;
+        align-items                    : center;
+        justify-content                : center;
+        padding                        : 10px 12px;
+        background                     : var(--Vale_BackgroundWhite);
+    }
+
+    .VghLantern__Spec__BubblePopoverGraphicBox svg,
+    .VghLantern__Spec__BubblePopoverSvg {
+        display                        : block;
+        width                          : 136px;
+        height                         : 154px;
+        max-width                      : 100%;
+    }
+
+    .VghLantern__Spec__BubblePopoverGraphicBox--wide svg,
+    .VghLantern__Spec__BubblePopoverGraphicBox--wide .VghLantern__Spec__BubblePopoverSvg {
+        width                          : 100%;
+        max-width                      : 288px;
+        height                         : auto;
+        max-height                     : 146px;
     }
 
     .VghLantern__Spec__BubblePopoverHead {
@@ -1503,9 +1583,9 @@
     }
 
     .VghLantern__Spec__BubblePopoverDetail {
-        margin-top                     : 6px;
-        font-size                      : calc(11px * var(--Vale_UIScale));
-        line-height                    : 1.4;
+        margin-top                     : 8px;
+        font-size                      : calc(12.2px * var(--Vale_UIScale));
+        line-height                    : 1.44;
         color                          : var(--Vale_TextSecondary);
     }
 
@@ -1513,15 +1593,15 @@
         display                        : flex;
         align-items                    : center;
         gap                            : 8px;
-        margin-top                     : 8px;
-        padding-top                    : 6px;
+        margin-top                     : 9px;
+        padding-top                    : 8px;
         border-top                     : 1px solid var(--Vale_BorderLight);
     }
 
     .VghLantern__Spec__BubblePopoverJump {
-        padding                        : 2px 8px;
+        padding                        : 4px 10px;
         font-family                    : var(--Vale_FontFamily);
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-size                      : calc(12px * var(--Vale_UIScale));
         font-weight                    : var(--Vale_FontWeight_SemiBold);
         color                          : var(--Vale_PrimaryBrand);
         background                     : var(--Vale_BackgroundLight);
@@ -1538,14 +1618,14 @@
     }
 
     .VghLantern__Spec__BubblePopoverHint {
-        font-size                      : calc(11px * var(--Vale_UIScale));
+        font-size                      : calc(11.8px * var(--Vale_UIScale));
         color                          : var(--Vale_TextSecondary);
     }
 
     .VghLantern__Spec__LocationPlanSvg {
         display                        : block;
         width                          : 100%;
-        max-width                      : 920px;
+        max-width                      : 1080px;
         height                         : auto;
         margin                         : 0 auto;
     }

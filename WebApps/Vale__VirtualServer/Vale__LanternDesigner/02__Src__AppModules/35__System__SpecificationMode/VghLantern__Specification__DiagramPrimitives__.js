@@ -53,8 +53,9 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
     const DEFAULT_ALU    =  '#e6eef2';
     const DEFAULT_LEAD   =  '#dce2e6';
 
-    const CSS_SVG        =  'VghLantern__Spec__FactorySvg';
-    const CSS_SAND_SVG   =  'VghLantern__Spec__DrumSandSvg';
+    const CSS_SVG         =  'VghLantern__Spec__FactorySvg';
+    const CSS_PROFILE_SVG =  'VghLantern__Spec__ProfileSvg';
+    const CSS_SAND_SVG    =  'VghLantern__Spec__DrumSandSvg';
     // ------------------------------------------------------------
 
 
@@ -92,10 +93,16 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
             LeadFillColour        : s.LeadFillColour        || DEFAULT_LEAD,
             CellWidthMm           : Number(s.CellWidthMm)   || 74,
             CellHeightMm          : Number(s.CellHeightMm)  || 36,
+            ProfileCellWidthMm    : Number(s.ProfileCellWidthMm)  || 30,
+            ProfileCellHeightMm   : Number(s.ProfileCellHeightMm) || 34,
+            IsoCellWidthMm        : Number(s.IsoCellWidthMm)      || 78,
+            IsoCellHeightMm       : Number(s.IsoCellHeightMm)     || 38,
             LeadCellWidthMm       : Number(s.LeadCellWidthMm)  || 74,
             LeadCellHeightMm      : Number(s.LeadCellHeightMm) || 42,
             SheetCellWidthMm      : Number(s.SheetCellWidthMm) || 74,
-            SheetCellHeightMm     : Number(s.SheetCellHeightMm)|| 40
+            SheetCellHeightMm     : Number(s.SheetCellHeightMm)|| 40,
+            TimberSpeciesPalettes : (s.TimberSpeciesPalettes && typeof s.TimberSpeciesPalettes === 'object') ? s.TimberSpeciesPalettes : {},
+            ProfileOutlines       : (s.ProfileOutlines && typeof s.ProfileOutlines === 'object') ? s.ProfileOutlines : {}
         };
     }
     // ------------------------------------------------------------
@@ -249,7 +256,7 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
                                  'data-vghlantern-bubble-name="' + Esc(meta.Name || p.Ref) + '" ' +
                                  'data-vghlantern-bubble-detail="' + Esc(meta.Detail || '') + '" ' +
                                  'tabindex="0" role="button" aria-label="' + Esc(titleTxt) + '">' +
-                                 '<title>' + Esc(titleTxt) + ' (Click for details, double-click to locate in schedule)</title>' +
+                                 '<title>' + Esc(titleTxt) + ' (Click to view profile, double-click to locate in schedule)</title>' +
                                  cMarkup + tMarkup + '</g>';
                     i++;
                 } else {
@@ -296,7 +303,7 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
             return out;
         }
 
-        var svg  =  '<svg xmlns="http://www.w3.org/2000/svg" class="' + CSS_SAND_SVG + '" viewBox="0 0 42 42" width="38" height="38" role="img" aria-label="' +
+        var svg  =  '<svg xmlns="http://www.w3.org/2000/svg" class="' + CSS_SAND_SVG + '" viewBox="0 0 42 42" width="44" height="44" role="img" aria-label="' +
                     VghLantern__DiagPrim__Escape(title) + '">' +
                     '<title>' + VghLantern__DiagPrim__Escape(title) + '</title>' +
                     '<rect x="15" y="15" width="12" height="12" rx="1.5" fill="#f4ede2" stroke="#172b3a" stroke-width="1.5"/>' +
@@ -349,23 +356,37 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
         var fx0      =  secCx - (drawFW * 0.5);
         var fy0      =  secCy - (drawFH * 0.5);
 
+        var spRough   =  VghLantern__DiagPrim__ResolveTimberSpecies(item, st);
+        var roughFill =  spRough ? spRough.Fill : st.TimberFillColour;
+
         // Rough sawn outer rectangle
         prims.push({
             Kind     : 'Polygon',
             Points   : [[rx0, ry0], [rx0 + drawRW, ry0], [rx0 + drawRW, ry0 + drawRH], [rx0, ry0 + drawRH]],
-            Fill     : st.TimberFillColour,
+            Fill     : VghLantern__DiagPrim__ShadeHex(roughFill, 1.06),
             Stroke   : st.TimberRawOutlineColour,
-            StrokeMm : 0.32,
+            StrokeMm : 0.24,
             Dash     : [1.1, 0.7]
         });
 
-        // Finished timber inner core rectangle
+        // Finished timber inner core rectangle with species fill & light end-grain
+        var finRect = [[fx0, fy0], [fx0 + drawFW, fy0], [fx0 + drawFW, fy0 + drawFH], [fx0, fy0 + drawFH]];
         prims.push({
             Kind     : 'Polygon',
-            Points   : [[fx0, fy0], [fx0 + drawFW, fy0], [fx0 + drawFW, fy0 + drawFH], [fx0, fy0 + drawFH]],
-            Fill     : '#ffffff',
+            Points   : finRect,
+            Fill     : roughFill,
+            Stroke   : 'none',
+            StrokeMm : 0
+        });
+        if (spRough) {
+            VghLantern__DiagPrim__PushTimberEndGrain(prims, finRect, [], spRough, item.Code || item.ProfileId || '');
+        }
+        prims.push({
+            Kind     : 'Polygon',
+            Points   : finRect,
+            Fill     : 'none',
             Stroke   : st.InkColour,
-            StrokeMm : 0.28
+            StrokeMm : 0.22
         });
 
         // Section raw dimensions in red
@@ -392,9 +413,9 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
         prims.push({
             Kind     : 'Polygon',
             Points   : [[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]],
-            Fill     : st.TimberFillColour,
+            Fill     : roughFill,
             Stroke   : st.InkColour,
-            StrokeMm : 0.34
+            StrokeMm : 0.22
         });
 
         if (item.RawLengthMm > 600) {
@@ -419,145 +440,1266 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
 
 
 // -----------------------------------------------------------------------------
-// REGION | Finished Timber & Aluminium Mitre Cut Diagram
+// REGION | Profile Resolution, End-Profile Cell & 3D Mini-Isometric Cut Diagrams
 // -----------------------------------------------------------------------------
 
-    // FUNCTION | Build Elevation or Plan Mitre Cut Diagram (Long & Short Edges)
+    // HELPER FUNCTION | Shade or Tint a Hex Colour (#rrggbb)
     // ------------------------------------------------------------
-    // Used by BOTH Finished Timber (Timber Shop) and Aluminium Fabrication (Metal
-    // Shop). Shows mitred / plumb cut ends, explicit red Long Edge and Short Edge
-    // dimensions, cut angles, and a broken middle for long slender members.
-    function VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(item, style, fillColour) {
-        var st      =  VghLantern__DiagPrim__Style(style);
-        var W       =  st.CellWidthMm;
-        var H       =  st.CellHeightMm;
-        var prims   =  [];
-        var fill    =  fillColour || st.TimberFillColour;
-        var ink     =  st.InkColour;
-        var dim     =  st.DimensionColour;
+    // factor > 1 blends gently toward white; factor < 1 darkens cleanly.
+    function VghLantern__DiagPrim__ShadeHex(hex, factor) {
+        var clean  =  String(hex || '#e6eef2').replace('#', '');
+        if (clean.length !== 6) return hex || '#e6eef2';
+        var r  =  parseInt(clean.substring(0, 2), 16);
+        var g  =  parseInt(clean.substring(2, 4), 16);
+        var b  =  parseInt(clean.substring(4, 6), 16);
+        if (isNaN(r) || isNaN(g) || isNaN(b)) return hex;
 
-        // Octagonal ridge block special diagram
+        if (factor > 1) {
+            var t  =  Math.min(0.65, factor - 1);
+            r  =  Math.round(r + ((255 - r) * t));
+            g  =  Math.round(g + ((255 - g) * t));
+            b  =  Math.round(b + ((255 - b) * t));
+        } else {
+            var f  =  Math.max(0.25, factor);
+            r  =  Math.round(r * f);
+            g  =  Math.round(g * f);
+            b  =  Math.round(b * f);
+        }
+        function toHex(c) {
+            var s  =  Math.max(0, Math.min(255, c)).toString(16);
+            return s.length < 2 ? ('0' + s) : s;
+        }
+        return '#' + toHex(r) + toHex(g) + toHex(b);
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Blend Two Hex Colours (#rrggbb) by Factor t in [0..1]
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__BlendHex(hexA, hexB, t) {
+        var a = String(hexA || '#e6eef2').replace('#', '');
+        var b = String(hexB || '#172b3a').replace('#', '');
+        if (a.length !== 6 || b.length !== 6) return hexB || '#172b3a';
+        var ra = parseInt(a.substring(0, 2), 16), ga = parseInt(a.substring(2, 4), 16), ba = parseInt(a.substring(4, 6), 16);
+        var rb = parseInt(b.substring(0, 2), 16), gb = parseInt(b.substring(2, 4), 16), bb = parseInt(b.substring(4, 6), 16);
+        var k  = Math.max(0, Math.min(1, Number(t) || 0));
+        function hx(v) {
+            var s = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+            return s.length < 2 ? ('0' + s) : s;
+        }
+        return '#' + hx(ra + ((rb - ra) * k)) + hx(ga + ((gb - ga) * k)) + hx(ba + ((bb - ba) * k));
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Resolve Botanical Timber Species Palette (Or Null for Non-Timber)
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__ResolveTimberSpecies(item, st) {
+        if (!item) return null;
+        var raw  =  String(item.Species || item.Material || '').trim();
+        if (!raw) return null;
+
+        var pals =  (st && st.TimberSpeciesPalettes) ? st.TimberSpeciesPalettes : {};
+        var key  =  '';
+        if (/tulip/i.test(raw))               key = 'Tulipwood';
+        else if (/douglas|d\/f/i.test(raw))   key = 'Douglas Fir';
+        else if (/accoya/i.test(raw))         key = 'Accoya';
+        else if (/oak/i.test(raw))            key = 'Oak';
+        else if (/marine\s*ply/i.test(raw))   key = 'Marine Plywood';
+        else if (/plywood|\bply\b/i.test(raw))key = 'Plywood';
+        else if (/sapele/i.test(raw))         key = 'Sapele';
+        if (!key) return null;
+
+        var defaults = {
+            'Sapele'         : { Fill: '#d9b09a', RingColour: '#b27c63', RayColour: '#c3927a', RingPitchMm: 1.85, RayStepDeg: 9,  GrainStyle: 'diffuseHardwood' },
+            'Douglas Fir'    : { Fill: '#edd2a2', RingColour: '#be904c', RayColour: '#d7b377', RingPitchMm: 2.35, RayStepDeg: 17, GrainStyle: 'coniferSoftwood' },
+            'Tulipwood'      : { Fill: '#e7e5cc', RingColour: '#b3b08c', RayColour: '#c4c19e', RingPitchMm: 2.00, RayStepDeg: 11, GrainStyle: 'diffuseHardwood' },
+            'Accoya'         : { Fill: '#f1e6ca', RingColour: '#c4ad7e', RayColour: '#d7c49b', RingPitchMm: 2.85, RayStepDeg: 18, GrainStyle: 'wideSoftwood' },
+            'Oak'            : { Fill: '#dfc69b', RingColour: '#a48553', RayColour: '#967644', RingPitchMm: 2.25, RayStepDeg: 9,  GrainStyle: 'ringPorousOak' },
+            'Marine Plywood' : { Fill: '#debca7', RingColour: '#b2886f', RayColour: '#c59d85', PlyCount: 5, GrainStyle: 'plywood' },
+            'Plywood'        : { Fill: '#eae0c8', RingColour: '#b9a37c', RayColour: '#cbb792', PlyCount: 5, GrainStyle: 'plywood' }
+        };
+        var cfgEntry = pals[key] || {};
+        var base     = defaults[key];
+        return {
+            Key         : key,
+            Fill        : cfgEntry.Fill        || base.Fill,
+            RingColour  : cfgEntry.RingColour  || base.RingColour,
+            RayColour   : cfgEntry.RayColour   || base.RayColour,
+            RingPitchMm : Number(cfgEntry.RingPitchMm) || base.RingPitchMm || 2.0,
+            RayStepDeg  : Number(cfgEntry.RayStepDeg)  || base.RayStepDeg  || 12,
+            PlyCount    : Number(cfgEntry.PlyCount)    || base.PlyCount    || 5,
+            GrainStyle  : cfgEntry.GrainStyle  || base.GrainStyle
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Even-Odd Point-in-Polygon Test for 2D Ring
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__PointInRing2d(x, y, ring) {
+        var inside = false, i, j = ring.length - 1, xi, yi, xj, yj;
+        for (i = 0; i < ring.length; j = i++) {
+            xi = ring[i][0]; yi = ring[i][1];
+            xj = ring[j][0]; yj = ring[j][1];
+            if (((yi > y) !== (yj > y)) && (x < (((xj - xi) * (y - yi)) / ((yj - yi) || 1e-12)) + xi)) {
+                inside = !inside;
+            }
+        }
+        return inside;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Analytically Clip a 2D Polyline Inside Outer Polygon (Minus Holes)
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__ClipPolylineToSection(pts, outerRing, holeRings, bbox) {
+        var runs = [], activeRun = null;
+        var allRings = [outerRing].concat(Array.isArray(holeRings) ? holeRings : []);
+        var s, a, b, rx, ry, ts, ri, ring, ei, c, d, sx, sy, denom, t, u, ti, t0, t1, tm, mx, my, inSolid, h, pStart, pEnd;
+
+        function flushRun() {
+            if (activeRun && activeRun.length >= 2) runs.push(activeRun);
+            activeRun = null;
+        }
+
+        for (s = 0; s < pts.length - 1; s++) {
+            a  = pts[s];
+            b  = pts[s + 1];
+            if (Math.max(a[0], b[0]) < bbox.minX || Math.min(a[0], b[0]) > bbox.maxX ||
+                Math.max(a[1], b[1]) < bbox.minY || Math.min(a[1], b[1]) > bbox.maxY) {
+                flushRun();
+                continue;
+            }
+            rx = b[0] - a[0];
+            ry = b[1] - a[1];
+            ts = [0, 1];
+            for (ri = 0; ri < allRings.length; ri++) {
+                ring = allRings[ri];
+                for (ei = 0; ei < ring.length; ei++) {
+                    c = ring[ei];
+                    d = ring[(ei + 1) % ring.length];
+                    sx = d[0] - c[0];
+                    sy = d[1] - c[1];
+                    denom = (rx * sy) - (ry * sx);
+                    if (Math.abs(denom) < 1e-9) continue;
+                    t = (((c[0] - a[0]) * sy) - ((c[1] - a[1]) * sx)) / denom;
+                    if (t <= 1e-5 || t >= 1 - 1e-5) continue;
+                    u = (((c[0] - a[0]) * ry) - ((c[1] - a[1]) * rx)) / denom;
+                    if (u >= -1e-5 && u <= 1 + 1e-5) ts.push(t);
+                }
+            }
+            ts.sort(function(x, y) { return x - y; });
+
+            for (ti = 0; ti < ts.length - 1; ti++) {
+                t0 = ts[ti];
+                t1 = ts[ti + 1];
+                if (t1 - t0 < 1e-4) continue;
+                tm = (t0 + t1) * 0.5;
+                mx = a[0] + (tm * rx);
+                my = a[1] + (tm * ry);
+                inSolid = VghLantern__DiagPrim__PointInRing2d(mx, my, outerRing);
+                if (inSolid && Array.isArray(holeRings)) {
+                    for (h = 0; h < holeRings.length; h++) {
+                        if (VghLantern__DiagPrim__PointInRing2d(mx, my, holeRings[h])) { inSolid = false; break; }
+                    }
+                }
+                if (inSolid) {
+                    pStart = [a[0] + (t0 * rx), a[1] + (t0 * ry)];
+                    pEnd   = [a[0] + (t1 * rx), a[1] + (t1 * ry)];
+                    if (activeRun) {
+                        var last = activeRun[activeRun.length - 1];
+                        if (Math.hypot(last[0] - pStart[0], last[1] - pStart[1]) < 1e-3) {
+                            activeRun.push(pEnd);
+                        } else {
+                            flushRun();
+                            activeRun = [pStart, pEnd];
+                        }
+                    } else {
+                        activeRun = [pStart, pEnd];
+                    }
+                } else {
+                    flushRun();
+                }
+            }
+        }
+        flushRun();
+        return runs;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Render Light Botanical End-Grain Growth Rings & Medullary Rays
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__PushTimberEndGrain(prims, outerPts, holeRings, spStyle, seedText) {
+        if (!spStyle || !Array.isArray(outerPts) || outerPts.length < 3) return;
+
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, i;
+        for (i = 0; i < outerPts.length; i++) {
+            if (outerPts[i][0] < minX) minX = outerPts[i][0];
+            if (outerPts[i][0] > maxX) maxX = outerPts[i][0];
+            if (outerPts[i][1] < minY) minY = outerPts[i][1];
+            if (outerPts[i][1] > maxY) maxY = outerPts[i][1];
+        }
+        var bbox  =  { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+        var drawW =  Math.max(1, maxX - minX);
+        var drawH =  Math.max(1, maxY - minY);
+
+        // Laminated plywood veneers (cross-banded plies)
+        if (spStyle.GrainStyle === 'plywood') {
+            var plies = Math.max(3, spStyle.PlyCount || 5);
+            var horizontal = drawW >= drawH;
+            var pIdx, frac, coord, runs, ri2;
+            for (pIdx = 1; pIdx < plies; pIdx++) {
+                frac  = pIdx / plies;
+                coord = horizontal ? (minY + (drawH * frac)) : (minX + (drawW * frac));
+                var glueSeg = horizontal ? [[minX - 0.5, coord], [maxX + 0.5, coord]] : [[coord, minY - 0.5], [coord, maxY + 0.5]];
+                runs = VghLantern__DiagPrim__ClipPolylineToSection(glueSeg, outerPts, holeRings, bbox);
+                for (ri2 = 0; ri2 < runs.length; ri2++) {
+                    prims.push({ Kind: 'Polyline', Points: runs[ri2], Stroke: spStyle.RingColour, StrokeMm: 0.095 });
+                }
+            }
+            return;
+        }
+
+        // Deterministic per-profile seed so boards vary naturally without flicker across redraws
+        var hash = 0, si2, str = String(seedText || spStyle.Key || '');
+        for (si2 = 0; si2 < str.length; si2++) hash = ((hash * 31) + str.charCodeAt(si2)) & 0x7fff;
+        var flipSide = (hash % 2 === 1) ? -1 : 1;
+
+        var pithX, pithY;
+        if (drawH > drawW * 1.35) {
+            pithX = (flipSide > 0) ? (minX - (drawH * 0.52)) : (maxX + (drawH * 0.52));
+            pithY = maxY + (drawH * 0.16);
+        } else {
+            pithX = ((minX + maxX) * 0.5) + (flipSide * drawW * 0.42);
+            pithY = maxY + (drawH * 0.52);
+        }
+
+        var corners = [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]];
+        var rMin = Infinity, rMax = -Infinity, thMin = Infinity, thMax = -Infinity, ci, dx, dy, dist, ang;
+        for (ci = 0; ci < corners.length; ci++) {
+            dx   = corners[ci][0] - pithX;
+            dy   = corners[ci][1] - pithY;
+            dist = Math.hypot(dx, dy);
+            ang  = Math.atan2(dy, dx);
+            if (dist < rMin) rMin = dist;
+            if (dist > rMax) rMax = dist;
+            if (ang  < thMin) thMin = ang;
+            if (ang  > thMax) thMax = ang;
+        }
+        // Guard against atan2 branch wrap-around (-PI / +PI) when pith sits to the right (pithX > maxX)
+        if (thMax - thMin > Math.PI) {
+            thMin = Infinity; thMax = -Infinity;
+            for (ci = 0; ci < corners.length; ci++) {
+                ang = Math.atan2(corners[ci][1] - pithY, corners[ci][0] - pithX);
+                if (ang < 0) ang += Math.PI * 2;
+                if (ang < thMin) thMin = ang;
+                if (ang > thMax) thMax = ang;
+            }
+        }
+        rMin  = Math.max(1.2, rMin - 1.5);
+        rMax  = rMax + 1.5;
+        thMin -= 0.14;
+        thMax += 0.14;
+
+        var ringStep  = Math.max(1.45, spStyle.RingPitchMm || 2.0);
+        var isConifer = (spStyle.GrainStyle === 'coniferSoftwood' || spStyle.GrainStyle === 'wideSoftwood');
+        var isOak     = (spStyle.GrainStyle === 'ringPorousOak');
+        var chordCnt  = 20;
+        var ringIdx   = 0, r, arcPts, sIdx, th, rWobble, clippedArcs, ca;
+
+        // 1. Annual growth-ring arcs in light species grain colour
+        for (r = rMin; r <= rMax; r += ringStep, ringIdx++) {
+            arcPts = [];
+            for (sIdx = 0; sIdx <= chordCnt; sIdx++) {
+                th      = thMin + (((thMax - thMin) * sIdx) / chordCnt);
+                rWobble = r + (ringStep * 0.085 * Math.sin((th * 3.0) + (ringIdx * 0.85)));
+                arcPts.push([pithX + (rWobble * Math.cos(th)), pithY + (rWobble * Math.sin(th))]);
+            }
+            clippedArcs = VghLantern__DiagPrim__ClipPolylineToSection(arcPts, outerPts, holeRings, bbox);
+            var ringStroke = isConifer
+                ? ((ringIdx % 2 === 0) ? 0.115 : 0.075)
+                : (isOak ? 0.11 : 0.09);
+            var ringCol = (isConifer && ringIdx % 2 === 1) ? spStyle.RayColour : spStyle.RingColour;
+            for (ca = 0; ca < clippedArcs.length; ca++) {
+                prims.push({
+                    Kind     : 'Polyline',
+                    Points   : clippedArcs[ca],
+                    Stroke   : ringCol,
+                    StrokeMm : ringStroke
+                });
+            }
+        }
+
+        // 2. Radial medullary rays running perpendicular across the growth rings
+        var rayStepRad = Math.max(6, spStyle.RayStepDeg || 12) * (Math.PI / 180);
+        var thStart    = Math.floor(thMin / rayStepRad) * rayStepRad;
+        var rayIdx     = 0, thRay, raySeg, clippedRays, cr;
+        for (thRay = thStart; thRay <= thMax; thRay += rayStepRad, rayIdx++) {
+            raySeg = [
+                [pithX + (rMin * Math.cos(thRay)), pithY + (rMin * Math.sin(thRay))],
+                [pithX + (rMax * Math.cos(thRay)), pithY + (rMax * Math.sin(thRay))]
+            ];
+            clippedRays = VghLantern__DiagPrim__ClipPolylineToSection(raySeg, outerPts, holeRings, bbox);
+            var rayStroke = isOak ? ((rayIdx % 2 === 0) ? 0.125 : 0.075) : 0.075;
+            var rayDash   = isOak
+                ? ((rayIdx % 2 === 0) ? [2.8, 0.7] : [1.2, 1.0])
+                : (isConifer ? [1.1, 1.35] : [1.45, 0.9]);
+            for (cr = 0; cr < clippedRays.length; cr++) {
+                prims.push({
+                    Kind     : 'Polyline',
+                    Points   : clippedRays[cr],
+                    Stroke   : spStyle.RayColour,
+                    StrokeMm : rayStroke,
+                    Dash     : rayDash
+                });
+            }
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Signed Area of a 2D Ring ([ [x,y], ... ])
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__SignedArea2d(ring) {
+        var area  =  0;
+        var i, a, b;
+        for (i = 0; i < ring.length; i++) {
+            a     =  ring[i];
+            b     =  ring[(i + 1) % ring.length];
+            area +=  (a[0] * b[1]) - (b[0] * a[1]);
+        }
+        return area * 0.5;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Simplify a Closed 2D Ring for Lightweight 3D Isometric Extrusion
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__DecimateRing(ring, tolMm) {
+        if (!Array.isArray(ring) || ring.length <= 14) return ring;
+
+        function rdpOpen(seq, tol) {
+            if (seq.length <= 2) return seq;
+            var a = seq[0], b = seq[seq.length - 1];
+            var dx = b[0] - a[0], dy = b[1] - a[1];
+            var L = Math.hypot(dx, dy);
+            var bestI = -1, bestD = -1, i, p, d;
+            for (i = 1; i < seq.length - 1; i++) {
+                p = seq[i];
+                d = L > 1e-6 ? (Math.abs((dy * p[0]) - (dx * p[1]) + (b[0] * a[1]) - (b[1] * a[0])) / L) : Math.hypot(p[0] - a[0], p[1] - a[1]);
+                if (d > bestD) { bestD = d; bestI = i; }
+            }
+            if (bestD > tol) {
+                var left  = rdpOpen(seq.slice(0, bestI + 1), tol);
+                var right = rdpOpen(seq.slice(bestI), tol);
+                return left.slice(0, -1).concat(right);
+            }
+            return [a, b];
+        }
+
+        var p0 = ring[0], farIdx = 1, farD = -1, k, dist;
+        for (k = 1; k < ring.length; k++) {
+            dist = Math.hypot(ring[k][0] - p0[0], ring[k][1] - p0[1]);
+            if (dist > farD) { farD = dist; farIdx = k; }
+        }
+        var h1 = rdpOpen(ring.slice(0, farIdx + 1), tolMm);
+        var h2 = rdpOpen(ring.slice(farIdx).concat([p0]), tolMm);
+        var out = h1.slice(0, -1).concat(h2.slice(0, -1));
+        return out.length >= 4 ? out : ring;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Clip a Closed 2D Ring Against Half-Plane (yf >= 0 or yf <= 0)
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__ClipRingAtZeroX(ring, keepPositive) {
+        var out  =  [];
+        var i, p, q, px, qx, pIn, qIn, t, iy;
+        for (i = 0; i < ring.length; i++) {
+            p   =  ring[i];
+            q   =  ring[(i + 1) % ring.length];
+            px  =  p[0];
+            qx  =  q[0];
+            pIn =  keepPositive ? (px >= -1e-5) : (px <= 1e-5);
+            qIn =  keepPositive ? (qx >= -1e-5) : (qx <= 1e-5);
+            if (pIn) out.push([keepPositive ? Math.max(0, px) : Math.min(0, px), p[1]]);
+            if (pIn !== qIn && Math.abs(qx - px) > 1e-7) {
+                t   =  (0 - px) / (qx - px);
+                iy  =  p[1] + (t * (q[1] - p[1]));
+                out.push([0, iy]);
+            }
+        }
+        return out;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Resolve Centred 2D Cross-Section Outline for an Item
+    // ------------------------------------------------------------
+    // Returns { Outer: [[sx, sy]...], Holes: [[[sx, sy]...]...], WidthMm, HeightMm }
+    // centred about (0, 0) with +sx across and +sy up, Outer wound CCW.
+    function VghLantern__DiagPrim__ResolveSectionOutline(item, st) {
+        var k, a, i, h;
+
         if (item.CutKind === 'octBlock') {
-            var cx  =  17;
-            var cy  =  18;
-            var r   =  8.2;
-            var oct =  [];
-            var k, a;
+            var af   =  Number(item.FinalThicknessMm) || Number(item.SectionWidthMm) || 135;
+            var rad  =  (af * 0.5) / Math.cos(Math.PI / 8);
+            var oct  =  [];
             for (k = 0; k < 8; k++) {
                 a  =  ((k * 45) + 22.5) * (Math.PI / 180);
-                oct.push([cx + (r * Math.cos(a)), cy + (r * Math.sin(a))]);
+                oct.push([rad * Math.cos(a), rad * Math.sin(a)]);
             }
-            prims.push({ Kind: 'Polygon', Points: oct, Fill: fill, Stroke: ink, StrokeMm: 0.34 });
-            prims.push({ Kind: 'Text', X: cx, BaselineY: cy + 0.8, Text: item.FinalThicknessMm + ' A/F', FontMm: 1.9, Weight: 'bold', Colour: ink, Align: 'center' });
+            return { Outer: oct, Holes: [], WidthMm: af, HeightMm: af, IsOctBlock: true };
+        }
 
-            // Side elevation of turned block
-            var ex0  =  35;
-            var ex1  =  64;
-            var ey0  =  11;
-            var ey1  =  24;
+        var entry  =  (st.ProfileOutlines && item.ProfileId) ? st.ProfileOutlines[item.ProfileId] : null;
+        var outer  =  null;
+        var holes  =  [];
+
+        if (entry && Array.isArray(entry.Outer) && entry.Outer.length >= 3) {
+            outer  =  entry.Outer.map(function(pt) { return [Number(pt[0]) || 0, Number(pt[1]) || 0]; });
+            if (Array.isArray(entry.Holes)) {
+                for (h = 0; h < entry.Holes.length; h++) {
+                    if (Array.isArray(entry.Holes[h]) && entry.Holes[h].length >= 3) {
+                        holes.push(entry.Holes[h].map(function(pt) { return [Number(pt[0]) || 0, Number(pt[1]) || 0]; }));
+                    }
+                }
+            }
+
+            // Pitch-dependent timber beam depth stretch above the 24 mm moulded bottom nose
+            if ((item.ProfileId === '47_2021' || item.ProfileId === '48_2021') && Number(item.FinalWidthMm) > 60) {
+                var rawMinY  =  Infinity, rawMaxY = -Infinity;
+                for (i = 0; i < outer.length; i++) {
+                    if (outer[i][1] < rawMinY) rawMinY = outer[i][1];
+                    if (outer[i][1] > rawMaxY) rawMaxY = outer[i][1];
+                }
+                var authoredH  =  rawMaxY - rawMinY;
+                var deltaH     =  Number(item.FinalWidthMm) - authoredH;
+                if (Math.abs(deltaH) > 0.5) {
+                    var splitY  =  rawMinY + 30;
+                    for (i = 0; i < outer.length; i++) {
+                        if (outer[i][1] > splitY) outer[i][1] += deltaH;
+                    }
+                }
+            }
+        } else {
+            var fw  =  Number(item.SectionWidthMm)  || Number(item.FinalThicknessMm) || 40;
+            var fh  =  Number(item.SectionHeightMm) || Number(item.FinalWidthMm)     || 40;
+            outer   =  [[-fw * 0.5, -fh * 0.5], [fw * 0.5, -fh * 0.5], [fw * 0.5, fh * 0.5], [-fw * 0.5, fh * 0.5]];
+        }
+
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (i = 0; i < outer.length; i++) {
+            if (outer[i][0] < minX) minX = outer[i][0];
+            if (outer[i][0] > maxX) maxX = outer[i][0];
+            if (outer[i][1] < minY) minY = outer[i][1];
+            if (outer[i][1] > maxY) maxY = outer[i][1];
+        }
+        var midX  =  (minX + maxX) * 0.5;
+        var midY  =  (minY + maxY) * 0.5;
+        var centOuter = outer.map(function(pt) { return [pt[0] - midX, pt[1] - midY]; });
+        if (VghLantern__DiagPrim__SignedArea2d(centOuter) < 0) centOuter.reverse();
+
+        var centHoles = [];
+        for (h = 0; h < holes.length; h++) {
+            var ch = holes[h].map(function(pt) { return [pt[0] - midX, pt[1] - midY]; });
+            if (VghLantern__DiagPrim__SignedArea2d(ch) > 0) ch.reverse();
+            centHoles.push(ch);
+        }
+
+        return {
+            Outer    : centOuter,
+            Holes    : centHoles,
+            WidthMm  : Math.max(1, maxX - minX),
+            HeightMm : Math.max(1, maxY - minY)
+        };
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build End-Profile Cross-Section Cell Diagram ("Profile" Column)
+    // ------------------------------------------------------------
+    // Renders the member's true 2D cross-section proportionally centred in its
+    // cell (including species-specific timber fills, light botanical end-grain
+    // growth rings + medullary rays, and hollow aluminium cavities) with uniform
+    // 0.22 mm architectural outline weight and W x H mm section dimensions.
+    function VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(item, style, fillColour) {
+        var st       =  VghLantern__DiagPrim__Style(style);
+        var W        =  st.ProfileCellWidthMm;
+        var H        =  st.ProfileCellHeightMm;
+        var prims    =  [];
+        var spStyle  =  VghLantern__DiagPrim__ResolveTimberSpecies(item, st);
+        var baseFill =  spStyle ? spStyle.Fill : (fillColour || st.AluminiumFillColour);
+        if (!spStyle && item && item.IsPowderCoated) {
+            baseFill = VghLantern__DiagPrim__ShadeHex(baseFill, 0.93);
+        }
+
+        var sec    =  VghLantern__DiagPrim__ResolveSectionOutline(item, st);
+        var cx     =  W * 0.5;
+        var cy     =  14.2;
+        var boxW   =  W - 7.0;
+        var boxH   =  20.5;
+        var scale  =  Math.min(boxW / sec.WidthMm, boxH / sec.HeightMm);
+
+        // Subtle centre datum crosshairs behind the section
+        prims.push({ Kind: 'Polyline', Points: [[3.2, cy], [W - 3.2, cy]], Stroke: '#dce3e8', StrokeMm: 0.13, Dash: [0.9, 0.7] });
+        prims.push({ Kind: 'Polyline', Points: [[cx, 2.8], [cx, 25.6]],   Stroke: '#dce3e8', StrokeMm: 0.13, Dash: [0.9, 0.7] });
+
+        function mapRing(ring) {
+            return ring.map(function(pt) {
+                return [cx + (pt[0] * scale), cy - (pt[1] * scale)];
+            });
+        }
+
+        var outerPts  =  mapRing(sec.Outer);
+        var holeRings =  sec.Holes.map(mapRing);
+
+        if (spStyle) {
+            // 1. Solid species-accurate base timber fill
             prims.push({
                 Kind     : 'Polygon',
-                Points   : [[ex0, ey0], [ex1 - 7, ey0], [ex1 - 5, ey0 + 2.5], [ex1, ey0 + 4], [ex1, ey1 - 4], [ex1 - 5, ey1 - 2.5], [ex1 - 7, ey1], [ex0, ey1]],
-                Fill     : fill,
-                Stroke   : ink,
-                StrokeMm : 0.34
+                Points   : outerPts,
+                Fill     : baseFill,
+                Stroke   : 'none',
+                StrokeMm : 0
             });
-            VghLantern__DiagPrim__PushHorizDim(prims, ex0, ex1, ey1, ey1 + 4.8, 'L ' + item.LongEdgeMm + ' mm', dim, false);
-            prims.push({ Kind: 'Text', X: (ex0 + ex1) * 0.5, BaselineY: ey0 - 2.0, Text: 'Turned Octagonal Block', FontMm: 1.9, Weight: 'normal', Colour: '#5a6872', Align: 'center' });
+            // 2. Light botanical end-grain growth rings & radial medullary rays clipped inside section
+            VghLantern__DiagPrim__PushTimberEndGrain(prims, outerPts, holeRings, spStyle, (item && (item.ProfileId || item.Code)) || '');
+            // 3. Crisp uniform 0.22 mm outer perimeter stroke capping grain endpoints cleanly
+            prims.push({
+                Kind     : 'Polygon',
+                Points   : outerPts,
+                Fill     : 'none',
+                Stroke   : st.InkColour,
+                StrokeMm : 0.22
+            });
+        } else {
+            prims.push({
+                Kind     : 'Polygon',
+                Points   : outerPts,
+                Fill     : baseFill,
+                Stroke   : st.InkColour,
+                StrokeMm : 0.22
+            });
+        }
+
+        var h;
+        for (h = 0; h < holeRings.length; h++) {
+            prims.push({
+                Kind     : 'Polygon',
+                Points   : holeRings[h],
+                Fill     : '#ffffff',
+                Stroke   : st.InkColour,
+                StrokeMm : 0.17
+            });
+        }
+
+        var dimLabel  =  sec.IsOctBlock
+            ? (Math.round(sec.WidthMm) + ' A/F')
+            : (Math.round(sec.WidthMm) + ' \u00D7 ' + Math.round(sec.HeightMm));
+        prims.push({
+            Kind      : 'Text',
+            X         : cx,
+            BaselineY : H - 2.1,
+            Text      : dimLabel,
+            FontMm    : 2.35,
+            Weight    : 'bold',
+            Colour    : '#4e5d68',
+            Align     : 'center'
+        });
+
+        return { WidthMm: W, HeightMm: H, Primitives: prims };
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Compute 3D Outward Normal of a Polygon via Newell's Method
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__NewellNormal(pts3d, flipSign) {
+        var nx = 0, ny = 0, nz = 0;
+        var i, a, b;
+        for (i = 0; i < pts3d.length; i++) {
+            a   =  pts3d[i];
+            b   =  pts3d[(i + 1) % pts3d.length];
+            nx +=  (a[1] - b[1]) * (a[2] + b[2]);
+            ny +=  (a[2] - b[2]) * (a[0] + b[0]);
+            nz +=  (a[0] - b[0]) * (a[1] + b[1]);
+        }
+        var len  =  Math.hypot(nx, ny, nz);
+        if (len < 1e-9) return [0, 0, 1];
+        var s    =  flipSign / len;
+        return [nx * s, ny * s, nz * s];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Push an Architectural Oblique/Isometric Dimension Line
+    // ------------------------------------------------------------
+    function VghLantern__DiagPrim__PushObliqueDim(prims, p1, p2, dirX, dirY, distMm, label, dimColour, labelSide, silhouettePts) {
+        var minClear  =  distMm;
+        if (Array.isArray(silhouettePts) && silhouettePts.length > 0) {
+            var baseProj = Math.max((p1[0] * dirX) + (p1[1] * dirY), (p2[0] * dirX) + (p2[1] * dirY));
+            var maxSil   = -Infinity, si;
+            for (si = 0; si < silhouettePts.length; si++) {
+                var sp = (silhouettePts[si][0] * dirX) + (silhouettePts[si][1] * dirY);
+                if (sp > maxSil) maxSil = sp;
+            }
+            if ((maxSil - baseProj) + 3.4 > minClear) {
+                minClear = (maxSil - baseProj) + 3.4;
+            }
+        }
+
+        var d1x  =  (p1[0] + (dirX * minClear));
+        var d1y  =  (p1[1] + (dirY * minClear));
+        var d2x  =  (p2[0] + (dirX * minClear));
+        var d2y  =  (p2[1] + (dirY * minClear));
+        if (Array.isArray(silhouettePts) && silhouettePts.length > 0) {
+            // Re-project both endpoints onto the same parallel offset line beyond the extreme anchor
+            var targetLine = Math.max((p1[0] * dirX) + (p1[1] * dirY), (p2[0] * dirX) + (p2[1] * dirY)) + minClear;
+            var s1 = targetLine - ((p1[0] * dirX) + (p1[1] * dirY));
+            var s2 = targetLine - ((p2[0] * dirX) + (p2[1] * dirY));
+            d1x = p1[0] + (dirX * s1); d1y = p1[1] + (dirY * s1);
+            d2x = p2[0] + (dirX * s2); d2y = p2[1] + (dirY * s2);
+        }
+
+        var over =  0.85;
+        var tick =  0.85;
+
+        prims.push({ Kind: 'Polyline', Points: [[p1[0] + (dirX * 0.55), p1[1] + (dirY * 0.55)], [d1x + (dirX * over), d1y + (dirY * over)]], Stroke: dimColour, StrokeMm: 0.15 });
+        prims.push({ Kind: 'Polyline', Points: [[p2[0] + (dirX * 0.55), p2[1] + (dirY * 0.55)], [d2x + (dirX * over), d2y + (dirY * over)]], Stroke: dimColour, StrokeMm: 0.15 });
+        prims.push({ Kind: 'Polyline', Points: [[d1x - tick, d1y + tick], [d1x + tick, d1y - tick]], Stroke: dimColour, StrokeMm: 0.23 });
+        prims.push({ Kind: 'Polyline', Points: [[d2x - tick, d2y + tick], [d2x + tick, d2y - tick]], Stroke: dimColour, StrokeMm: 0.23 });
+
+        var mx       =  (d1x + d2x) * 0.5;
+        var my       =  (d1y + d2y) * 0.5;
+        var spanDx   =  d2x - d1x;
+        var spanDy   =  d2y - d1y;
+        var spanLen  =  Math.hypot(spanDx, spanDy) || 1;
+        var uxSpan   =  spanDx / spanLen;
+        var uySpan   =  spanDy / spanLen;
+        var gapHalf  =  Math.max(4.8, (String(label || '').length * 0.69) + 1.0);
+
+        if (labelSide === 'right') {
+            prims.push({ Kind: 'Polyline', Points: [[d1x, d1y], [d2x, d2y]], Stroke: dimColour, StrokeMm: 0.21 });
+            prims.push({
+                Kind      : 'Text',
+                X         : mx + 1.5,
+                BaselineY : my + 0.80,
+                Text      : label,
+                FontMm    : 2.38,
+                Weight    : 'bold',
+                Colour    : dimColour,
+                Align     : 'left'
+            });
+            return;
+        }
+
+        if (spanLen > (gapHalf * 2) + 4.0) {
+            prims.push({ Kind: 'Polyline', Points: [[d1x, d1y], [mx - (uxSpan * gapHalf), my - (uySpan * gapHalf)]], Stroke: dimColour, StrokeMm: 0.21 });
+            prims.push({ Kind: 'Polyline', Points: [[mx + (uxSpan * gapHalf), my + (uySpan * gapHalf)], [d2x, d2y]], Stroke: dimColour, StrokeMm: 0.21 });
+            prims.push({
+                Kind      : 'Text',
+                X         : mx,
+                BaselineY : my + 0.80,
+                Text      : label,
+                FontMm    : 2.38,
+                Weight    : 'bold',
+                Colour    : dimColour,
+                Align     : 'center'
+            });
+        } else {
+            prims.push({ Kind: 'Polyline', Points: [[d1x, d1y], [d2x, d2y]], Stroke: dimColour, StrokeMm: 0.21 });
+            prims.push({
+                Kind      : 'Text',
+                X         : mx,
+                BaselineY : labelSide ? (my - 1.35) : (my + 2.75),
+                Text      : label,
+                FontMm    : 2.38,
+                Weight    : 'bold',
+                Colour    : dimColour,
+                Align     : 'center'
+            });
+        }
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Build 3D Mini-Isometric Cut & Mitre Diagram (Long & Short Edges)
+    // ------------------------------------------------------------
+    // Extrudes the member's actual 2D profile in true right-handed orthographic
+    // axonometric projection, slices both ends by their real 3D cut planes
+    // (square, elevation plumb, parallel hip plumb, 45 deg plan mitre, compound
+    // hip plumb-mitre, or double-bevel V-mitre), splits long members cleanly in
+    // 3D across a mid-span break gap, shades visible faces + cut end caps, draws
+    // crisp silhouette/crease ink edges, and annotates Long/Short edges in red.
+    function VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(item, style, fillColour) {
+        var st        =  VghLantern__DiagPrim__Style(style);
+        var W         =  st.IsoCellWidthMm;
+        var H         =  st.IsoCellHeightMm;
+        var prims     =  [];
+        var spIso     =  VghLantern__DiagPrim__ResolveTimberSpecies(item, st);
+        var baseFill  =  spIso ? spIso.Fill : (fillColour || st.TimberFillColour);
+        if (!spIso && item && item.IsPowderCoated) {
+            baseFill = VghLantern__DiagPrim__ShadeHex(baseFill, 0.93);
+        }
+        var ink       =  st.InkColour;
+        var arrisInk  =  VghLantern__DiagPrim__BlendHex(baseFill, ink, 0.46);
+        var dim       =  st.DimensionColour;
+
+        // SPECIAL CASE | Turned Octagonal Ridge Block (3D Isometric Standing Prism)
+        if (item.CutKind === 'octBlock') {
+            var secOct  =  VghLantern__DiagPrim__ResolveSectionOutline(item, st);
+            var octRing =  secOct.Outer;
+            var af      =  secOct.WidthMm;
+            var hPrism  =  af * 1.15;
+            var yawOct  =  28 * (Math.PI / 180);
+            var elvOct  =  24 * (Math.PI / 180);
+            var uxO = [Math.cos(yawOct), Math.sin(yawOct), 0];
+            var uyO = [-Math.sin(yawOct) * Math.sin(elvOct), Math.cos(yawOct) * Math.sin(elvOct), Math.cos(elvOct)];
+            var vcO = [Math.sin(yawOct) * Math.cos(elvOct), -Math.cos(yawOct) * Math.cos(elvOct), Math.sin(elvOct)];
+
+            var octFaces = [];
+            var visSides = [];
+            var oi, oNext, p0, p1, q0, q1, fn, sideVis;
+            for (oi = 0; oi < octRing.length; oi++) {
+                oNext = (oi + 1) % octRing.length;
+                p0 = [octRing[oi][0],    octRing[oi][1],    0];
+                p1 = [octRing[oNext][0], octRing[oNext][1], 0];
+                q1 = [octRing[oNext][0], octRing[oNext][1], hPrism];
+                q0 = [octRing[oi][0],    octRing[oi][1],    hPrism];
+                fn = VghLantern__DiagPrim__NewellNormal([p0, p1, q1, q0], 1);
+                sideVis = ((fn[0] * vcO[0]) + (fn[1] * vcO[1]) + (fn[2] * vcO[2])) > 0.01;
+                visSides.push(sideVis);
+                if (sideVis) {
+                    octFaces.push({ Pts: [p0, p1, q1, q0], Shade: 0.88 + (0.14 * Math.max(0, -fn[1])) });
+                }
+            }
+            var topCap = octRing.map(function(pt) { return [pt[0], pt[1], hPrism]; });
+            octFaces.push({ Pts: topCap, Shade: 1.12, IsTopCap: true });
+
+            var minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+            octFaces.forEach(function(fc) {
+                fc.Pts.forEach(function(p) {
+                    var u = (p[0] * uxO[0]) + (p[1] * uxO[1]);
+                    var v = -((p[0] * uyO[0]) + (p[1] * uyO[1]) + (p[2] * uyO[2]));
+                    if (u < minU) minU = u; if (u > maxU) maxU = u;
+                    if (v < minV) minV = v; if (v > maxV) maxV = v;
+                });
+            });
+            var scO  =  Math.min(25 / Math.max(1, maxU - minU), 21.5 / Math.max(1, maxV - minV));
+            var oxO  =  (W * 0.39) - (((minU + maxU) * 0.5) * scO);
+            var oyO  =  (H * 0.49) - (((minV + maxV) * 0.5) * scO);
+            function projO(p) {
+                var u = (p[0] * uxO[0]) + (p[1] * uxO[1]);
+                var v = -((p[0] * uyO[0]) + (p[1] * uyO[1]) + (p[2] * uyO[2]));
+                return [oxO + (u * scO), oyO + (v * scO)];
+            }
+            var rightMostPt = octRing[0], bestOctU = -Infinity;
+            octRing.forEach(function(pt) {
+                var u = (pt[0] * uxO[0]) + (pt[1] * uxO[1]);
+                if (u > bestOctU) { bestOctU = u; rightMostPt = pt; }
+            });
+            octFaces.forEach(function(fc) {
+                var fcCol = VghLantern__DiagPrim__ShadeHex(baseFill, fc.Shade);
+                var pts2  = fc.Pts.map(projO);
+                prims.push({
+                    Kind     : 'Polygon',
+                    Points   : pts2,
+                    Fill     : fcCol,
+                    Stroke   : fcCol,
+                    StrokeMm : 0.07
+                });
+                if (fc.IsTopCap && spIso) {
+                    VghLantern__DiagPrim__PushTimberEndGrain(prims, pts2, [], spIso, 'octTop');
+                }
+            });
+            // Two-tier edge hierarchy: 0.22 mm outer silhouette contour vs 0.11 mm interior facet arrises
+            for (oi = 0; oi < octRing.length; oi++) {
+                oNext = (oi + 1) % octRing.length;
+                var oPrev = (oi + octRing.length - 1) % octRing.length;
+                var b0 = projO([octRing[oi][0], octRing[oi][1], 0]);
+                var b1 = projO([octRing[oNext][0], octRing[oNext][1], 0]);
+                var t0 = projO([octRing[oi][0], octRing[oi][1], hPrism]);
+                var t1 = projO([octRing[oNext][0], octRing[oNext][1], hPrism]);
+                if (visSides[oi] !== visSides[oPrev]) {
+                    prims.push({ Kind: 'Polyline', Points: [b0, t0], Stroke: ink, StrokeMm: 0.22 });
+                } else if (visSides[oi] && visSides[oPrev]) {
+                    prims.push({ Kind: 'Polyline', Points: [b0, t0], Stroke: arrisInk, StrokeMm: 0.11 });
+                }
+                if (visSides[oi]) {
+                    prims.push({ Kind: 'Polyline', Points: [b0, b1], Stroke: ink, StrokeMm: 0.22 });
+                    prims.push({ Kind: 'Polyline', Points: [t0, t1], Stroke: arrisInk, StrokeMm: 0.11 });
+                } else {
+                    prims.push({ Kind: 'Polyline', Points: [t0, t1], Stroke: ink, StrokeMm: 0.22 });
+                }
+            }
+            var bTop = projO([rightMostPt[0], rightMostPt[1], hPrism]);
+            var bBot = projO([rightMostPt[0], rightMostPt[1], 0]);
+            VghLantern__DiagPrim__PushObliqueDim(prims, bTop, bBot, 1, 0, 3.6, item.LongEdgeMm + ' mm', dim, 'right', null);
+            prims.push({ Kind: 'Text', X: W * 0.42, BaselineY: H - 2.0, Text: 'Turned Octagonal Block (' + Math.round(af) + ' A/F)', FontMm: 1.85, Weight: 'normal', Colour: '#5a6872', Align: 'center' });
             return { WidthMm: W, HeightMm: H, Primitives: prims };
         }
 
-        var xLeft   =  10;
-        var xRight  =  W - 10;
-        var yTop    =  13;
-        var yBot    =  23;
-        var bevelDx =  8.0;                                                    // <-- Exaggerated schematic mitre slope so cuts read unmistakably
-        var pts;
+        // 1. RESOLVE & ORIENT 2D SECTION FOR 3D EXTRUSION
+        var sec         =  VghLantern__DiagPrim__ResolveSectionOutline(item, st);
+        var charS       =  Math.max(sec.WidthMm, sec.HeightMm, 24);
+        var decimateTol =  Math.max(0.45, charS * 0.014);
+        var ring2d      =  VghLantern__DiagPrim__DecimateRing(sec.Outer, decimateTol);
+        var holes2d     =  sec.Holes.map(function(hr) { return VghLantern__DiagPrim__DecimateRing(hr, decimateTol); });
+        var cutKind     =  item.CutKind || 'square';
+        var longEdge    =  Number(item.LongEdgeMm) || 0;
+        var shortEdge   =  Number(item.ShortEdgeMm) || longEdge;
+        var hasDiff     =  Math.abs(longEdge - shortEdge) >= 1;
 
-        var longEdge   =  item.LongEdgeMm;
-        var shortEdge  =  item.ShortEdgeMm;
-        var hasDiff    =  Math.abs(longEdge - shortEdge) >= 1;
+        if (cutKind === 'mitre45Ext') {
+            ring2d = ring2d.map(function(pt) { return [-pt[0], pt[1]]; }).reverse();
+            holes2d = holes2d.map(function(hr) { return hr.map(function(pt) { return [-pt[0], pt[1]]; }).reverse(); });
+        }
+        if (VghLantern__DiagPrim__SignedArea2d(ring2d) < 0) ring2d = ring2d.slice().reverse();
 
-        if (item.CutKind === 'mitre45Ext' || item.CutKind === 'mitre45Int') {
-            // Trapezoid: top edge = long outer, bottom edge = short inner
-            pts  =  [
-                [xLeft,           yTop],
-                [xRight,          yTop],
-                [xRight - bevelDx,yBot],
-                [xLeft + bevelDx, yBot]
-            ];
-            prims.push({ Kind: 'Polygon', Points: pts, Fill: fill, Stroke: ink, StrokeMm: 0.36 });
-            VghLantern__DiagPrim__PushBreakZigzag(prims, W * 0.5, yTop, yBot, ink);
+        var halfW  =  sec.WidthMm  * 0.5;
+        var halfH  =  sec.HeightMm * 0.5;
+        var Ldraw  =  charS * 3.55;
 
-            // Long edge above, Short edge below
-            VghLantern__DiagPrim__PushHorizDim(prims, xLeft, xRight, yTop, yTop - 4.8, 'LONG ' + longEdge + ' mm', dim, true);
-            VghLantern__DiagPrim__PushHorizDim(prims, xLeft + bevelDx, xRight - bevelDx, yBot, yBot + 4.8, 'SHORT ' + shortEdge + ' mm', dim, false);
+        // 2. END-CUT PLANE FUNCTIONS xLeft(yf, z) AND xRight(yf, z)
+        var leftCutOnly  =  (cutKind === 'plumbOneEnd' && hasDiff && Number(item.LeftCutDeg) < 89.9 && Number(item.RightCutDeg) >= 89.9);
+        var kLeftZ = 0, kRightZ = 0, kRightY = 0, kMitreY = 0, kVPlan = 0;
 
-            // 45 deg angle callouts
-            prims.push({ Kind: 'Text', X: xLeft - 1.2,  BaselineY: yBot - 1.5, Text: '45\u00B0', FontMm: 2.0, Weight: 'bold', Colour: ink, Align: 'right' });
-            prims.push({ Kind: 'Text', X: xRight + 1.2, BaselineY: yBot - 1.5, Text: '45\u00B0', FontMm: 2.0, Weight: 'bold', Colour: ink, Align: 'left' });
-
-        } else if (item.CutKind === 'plumbBothParallel') {
-            // Parallelogram (Hip Beam): parallel plumb cuts both ends
-            var shift  =  7.5;
-            pts  =  [
-                [xLeft + shift, yTop],
-                [xRight,        yTop],
-                [xRight - shift,yBot],
-                [xLeft,         yBot]
-            ];
-            prims.push({ Kind: 'Polygon', Points: pts, Fill: fill, Stroke: ink, StrokeMm: 0.36 });
-            VghLantern__DiagPrim__PushBreakZigzag(prims, W * 0.5, yTop, yBot, ink);
-
-            // Overall long point above, clear short inside below, plus face side callout
-            VghLantern__DiagPrim__PushHorizDim(prims, xLeft, xRight, yTop, yTop - 4.8, 'LONG PT ' + longEdge + ' mm', dim, true);
-            VghLantern__DiagPrim__PushHorizDim(prims, xLeft + shift, xRight - shift, yBot, yBot + 4.8, 'SHORT ' + shortEdge + ' mm', dim, false);
-
-            var pAngle  =  String(item.LeftCutDeg) + '\u00B0';
-            prims.push({ Kind: 'Text', X: xLeft - 1.2,  BaselineY: yBot - 1.2, Text: pAngle, FontMm: 1.9, Weight: 'bold', Colour: ink, Align: 'right' });
-            prims.push({ Kind: 'Text', X: xRight + 1.2, BaselineY: yTop + 2.6, Text: pAngle, FontMm: 1.9, Weight: 'bold', Colour: ink, Align: 'left' });
-
-        } else if (item.CutKind === 'plumbOneEnd' && hasDiff) {
-            // One end square, one end plumb cut (Glaze Bar Trim eaves cut OR Glaze Bar Core / Hip Core ridge cut)
-            var cutOnLeft  =  item.LeftCutDeg < 89.9;
-            if (cutOnLeft) {
-                pts  =  [
-                    [xLeft + bevelDx, yTop],
-                    [xRight,          yTop],
-                    [xRight,          yBot],
-                    [xLeft,           yBot]
-                ];
-                prims.push({ Kind: 'Polygon', Points: pts, Fill: fill, Stroke: ink, StrokeMm: 0.36 });
-                VghLantern__DiagPrim__PushBreakZigzag(prims, W * 0.5, yTop, yBot, ink);
-                VghLantern__DiagPrim__PushHorizDim(prims, xLeft + bevelDx, xRight, yTop, yTop - 4.8, 'SHORT ' + shortEdge + ' mm', dim, true);
-                VghLantern__DiagPrim__PushHorizDim(prims, xLeft, xRight, yBot, yBot + 4.8, 'LONG ' + longEdge + ' mm', dim, false);
-                prims.push({ Kind: 'Text', X: xLeft - 1.0,  BaselineY: yBot - 1.2, Text: item.LeftCutDeg + '\u00B0', FontMm: 1.9, Weight: 'bold', Colour: ink, Align: 'right' });
-                prims.push({ Kind: 'Text', X: xRight + 1.2, BaselineY: (yTop + yBot) * 0.5 + 0.8, Text: '90\u00B0', FontMm: 1.9, Weight: 'normal', Colour: '#5a6872', Align: 'left' });
+        if (cutKind === 'plumbOneEnd' && hasDiff) {
+            if (leftCutOnly) {
+                kLeftZ  =  Math.min(0.95, Math.max(0.30, Math.tan((90 - Number(item.LeftCutDeg)) * (Math.PI / 180))));
             } else {
-                pts  =  [
-                    [xLeft,           yTop],
-                    [xRight,          yTop],
-                    [xRight - bevelDx,yBot],
-                    [xLeft,           yBot]
+                kRightZ =  Math.min(0.95, Math.max(0.30, Math.tan((90 - Number(item.RightCutDeg)) * (Math.PI / 180))));
+            }
+        } else if (cutKind === 'plumbBothParallel' && hasDiff) {
+            kLeftZ  =  Math.min(0.85, Math.max(0.28, Math.tan((90 - Number(item.LeftCutDeg)) * (Math.PI / 180))));
+            kRightZ =  kLeftZ;
+        } else if (cutKind === 'compoundHip') {
+            kRightZ =  Math.min(0.85, Math.max(0.25, Math.tan((90 - Number(item.RightCutDeg || 67.5)) * (Math.PI / 180))));
+            var planDeg = Number(item.RightPlanMitreDeg) || 45;
+            kRightY =  Math.min(1.05, Math.max(0.35, Math.tan((90 - planDeg) * (Math.PI / 180)))) * 0.88;
+        } else if (cutKind === 'mitre45Ext' || cutKind === 'mitre45Int') {
+            kMitreY =  Math.min((Ldraw * 0.28) / Math.max(1, sec.WidthMm), 0.78);
+        } else if (cutKind === 'vMitrePlanBoth') {
+            kVPlan  =  Math.min((Ldraw * 0.26) / Math.max(1, halfW), 1.05);
+        }
+
+        var compMaxOff = 0, compMinOff = 0;
+        if (cutKind === 'compoundHip') {
+            compMaxOff = -Infinity; compMinOff = Infinity;
+            ring2d.forEach(function(pt) {
+                var off = (pt[1] * kRightZ) - (pt[0] * kRightY);
+                if (off > compMaxOff) compMaxOff = off;
+                if (off < compMinOff) compMinOff = off;
+            });
+        }
+
+        function xAtLeft(yf, z) {
+            if (cutKind === 'plumbOneEnd' && leftCutOnly)   return (halfH - z) * kLeftZ;
+            if (cutKind === 'plumbBothParallel' && hasDiff) return (halfH - z) * kLeftZ;
+            if (cutKind === 'mitre45Ext')                   return (halfW - yf) * kMitreY;
+            if (cutKind === 'mitre45Int')                   return (yf + halfW) * kMitreY;
+            if (cutKind === 'vMitrePlanBoth')               return Math.abs(yf) * kVPlan;
+            return 0;
+        }
+
+        function xAtRight(yf, z) {
+            if (cutKind === 'plumbOneEnd' && !leftCutOnly && hasDiff) return Ldraw - ((halfH - z) * kRightZ);
+            if (cutKind === 'plumbBothParallel' && hasDiff)           return (Ldraw - (sec.HeightMm * kRightZ)) + ((halfH - z) * kRightZ);
+            if (cutKind === 'compoundHip')                            return Ldraw + (((z * kRightZ) - (yf * kRightY)) - compMaxOff);
+            if (cutKind === 'mitre45Ext')                             return Ldraw - ((halfW - yf) * kMitreY);
+            if (cutKind === 'mitre45Int')                             return Ldraw - ((yf + halfW) * kMitreY);
+            if (cutKind === 'vMitrePlanBoth')                         return Ldraw - (Math.abs(yf) * kVPlan);
+            return Ldraw;
+        }
+
+        // 3. RIGHT-HANDED 3D ORTHOGRAPHIC CAMERA (ANGLED UPWARDS LEFT-TO-RIGHT)
+        var yawDeg  =  -26;
+        var elvDeg  =  24;
+        var yaw     =  yawDeg * (Math.PI / 180);
+        var elv     =  elvDeg * (Math.PI / 180);
+        var ux      =  [Math.cos(yaw), Math.sin(yaw), 0];
+        var uy      =  [-Math.sin(yaw) * Math.sin(elv), Math.cos(yaw) * Math.sin(elv), Math.cos(elv)];
+        var vCam    =  [Math.sin(yaw) * Math.cos(elv), -Math.cos(yaw) * Math.cos(elv), Math.sin(elv)];
+        var vLight  =  [-0.18, -0.58, 0.79];
+
+        function dot3(a, b) { return (a[0] * b[0]) + (a[1] * b[1]) + (a[2] * b[2]); }
+        function to3d(xVal, yf, z) { return [xVal, -yf, z]; }
+
+        // 4. BUILD ONE OR TWO 3D PRISM SEGMENTS (WITH CLEAN 3D MID-SPAN BREAK FOR LONG BARS)
+        var useBreak   =  longEdge > 380;
+        var xBreakA    =  Ldraw * 0.445;
+        var xBreakB    =  Ldraw * 0.555;
+        var spans      =  useBreak
+            ? [ { LeftFn: xAtLeft, RightFn: function() { return xBreakA; }, LeftIsBreak: false, RightIsBreak: true },
+                { LeftFn: function() { return xBreakB; }, RightFn: xAtRight, LeftIsBreak: true, RightIsBreak: false } ]
+            : [ { LeftFn: xAtLeft, RightFn: xAtRight, LeftIsBreak: false, RightIsBreak: false } ];
+
+        if (vCam[0] < 0 && spans.length === 2) {
+            spans = [spans[1], spans[0]];
+        }
+
+        var rawDrawables       =  [];
+        var spanCandidateEdges =  [];
+        var spanVisibleVerts3d =  [];
+        var allPts3d           =  [];
+        var cosCrease          =  Math.cos(30 * (Math.PI / 180));
+
+        function emitCapFace(ringPts2d, holesPts2d, xFn, flipSign, isBreakCap, spanBaseOffset) {
+            var cap3d  =  ringPts2d.map(function(pt) { return to3d(xFn(pt[0], pt[1]), pt[0], pt[1]); });
+            var nCap   =  VghLantern__DiagPrim__NewellNormal(cap3d, flipSign);
+            if (dot3(nCap, vCam) <= 0.015) return;
+
+            var depth  =  0, ci;
+            for (ci = 0; ci < cap3d.length; ci++) {
+                depth += dot3(cap3d[ci], vCam);
+                allPts3d.push(cap3d[ci]);
+            }
+            depth /= cap3d.length;
+
+            // Front-facing planar cut caps bound a half-space of their prism piece and
+            // therefore lie strictly in front of every longitudinal quad of that piece.
+            var capDepth  =  spanBaseOffset + 2500 + (depth * 0.01);
+            var shade     =  isBreakCap ? 0.91 : 0.84;
+            rawDrawables.push({
+                Kind     : 'Polygon',
+                Pts      : cap3d,
+                Depth    : capDepth,
+                Fill     : VghLantern__DiagPrim__ShadeHex(baseFill, shade),
+                Stroke   : isBreakCap ? '#5a6872' : ink,
+                StrokeMm : isBreakCap ? 0.15 : 0.22,
+                Dash     : isBreakCap ? [0.85, 0.55] : null
+            });
+
+            if (Array.isArray(holesPts2d)) {
+                holesPts2d.forEach(function(hr) {
+                    var h3d = hr.map(function(pt) { return to3d(xFn(pt[0], pt[1]), pt[0], pt[1]); });
+                    rawDrawables.push({
+                        Kind     : 'Polygon',
+                        Pts      : h3d,
+                        Depth    : capDepth + 0.05,
+                        Fill     : VghLantern__DiagPrim__ShadeHex(baseFill, 0.66),
+                        Stroke   : ink,
+                        StrokeMm : 0.16,
+                        Dash     : null
+                    });
+                });
+            }
+        }
+
+        var si, sp, nPts = ring2d.length;
+        for (si = 0; si < spans.length; si++) {
+            sp  =  spans[si];
+            var spanBaseOffset = si * 10000;
+            var segFaces = [];
+            var segCands = [];
+            var segVis3d = [];
+            var k, kNext, pA, pB, pC, pD, nQuad, vis, centroid, shadeF;
+
+            for (k = 0; k < nPts; k++) {
+                kNext = (k + 1) % nPts;
+                var a2 = ring2d[k], b2 = ring2d[kNext];
+                pA = to3d(sp.LeftFn(a2[0], a2[1]),  a2[0], a2[1]);
+                pB = to3d(sp.RightFn(a2[0], a2[1]), a2[0], a2[1]);
+                pC = to3d(sp.RightFn(b2[0], b2[1]), b2[0], b2[1]);
+                pD = to3d(sp.LeftFn(b2[0], b2[1]),  b2[0], b2[1]);
+                allPts3d.push(pA, pB);
+
+                var ex = pB[0] - pA[0], ey = pB[1] - pA[1], ez = pB[2] - pA[2];
+                var rx = pD[0] - pA[0], ry = pD[1] - pA[1], rz = pD[2] - pA[2];
+                var nx = (ey * rz) - (ez * ry);
+                var ny = (ez * rx) - (ex * rz);
+                var nz = (ex * ry) - (ey * rx);
+                var nl = Math.hypot(nx, ny, nz) || 1;
+                nQuad  = [nx / nl, ny / nl, nz / nl];
+                vis    = dot3(nQuad, vCam) > 0.002;
+                centroid = [
+                    (pA[0] + pB[0] + pC[0] + pD[0]) * 0.25,
+                    (pA[1] + pB[1] + pC[1] + pD[1]) * 0.25,
+                    (pA[2] + pB[2] + pC[2] + pD[2]) * 0.25
                 ];
-                prims.push({ Kind: 'Polygon', Points: pts, Fill: fill, Stroke: ink, StrokeMm: 0.36 });
-                VghLantern__DiagPrim__PushBreakZigzag(prims, W * 0.5, yTop, yBot, ink);
-                VghLantern__DiagPrim__PushHorizDim(prims, xLeft, xRight, yTop, yTop - 4.8, 'LONG ' + longEdge + ' mm', dim, true);
-                VghLantern__DiagPrim__PushHorizDim(prims, xLeft, xRight - bevelDx, yBot, yBot + 4.8, 'SHORT ' + shortEdge + ' mm', dim, false);
-                prims.push({ Kind: 'Text', X: xLeft - 1.2,  BaselineY: (yTop + yBot) * 0.5 + 0.8, Text: '90\u00B0', FontMm: 1.9, Weight: 'normal', Colour: '#5a6872', Align: 'right' });
-                prims.push({ Kind: 'Text', X: xRight + 1.0, BaselineY: yTop + 2.6, Text: item.RightCutDeg + '\u00B0', FontMm: 1.9, Weight: 'bold', Colour: ink, Align: 'left' });
+                shadeF = 0.89 + (0.24 * Math.max(0, dot3(nQuad, vLight)));
+                segFaces.push({
+                    Pts   : [pA, pB, pC, pD],
+                    EdgeA : pA,
+                    EdgeB : pB,
+                    Norm  : nQuad,
+                    Vis   : vis,
+                    Depth : dot3(centroid, vCam),
+                    Fill  : VghLantern__DiagPrim__ShadeHex(baseFill, shadeF)
+                });
+            }
+
+            segFaces.forEach(function(q) {
+                if (!q.Vis) return;
+                segVis3d.push(q.Pts[0], q.Pts[1], q.Pts[2], q.Pts[3]);
+                rawDrawables.push({
+                    Kind     : 'Polygon',
+                    Pts      : q.Pts,
+                    Depth    : spanBaseOffset + q.Depth,
+                    Fill     : q.Fill,
+                    Stroke   : q.Fill,
+                    StrokeMm : 0.07,
+                    Dash     : null
+                });
+            });
+
+            // Collect candidate longitudinal edges; outer 0.22 mm contour vs 0.11 mm
+            // screen-spaced interior arrises are resolved once proj3d scale is known.
+            for (k = 0; k < nPts; k++) {
+                var currF = segFaces[k];
+                var prevF = segFaces[(k + nPts - 1) % nPts];
+                if (!currF.Vis && !prevF.Vis) continue;
+                var isSil    = (currF.Vis !== prevF.Vis);
+                var dotN     = dot3(currF.Norm, prevF.Norm);
+                var isCrease = (currF.Vis && prevF.Vis && dotN < cosCrease);
+                if (isSil || isCrease) {
+                    var lineDepth = Math.max(currF.Vis ? currF.Depth : -1e9, prevF.Vis ? prevF.Depth : -1e9) + 0.015;
+                    segCands.push({
+                        SpanOffset : spanBaseOffset,
+                        LineDepth  : lineDepth,
+                        A          : currF.EdgeA,
+                        B          : currF.EdgeB,
+                        IsSil      : isSil,
+                        Priority   : (isSil ? 2.0 : 0.0) + (1.0 - dotN)
+                    });
+                }
+            }
+            spanCandidateEdges.push(segCands);
+            spanVisibleVerts3d.push(segVis3d);
+
+            if (cutKind === 'vMitrePlanBoth' && !sp.LeftIsBreak) {
+                var lPos = VghLantern__DiagPrim__ClipRingAtZeroX(ring2d, true);
+                var lNeg = VghLantern__DiagPrim__ClipRingAtZeroX(ring2d, false);
+                if (lPos.length >= 3) emitCapFace(lPos, null, sp.LeftFn, 1, false, spanBaseOffset);
+                if (lNeg.length >= 3) emitCapFace(lNeg, null, sp.LeftFn, 1, false, spanBaseOffset);
+                rawDrawables.push({
+                    Kind     : 'Line',
+                    Depth    : spanBaseOffset + 2520,
+                    A        : to3d(sp.LeftFn(0, -halfH), 0, -halfH),
+                    B        : to3d(sp.LeftFn(0,  halfH), 0,  halfH),
+                    Stroke   : ink,
+                    StrokeMm : 0.18
+                });
+            } else {
+                emitCapFace(ring2d, sp.LeftIsBreak ? null : holes2d, sp.LeftFn, 1, sp.LeftIsBreak, spanBaseOffset);
+            }
+
+            if (cutKind === 'vMitrePlanBoth' && !sp.RightIsBreak) {
+                var rPos = VghLantern__DiagPrim__ClipRingAtZeroX(ring2d, true);
+                var rNeg = VghLantern__DiagPrim__ClipRingAtZeroX(ring2d, false);
+                if (rPos.length >= 3) emitCapFace(rPos, null, sp.RightFn, -1, false, spanBaseOffset);
+                if (rNeg.length >= 3) emitCapFace(rNeg, null, sp.RightFn, -1, false, spanBaseOffset);
+                rawDrawables.push({
+                    Kind     : 'Line',
+                    Depth    : spanBaseOffset + 2520,
+                    A        : to3d(sp.RightFn(0, -halfH), 0, -halfH),
+                    B        : to3d(sp.RightFn(0,  halfH), 0,  halfH),
+                    Stroke   : ink,
+                    StrokeMm : 0.18
+                });
+            } else {
+                emitCapFace(ring2d, sp.RightIsBreak ? null : holes2d, sp.RightFn, -1, sp.RightIsBreak, spanBaseOffset);
+            }
+        }
+
+        // 5. FIT PROJECTED 3D BOUNDING BOX INTO SAFE INNER CELL VIEWPORT
+        var bMinU = Infinity, bMaxU = -Infinity, bMinV = Infinity, bMaxV = -Infinity;
+        allPts3d.forEach(function(p) {
+            var u = dot3(p, ux);
+            var v = -dot3(p, uy);
+            if (u < bMinU) bMinU = u; if (u > bMaxU) bMaxU = u;
+            if (v < bMinV) bMinV = v; if (v > bMaxV) bMaxV = v;
+        });
+
+        var innerLeft  = 13.4, innerRight = W - 14.2;
+        var innerTop   = 9.6,  innerBot   = H - 9.6;
+        var scaleIso   = Math.min(
+            (innerRight - innerLeft) / Math.max(1, bMaxU - bMinU),
+            (innerBot   - innerTop)  / Math.max(1, bMaxV - bMinV)
+        );
+        var offU = ((innerLeft + innerRight) * 0.5) - (((bMinU + bMaxU) * 0.5) * scaleIso);
+        var offV = ((innerTop  + innerBot)   * 0.5) - (((bMinV + bMaxV) * 0.5) * scaleIso);
+
+        function proj3d(p) {
+            return [offU + (dot3(p, ux) * scaleIso), offV - (dot3(p, uy) * scaleIso)];
+        }
+
+        var barDir2d  = [ux[0], -uy[0]];
+        var barDirLen = Math.hypot(barDir2d[0], barDir2d[1]) || 1;
+        var upPerpX   =  barDir2d[1] / barDirLen;
+        var upPerpY   = -barDir2d[0] / barDirLen;
+        if (upPerpY > 0) { upPerpX = -upPerpX; upPerpY = -upPerpY; }
+
+        // Resolve longitudinal edges per half-prism:
+        // - Topmost & bottommost outer envelope edges: uniform 0.22 mm primary ink.
+        // - Interior slot/moulding arrises: delicate 0.11 mm muted arrisInk, culled whenever
+        //   closer than 0.65 mm on screen to an already-kept parallel edge so deep/slotted
+        //   beams (56 x 230 Ridge Beam, 56 x 200 Hip Beam) never clump into bold black bands.
+        for (si = 0; si < spanCandidateEdges.length; si++) {
+            var cands = spanCandidateEdges[si];
+            if (!cands.length) continue;
+
+            cands.forEach(function(ce) {
+                var pa = proj3d(ce.A), pb = proj3d(ce.B);
+                var mx = (pa[0] + pb[0]) * 0.5, my = (pa[1] + pb[1]) * 0.5;
+                ce.Perp = (mx * upPerpX) + (my * upPerpY);
+            });
+
+            var topEdge = cands[0], botEdge = cands[0], ci2;
+            for (ci2 = 1; ci2 < cands.length; ci2++) {
+                if (cands[ci2].Perp > topEdge.Perp) topEdge = cands[ci2];
+                if (cands[ci2].Perp < botEdge.Perp) botEdge = cands[ci2];
+            }
+
+            var keptPerps = [];
+            function emitLongEdge(ce, isOuterContour) {
+                keptPerps.push(ce.Perp);
+                ce.Emitted = true;
+                rawDrawables.push({
+                    Kind     : 'Line',
+                    Depth    : ce.SpanOffset + ce.LineDepth + (isOuterContour ? 0.02 : 0),
+                    A        : ce.A,
+                    B        : ce.B,
+                    Stroke   : isOuterContour ? ink : arrisInk,
+                    StrokeMm : isOuterContour ? 0.22 : 0.11
+                });
+            }
+            emitLongEdge(topEdge, true);
+            if (botEdge !== topEdge) emitLongEdge(botEdge, true);
+
+            var remCands = cands.filter(function(ce) { return !ce.Emitted; });
+            remCands.sort(function(a, b) { return b.Priority - a.Priority; });
+            remCands.forEach(function(ce) {
+                var tooClose = false, ki;
+                for (ki = 0; ki < keptPerps.length; ki++) {
+                    if (Math.abs(ce.Perp - keptPerps[ki]) < 0.65) { tooClose = true; break; }
+                }
+                if (!tooClose) emitLongEdge(ce, false);
+            });
+        }
+
+        var projBarPts = allPts3d.map(proj3d);
+        var minBarX = Infinity, maxBarX = -Infinity;
+        projBarPts.forEach(function(pt2) {
+            if (pt2[0] < minBarX) minBarX = pt2[0];
+            if (pt2[0] > maxBarX) maxBarX = pt2[0];
+        });
+
+        // Sort unified drawables (polygons + per-face crease/silhouette lines) strictly back-to-front
+        rawDrawables.sort(function(a, b) { return a.Depth - b.Depth; });
+        rawDrawables.forEach(function(dr) {
+            if (dr.Kind === 'Polygon') {
+                prims.push({
+                    Kind     : 'Polygon',
+                    Points   : dr.Pts.map(proj3d),
+                    Fill     : dr.Fill,
+                    Stroke   : dr.Stroke,
+                    StrokeMm : dr.StrokeMm,
+                    Dash     : dr.Dash
+                });
+            } else {
+                prims.push({
+                    Kind     : 'Polyline',
+                    Points   : [proj3d(dr.A), proj3d(dr.B)],
+                    Stroke   : dr.Stroke,
+                    StrokeMm : dr.StrokeMm
+                });
+            }
+        });
+
+        // 6. PARALLEL ISOMETRIC RED DIMENSIONS & ANGLE CALLOUTS
+
+        var pLongA, pLongB, pShortA, pShortB;
+        if (cutKind === 'mitre45Ext') {
+            pLongA  = proj3d(to3d(0, halfW, -halfH));
+            pLongB  = proj3d(to3d(Ldraw, halfW, -halfH));
+            pShortA = proj3d(to3d(xAtLeft(-halfW, halfH), -halfW, halfH));
+            pShortB = proj3d(to3d(xAtRight(-halfW, halfH), -halfW, halfH));
+            VghLantern__DiagPrim__PushObliqueDim(prims, pShortA, pShortB, upPerpX, upPerpY, 3.8, 'SHORT ' + shortEdge + ' mm', dim, true, projBarPts);
+            VghLantern__DiagPrim__PushObliqueDim(prims, pLongA,  pLongB, -upPerpX, -upPerpY, 3.8, 'LONG ' + longEdge + ' mm',  dim, false, projBarPts);
+        } else if (cutKind === 'mitre45Int') {
+            pLongA  = proj3d(to3d(0, -halfW, halfH));
+            pLongB  = proj3d(to3d(Ldraw, -halfW, halfH));
+            pShortA = proj3d(to3d(xAtLeft(halfW, -halfH), halfW, -halfH));
+            pShortB = proj3d(to3d(xAtRight(halfW, -halfH), halfW, -halfH));
+            VghLantern__DiagPrim__PushObliqueDim(prims, pLongA,  pLongB,  upPerpX,  upPerpY, 3.8, 'LONG ' + longEdge + ' mm',   dim, true, projBarPts);
+            VghLantern__DiagPrim__PushObliqueDim(prims, pShortA, pShortB, -upPerpX, -upPerpY, 3.8, 'SHORT ' + shortEdge + ' mm', dim, false, projBarPts);
+        } else if (cutKind === 'vMitrePlanBoth' && hasDiff) {
+            pLongA  = proj3d(to3d(0, 0, halfH));
+            pLongB  = proj3d(to3d(Ldraw, 0, halfH));
+            pShortA = proj3d(to3d(xAtLeft(halfW, -halfH), halfW, -halfH));
+            pShortB = proj3d(to3d(xAtRight(halfW, -halfH), halfW, -halfH));
+            VghLantern__DiagPrim__PushObliqueDim(prims, pLongA,  pLongB,  upPerpX,  upPerpY, 3.8, 'LONG ' + longEdge + ' mm',   dim, true, projBarPts);
+            VghLantern__DiagPrim__PushObliqueDim(prims, pShortA, pShortB, -upPerpX, -upPerpY, 3.8, 'SHORT ' + shortEdge + ' mm', dim, false, projBarPts);
+        } else if (cutKind === 'plumbBothParallel' && hasDiff) {
+            pShortA = proj3d(to3d(xAtLeft(0, -halfH), 0, -halfH));
+            VghLantern__DiagPrim__PushObliqueDim(prims, proj3d(to3d(0, 0, halfH)), proj3d(to3d(Ldraw, 0, halfH)), upPerpX, upPerpY, 3.8, 'LONG PT ' + longEdge + ' mm', dim, true, projBarPts);
+            VghLantern__DiagPrim__PushObliqueDim(prims, pShortA, proj3d(to3d(xAtRight(0, halfH), 0, -halfH)), -upPerpX, -upPerpY, 3.8, 'SHORT ' + shortEdge + ' mm', dim, false, projBarPts);
+        } else if (hasDiff) {
+            var topLeft  = proj3d(to3d(xAtLeft(0, halfH), 0, halfH));
+            var topRight = proj3d(to3d(Ldraw, 0, halfH));
+            var botLeft  = proj3d(to3d(xAtLeft(0, -halfH), 0, -halfH));
+            var shortRightX = (cutKind === 'compoundHip') ? (Ldraw + (compMinOff - compMaxOff)) : xAtRight(0, -halfH);
+            var botRight = proj3d(to3d(shortRightX, halfW * 0.5, -halfH));
+            if (leftCutOnly) {
+                VghLantern__DiagPrim__PushObliqueDim(prims, topLeft, topRight, upPerpX, upPerpY, 3.8, 'LONG ' + longEdge + ' mm', dim, true, projBarPts);
+                VghLantern__DiagPrim__PushObliqueDim(prims, botLeft, proj3d(to3d(Ldraw, 0, -halfH)), -upPerpX, -upPerpY, 3.8, 'SHORT ' + shortEdge + ' mm', dim, false, projBarPts);
+            } else {
+                VghLantern__DiagPrim__PushObliqueDim(prims, proj3d(to3d(0, 0, halfH)), topRight, upPerpX, upPerpY, 3.8, 'LONG ' + longEdge + ' mm', dim, true, projBarPts);
+                VghLantern__DiagPrim__PushObliqueDim(prims, proj3d(to3d(0, halfW * 0.5, -halfH)), botRight, -upPerpX, -upPerpY, 3.8, 'SHORT ' + shortEdge + ' mm', dim, false, projBarPts);
             }
         } else {
-            // Square cut both ends
-            pts  =  [[xLeft, yTop], [xRight, yTop], [xRight, yBot], [xLeft, yBot]];
-            prims.push({ Kind: 'Polygon', Points: pts, Fill: fill, Stroke: ink, StrokeMm: 0.36 });
-            if (longEdge > 450) {
-                VghLantern__DiagPrim__PushBreakZigzag(prims, W * 0.5, yTop, yBot, ink);
-            }
-            VghLantern__DiagPrim__PushHorizDim(prims, xLeft, xRight, yTop, yTop - 4.8, 'LONG / SHORT ' + longEdge + ' mm', dim, true);
-            prims.push({ Kind: 'Text', X: xLeft - 1.2,  BaselineY: (yTop + yBot) * 0.5 + 0.8, Text: '90\u00B0', FontMm: 1.9, Weight: 'normal', Colour: '#5a6872', Align: 'right' });
-            prims.push({ Kind: 'Text', X: xRight + 1.2, BaselineY: (yTop + yBot) * 0.5 + 0.8, Text: '90\u00B0', FontMm: 1.9, Weight: 'normal', Colour: '#5a6872', Align: 'left' });
-            prims.push({ Kind: 'Text', X: W * 0.5, BaselineY: yBot + 4.8, Text: 'Square cut both ends', FontMm: 1.9, Weight: 'normal', Colour: '#5a6872', Align: 'center' });
+            pLongA = proj3d(to3d(0, 0, halfH));
+            pLongB = proj3d(to3d(Ldraw, 0, halfH));
+            VghLantern__DiagPrim__PushObliqueDim(prims, pLongA, pLongB, upPerpX, upPerpY, 3.8, longEdge + ' mm', dim, true, projBarPts);
+        }
+
+        // Left & Right cut angle callouts anchored strictly outside the projected bar silhouette
+        var leftAnchor  = proj3d(to3d(0, 0, 0));
+        var rightAnchor = proj3d(to3d(Ldraw, 0, 0));
+        var leftTextX   = Math.max(1.2, minBarX - 1.6);
+        var rightTextX  = Math.min(W - 1.2, maxBarX + 1.6);
+        var leftLabel   = cutKind === 'vMitrePlanBoth' ? '45\u00B0V' : (item.LeftCutDeg + '\u00B0');
+        var rightLabel  = cutKind === 'vMitrePlanBoth'
+            ? '45\u00B0V'
+            : (cutKind === 'compoundHip'
+                ? (item.RightCutDeg + '\u00B0P')
+                : (item.RightCutDeg + '\u00B0'));
+
+        prims.push({
+            Kind      : 'Text',
+            X         : leftTextX,
+            BaselineY : leftAnchor[1] + 0.85,
+            Text      : leftLabel,
+            FontMm    : 2.12,
+            Weight    : Number(item.LeftCutDeg) < 89.9 || cutKind === 'vMitrePlanBoth' ? 'bold' : 'normal',
+            Colour    : Number(item.LeftCutDeg) < 89.9 || cutKind === 'vMitrePlanBoth' ? ink : '#5a6872',
+            Align     : 'right'
+        });
+        prims.push({
+            Kind      : 'Text',
+            X         : rightTextX,
+            BaselineY : cutKind === 'compoundHip' ? (rightAnchor[1] - 0.55) : (rightAnchor[1] + 0.85),
+            Text      : rightLabel,
+            FontMm    : 2.12,
+            Weight    : Number(item.RightCutDeg) < 89.9 || cutKind === 'compoundHip' || cutKind === 'vMitrePlanBoth' ? 'bold' : 'normal',
+            Colour    : Number(item.RightCutDeg) < 89.9 || cutKind === 'compoundHip' || cutKind === 'vMitrePlanBoth' ? ink : '#5a6872',
+            Align     : 'left'
+        });
+        if (cutKind === 'compoundHip') {
+            prims.push({
+                Kind      : 'Text',
+                X         : rightTextX,
+                BaselineY : rightAnchor[1] + 2.25,
+                Text      : (item.RightPlanMitreDeg || 45) + '\u00B0M',
+                FontMm    : 2.02,
+                Weight    : 'bold',
+                Colour    : dim,
+                Align     : 'left'
+            });
         }
 
         return { WidthMm: W, HeightMm: H, Primitives: prims };
@@ -2131,6 +3273,7 @@ const VghLantern__Specification__DiagramPrimitives = (function() {
         VghLantern__Specification__DiagramPrimitives__ToSvg                                : VghLantern__Specification__DiagramPrimitives__ToSvg,
         VghLantern__Specification__DiagramPrimitives__BuildDrumSandingIcon                 : VghLantern__Specification__DiagramPrimitives__BuildDrumSandingIcon,
         VghLantern__Specification__DiagramPrimitives__BuildRoughBoardDiagram               : VghLantern__Specification__DiagramPrimitives__BuildRoughBoardDiagram,
+        VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram               : VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram,
         VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram                   : VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram,
         VghLantern__Specification__DiagramPrimitives__BuildSheetCutDiagram                 : VghLantern__Specification__DiagramPrimitives__BuildSheetCutDiagram,
         VghLantern__Specification__DiagramPrimitives__BuildLeadBlankDiagram                : VghLantern__Specification__DiagramPrimitives__BuildLeadBlankDiagram,

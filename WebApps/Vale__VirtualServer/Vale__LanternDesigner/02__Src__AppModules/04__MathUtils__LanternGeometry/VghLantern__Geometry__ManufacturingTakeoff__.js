@@ -1099,12 +1099,13 @@ const VghLantern__Geometry__ManufacturingTakeoff = (function() {
                 Qty             : Number(spec.Qty) || 0,
                 SectionWidthMm  : Math.round(Number(spec.SectionWidthMm) || 40),
                 SectionHeightMm : Math.round(Number(spec.SectionHeightMm) || 40),
-                LongEdgeMm      : longMm,
-                ShortEdgeMm     : shortMm,
-                LeftCutDeg      : VghLantern__Mfg__Round(spec.LeftCutDeg != null ? spec.LeftCutDeg : 90, 1),
-                RightCutDeg     : VghLantern__Mfg__Round(spec.RightCutDeg != null ? spec.RightCutDeg : 90, 1),
-                CutKind         : spec.CutKind || 'square',
-                MitrePlane      : spec.MitrePlane || 'elevation',
+                LongEdgeMm        : longMm,
+                ShortEdgeMm       : shortMm,
+                LeftCutDeg        : VghLantern__Mfg__Round(spec.LeftCutDeg != null ? spec.LeftCutDeg : 90, 1),
+                RightCutDeg       : VghLantern__Mfg__Round(spec.RightCutDeg != null ? spec.RightCutDeg : 90, 1),
+                RightPlanMitreDeg : VghLantern__Mfg__Round(spec.RightPlanMitreDeg || 0, 1),
+                CutKind           : spec.CutKind || 'square',
+                MitrePlane        : spec.MitrePlane || 'elevation',
                 WeldNote        : spec.WeldNote || '',
                 SurfacePerimMm  : Number(spec.SurfacePerimMm) || 0,
                 SurfaceAreaSqM  : ((Number(spec.SurfacePerimMm) || 0) * longMm * (Number(spec.Qty) || 0)) / SQMM_PER_SQM,
@@ -1142,6 +1143,8 @@ const VghLantern__Geometry__ManufacturingTakeoff = (function() {
 
         // 2. RIDGE CORE (47_2001) & RIDGE CAPPING (47_2201)
         if (meta.RidgeLengthMm > 1) {
+            var hasRidgeVMitre  =  meta.RidgeLengthMm > 45;
+            var ridgeCoreShort  =  hasRidgeVMitre ? Math.max(1, meta.RidgeLengthMm - 40) : meta.RidgeLengthMm;
             pushAlu({
                 RowKey          : 'alu__ridgeCore',
                 SortGroup       : 1,
@@ -1154,12 +1157,12 @@ const VghLantern__Geometry__ManufacturingTakeoff = (function() {
                 SectionHeightMm : 117,
                 SectionAreaSqMm : 1100,
                 LongEdgeMm      : meta.RidgeLengthMm,
-                ShortEdgeMm     : meta.RidgeLengthMm,
-                LeftCutDeg      : 90,
-                RightCutDeg     : 90,
-                CutKind         : 'square',
-                MitrePlane      : 'elevation',
-                WeldNote        : 'Structural spine; welded to hip cores & common glaze bar cores'
+                ShortEdgeMm     : ridgeCoreShort,
+                LeftCutDeg      : hasRidgeVMitre ? 45 : 90,
+                RightCutDeg     : hasRidgeVMitre ? 45 : 90,
+                CutKind         : hasRidgeVMitre ? 'vMitrePlanBoth' : 'square',
+                MitrePlane      : hasRidgeVMitre ? 'planV' : 'elevation',
+                WeldNote        : 'Double-bevel 45 deg V-mitre both ends at hip convergence centreline; welded to hip & common bar cores'
             });
 
             var hasCapping  =  VghLantern__Mfg__RidgeHasCapping(lantern);
@@ -1232,7 +1235,7 @@ const VghLantern__Geometry__ManufacturingTakeoff = (function() {
         if (barSet && Array.isArray(barSet.Bars)) {
             var coreBuckets  =  {};
             var capBuckets   =  {};
-            var b, bar, isTransom, hasEaves, coreEavesDelta, coreRidgeDelta, coreLong, coreShort, hasRidgePlumb, cKey;
+            var b, bar, isTransom, hasEaves, coreEavesDelta, coreRidgeDelta, coreLong, coreShort, hasRidgePlumb, hasHipCompound, hipCut, hipExt, hipPlanDeg, bUpper, bLower, bHlen, bDot, cKey;
             var capEavesDelta, capLong, capShort, capKey;
             var coreHeightMm  =  73;
             var capHeightMm   =  20.8;
@@ -1248,22 +1251,50 @@ const VghLantern__Geometry__ManufacturingTakeoff = (function() {
                     ? GlazeBarGeom.VghLantern__GlazeBarAssembly__RidgePlumbLengthDeltaMm('core', bar)
                     : 0;
                 hasRidgePlumb   =  !isTransom && (bar.UpperEndKind === 'ridgeSide' || bar.UpperEndKind === 'ridgeEnd') && !bar.StoppedByVentId;
+                hasHipCompound  =  false;
+                hipExt          =  null;
+                hipPlanDeg      =  45;
+
+                if (!isTransom && bar.UpperEndKind === 'hip' && !bar.StoppedByVentId &&
+                    GlazeBarGeom && typeof GlazeBarGeom.VghLantern__GlazeBarAssembly__HipPlumbPlane === 'function') {
+                    hipCut  =  GlazeBarGeom.VghLantern__GlazeBarAssembly__HipPlumbPlane('core', bar);
+                    hipExt  =  (hipCut && hipCut.Plane && typeof GlazeBarGeom.VghLantern__GlazeBarAssembly__PlaneCutAxialExtentMm === 'function')
+                        ? GlazeBarGeom.VghLantern__GlazeBarAssembly__PlaneCutAxialExtentMm(bar, hipCut.Plane)
+                        : null;
+                    if (hipExt) {
+                        hasHipCompound  =  true;
+                        bUpper  =  bar.UpperEnd === 'start' ? bar.Start : bar.End;
+                        bLower  =  bar.UpperEnd === 'start' ? bar.End   : bar.Start;
+                        bHlen   =  (bUpper && bLower) ? Math.hypot(bLower.x - bUpper.x, bLower.y - bUpper.y) : 0;
+                        if (bHlen > 0) {
+                            bDot        =  Math.abs(((bLower.x - bUpper.x) * hipCut.Plane.Normal.x + (bLower.y - bUpper.y) * hipCut.Plane.Normal.y) / bHlen);
+                            hipPlanDeg  =  VghLantern__Mfg__Round(Math.asin(Math.min(1, Math.max(0, bDot))) * (180 / Math.PI), 1);
+                        }
+                    }
+                }
 
                 coreLong        =  Math.round(Number(bar.LengthMm) + coreEavesDelta + coreRidgeDelta);
-                coreShort       =  hasRidgePlumb
-                    ? Math.round(Math.max(0, (Number(bar.LengthMm) + coreEavesDelta + coreRidgeDelta) - (coreHeightMm * Math.tan(pitchRad))))
-                    : coreLong;
+                if (hasRidgePlumb) {
+                    coreShort  =  Math.round(Math.max(1, (Number(bar.LengthMm) + coreEavesDelta + coreRidgeDelta) - (coreHeightMm * Math.tan(pitchRad))));
+                } else if (hasHipCompound && hipExt) {
+                    coreShort  =  Math.round(Math.max(1, Number(bar.LengthMm) + coreEavesDelta + hipExt.ShortPointDeltaMm));
+                } else {
+                    coreShort  =  coreLong;
+                }
+                if (coreShort > coreLong) coreShort  =  coreLong;
 
-                cKey  =  (isTransom ? 'transom' : (hasRidgePlumb ? 'ridgePlumb' : (bar.UpperEndKind || 'bar'))) + '__' + coreLong + '__' + coreShort;
+                cKey  =  (isTransom ? 'transom' : (hasRidgePlumb ? 'ridgePlumb' : (hasHipCompound ? ('hipCompound_' + hipPlanDeg) : (bar.UpperEndKind || 'bar')))) + '__' + coreLong + '__' + coreShort;
                 if (!coreBuckets[cKey]) {
                     coreBuckets[cKey]  =  {
-                        Key           : cKey,
-                        IsTransom     : isTransom,
-                        HasRidgePlumb : hasRidgePlumb,
-                        UpperEndKind  : bar.UpperEndKind || '',
-                        LongEdgeMm    : coreLong,
-                        ShortEdgeMm   : coreShort,
-                        Qty           : 0
+                        Key            : cKey,
+                        IsTransom      : isTransom,
+                        HasRidgePlumb  : hasRidgePlumb,
+                        HasHipCompound : hasHipCompound,
+                        HipPlanDeg     : hipPlanDeg,
+                        UpperEndKind   : bar.UpperEndKind || '',
+                        LongEdgeMm     : coreLong,
+                        ShortEdgeMm    : coreShort,
+                        Qty            : 0
                     };
                 }
                 coreBuckets[cKey].Qty++;
@@ -1296,25 +1327,28 @@ const VghLantern__Geometry__ManufacturingTakeoff = (function() {
             for (i = 0; i < cbKeys.length; i++) {
                 cb  =  coreBuckets[cbKeys[i]];
                 pushAlu({
-                    RowKey          : 'alu__glazeBarCore__' + cb.Key,
-                    SortGroup       : 1,
-                    PartName        : cb.IsTransom ? 'Glaze Bar Core - Transom' : 'Glaze Bar Core',
-                    SideLabel       : cb.IsTransom ? 'Transom' : (cb.HasRidgePlumb ? 'Ridge plumb cut' : (cb.UpperEndKind === 'hip' ? 'Jack bar to hip' : 'Vent kerb bar')),
-                    ProfileId       : '45_2011',
-                    IsPowderCoated  : false,
-                    Qty             : cb.Qty,
-                    SectionWidthMm  : 39,
-                    SectionHeightMm : 73,
-                    SectionAreaSqMm : 571.65,
-                    LongEdgeMm      : cb.LongEdgeMm,
-                    ShortEdgeMm     : cb.ShortEdgeMm,
-                    LeftCutDeg      : 90,
-                    RightCutDeg     : cb.HasRidgePlumb ? (90 - meta.PitchDegrees) : 90,
-                    CutKind         : cb.HasRidgePlumb ? 'plumbOneEnd' : 'square',
-                    MitrePlane      : 'elevation',
-                    WeldNote        : cb.HasRidgePlumb
+                    RowKey            : 'alu__glazeBarCore__' + cb.Key,
+                    SortGroup         : 1,
+                    PartName          : cb.IsTransom ? 'Glaze Bar Core - Transom' : 'Glaze Bar Core',
+                    SideLabel         : cb.IsTransom ? 'Transom' : (cb.HasRidgePlumb ? 'Ridge plumb cut' : (cb.HasHipCompound ? 'Jack bar to hip' : (cb.UpperEndKind === 'ventKerb' ? 'Vent kerb bar' : 'Upper bar'))),
+                    ProfileId         : '45_2011',
+                    IsPowderCoated    : false,
+                    Qty               : cb.Qty,
+                    SectionWidthMm    : 39,
+                    SectionHeightMm   : 73,
+                    SectionAreaSqMm   : 571.65,
+                    LongEdgeMm        : cb.LongEdgeMm,
+                    ShortEdgeMm       : cb.ShortEdgeMm,
+                    LeftCutDeg        : 90,
+                    RightCutDeg       : (cb.HasRidgePlumb || cb.HasHipCompound) ? (90 - meta.PitchDegrees) : 90,
+                    RightPlanMitreDeg : cb.HasHipCompound ? cb.HipPlanDeg : 0,
+                    CutKind           : cb.HasRidgePlumb ? 'plumbOneEnd' : (cb.HasHipCompound ? 'compoundHip' : 'square'),
+                    MitrePlane        : cb.HasHipCompound ? 'compound' : 'elevation',
+                    WeldNote          : cb.HasRidgePlumb
                         ? ('Ridge end plumb cut @ ' + VghLantern__Mfg__Round(meta.PitchDegrees, 1) + ' deg off square (' + VghLantern__Mfg__Round(90 - meta.PitchDegrees, 1) + ' deg); welded to 47_2001 & 46_1002')
-                        : (cb.UpperEndKind === 'hip' ? 'Welded to 48_2001 hip core & 46_1002 eaves extrusion' : 'Square cut & welded')
+                        : (cb.HasHipCompound
+                            ? ('Compound hip plumb-mitre (' + VghLantern__Mfg__Round(90 - meta.PitchDegrees, 1) + ' deg plumb + ' + cb.HipPlanDeg + ' deg plan) welded to 48_2001 hip core & 46_1002 eaves')
+                            : 'Square cut & welded to 44_2006 cill bar & 46_1002 eaves')
                 });
             }
 

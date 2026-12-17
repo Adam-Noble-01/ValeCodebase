@@ -396,7 +396,7 @@ const VghLantern__Specification__FactorySheets = (function() {
             ? '<div class="VghLantern__Spec__LocationPlanHeader">' +
               '<span class="VghLantern__Spec__LocationPlanTitle">' + esc(planTitle) + '</span>' +
               '<span class="VghLantern__Spec__LocationPlanMeta">' +
-              (bubbleMeta ? '<span class="VghLantern__Spec__LocationPlanHint">Click bubble for name · Double-click to locate row</span>' : '') +
+              (bubbleMeta ? '<span class="VghLantern__Spec__LocationPlanHint">Click bubble for profile · Double-click to locate row</span>' : '') +
               (diagram.Placed ? '<span class="VghLantern__Spec__LocationPlanCount">' + esc(diagram.Placed.length) + ' members coded</span>' : '') +
               '</span></div>'
             : '';
@@ -531,10 +531,11 @@ const VghLantern__Specification__FactorySheets = (function() {
         }
         html += '</tbody></table></div>';
 
-        // PART A | FINISHED TIMBER - TABLE 2 (Cut & Mitre Graphics)
+        // PART A | FINISHED TIMBER - TABLE 2 (End Profile + Mini Isometric Cut & Mitre Graphics)
         if (Prim) {
             html += '<h4 class="VghLantern__Spec__TableGroupTitle">2. Finished Timber Mitre & End-Cut Diagrams</h4>';
             html += '<div class="VghLantern__Spec__TableScroll"><table class="VghLantern__Spec__Table VghLantern__Spec__DiagramTable"><thead><tr>' +
+                    '<th class="VghLantern__Spec__TableHeadCell VghLantern__Spec__CenterCell">Profile</th>' +
                     '<th class="VghLantern__Spec__TableHeadCell">Cut & Mitre Diagram</th>' +
                     '<th class="VghLantern__Spec__TableHeadCell">Code</th>' +
                     '<th class="VghLantern__Spec__TableHeadCell">Component</th>' +
@@ -546,13 +547,16 @@ const VghLantern__Specification__FactorySheets = (function() {
 
             for (i = 0; i < rows.length; i++) {
                 r  =  rows[i];
+                var pDiag  =  Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(r, diagCfg, diagCfg.TimberFillColour);
+                var pSvg   =  Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(pDiag, r.Code + ' ' + r.PartName + ' end profile', diagCfg.FontFamily, 'VghLantern__Spec__ProfileSvg');
                 var cDiag  =  Prim.VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(r, diagCfg, diagCfg.TimberFillColour);
-                var cSvg   =  Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(cDiag, r.Code + ' ' + r.PartName + ' cut diagram', diagCfg.FontFamily);
+                var cSvg   =  Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(cDiag, r.Code + ' ' + r.PartName + ' isometric cut diagram', diagCfg.FontFamily);
                 var angleSummary  =  r.CutKind === 'octBlock'
                     ? 'Turned octagon'
                     : (r.LeftCutDeg + '\u00B0 / ' + r.RightCutDeg + '\u00B0 (' + (r.MitrePlane === 'plan' ? 'Plan' : 'Elev') + ')');
 
                 html += '<tr>' +
+                        '<td class="VghLantern__Spec__TableCell VghLantern__Spec__ProfileCell">' + pSvg + '</td>' +
                         '<td class="VghLantern__Spec__TableCell VghLantern__Spec__GraphicCell">' + cSvg + '</td>' +
                         '<td class="VghLantern__Spec__TableCell"><span class="VghLantern__Spec__CodeBadge VghLantern__Spec__CodeBadge--' + esc(r.CodeClass) + '">' + esc(r.Code) + '</span></td>' +
                         '<td class="VghLantern__Spec__TableCell"><strong>' + esc(r.PartName) + '</strong><div class="VghLantern__Spec__CellSub">' + esc(r.FinalThicknessMm + ' x ' + r.FinalWidthMm + ' mm · ' + r.Species) + '</div></td>' +
@@ -719,12 +723,17 @@ const VghLantern__Specification__FactorySheets = (function() {
                 '<th class="VghLantern__Spec__TableHeadCell">Description</th>' +
                 '</tr></thead><tbody>';
 
-        var r, finPill;
+        var r, finPill, aluAngleTxt, planeTxt;
         for (i = 0; i < rows.length; i++) {
             r        =  rows[i];
             finPill  =  r.IsPowderCoated
                 ? '<span class="VghLantern__Spec__Pill VghLantern__Spec__Pill--powder">' + esc(r.FinishLabel) + '</span>'
                 : '<span class="VghLantern__Spec__Pill VghLantern__Spec__Pill--mill">Mill Structural</span>';
+            aluAngleTxt = r.CutKind === 'compoundHip'
+                ? (r.LeftCutDeg + '\u00B0 / ' + r.RightCutDeg + '\u00B0P + ' + (r.RightPlanMitreDeg || 45) + '\u00B0M')
+                : (r.CutKind === 'vMitrePlanBoth'
+                    ? ('45\u00B0V / 45\u00B0V')
+                    : (r.LeftCutDeg + '\u00B0 / ' + r.RightCutDeg + '\u00B0'));
             html += '<tr data-vghlantern-spec-row-code="' + esc(r.Code) + '">' +
                     '<td class="VghLantern__Spec__TableCell"><span class="VghLantern__Spec__CodeBadge VghLantern__Spec__CodeBadge--AL">' + esc(r.Code) + '</span></td>' +
                     '<td class="VghLantern__Spec__TableCell"><strong>' + esc(r.PartName) + '</strong><div class="VghLantern__Spec__CellSub">' + esc(r.ProfileId) + (r.SideLabel ? (' · ' + esc(r.SideLabel)) : '') + '</div></td>' +
@@ -732,16 +741,17 @@ const VghLantern__Specification__FactorySheets = (function() {
                     '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + esc(r.Qty) + '</strong></td>' +
                     '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + esc(r.LongEdgeMm) + '</strong></td>' +
                     '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right">' + esc(r.ShortEdgeMm) + '</td>' +
-                    '<td class="VghLantern__Spec__TableCell">' + esc(r.LeftCutDeg + '\u00B0 / ' + r.RightCutDeg + '\u00B0') + '</td>' +
+                    '<td class="VghLantern__Spec__TableCell">' + esc(aluAngleTxt) + '</td>' +
                     '<td class="VghLantern__Spec__TableCell VghLantern__Spec__DescCell">' + VghLantern__FactorySheets__DescInputHtml(lantern, lanternIndex, 'alu__' + r.RowKey, r.WeldNote) + '</td>' +
                     '</tr>';
         }
         html += '</tbody></table></div>';
 
-        // TABLE 2 | Aluminium Mitre & Cut Diagrams
+        // TABLE 2 | Aluminium End Profile & Mini-Isometric Cut Diagrams
         if (Prim) {
             html += '<h4 class="VghLantern__Spec__TableGroupTitle">2. Aluminium Cut & Mitre Diagrams</h4>';
             html += '<div class="VghLantern__Spec__TableScroll"><table class="VghLantern__Spec__Table VghLantern__Spec__DiagramTable"><thead><tr>' +
+                    '<th class="VghLantern__Spec__TableHeadCell VghLantern__Spec__CenterCell">Profile</th>' +
                     '<th class="VghLantern__Spec__TableHeadCell">Cut & Mitre Diagram</th>' +
                     '<th class="VghLantern__Spec__TableHeadCell">Code</th>' +
                     '<th class="VghLantern__Spec__TableHeadCell">Extrusion</th>' +
@@ -753,16 +763,26 @@ const VghLantern__Specification__FactorySheets = (function() {
 
             for (i = 0; i < rows.length; i++) {
                 r  =  rows[i];
-                var aDiag  =  Prim.VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(r, diagCfg, diagCfg.AluminiumFillColour);
-                var aSvg   =  Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(aDiag, r.Code + ' ' + r.PartName + ' fabrication diagram', diagCfg.FontFamily);
+                var aProfDiag = Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(r, diagCfg, diagCfg.AluminiumFillColour);
+                var aProfSvg  = Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(aProfDiag, r.Code + ' ' + r.PartName + ' end profile', diagCfg.FontFamily, 'VghLantern__Spec__ProfileSvg');
+                var aDiag     = Prim.VghLantern__Specification__DiagramPrimitives__BuildCutBarDiagram(r, diagCfg, diagCfg.AluminiumFillColour);
+                var aSvg      = Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(aDiag, r.Code + ' ' + r.PartName + ' isometric fabrication diagram', diagCfg.FontFamily);
+                planeTxt      = r.MitrePlane === 'plan'
+                    ? 'Plan (45\u00B0 corners)'
+                    : (r.MitrePlane === 'compound'
+                        ? ('Compound (plumb + ' + (r.RightPlanMitreDeg || 45) + '\u00B0 hip)')
+                        : (r.MitrePlane === 'planV'
+                            ? 'Plan V-mitre (45\u00B0 both sides)'
+                            : 'Side elevation'));
                 html += '<tr>' +
+                        '<td class="VghLantern__Spec__TableCell VghLantern__Spec__ProfileCell">' + aProfSvg + '</td>' +
                         '<td class="VghLantern__Spec__TableCell VghLantern__Spec__GraphicCell">' + aSvg + '</td>' +
                         '<td class="VghLantern__Spec__TableCell"><span class="VghLantern__Spec__CodeBadge VghLantern__Spec__CodeBadge--AL">' + esc(r.Code) + '</span></td>' +
                         '<td class="VghLantern__Spec__TableCell"><strong>' + esc(r.PartName) + '</strong><div class="VghLantern__Spec__CellSub">' + esc(r.ProfileId + ' · ' + r.FinishLabel) + '</div></td>' +
                         '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + esc(r.Qty) + '</strong></td>' +
                         '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right"><strong>' + esc(r.LongEdgeMm) + '</strong></td>' +
                         '<td class="VghLantern__Spec__TableCell VghLantern__Spec__TableCell--right">' + esc(r.ShortEdgeMm) + '</td>' +
-                        '<td class="VghLantern__Spec__TableCell">' + esc(r.MitrePlane === 'plan' ? 'Plan (45\u00B0 corners)' : 'Side elevation') + '</td>' +
+                        '<td class="VghLantern__Spec__TableCell">' + esc(planeTxt) + '</td>' +
                         '</tr>';
             }
             html += '</tbody></table></div>';

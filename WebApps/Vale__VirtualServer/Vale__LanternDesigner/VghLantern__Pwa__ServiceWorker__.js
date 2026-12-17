@@ -41,6 +41,13 @@
    -----------------------------------------------------------------------------
 
    DEVELOPMENT LOG:
+   17-Dec-2026 - Lantern Designer v0.10.31
+   - Version token only: added Profile end-section column (with species-specific
+     timber colours, light end-grain growth rings and medullary rays), live Profile
+     preview inside location-map bubble popovers, upward-angled 3D mini-isometric
+     Cut & Mitre diagrams with uniform 0.22 mm / 0.11 mm screen-spaced linework,
+     +13% Specification Mode typography, container and SVG diagram scaling, and
+     updated bespoke Factory Specification department card SVGs.
    16-Dec-2026 - Lantern Designer v0.10.30
    - Version token only: removed trailing footer arrows on Specification splash
      cards and rebuilt Wood Machine Shop, Aluminium Metalwork and Leadwork
@@ -68,7 +75,7 @@
 
    ============================================================================= */
 
-var VGHLANTERN_SW_VERSION = '2026-12-16-4';
+var VGHLANTERN_SW_VERSION = '2026-12-17-5';
 var VGHLANTERN_SW_SHELL   = 'vghlantern-shell-' + VGHLANTERN_SW_VERSION;
 var VGHLANTERN_SW_LAUNCH  = [                                                  // <-- Kept from install: the installed app always opens
     './',

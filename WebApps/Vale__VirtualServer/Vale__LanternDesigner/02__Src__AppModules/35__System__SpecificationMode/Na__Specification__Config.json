@@ -1,495 +1,3206 @@
 {
     "VghLantern__Specification__Config": {
         "VghLantern__Specification__Config__Description": "System configuration for the Specification mode. Merged over VghLantern__AppConfig__Main__.json by AppCore ConfigLoader and read back through ConfigLoader.GetSection('Specification'). Section order, table columns and rounding all live here - no schedule column is ever hardcoded in a renderer.",
-
         "VghLantern__Specification__Config__Document": {
-            "DocumentTitle"             : "Roof Lantern Specification",
-            "ShowProjectHeader"         : true,
-            "ShowGeneratedTimestamp"    : true,
-            "AggregateWhenMultiLantern" : true,
+            "DocumentTitle": "Roof Lantern Specification",
+            "ShowProjectHeader": true,
+            "ShowGeneratedTimestamp": true,
+            "AggregateWhenMultiLantern": true,
             "AggregateWhenMultiLanternNote": "With more than one lantern on a project the schedule prints a per-lantern breakdown plus an aggregated works-order summary. A single lantern prints the breakdown only.",
-            "DocumentMaxWidthMm"        : 252,
-            "DocumentMaxWidthNote"      : "A4 portrait width (210 mm) plus 20%. Keeps the on-screen specification reading as a document column rather than a full-bleed web page.",
-            "EmptyStateMessage"         : "Select a lantern in the Lantern Editor to derive a specification."
+            "DocumentMaxWidthMm": 252,
+            "DocumentMaxWidthNote": "A4 portrait width (210 mm) plus 20%. Keeps the on-screen specification reading as a document column rather than a full-bleed web page.",
+            "EmptyStateMessage": "Select a lantern in the Lantern Editor to derive a specification."
         },
-
         "VghLantern__Specification__Config__Sections": [
-            { "Key": "lanternSchedule",  "Label": "Lantern Schedule",       "Renderer": "schedule",   "Enabled": true, "StartExpanded": true },
-            { "Key": "componentCounts",  "Label": "Components",             "Renderer": "components", "Enabled": true, "StartExpanded": true },
-            { "Key": "linearSections",   "Label": "Section Lengths",        "Renderer": "linear",     "Enabled": true, "StartExpanded": true },
-            { "Key": "cuttingList",      "Label": "Cutting List",           "Renderer": "cuttingList", "Enabled": true, "StartExpanded": true },
-            { "Key": "glazingAreas",     "Label": "Glazing Areas",          "Renderer": "areas",      "Enabled": false, "StartExpanded": true,
-              "EnabledNote": "Off since v0.10.0. Adam, 20-Oct-2026: 'remove this ... per side is irrelevant its the total of all of the panels'. The glass area is now each roof glazing unit's m2 and the total glass in Roof Glazing Panel Units. Preview and Send's specification page drops its area table with this switch, so true brings both back." },
-            { "Key": "glazingPanels",    "Label": "Roof Glazing Panel Units", "Renderer": "glazingPanels", "Enabled": true, "StartExpanded": true },
-            { "Key": "finishAndGlazing", "Label": "Finish and Glazing",     "Renderer": "finish",     "Enabled": true, "StartExpanded": true },
-            { "Key": "jobNotes",         "Label": "Job Notes",              "Renderer": "notes",      "Enabled": true, "StartExpanded": true }
+            {
+                "Key": "lanternSchedule",
+                "Label": "Lantern Schedule",
+                "Renderer": "schedule",
+                "Enabled": true,
+                "StartExpanded": true
+            },
+            {
+                "Key": "componentCounts",
+                "Label": "Components",
+                "Renderer": "components",
+                "Enabled": true,
+                "StartExpanded": true
+            },
+            {
+                "Key": "linearSections",
+                "Label": "Section Lengths",
+                "Renderer": "linear",
+                "Enabled": true,
+                "StartExpanded": true
+            },
+            {
+                "Key": "cuttingList",
+                "Label": "Cutting List",
+                "Renderer": "cuttingList",
+                "Enabled": true,
+                "StartExpanded": true
+            },
+            {
+                "Key": "glazingAreas",
+                "Label": "Glazing Areas",
+                "Renderer": "areas",
+                "Enabled": false,
+                "StartExpanded": true,
+                "EnabledNote": "Off since v0.10.0. Adam, 20-Oct-2026: 'remove this ... per side is irrelevant its the total of all of the panels'. The glass area is now each roof glazing unit's m2 and the total glass in Roof Glazing Panel Units. Preview and Send's specification page drops its area table with this switch, so true brings both back."
+            },
+            {
+                "Key": "glazingPanels",
+                "Label": "Roof Glazing Panel Units",
+                "Renderer": "glazingPanels",
+                "Enabled": true,
+                "StartExpanded": true
+            },
+            {
+                "Key": "finishAndGlazing",
+                "Label": "Finish and Glazing",
+                "Renderer": "finish",
+                "Enabled": true,
+                "StartExpanded": true
+            },
+            {
+                "Key": "jobNotes",
+                "Label": "Job Notes",
+                "Renderer": "notes",
+                "Enabled": true,
+                "StartExpanded": true
+            }
         ],
         "VghLantern__Specification__Config__SectionsNote": "Renderer keys map to a builder in DocumentModel. Adding a section requires a matching builder; an unknown Renderer is skipped with a console warning rather than breaking the document.",
-
         "VghLantern__Specification__Config__Tables": {
             "LinearColumnsNote": "The purchasing table for one lantern. Section width and height were dropped because the profile reference already fixes the section - two numbers off a swept profile describe its bounding box and nothing a buyer acts on. Material carries the specification decision the reference alone does not read out: timber, aluminium or lead.",
             "LinearColumns": [
-                { "Key": "Label",            "Label": "Section",             "Align": "left"  },
-                { "Key": "ProfileId",        "Label": "Profile Ref",         "Align": "left"  },
-                { "Key": "SpecMaterial",     "Label": "Material",            "Align": "left"  },
-                { "Key": "MemberCount",      "Label": "Members",             "Align": "right" },
-                { "Key": "LengthMEach",      "Label": "Lantern Total",       "Align": "right" }
-            ],
-
-            "AggregateLinearColumnsNote": "The project roll-up printed under Project Total - All Lanterns. Stated rather than derived from LinearColumns by filtering, because it reports a different quantity: every lantern combined, not one lantern, so it carries LengthMTotal and drops the per-lantern member count.",
-            "AggregateLinearColumns": [
-                { "Key": "Label",            "Label": "Section",             "Align": "left"  },
-                { "Key": "ProfileId",        "Label": "Profile Ref",         "Align": "left"  },
-                { "Key": "SpecMaterial",     "Label": "Material",            "Align": "left"  },
-                { "Key": "LengthMTotal",     "Label": "Project Total",       "Align": "right" }
-            ],
-
-            "CuttingListColumnsNote": "The workshop table. Section Lengths answers how much stock to buy; this answers what to cut it into, so cut length and number off lead rather than a run total.",
-            "CuttingListColumns": [
-                { "Key": "Label",            "Label": "Section",               "Align": "left"  },
-                { "Key": "ProfileId",        "Label": "Profile Ref",           "Align": "left"  },
-                { "Key": "TypeRef",          "Label": "Type",                  "Align": "left"  },
-                { "Key": "CutLengthMm",      "Label": "Cut length mm",         "Align": "right" },
-                { "Key": "CountEach",        "Label": "No. off (per lantern)", "Align": "right" },
-                { "Key": "CountTotal",       "Label": "No. off (all)",         "Align": "right" },
-                { "Key": "LengthMTotal",     "Label": "Run m (all)",           "Align": "right" }
-            ],
-            "AreaColumns": [
-                { "Key": "Label",        "Label": "Area",             "Align": "left"  },
-                { "Key": "AreaSqMEach",  "Label": "m2 (each)",        "Align": "right" },
-                { "Key": "AreaSqMTotal", "Label": "m2 (total)",       "Align": "right" }
-            ],
-            "ComponentColumns": [
-                { "Key": "Label",         "Label": "Component",      "Align": "left"  },
-                { "Key": "ComponentName", "Label": "Type",           "Align": "left"  },
-                { "Key": "ComponentId",   "Label": "Component Ref",  "Align": "left"  },
-                { "Key": "CountEach",   "Label": "Qty (each)",       "Align": "right" },
-                { "Key": "CountTotal",  "Label": "Qty (total)",      "Align": "right" }
-            ],
-            "ScheduleColumns": [
-                { "Key": "Reference",    "Label": "Ref",              "Align": "left"  },
-                { "Key": "Title",        "Label": "Lantern",          "Align": "left"  },
-                { "Key": "RoofFormLabel","Label": "Roof Form",        "Align": "left"  },
-                { "Key": "WidthMm",      "Label": "Width mm",         "Align": "right" },
-                { "Key": "DepthMm",      "Label": "Depth mm",         "Align": "right" },
-                { "Key": "PitchDegrees", "Label": "Pitch deg",        "Align": "right" },
-                { "Key": "RoofVents",    "Label": "Roof Vents",       "Align": "left"  },
-                { "Key": "Quantity",     "Label": "Qty",              "Align": "right" }
-            ],
-            "ShowTotalsRow"             : true,
-            "EmptyTableMessage"         : "Nothing scheduled in this section."
-        },
-
-        "VghLantern__Specification__Config__Formatting": {
-            "LinearDecimalPlaces"       : 2,
-            "AreaDecimalPlaces"         : 3,
-            "LinearUnitSuffix"          : " m",
-            "AreaUnitSuffix"            : " m2",
-            "DimensionUnitSuffix"       : " mm",
-            "PitchUnitSuffix"           : " deg",
-            "BlankValuePlaceholder"     : "-"
-        },
-
-        "VghLantern__Specification__Config__JobNotes": {
-            "Enabled"                   : true,
-            "MaxCharacters"             : 2000,
-            "PlaceholderText"           : "Job-specific notes for the workshop and the client...",
-            "AutosaveDebounceMs"        : 900,
-            "AutosaveDebounceMsNote"    : "Notes write into the project file, which triggers an autosave. Debounced so typing a paragraph is one save rather than one per keystroke.",
-            "HelperText"                : "Notes print on the specification document and on every drawing sheet."
-        },
-
-        "VghLantern__Specification__Config__GlazingSchedule": {
-            "Description"               : "The glazing department's sheet for each lantern (v0.10.0): a simplified top-down plan with a circular RU (Roof glazing Unit) bubble on every glazing panel, and one row per panel type with its straight-on cut drawing, code, quantity, cut sizes and glass build-up. Built by VghLantern__Specification__GlazingSchedule from the glazing panel layout, ONLY when the Specification tab shows its Glazing Panels section or the pack prints its Glazing Schedule page, and cached per lantern state.",
-            "OnDemandNote"              : "Adam, 20-Oct-2026: 'Ensure these arent generated until that tab is entered though as to not waste compute so only compute the glass panel drawings diagram and table when the specf section opens and as a failsafe when the end pack is compiled'.",
-
-            "RoundSizesDown"            : true,
-            "RoundSizesDownNote"        : "Adam, 20-Oct-2026: cut sizes and edge lengths are rounded DOWN to the whole millimetre, so a pane is never listed bigger than it was designed and the 3mm clearance stays at least 3mm. false rounds to the nearest millimetre instead.",
-            "AngleDecimalPlaces"        : 1,
-            "SquareCornerToleranceDegrees": 0.05,
-            "SquareCornerToleranceNote" : "A corner within this of 90 degrees is square and is not annotated; every other corner prints its cut angle.",
-
-            "FontFamily"                : "Helvetica, Arial, 'Liberation Sans', sans-serif",
-            "FontFamilyNote"            : "Helvetica leads because the PDF draws in jsPDF's Helvetica; Arial is metrically identical, so the screen sets the same advances.",
-            "InkColour"                 : "#172b3a",
-            "GlassFillColour"           : "#e4eef4",
-            "UpstandColour"             : "#9aa5ae",
-            "DimensionColour"           : "#cc3333",
-            "DimensionColourNote"       : "The first rank dimension red the drawings use, so a cut size reads as a dimension.",
-            "StepLineColour"            : "#5d7a8f",
-            "BubbleFillColour"          : "#ffffff",
-
-            "Plan": {
-                "MaxWidthMm"            : 180,
-                "MaxHeightMm"           : 105,
-                "MaxSizeNote"           : "The plan is fitted inside this box, not drawn to a scale, and is never wider than the narrowest document paper's body (A4 portrait, 186mm).",
-                "PaddingMm"             : 4,
-                "UpstandLineMm"         : 0.25,
-                "PanelLineMm"           : 0.15,
-                "BubbleLineMm"          : 0.2,
-                "BubbleMinRadiusMm"     : 1.9,
-                "BubbleMaxRadiusMm"     : 3.4,
-                "BubbleFillFactor"      : 0.8,
-                "BubbleSizeNote"        : "Every bubble is one size: the smaller of the tightest panel's inscribed circle times BubbleFillFactor and the largest bubble the tightest panel holds on its line (a corner triangle, where the line meets the hip) times BubbleLineFitFactor, held between the two radii.",
-                "BubbleFontFactor"      : 0.62,
-                "BubbleLineOffsetFactor": 1.6,
-                "BubbleLineFitFactor"   : 0.9,
-                "BubbleLineNote"        : "Adam, 20-Oct-2026: 'Set all bubbles in consistent lines'. Each slope's bubbles sit on one line parallel to its eaves, this many bubble radii in from the eaves edge (a row above a transom lines up above the transom), each centred along the line in its own panel. A panel that cannot hold its bubble on the line keeps it at the panel's pole.",
-                "FrontLabel"            : "FRONT",
-                "FrontLabelFontMm"      : 2.4,
-                "FrontLabelGapMm"       : 2.5,
-                "VentLabel"             : "Roof Vent {id}",
-                "VentShortLabel"        : "{id}",
-                "VentLabelFontMm"       : 2.2,
-                "VentLineMm"            : 0.3,
-                "VentDashMm"            : [1.6, 1.0],
-                "VentColour"            : "#172b3a",
-                "VentNote"              : "09-Dec-2026 (roof vent documents round): where a roof vent sits the plan has no glazing unit (the vent's sash glass is the vent's own part, D11), and an empty white hole read as missing glass. Each vent is outlined dashed over its footprint, from the top of the panes shortened under it (or the eaves, into eaves) up to the ridge, across its span on the ridge, and named with its id: VentLabel when it fits the outline, else VentShortLabel. Nothing is drawn for a lantern with no vent.",
-                "Caption"               :"Roof glazing panel unit plan, not to scale. Front at the bottom; one bubble per unit, coded by unit type."
-            },
-
-            "Drawing": {
-                "CellWidthMm"           : 56,
-                "CellHeightMm"          : 44,
-                "CellNote"              : "Each panel type is fitted into this box (not to scale; every size is dimensioned), and the box is the drawing column of the schedule on screen, in the preview and in the PDF.",
-                "MarginLeftMm"          : 9,
-                "MarginRightMm"         : 11,
-                "MarginTopMm"           : 3,
-                "MarginBottomMm"        : 7,
-                "OutlineMm"             : 0.3,
-                "StepLineMm"            : 0.25,
-                "StepDashMm"            : [1.2, 0.8],
-                "StepNote"              : "The dashed line is where the sealed unit stops short of the eaves extrusion upstand; only the top pane runs on below it (the stepped edge).",
-                "DimLineMm"             : 0.15,
-                "DimTickMm"             : 1.1,
-                "DimOffsetMm"           : 2.6,
-                "DimFontMm"             : 2.1,
-                "EdgeFontMm"            : 1.9,
-                "EdgeGapMm"             : 0.9,
-                "AngleFontMm"           : 1.8,
-                "AngleArcRadiusMm"      : 2.6,
-                "AngleTextRadiusMm"     : 5.2,
-                "AngleNote"             : "An angle prints on its corner's bisector, inside the glass, as far in as its label needs to clear both edges and the arc; a corner too tight for that (a sliver, a short cut) prints it just outside the corner instead.",
-                "MinDrawnWidthMm"       : 6,
-                "BreakGapMm"            : 2.4,
-                "BreakKeepMm"           : 6,
-                "BreakZigMm"            : 1.2,
-                "BreakOverrunMm"        : 1.2,
-                "BreakLineMm"           : 0.2,
-                "BreakNote"             : "A panel that would be drawn narrower than MinDrawnWidthMm when fitted to the cell (a long narrow pane) is drawn at that width with its plain middle taken out and shown as a break, the way a long member is drawn: the cut ends keep their true shape and angles, and every size printed is the full one. The break comes out of the run above the eaves step where both sides are upright and nothing is cut, keeping BreakKeepMm of plain glass either side of it."
-            },
-
-            "Page": {
-                "PageNote"              : "The pack's Glazing Schedule page is laid out once, in millimetres, and the preview and the PDF both draw that layout, so they break their pages in the same places. A panel row is the drawing cell's height plus RowPaddingMm above and below it; a row never splits, and the table heading repeats on every page the table runs onto.",
-                "BlockGapMm"            : 4,
-                "HeaderHeightMm"        : 10,
-                "TotalRowHeightMm"      : 8,
-                "HeaderHeightNote"      : "Room for a two-line column heading, as 'Glass Thickness' takes on A4 portrait.",
-                "RowPaddingMm"          : 1,
-                "CellPaddingMm"         : 1.4,
-                "CaptionGapMm"          : 1.2,
-                "CaptionFontMm"         : 2.6,
-                "SecondaryTextScale"    : 0.85,
-                "SecondaryTextColour"   : "#656565",
-                "SecondaryTextNote"     : "The second line of a cell (the sealed unit's size under the top pane's, the panes under the glass type) prints this much smaller than the value, in --Vale_TextSecondary.",
-                "ValueFontMm"           : 3.1,
-                "CellLabelFontMm"       : 2.0,
-                "CellLabelColour"       : "#8d99a3",
-                "CellLineRatio"         : 1.3,
-                "CellNote"              : "Adam, 20-Oct-2026: 'put Code Qty Length mm Width mm Glass Type Glass Thickness Cavity Spec at the top of each feintly and then centre the main text and make it a little larger'. Every text cell of a panel row carries its column's name faintly at its top, and its value set larger, centred in the row's height. The Specification tab sizes the two relative to its own type; the pack page and the PDF use these millimetres."
-            },
-
-            "TableColumns": [
-                { "Key": "Drawing",   "Label": "Panel",           "WidthMm": 56 },
-                { "Key": "Code",      "Label": "Code",            "Weight": 0.85 },
-                { "Key": "Quantity",  "Label": "Qty",             "Weight": 0.6,  "Align": "right" },
-                { "Key": "Length",    "Label": "Length mm",       "Weight": 1.05, "Align": "right" },
-                { "Key": "Width",     "Label": "Width mm",        "Weight": 1.05, "Align": "right" },
-                { "Key": "Area",      "Label": "Area m2",         "Weight": 1.05, "Align": "right" },
-                { "Key": "GlassType", "Label": "Glass Type",      "Weight": 1.6 },
-                { "Key": "Thickness", "Label": "Glass Thickness", "Weight": 1.25 },
-                { "Key": "Cavity",    "Label": "Cavity Spec",     "Weight": 1.1 }
-            ],
-            "TableColumnsWeightNote"    : "09-Dec-2026 (roof vent documents round): Qty 0.5 and Glass Thickness 1.1 broke their bold headings inside the word on A4 portrait ('Qt y', 'Glass Thi ckness'). A heading word needs its width plus CellPaddingMm twice: Qty 8.0 mm, Thickness 17.6 mm at the 8.5 pt body; these weights give 9.1 and 19.0 on A4 portrait, and every other heading word still fits its column.",
-            "TableColumnsNote"          : "The drawing column is a fixed width so every cut drawing is the same size; the rest share what is left by Weight, so A3 document paper widens the text columns, not the drawings. Length and Width are the top pane's, with the sealed unit's beneath when it differs.",
-            "UnitPrefix"                : "unit ",
-            "ProvisionalMarker"         : "*",
-            "ProvisionalNote"           : "* Provisional typical glass build-up until Vale's glazing panel design confirms it.",
-            "NoBuildUpText"             : "TBC",
-            "NoBuildUpNote"             : "Printed in the thickness and cavity columns when the lantern's glazing spec has no build-up in VghLantern__Glazing__Options__Config__BuildUps.",
-            "EmptyMessage"              : "This lantern has no roof glazing panel units to schedule.",
-            "PageTitleSuffix"           : "Roof Glazing Panel Units",
-            "PageTitleNote"             : "Adam, 20-Oct-2026: 'call the section \"Roof Glazing Panel Units\"'. The Specification tab's section, the pack page's title, its Preview and Send switch and its page caption all carry the one name.",
-            "AreaDecimalPlaces"         : 2,
-            "AreaUnitSuffix"            : " m2",
-            "TotalLabel"                : "Total glass, all {count} units",
-            "AreaNote"                  : "Adam, 20-Oct-2026: 'have a square m2 0.00m2 column for each and have a total glass 0.00m2 value at the end, per side is irrelevant its the total of all of the panels'. The Area column is one unit's top pane (the sealed unit's beneath where it differs), to the nearest 0.01 m2, its unit in the column heading as Length mm and Width mm are; the total row closing the table is every unit on the lantern, summed from the exact areas. The old per-slope Glazing Areas section is switched off.",
-            "VentGlazing": {
-                "Note"                  : "Detail Library 44_3001 / 44_1001 stepped 20.4 mm roof vent sash DGU glass rules (16-Dec-2026). Each vent bay holds 1 sealed unit made of 2 individual panes of different lengths: outer 4 mm toughened pane oversails the bottom cill by 92.301 mm past the inner 6.4 mm laminated stepped pane.",
-                "AssetId"               : "44_1001",
-                "OuterBarOffsetMm"      : 70.5,
-                "MullionHalfGapMm"      : 3.5,
-                "HeadDsMm"              : 69.0,
-                "InnerStepDsMm"         : 582.0,
-                "OuterCillOversailMm"   : 92.301,
-                "StandardKerbUpSlopeMm" : 631.0,
-                "MinPaneWidthMm"        : 60.0,
-                "GlassTypeText"         : "Stepped Vent DGU (44_1001)",
-                "ThicknessText"         : "20.4 mm",
-                "PanesText"             : "4 toughened / 6.4 laminated",
-                "CavityText"            : "10 mm argon filled",
-                "GlassFillColour"       : "#dcebf5",
-                "StepLineColour"        : "#2b547e"
-            }
-        },
-
-        "VghLantern__Specification__Config__RoofFormLabels": {
-            "hipped-ridge" : "Hipped with Ridge",
-            "pyramid"      : "Pyramid",
-            "gable"        : "Gable",
-            "mono-pitch"   : "Mono Pitch"
-        },
-
-        "VghLantern__Specification__Config__FactoryDepartments": {
-            "Description"               : "Vale factory sub-department navigation, timber/paint/lead/shipping calculation rules, and diagrammatic manufacturing sheet settings (v0.10.28, 16-Dec-2026). Every allowance and coverage rate lives here so factory updates are a JSON edit rather than a code change.",
-            "LandingTitle"              : "Factory Specification & Cutting Sheets",
-            "LandingSubtitle"           : "Follow the Vale production workflow from raw timber through metalwork, glazing, finishing, pre-assembly and shipping.",
-            "IconsBasePath"             : "01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/",
-            "NavIconsBasePath"          : "01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Nav/",
-            "AllDeptsNavIconFile"       : "Icon__SpecNav__AllDepartments__.svg",
-            "Departments": [
                 {
-                    "Key"               : "overview",
-                    "Label"             : "Project Overview",
-                    "Subtitle"          : "Schedule, finishes & job notes",
-                    "IconFile"          : "Icon__SpecDept__ProjectOverview__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__ProjectOverview__.svg",
-                    "Placement"         : "header",
-                    "Status"            : "active",
-                    "SubDepartments"    : []
+                    "Key": "Label",
+                    "Label": "Section",
+                    "Align": "left"
                 },
                 {
-                    "Key"               : "timberShop",
-                    "StepNumber"        : "01",
-                    "StageLabel"        : "Timber Fabrication",
-                    "Label"             : "Timber Shop",
-                    "Subtitle"          : "Saw Mill rough cuts & machined joinery",
-                    "IconFile"          : "Icon__SpecDept__TimberShop__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__TimberShop__.svg",
-                    "Status"            : "active",
-                    "SubDepartments"    : [
-                        {
-                            "Key"       : "sawMill",
-                            "Label"     : "Saw Mill",
-                            "ShortLabel": "Saw Mill",
-                            "Subtitle"  : "Rough-sawn timber cutting list",
-                            "IconFile"  : "Icon__SpecDept__SawMill__.svg"
-                        },
-                        {
-                            "Key"       : "woodMachineShop",
-                            "Label"     : "Wood Machine Shop",
-                            "ShortLabel": "Machine Shop",
-                            "Subtitle"  : "Finished timber & sheet material",
-                            "IconFile"  : "Icon__SpecDept__WoodMachineShop__.svg"
-                        }
-                    ]
+                    "Key": "ProfileId",
+                    "Label": "Profile Ref",
+                    "Align": "left"
                 },
                 {
-                    "Key"               : "metalShop",
-                    "StepNumber"        : "02",
-                    "StageLabel"        : "Metal Fabrication",
-                    "Label"             : "Metal Shop",
-                    "Subtitle"          : "Aluminium sections & flat leadwork",
-                    "IconFile"          : "Icon__SpecDept__MetalShop__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__MetalShop__.svg",
-                    "Status"            : "active",
-                    "SubDepartments"    : [
-                        {
-                            "Key"       : "aluminiumMetalwork",
-                            "Label"     : "Aluminium Metalwork",
-                            "ShortLabel": "Aluminium",
-                            "Subtitle"  : "Cut, mitred & welded extrusions",
-                            "IconFile"  : "Icon__SpecDept__AluminiumMetalwork__.svg"
-                        },
-                        {
-                            "Key"       : "leadwork",
-                            "Label"     : "Leadwork",
-                            "ShortLabel": "Leadwork",
-                            "Subtitle"  : "Flat unpunched flashings & cowls",
-                            "IconFile"  : "Icon__SpecDept__Leadwork__.svg"
-                        }
-                    ]
+                    "Key": "SpecMaterial",
+                    "Label": "Material",
+                    "Align": "left"
                 },
                 {
-                    "Key"               : "glassShop",
-                    "StepNumber"        : "03",
-                    "StageLabel"        : "Glazing",
-                    "Label"             : "Glass Shop",
-                    "Subtitle"          : "Double-glazed RU & vent sash sheets",
-                    "FooterLabel"       : "Open Glass Cutting Sheets",
-                    "IconFile"          : "Icon__SpecDept__GlassShop__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__GlassShop__.svg",
-                    "Status"            : "active",
-                    "SubDepartments"    : []
+                    "Key": "MemberCount",
+                    "Label": "Members",
+                    "Align": "right"
                 },
                 {
-                    "Key"               : "paintShop",
-                    "StepNumber"        : "04",
-                    "StageLabel"        : "Finishing",
-                    "Label"             : "Paint Shop",
-                    "Subtitle"          : "Painted area (m2) & paint tin count",
-                    "FooterLabel"       : "Open Paint Schedule",
-                    "IconFile"          : "Icon__SpecDept__PaintShop__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__PaintShop__.svg",
-                    "Status"            : "active",
-                    "SubDepartments"    : []
-                },
-                {
-                    "Key"               : "preAssembly",
-                    "StepNumber"        : "05",
-                    "StageLabel"        : "Assembly",
-                    "Label"             : "Pre-Assembly",
-                    "Subtitle"          : "Hardware, turnings & workshop kit",
-                    "FooterLabel"       : "Open Pre-Assembly Kit",
-                    "IconFile"          : "Icon__SpecDept__PreAssembly__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__PreAssembly__.svg",
-                    "Status"            : "active",
-                    "SubDepartments"    : []
-                },
-                {
-                    "Key"               : "shipping",
-                    "StepNumber"        : "06",
-                    "StageLabel"        : "Dispatch",
-                    "Label"             : "Shipping",
-                    "Subtitle"          : "Weights, panels & packing (Future)",
-                    "FooterLabel"       : "Future Expansion",
-                    "IconFile"          : "Icon__SpecDept__Shipping__.svg",
-                    "NavIconFile"       : "Icon__SpecNav__Shipping__.svg",
-                    "Status"            : "future",
-                    "SubDepartments"    : []
+                    "Key": "LengthMEach",
+                    "Label": "Lantern Total",
+                    "Align": "right"
                 }
             ],
-
-            "TimberRules": {
-                "Provisional"                   : false,
-                "StockConfirmedDate"            : "16-Dec-2026",
-                "StockReferenceNote"            : "Vale Timber Shop current yard stock (16-Dec-2026): Sapele, Douglas Fir (D/F), Tulipwood and Accoya. Reflects current yard stock rather than full commercial availability; bespoke sections and non-stock Accoya are bought in per job.",
-                "StandardBoardThicknessesMm"    : [25, 38, 50, 63, 75, 100, 125, 150],
-                "MinHeightPlaningAllowanceMm"   : 5,
-                "WidthPlaningAllowanceMm"       : 10,
-                "LengthRawTrimAllowanceMm"      : 10,
-                "BlankMachiningAllowanceMm"     : 75,
-                "BlankLengthRoundStepMm"        : 50,
-                "MaxSinglePieceLengthMm"        : 4800,
-                "CurrentTimberStock"            : {
-                    "Sapele": [
-                        { "Imperial": "1\"",     "ThicknessMm": 25,  "MaxLengthMm": 5100 },
-                        { "Imperial": "1 1/2\"", "ThicknessMm": 38,  "MaxLengthMm": 4800 },
-                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 4800 },
-                        { "Imperial": "2 1/2\"", "ThicknessMm": 63,  "MaxLengthMm": 5700 },
-                        { "Imperial": "3\"",     "ThicknessMm": 75,  "MaxLengthMm": 5100 },
-                        { "Imperial": "4\"",     "ThicknessMm": 100, "MaxLengthMm": 4800 }
-                    ],
-                    "Douglas Fir": [
-                        { "Imperial": "1\"",     "ThicknessMm": 25,  "MaxLengthMm": 3600 },
-                        { "Imperial": "1 1/2\"", "ThicknessMm": 38,  "MaxLengthMm": 3000 },
-                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 5100 },
-                        { "Imperial": "2 1/2\"", "ThicknessMm": 63,  "MaxLengthMm": 6000 },
-                        { "Imperial": "3\"",     "ThicknessMm": 75,  "MaxLengthMm": 6600 },
-                        { "Imperial": "4\"",     "ThicknessMm": 100, "MaxLengthMm": 7200 }
-                    ],
-                    "Tulipwood": [
-                        { "Imperial": "1\"",     "ThicknessMm": 25,  "MaxLengthMm": 4900 },
-                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 4800 },
-                        { "Imperial": "2 1/2\"", "ThicknessMm": 63,  "MaxLengthMm": 3600 }
-                    ],
-                    "Accoya": [
-                        { "Imperial": "2\"",     "ThicknessMm": 50,  "MaxLengthMm": 4800 }
+            "AggregateLinearColumnsNote": "The project roll-up printed under Project Total - All Lanterns. Stated rather than derived from LinearColumns by filtering, because it reports a different quantity: every lantern combined, not one lantern, so it carries LengthMTotal and drops the per-lantern member count.",
+            "AggregateLinearColumns": [
+                {
+                    "Key": "Label",
+                    "Label": "Section",
+                    "Align": "left"
+                },
+                {
+                    "Key": "ProfileId",
+                    "Label": "Profile Ref",
+                    "Align": "left"
+                },
+                {
+                    "Key": "SpecMaterial",
+                    "Label": "Material",
+                    "Align": "left"
+                },
+                {
+                    "Key": "LengthMTotal",
+                    "Label": "Project Total",
+                    "Align": "right"
+                }
+            ],
+            "CuttingListColumnsNote": "The workshop table. Section Lengths answers how much stock to buy; this answers what to cut it into, so cut length and number off lead rather than a run total.",
+            "CuttingListColumns": [
+                {
+                    "Key": "Label",
+                    "Label": "Section",
+                    "Align": "left"
+                },
+                {
+                    "Key": "ProfileId",
+                    "Label": "Profile Ref",
+                    "Align": "left"
+                },
+                {
+                    "Key": "TypeRef",
+                    "Label": "Type",
+                    "Align": "left"
+                },
+                {
+                    "Key": "CutLengthMm",
+                    "Label": "Cut length mm",
+                    "Align": "right"
+                },
+                {
+                    "Key": "CountEach",
+                    "Label": "No. off (per lantern)",
+                    "Align": "right"
+                },
+                {
+                    "Key": "CountTotal",
+                    "Label": "No. off (all)",
+                    "Align": "right"
+                },
+                {
+                    "Key": "LengthMTotal",
+                    "Label": "Run m (all)",
+                    "Align": "right"
+                }
+            ],
+            "AreaColumns": [
+                {
+                    "Key": "Label",
+                    "Label": "Area",
+                    "Align": "left"
+                },
+                {
+                    "Key": "AreaSqMEach",
+                    "Label": "m2 (each)",
+                    "Align": "right"
+                },
+                {
+                    "Key": "AreaSqMTotal",
+                    "Label": "m2 (total)",
+                    "Align": "right"
+                }
+            ],
+            "ComponentColumns": [
+                {
+                    "Key": "Label",
+                    "Label": "Component",
+                    "Align": "left"
+                },
+                {
+                    "Key": "ComponentName",
+                    "Label": "Type",
+                    "Align": "left"
+                },
+                {
+                    "Key": "ComponentId",
+                    "Label": "Component Ref",
+                    "Align": "left"
+                },
+                {
+                    "Key": "CountEach",
+                    "Label": "Qty (each)",
+                    "Align": "right"
+                },
+                {
+                    "Key": "CountTotal",
+                    "Label": "Qty (total)",
+                    "Align": "right"
+                }
+            ],
+            "ScheduleColumns": [
+                {
+                    "Key": "Reference",
+                    "Label": "Ref",
+                    "Align": "left"
+                },
+                {
+                    "Key": "Title",
+                    "Label": "Lantern",
+                    "Align": "left"
+                },
+                {
+                    "Key": "RoofFormLabel",
+                    "Label": "Roof Form",
+                    "Align": "left"
+                },
+                {
+                    "Key": "WidthMm",
+                    "Label": "Width mm",
+                    "Align": "right"
+                },
+                {
+                    "Key": "DepthMm",
+                    "Label": "Depth mm",
+                    "Align": "right"
+                },
+                {
+                    "Key": "PitchDegrees",
+                    "Label": "Pitch deg",
+                    "Align": "right"
+                },
+                {
+                    "Key": "RoofVents",
+                    "Label": "Roof Vents",
+                    "Align": "left"
+                },
+                {
+                    "Key": "Quantity",
+                    "Label": "Qty",
+                    "Align": "right"
+                }
+            ],
+            "ShowTotalsRow": true,
+            "EmptyTableMessage": "Nothing scheduled in this section."
+        },
+        "VghLantern__Specification__Config__Formatting": {
+            "LinearDecimalPlaces": 2,
+            "AreaDecimalPlaces": 3,
+            "LinearUnitSuffix": " m",
+            "AreaUnitSuffix": " m2",
+            "DimensionUnitSuffix": " mm",
+            "PitchUnitSuffix": " deg",
+            "BlankValuePlaceholder": "-"
+        },
+        "VghLantern__Specification__Config__JobNotes": {
+            "Enabled": true,
+            "MaxCharacters": 2000,
+            "PlaceholderText": "Job-specific notes for the workshop and the client...",
+            "AutosaveDebounceMs": 900,
+            "AutosaveDebounceMsNote": "Notes write into the project file, which triggers an autosave. Debounced so typing a paragraph is one save rather than one per keystroke.",
+            "HelperText": "Notes print on the specification document and on every drawing sheet."
+        },
+        "VghLantern__Specification__Config__GlazingSchedule": {
+            "Description": "The glazing department's sheet for each lantern (v0.10.0): a simplified top-down plan with a circular RU (Roof glazing Unit) bubble on every glazing panel, and one row per panel type with its straight-on cut drawing, code, quantity, cut sizes and glass build-up. Built by VghLantern__Specification__GlazingSchedule from the glazing panel layout, ONLY when the Specification tab shows its Glazing Panels section or the pack prints its Glazing Schedule page, and cached per lantern state.",
+            "OnDemandNote": "Adam, 20-Oct-2026: 'Ensure these arent generated until that tab is entered though as to not waste compute so only compute the glass panel drawings diagram and table when the specf section opens and as a failsafe when the end pack is compiled'.",
+            "RoundSizesDown": true,
+            "RoundSizesDownNote": "Adam, 20-Oct-2026: cut sizes and edge lengths are rounded DOWN to the whole millimetre, so a pane is never listed bigger than it was designed and the 3mm clearance stays at least 3mm. false rounds to the nearest millimetre instead.",
+            "AngleDecimalPlaces": 1,
+            "SquareCornerToleranceDegrees": 0.05,
+            "SquareCornerToleranceNote": "A corner within this of 90 degrees is square and is not annotated; every other corner prints its cut angle.",
+            "FontFamily": "Helvetica, Arial, 'Liberation Sans', sans-serif",
+            "FontFamilyNote": "Helvetica leads because the PDF draws in jsPDF's Helvetica; Arial is metrically identical, so the screen sets the same advances.",
+            "InkColour": "#172b3a",
+            "GlassFillColour": "#e4eef4",
+            "UpstandColour": "#9aa5ae",
+            "DimensionColour": "#cc3333",
+            "DimensionColourNote": "The first rank dimension red the drawings use, so a cut size reads as a dimension.",
+            "StepLineColour": "#5d7a8f",
+            "BubbleFillColour": "#ffffff",
+            "Plan": {
+                "MaxWidthMm": 180,
+                "MaxHeightMm": 105,
+                "MaxSizeNote": "The plan is fitted inside this box, not drawn to a scale, and is never wider than the narrowest document paper's body (A4 portrait, 186mm).",
+                "PaddingMm": 4,
+                "UpstandLineMm": 0.25,
+                "PanelLineMm": 0.15,
+                "BubbleLineMm": 0.2,
+                "BubbleMinRadiusMm": 1.9,
+                "BubbleMaxRadiusMm": 3.4,
+                "BubbleFillFactor": 0.8,
+                "BubbleSizeNote": "Every bubble is one size: the smaller of the tightest panel's inscribed circle times BubbleFillFactor and the largest bubble the tightest panel holds on its line (a corner triangle, where the line meets the hip) times BubbleLineFitFactor, held between the two radii.",
+                "BubbleFontFactor": 0.62,
+                "BubbleLineOffsetFactor": 1.6,
+                "BubbleLineFitFactor": 0.9,
+                "BubbleLineNote": "Adam, 20-Oct-2026: 'Set all bubbles in consistent lines'. Each slope's bubbles sit on one line parallel to its eaves, this many bubble radii in from the eaves edge (a row above a transom lines up above the transom), each centred along the line in its own panel. A panel that cannot hold its bubble on the line keeps it at the panel's pole.",
+                "FrontLabel": "FRONT",
+                "FrontLabelFontMm": 2.4,
+                "FrontLabelGapMm": 2.5,
+                "VentLabel": "Roof Vent {id}",
+                "VentShortLabel": "{id}",
+                "VentLabelFontMm": 2.2,
+                "VentLineMm": 0.3,
+                "VentDashMm": [
+                    1.6,
+                    1.0
+                ],
+                "VentColour": "#172b3a",
+                "VentNote": "09-Dec-2026 (roof vent documents round): where a roof vent sits the plan has no glazing unit (the vent's sash glass is the vent's own part, D11), and an empty white hole read as missing glass. Each vent is outlined dashed over its footprint, from the top of the panes shortened under it (or the eaves, into eaves) up to the ridge, across its span on the ridge, and named with its id: VentLabel when it fits the outline, else VentShortLabel. Nothing is drawn for a lantern with no vent.",
+                "Caption": "Roof glazing panel unit plan, not to scale. Front at the bottom; one bubble per unit, coded by unit type."
+            },
+            "Drawing": {
+                "CellWidthMm": 56,
+                "CellHeightMm": 44,
+                "CellNote": "Each panel type is fitted into this box (not to scale; every size is dimensioned), and the box is the drawing column of the schedule on screen, in the preview and in the PDF.",
+                "MarginLeftMm": 9,
+                "MarginRightMm": 11,
+                "MarginTopMm": 3,
+                "MarginBottomMm": 7,
+                "OutlineMm": 0.3,
+                "StepLineMm": 0.25,
+                "StepDashMm": [
+                    1.2,
+                    0.8
+                ],
+                "StepNote": "The dashed line is where the sealed unit stops short of the eaves extrusion upstand; only the top pane runs on below it (the stepped edge).",
+                "DimLineMm": 0.15,
+                "DimTickMm": 1.1,
+                "DimOffsetMm": 2.6,
+                "DimFontMm": 2.1,
+                "EdgeFontMm": 1.9,
+                "EdgeGapMm": 0.9,
+                "AngleFontMm": 1.8,
+                "AngleArcRadiusMm": 2.6,
+                "AngleTextRadiusMm": 5.2,
+                "AngleNote": "An angle prints on its corner's bisector, inside the glass, as far in as its label needs to clear both edges and the arc; a corner too tight for that (a sliver, a short cut) prints it just outside the corner instead.",
+                "MinDrawnWidthMm": 6,
+                "BreakGapMm": 2.4,
+                "BreakKeepMm": 6,
+                "BreakZigMm": 1.2,
+                "BreakOverrunMm": 1.2,
+                "BreakLineMm": 0.2,
+                "BreakNote": "A panel that would be drawn narrower than MinDrawnWidthMm when fitted to the cell (a long narrow pane) is drawn at that width with its plain middle taken out and shown as a break, the way a long member is drawn: the cut ends keep their true shape and angles, and every size printed is the full one. The break comes out of the run above the eaves step where both sides are upright and nothing is cut, keeping BreakKeepMm of plain glass either side of it."
+            },
+            "Page": {
+                "PageNote": "The pack's Glazing Schedule page is laid out once, in millimetres, and the preview and the PDF both draw that layout, so they break their pages in the same places. A panel row is the drawing cell's height plus RowPaddingMm above and below it; a row never splits, and the table heading repeats on every page the table runs onto.",
+                "BlockGapMm": 4,
+                "HeaderHeightMm": 10,
+                "TotalRowHeightMm": 8,
+                "HeaderHeightNote": "Room for a two-line column heading, as 'Glass Thickness' takes on A4 portrait.",
+                "RowPaddingMm": 1,
+                "CellPaddingMm": 1.4,
+                "CaptionGapMm": 1.2,
+                "CaptionFontMm": 2.6,
+                "SecondaryTextScale": 0.85,
+                "SecondaryTextColour": "#656565",
+                "SecondaryTextNote": "The second line of a cell (the sealed unit's size under the top pane's, the panes under the glass type) prints this much smaller than the value, in --Vale_TextSecondary.",
+                "ValueFontMm": 3.1,
+                "CellLabelFontMm": 2.0,
+                "CellLabelColour": "#8d99a3",
+                "CellLineRatio": 1.3,
+                "CellNote": "Adam, 20-Oct-2026: 'put Code Qty Length mm Width mm Glass Type Glass Thickness Cavity Spec at the top of each feintly and then centre the main text and make it a little larger'. Every text cell of a panel row carries its column's name faintly at its top, and its value set larger, centred in the row's height. The Specification tab sizes the two relative to its own type; the pack page and the PDF use these millimetres."
+            },
+            "TableColumns": [
+                {
+                    "Key": "Drawing",
+                    "Label": "Panel",
+                    "WidthMm": 56
+                },
+                {
+                    "Key": "Code",
+                    "Label": "Code",
+                    "Weight": 0.85
+                },
+                {
+                    "Key": "Quantity",
+                    "Label": "Qty",
+                    "Weight": 0.6,
+                    "Align": "right"
+                },
+                {
+                    "Key": "Length",
+                    "Label": "Length mm",
+                    "Weight": 1.05,
+                    "Align": "right"
+                },
+                {
+                    "Key": "Width",
+                    "Label": "Width mm",
+                    "Weight": 1.05,
+                    "Align": "right"
+                },
+                {
+                    "Key": "Area",
+                    "Label": "Area m2",
+                    "Weight": 1.05,
+                    "Align": "right"
+                },
+                {
+                    "Key": "GlassType",
+                    "Label": "Glass Type",
+                    "Weight": 1.6
+                },
+                {
+                    "Key": "Thickness",
+                    "Label": "Glass Thickness",
+                    "Weight": 1.25
+                },
+                {
+                    "Key": "Cavity",
+                    "Label": "Cavity Spec",
+                    "Weight": 1.1
+                }
+            ],
+            "TableColumnsWeightNote": "09-Dec-2026 (roof vent documents round): Qty 0.5 and Glass Thickness 1.1 broke their bold headings inside the word on A4 portrait ('Qt y', 'Glass Thi ckness'). A heading word needs its width plus CellPaddingMm twice: Qty 8.0 mm, Thickness 17.6 mm at the 8.5 pt body; these weights give 9.1 and 19.0 on A4 portrait, and every other heading word still fits its column.",
+            "TableColumnsNote": "The drawing column is a fixed width so every cut drawing is the same size; the rest share what is left by Weight, so A3 document paper widens the text columns, not the drawings. Length and Width are the top pane's, with the sealed unit's beneath when it differs.",
+            "UnitPrefix": "unit ",
+            "ProvisionalMarker": "*",
+            "ProvisionalNote": "* Provisional typical glass build-up until Vale's glazing panel design confirms it.",
+            "NoBuildUpText": "TBC",
+            "NoBuildUpNote": "Printed in the thickness and cavity columns when the lantern's glazing spec has no build-up in VghLantern__Glazing__Options__Config__BuildUps.",
+            "EmptyMessage": "This lantern has no roof glazing panel units to schedule.",
+            "PageTitleSuffix": "Roof Glazing Panel Units",
+            "PageTitleNote": "Adam, 20-Oct-2026: 'call the section \"Roof Glazing Panel Units\"'. The Specification tab's section, the pack page's title, its Preview and Send switch and its page caption all carry the one name.",
+            "AreaDecimalPlaces": 2,
+            "AreaUnitSuffix": " m2",
+            "TotalLabel": "Total glass, all {count} units",
+            "AreaNote": "Adam, 20-Oct-2026: 'have a square m2 0.00m2 column for each and have a total glass 0.00m2 value at the end, per side is irrelevant its the total of all of the panels'. The Area column is one unit's top pane (the sealed unit's beneath where it differs), to the nearest 0.01 m2, its unit in the column heading as Length mm and Width mm are; the total row closing the table is every unit on the lantern, summed from the exact areas. The old per-slope Glazing Areas section is switched off.",
+            "VentGlazing": {
+                "Note": "Detail Library 44_3001 / 44_1001 stepped 20.4 mm roof vent sash DGU glass rules (16-Dec-2026). Each vent bay holds 1 sealed unit made of 2 individual panes of different lengths: outer 4 mm toughened pane oversails the bottom cill by 92.301 mm past the inner 6.4 mm laminated stepped pane.",
+                "AssetId": "44_1001",
+                "OuterBarOffsetMm": 70.5,
+                "MullionHalfGapMm": 3.5,
+                "HeadDsMm": 69.0,
+                "InnerStepDsMm": 582.0,
+                "OuterCillOversailMm": 92.301,
+                "StandardKerbUpSlopeMm": 631.0,
+                "MinPaneWidthMm": 60.0,
+                "GlassTypeText": "Stepped Vent DGU (44_1001)",
+                "ThicknessText": "20.4 mm",
+                "PanesText": "4 toughened / 6.4 laminated",
+                "CavityText": "10 mm argon filled",
+                "GlassFillColour": "#dcebf5",
+                "StepLineColour": "#2b547e"
+            }
+        },
+        "VghLantern__Specification__Config__RoofFormLabels": {
+            "hipped-ridge": "Hipped with Ridge",
+            "pyramid": "Pyramid",
+            "gable": "Gable",
+            "mono-pitch": "Mono Pitch"
+        },
+        "VghLantern__Specification__Config__FactoryDepartments": {
+            "Description": "Vale factory sub-department navigation, timber/paint/lead/shipping calculation rules, and diagrammatic manufacturing sheet settings (v0.10.28, 16-Dec-2026). Every allowance and coverage rate lives here so factory updates are a JSON edit rather than a code change.",
+            "LandingTitle": "Factory Specification & Cutting Sheets",
+            "LandingSubtitle": "Follow the Vale production workflow from raw timber through metalwork, glazing, finishing, pre-assembly and shipping.",
+            "IconsBasePath": "01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/",
+            "NavIconsBasePath": "01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Nav/",
+            "AllDeptsNavIconFile": "Icon__SpecNav__AllDepartments__.svg",
+            "Departments": [
+                {
+                    "Key": "overview",
+                    "Label": "Project Overview",
+                    "Subtitle": "Schedule, finishes & job notes",
+                    "IconFile": "Icon__SpecDept__ProjectOverview__.svg",
+                    "NavIconFile": "Icon__SpecNav__ProjectOverview__.svg",
+                    "Placement": "header",
+                    "Status": "active",
+                    "SubDepartments": []
+                },
+                {
+                    "Key": "timberShop",
+                    "StepNumber": "01",
+                    "StageLabel": "Timber Fabrication",
+                    "Label": "Timber Shop",
+                    "Subtitle": "Saw Mill rough cuts & machined joinery",
+                    "IconFile": "Icon__SpecDept__TimberShop__.svg",
+                    "NavIconFile": "Icon__SpecNav__TimberShop__.svg",
+                    "Status": "active",
+                    "SubDepartments": [
+                        {
+                            "Key": "sawMill",
+                            "Label": "Saw Mill",
+                            "ShortLabel": "Saw Mill",
+                            "Subtitle": "Rough-sawn timber cutting list",
+                            "IconFile": "Icon__SpecDept__SawMill__.svg"
+                        },
+                        {
+                            "Key": "woodMachineShop",
+                            "Label": "Wood Machine Shop",
+                            "ShortLabel": "Machine Shop",
+                            "Subtitle": "Finished timber & sheet material",
+                            "IconFile": "Icon__SpecDept__WoodMachineShop__.svg"
+                        }
                     ]
                 },
-                "DrumSandingPassMm"             : 0.5,
-                "DrumSandingNote"               : "Adam, 16-Dec-2026: A drum sander pass removes 0.5 mm of material from each marked face. Pre-sanding moulder size adds 0.5 mm per marked face on the affected axis.",
-                "SheetStockWidthMm"             : 1220,
-                "SheetStockLengthMm"            : 2440,
-                "SheetWasteFactor"              : 1.15
+                {
+                    "Key": "metalShop",
+                    "StepNumber": "02",
+                    "StageLabel": "Metal Fabrication",
+                    "Label": "Metal Shop",
+                    "Subtitle": "Aluminium sections & flat leadwork",
+                    "IconFile": "Icon__SpecDept__MetalShop__.svg",
+                    "NavIconFile": "Icon__SpecNav__MetalShop__.svg",
+                    "Status": "active",
+                    "SubDepartments": [
+                        {
+                            "Key": "aluminiumMetalwork",
+                            "Label": "Aluminium Metalwork",
+                            "ShortLabel": "Aluminium",
+                            "Subtitle": "Cut, mitred & welded extrusions",
+                            "IconFile": "Icon__SpecDept__AluminiumMetalwork__.svg"
+                        },
+                        {
+                            "Key": "leadwork",
+                            "Label": "Leadwork",
+                            "ShortLabel": "Leadwork",
+                            "Subtitle": "Flat unpunched flashings & cowls",
+                            "IconFile": "Icon__SpecDept__Leadwork__.svg"
+                        }
+                    ]
+                },
+                {
+                    "Key": "glassShop",
+                    "StepNumber": "03",
+                    "StageLabel": "Glazing",
+                    "Label": "Glass Shop",
+                    "Subtitle": "Double-glazed RU & vent sash sheets",
+                    "FooterLabel": "Open Glass Cutting Sheets",
+                    "IconFile": "Icon__SpecDept__GlassShop__.svg",
+                    "NavIconFile": "Icon__SpecNav__GlassShop__.svg",
+                    "Status": "active",
+                    "SubDepartments": []
+                },
+                {
+                    "Key": "paintShop",
+                    "StepNumber": "04",
+                    "StageLabel": "Finishing",
+                    "Label": "Paint Shop",
+                    "Subtitle": "Painted area (m2) & paint tin count",
+                    "FooterLabel": "Open Paint Schedule",
+                    "IconFile": "Icon__SpecDept__PaintShop__.svg",
+                    "NavIconFile": "Icon__SpecNav__PaintShop__.svg",
+                    "Status": "active",
+                    "SubDepartments": []
+                },
+                {
+                    "Key": "preAssembly",
+                    "StepNumber": "05",
+                    "StageLabel": "Assembly",
+                    "Label": "Pre-Assembly",
+                    "Subtitle": "Hardware, turnings & workshop kit",
+                    "FooterLabel": "Open Pre-Assembly Kit",
+                    "IconFile": "Icon__SpecDept__PreAssembly__.svg",
+                    "NavIconFile": "Icon__SpecNav__PreAssembly__.svg",
+                    "Status": "active",
+                    "SubDepartments": []
+                },
+                {
+                    "Key": "shipping",
+                    "StepNumber": "06",
+                    "StageLabel": "Dispatch",
+                    "Label": "Shipping",
+                    "Subtitle": "Weights, panels & packing (Future)",
+                    "FooterLabel": "Future Expansion",
+                    "IconFile": "Icon__SpecDept__Shipping__.svg",
+                    "NavIconFile": "Icon__SpecNav__Shipping__.svg",
+                    "Status": "future",
+                    "SubDepartments": []
+                }
+            ],
+            "TimberRules": {
+                "Provisional": false,
+                "StockConfirmedDate": "16-Dec-2026",
+                "StockReferenceNote": "Vale Timber Shop current yard stock (16-Dec-2026): Sapele, Douglas Fir (D/F), Tulipwood and Accoya. Reflects current yard stock rather than full commercial availability; bespoke sections and non-stock Accoya are bought in per job.",
+                "StandardBoardThicknessesMm": [
+                    25,
+                    38,
+                    50,
+                    63,
+                    75,
+                    100,
+                    125,
+                    150
+                ],
+                "MinHeightPlaningAllowanceMm": 5,
+                "WidthPlaningAllowanceMm": 10,
+                "LengthRawTrimAllowanceMm": 10,
+                "BlankMachiningAllowanceMm": 75,
+                "BlankLengthRoundStepMm": 50,
+                "MaxSinglePieceLengthMm": 4800,
+                "CurrentTimberStock": {
+                    "Sapele": [
+                        {
+                            "Imperial": "1\"",
+                            "ThicknessMm": 25,
+                            "MaxLengthMm": 5100
+                        },
+                        {
+                            "Imperial": "1 1/2\"",
+                            "ThicknessMm": 38,
+                            "MaxLengthMm": 4800
+                        },
+                        {
+                            "Imperial": "2\"",
+                            "ThicknessMm": 50,
+                            "MaxLengthMm": 4800
+                        },
+                        {
+                            "Imperial": "2 1/2\"",
+                            "ThicknessMm": 63,
+                            "MaxLengthMm": 5700
+                        },
+                        {
+                            "Imperial": "3\"",
+                            "ThicknessMm": 75,
+                            "MaxLengthMm": 5100
+                        },
+                        {
+                            "Imperial": "4\"",
+                            "ThicknessMm": 100,
+                            "MaxLengthMm": 4800
+                        }
+                    ],
+                    "Douglas Fir": [
+                        {
+                            "Imperial": "1\"",
+                            "ThicknessMm": 25,
+                            "MaxLengthMm": 3600
+                        },
+                        {
+                            "Imperial": "1 1/2\"",
+                            "ThicknessMm": 38,
+                            "MaxLengthMm": 3000
+                        },
+                        {
+                            "Imperial": "2\"",
+                            "ThicknessMm": 50,
+                            "MaxLengthMm": 5100
+                        },
+                        {
+                            "Imperial": "2 1/2\"",
+                            "ThicknessMm": 63,
+                            "MaxLengthMm": 6000
+                        },
+                        {
+                            "Imperial": "3\"",
+                            "ThicknessMm": 75,
+                            "MaxLengthMm": 6600
+                        },
+                        {
+                            "Imperial": "4\"",
+                            "ThicknessMm": 100,
+                            "MaxLengthMm": 7200
+                        }
+                    ],
+                    "Tulipwood": [
+                        {
+                            "Imperial": "1\"",
+                            "ThicknessMm": 25,
+                            "MaxLengthMm": 4900
+                        },
+                        {
+                            "Imperial": "2\"",
+                            "ThicknessMm": 50,
+                            "MaxLengthMm": 4800
+                        },
+                        {
+                            "Imperial": "2 1/2\"",
+                            "ThicknessMm": 63,
+                            "MaxLengthMm": 3600
+                        }
+                    ],
+                    "Accoya": [
+                        {
+                            "Imperial": "2\"",
+                            "ThicknessMm": 50,
+                            "MaxLengthMm": 4800
+                        }
+                    ]
+                },
+                "DrumSandingPassMm": 0.5,
+                "DrumSandingNote": "Adam, 16-Dec-2026: A drum sander pass removes 0.5 mm of material from each marked face. Pre-sanding moulder size adds 0.5 mm per marked face on the affected axis.",
+                "SheetStockWidthMm": 1220,
+                "SheetStockLengthMm": 2440,
+                "SheetWasteFactor": 1.15
             },
-
             "PaintRules": {
-                "Provisional"                   : true,
-                "ProvisionalNote"               : "Provisional Paint Shop figures (12 m2/L coverage, 3 coats, 10% wastage, 2.5 L tins) until Vale Paint Shop confirms exact production rates.",
-                "CoverageSqMPerLitre"           : 12,
-                "CoatCount"                     : 3,
-                "CoatSummary"                   : "1 x primer + 2 x finish coats",
-                "WasteFactor"                   : 1.1,
-                "TinVolumeLitres"               : 2.5,
-                "TinLabel"                      : "2.5 L tin"
+                "Provisional": true,
+                "ProvisionalNote": "Provisional Paint Shop figures (12 m2/L coverage, 3 coats, 10% wastage, 2.5 L tins) until Vale Paint Shop confirms exact production rates.",
+                "CoverageSqMPerLitre": 12,
+                "CoatCount": 3,
+                "CoatSummary": "1 x primer + 2 x finish coats",
+                "WasteFactor": 1.1,
+                "TinVolumeLitres": 2.5,
+                "TinLabel": "2.5 L tin"
             },
-
             "LeadRules": {
-                "Code4WeightKgPerSqM"           : 20.41,
-                "Code5WeightKgPerSqM"           : 25.4,
-                "Code4ThicknessMm"              : 1.8,
-                "Code5ThicknessMm"              : 2.24,
-                "BaseCoverGirthMm"              : 188,
-                "RidgeFlashingGirthMm"          : 290,
-                "HipFlashingGirthMm"            : 178,
-                "EavesCornerFoldMarginMm"       : 14,
-                "GirthNote"                     : "Measured from the authored CAD section profiles in 06__Data__LanternProfileLibrary (46_1003, 47_2121, 48_2121); pitch-adapted live where leg geometry changes with roof pitch."
+                "Code4WeightKgPerSqM": 20.41,
+                "Code5WeightKgPerSqM": 25.4,
+                "Code4ThicknessMm": 1.8,
+                "Code5ThicknessMm": 2.24,
+                "BaseCoverGirthMm": 188,
+                "RidgeFlashingGirthMm": 290,
+                "HipFlashingGirthMm": 178,
+                "EavesCornerFoldMarginMm": 14,
+                "GirthNote": "Measured from the authored CAD section profiles in 06__Data__LanternProfileLibrary (46_1003, 47_2121, 48_2121); pitch-adapted live where leg geometry changes with roof pitch."
             },
-
             "PreAssemblyFixings": {
-                "Provisional"                   : true,
-                "ProvisionalNote"               : "Indicative workshop fixings derived from Vale technical drawings (stainless pins, eaves Torx screws and neoprene glazing tape). Confirm against job hardware schedule.",
-                "PinSpacingMm"                  : 2500,
-                "EavesScrewSpacingMm"           : 600,
-                "NeopreneTapeAllowanceFactor"   : 1.05
+                "Provisional": true,
+                "ProvisionalNote": "Indicative workshop fixings derived from Vale technical drawings (stainless pins, eaves Torx screws and neoprene glazing tape). Confirm against job hardware schedule.",
+                "PinSpacingMm": 2500,
+                "EavesScrewSpacingMm": 600,
+                "NeopreneTapeAllowanceFactor": 1.05
             },
-
             "ShippingRules": {
-                "Provisional"                   : true,
-                "ProvisionalNote"               : "Future expansion area. Weights below are indicative geometric estimates only; full panel breakdown, crate sizing and wrapping calculators will follow.",
-                "GlassDensityKgPerSqMPerMm"     : 2.5,
-                "TimberDensityKgPerCuM"         : 640,
-                "AluminiumDensityKgPerCuM"      : 2700
+                "Provisional": true,
+                "ProvisionalNote": "Future expansion area. Weights below are indicative geometric estimates only; full panel breakdown, crate sizing and wrapping calculators will follow.",
+                "GlassDensityKgPerSqMPerMm": 2.5,
+                "TimberDensityKgPerCuM": 640,
+                "AluminiumDensityKgPerCuM": 2700
             },
-
             "RowDescriptions": {
-                "MaxCharacters"                 : 300,
-                "AutosaveDebounceMs"            : 700,
-                "PlaceholderText"               : "Add workshop note..."
+                "MaxCharacters": 300,
+                "AutosaveDebounceMs": 700,
+                "PlaceholderText": "Add workshop note..."
             },
-
             "Diagrams": {
-                "FontFamily"                    : "Helvetica, Arial, 'Liberation Sans', sans-serif",
-                "InkColour"                     : "#172b3a",
-                "TimberFillColour"              : "#f4ede2",
-                "TimberRawOutlineColour"        : "#8c6d46",
-                "SheetFillColour"               : "#efe8d8",
-                "AluminiumFillColour"           : "#e6eef2",
-                "LeadFillColour"                : "#dce2e6",
-                "FoldLineColour"                : "#4a6a82",
-                "DimensionColour"               : "#cc3333",
-                "CellWidthMm"                   : 74,
-                "CellHeightMm"                  : 36,
-                "LeadCellWidthMm"               : 74,
-                "LeadCellHeightMm"              : 42,
-                "SheetCellWidthMm"              : 74,
-                "SheetCellHeightMm"             : 40,
-                "PlanMaxWidthMm"                : 224,
-                "PlanMaxHeightMm"               : 146,
-                "PlanPaddingMm"                 : 4.5,
-                "PlanMarginXMm"                 : 24,
-                "PlanMarginTopMm"               : 20,
-                "PlanMarginBotMm"               : 23,
-                "PlanBubbleMinRadiusMm"         : 2.6,
-                "PlanBubbleMaxRadiusMm"         : 3.35,
-                "PlanBubbleGapMm"               : 1.15,
-                "PlanSplineStubMm"              : 2.2,
-                "PlanSplineTension"             : 0.54,
-                "PlanTipRingRadiusMm"           : 0.72,
-                "PlanLeaderStrokeMm"            : 0.21,
-                "PlanLeaderDashMm"              : [1.05, 0.72],
-                "PlanFrontLabel"                : "FRONT"
+                "FontFamily": "Helvetica, Arial, 'Liberation Sans', sans-serif",
+                "InkColour": "#172b3a",
+                "TimberFillColour": "#f4ede2",
+                "TimberRawOutlineColour": "#8c6d46",
+                "SheetFillColour": "#efe8d8",
+                "AluminiumFillColour": "#e6eef2",
+                "LeadFillColour": "#dce2e6",
+                "FoldLineColour": "#4a6a82",
+                "DimensionColour": "#cc3333",
+                "CellWidthMm": 74,
+                "CellHeightMm": 36,
+                "LeadCellWidthMm": 74,
+                "LeadCellHeightMm": 42,
+                "SheetCellWidthMm": 74,
+                "SheetCellHeightMm": 40,
+                "PlanMaxWidthMm": 224,
+                "PlanMaxHeightMm": 146,
+                "PlanPaddingMm": 4.5,
+                "PlanMarginXMm": 24,
+                "PlanMarginTopMm": 20,
+                "PlanMarginBotMm": 23,
+                "PlanBubbleMinRadiusMm": 2.6,
+                "PlanBubbleMaxRadiusMm": 3.35,
+                "PlanBubbleGapMm": 1.15,
+                "PlanSplineStubMm": 2.2,
+                "PlanSplineTension": 0.54,
+                "PlanTipRingRadiusMm": 0.72,
+                "PlanLeaderStrokeMm": 0.21,
+                "PlanLeaderDashMm": [
+                    1.05,
+                    0.72
+                ],
+                "PlanFrontLabel": "FRONT",
+                "ProfileCellWidthMm": 30,
+                "ProfileCellHeightMm": 34,
+                "IsoCellWidthMm": 78,
+                "IsoCellHeightMm": 38,
+                "TimberSpeciesPalettesNote": "Botanical fill, light growth-ring and medullary-ray palettes for each timber species scheduled by Vale Timber Shop (17-Dec-2026): Sapele reddish-mahogany diffuse hardwood, Douglas Fir golden-amber conifer softwood, Tulipwood pale creamy olive-straw hardwood, Accoya pale blonde wide-ringed pine, Oak warm biscuit ring-porous hardwood with bold rays, and cross-banded Plywood veneers.",
+                "TimberSpeciesPalettes": {
+                    "Sapele": {
+                        "Fill": "#d9b09a",
+                        "RingColour": "#b27c63",
+                        "RayColour": "#c3927a",
+                        "RingPitchMm": 1.85,
+                        "RayStepDeg": 9,
+                        "GrainStyle": "diffuseHardwood"
+                    },
+                    "Douglas Fir": {
+                        "Fill": "#edd2a2",
+                        "RingColour": "#be904c",
+                        "RayColour": "#d7b377",
+                        "RingPitchMm": 2.35,
+                        "RayStepDeg": 17,
+                        "GrainStyle": "coniferSoftwood"
+                    },
+                    "Tulipwood": {
+                        "Fill": "#e7e5cc",
+                        "RingColour": "#b3b08c",
+                        "RayColour": "#c4c19e",
+                        "RingPitchMm": 2.0,
+                        "RayStepDeg": 11,
+                        "GrainStyle": "diffuseHardwood"
+                    },
+                    "Accoya": {
+                        "Fill": "#f1e6ca",
+                        "RingColour": "#c4ad7e",
+                        "RayColour": "#d7c49b",
+                        "RingPitchMm": 2.85,
+                        "RayStepDeg": 18,
+                        "GrainStyle": "wideSoftwood"
+                    },
+                    "Oak": {
+                        "Fill": "#dfc69b",
+                        "RingColour": "#a48553",
+                        "RayColour": "#967644",
+                        "RingPitchMm": 2.25,
+                        "RayStepDeg": 9,
+                        "GrainStyle": "ringPorousOak"
+                    },
+                    "Marine Plywood": {
+                        "Fill": "#debca7",
+                        "RingColour": "#b2886f",
+                        "RayColour": "#c59d85",
+                        "PlyCount": 5,
+                        "GrainStyle": "plywood"
+                    },
+                    "Plywood": {
+                        "Fill": "#eae0c8",
+                        "RingColour": "#b9a37c",
+                        "RayColour": "#cbb792",
+                        "PlyCount": 5,
+                        "GrainStyle": "plywood"
+                    }
+                },
+                "ProfileOutlinesNote": "Authored 2D section rings (Outer CCW, optional Holes CW, in section mm with +x across and +y up) stitched directly from 06__Data__LanternProfileLibrary Na__Asset__Plan2D__Top via SectionLoopBuilder at 0.15 mm chord tolerance (17-Dec-2026). Used by BuildEndProfileDiagram and the mini-isometric BuildCutBarDiagram.",
+                "ProfileOutlines": {
+                    "45_2011": {
+                        "Outer": [
+                            [
+                                19.5,
+                                0
+                            ],
+                            [
+                                19.5,
+                                5
+                            ],
+                            [
+                                2.5,
+                                5
+                            ],
+                            [
+                                2.5,
+                                45.7
+                            ],
+                            [
+                                5,
+                                45.7
+                            ],
+                            [
+                                5,
+                                53
+                            ],
+                            [
+                                0.5,
+                                53
+                            ],
+                            [
+                                0,
+                                52.5
+                            ],
+                            [
+                                -0.5,
+                                53
+                            ],
+                            [
+                                -5,
+                                53
+                            ],
+                            [
+                                -5,
+                                45.7
+                            ],
+                            [
+                                -2.5,
+                                45.7
+                            ],
+                            [
+                                -2.5,
+                                5
+                            ],
+                            [
+                                -19.5,
+                                5
+                            ],
+                            [
+                                -19.5,
+                                0
+                            ],
+                            [
+                                -2.5,
+                                0
+                            ],
+                            [
+                                -2.52,
+                                -20
+                            ],
+                            [
+                                2.52,
+                                -20
+                            ],
+                            [
+                                2.5,
+                                0
+                            ]
+                        ]
+                    },
+                    "45_2021": {
+                        "Outer": [
+                            [
+                                -1.01,
+                                57.63
+                            ],
+                            [
+                                -2.97,
+                                57.09
+                            ],
+                            [
+                                -5.45,
+                                55.35
+                            ],
+                            [
+                                -6.63,
+                                53.7
+                            ],
+                            [
+                                -7.33,
+                                51.8
+                            ],
+                            [
+                                -9,
+                                51.8
+                            ],
+                            [
+                                -9.4,
+                                51.6
+                            ],
+                            [
+                                -10.03,
+                                47.65
+                            ],
+                            [
+                                -11.55,
+                                44.87
+                            ],
+                            [
+                                -12.87,
+                                43.5
+                            ],
+                            [
+                                -14.44,
+                                42.41
+                            ],
+                            [
+                                -18.31,
+                                41.08
+                            ],
+                            [
+                                -19.08,
+                                40.57
+                            ],
+                            [
+                                -20.11,
+                                39.05
+                            ],
+                            [
+                                -20.29,
+                                38.15
+                            ],
+                            [
+                                -20.1,
+                                37.3
+                            ],
+                            [
+                                -19.43,
+                                36.91
+                            ],
+                            [
+                                -18.68,
+                                37.12
+                            ],
+                            [
+                                -18.3,
+                                37.76
+                            ],
+                            [
+                                -18.3,
+                                38.8
+                            ],
+                            [
+                                -7.75,
+                                38.8
+                            ],
+                            [
+                                -7.75,
+                                40.26
+                            ],
+                            [
+                                -13.3,
+                                40.26
+                            ],
+                            [
+                                -13.7,
+                                40.47
+                            ],
+                            [
+                                -13.78,
+                                40.91
+                            ],
+                            [
+                                -11.25,
+                                42.95
+                            ],
+                            [
+                                -9.49,
+                                45.24
+                            ],
+                            [
+                                -8.6,
+                                47.22
+                            ],
+                            [
+                                -7.95,
+                                50.25
+                            ],
+                            [
+                                -6.25,
+                                50.3
+                            ],
+                            [
+                                -6.22,
+                                48.94
+                            ],
+                            [
+                                -5.55,
+                                48.89
+                            ],
+                            [
+                                -5.46,
+                                52.57
+                            ],
+                            [
+                                -4.87,
+                                53.33
+                            ],
+                            [
+                                -4.25,
+                                53.5
+                            ],
+                            [
+                                4.57,
+                                53.46
+                            ],
+                            [
+                                5.13,
+                                53.13
+                            ],
+                            [
+                                5.46,
+                                52.57
+                            ],
+                            [
+                                5.56,
+                                48.89
+                            ],
+                            [
+                                6.23,
+                                48.94
+                            ],
+                            [
+                                6.25,
+                                50.3
+                            ],
+                            [
+                                7.95,
+                                50.25
+                            ],
+                            [
+                                8.6,
+                                47.22
+                            ],
+                            [
+                                9.49,
+                                45.24
+                            ],
+                            [
+                                11.25,
+                                42.95
+                            ],
+                            [
+                                13.66,
+                                41.11
+                            ],
+                            [
+                                13.79,
+                                40.68
+                            ],
+                            [
+                                13.3,
+                                40.26
+                            ],
+                            [
+                                7.75,
+                                40.26
+                            ],
+                            [
+                                7.75,
+                                38.8
+                            ],
+                            [
+                                18.3,
+                                38.8
+                            ],
+                            [
+                                18.3,
+                                37.76
+                            ],
+                            [
+                                18.68,
+                                37.12
+                            ],
+                            [
+                                19.43,
+                                36.91
+                            ],
+                            [
+                                20.1,
+                                37.3
+                            ],
+                            [
+                                20.29,
+                                38.15
+                            ],
+                            [
+                                20.11,
+                                39.05
+                            ],
+                            [
+                                19.08,
+                                40.57
+                            ],
+                            [
+                                18.31,
+                                41.08
+                            ],
+                            [
+                                14.44,
+                                42.41
+                            ],
+                            [
+                                12.87,
+                                43.5
+                            ],
+                            [
+                                11.55,
+                                44.87
+                            ],
+                            [
+                                10.03,
+                                47.65
+                            ],
+                            [
+                                9.4,
+                                51.6
+                            ],
+                            [
+                                9,
+                                51.8
+                            ],
+                            [
+                                7.33,
+                                51.8
+                            ],
+                            [
+                                6.1,
+                                54.57
+                            ],
+                            [
+                                3.87,
+                                56.62
+                            ],
+                            [
+                                2.01,
+                                57.43
+                            ]
+                        ]
+                    },
+                    "45_2031": {
+                        "Outer": [
+                            [
+                                5.67,
+                                -41.02
+                            ],
+                            [
+                                6,
+                                -39.05
+                            ],
+                            [
+                                9.5,
+                                -39.05
+                            ],
+                            [
+                                9.63,
+                                -37.16
+                            ],
+                            [
+                                10.65,
+                                -33.51
+                            ],
+                            [
+                                11.53,
+                                -31.82
+                            ],
+                            [
+                                14.97,
+                                -27.28
+                            ],
+                            [
+                                15.85,
+                                -25.6
+                            ],
+                            [
+                                16.87,
+                                -21.95
+                            ],
+                            [
+                                17,
+                                -20.05
+                            ],
+                            [
+                                19.5,
+                                -20.05
+                            ],
+                            [
+                                19.5,
+                                0
+                            ],
+                            [
+                                2.5,
+                                0
+                            ],
+                            [
+                                2.5,
+                                -20
+                            ],
+                            [
+                                -2.5,
+                                -20
+                            ],
+                            [
+                                -2.5,
+                                0
+                            ],
+                            [
+                                -19.5,
+                                0
+                            ],
+                            [
+                                -19.5,
+                                -20.05
+                            ],
+                            [
+                                -17,
+                                -20.05
+                            ],
+                            [
+                                -16.71,
+                                -22.88
+                            ],
+                            [
+                                -15.84,
+                                -25.6
+                            ],
+                            [
+                                -14.45,
+                                -28.08
+                            ],
+                            [
+                                -11.53,
+                                -31.82
+                            ],
+                            [
+                                -10.31,
+                                -34.39
+                            ],
+                            [
+                                -9.63,
+                                -37.16
+                            ],
+                            [
+                                -9.5,
+                                -39.05
+                            ],
+                            [
+                                -6,
+                                -39.05
+                            ],
+                            [
+                                -5.88,
+                                -40.25
+                            ],
+                            [
+                                -4.95,
+                                -42.45
+                            ],
+                            [
+                                -3.23,
+                                -44.11
+                            ],
+                            [
+                                -1,
+                                -44.97
+                            ],
+                            [
+                                0.2,
+                                -45.05
+                            ],
+                            [
+                                2.53,
+                                -44.5
+                            ],
+                            [
+                                4.45,
+                                -43.08
+                            ]
+                        ]
+                    },
+                    "45_2032": {
+                        "Outer": [
+                            [
+                                -17,
+                                -45.05
+                            ],
+                            [
+                                -16.71,
+                                -47.88
+                            ],
+                            [
+                                -15.84,
+                                -50.6
+                            ],
+                            [
+                                -14.45,
+                                -53.08
+                            ],
+                            [
+                                -11.53,
+                                -56.82
+                            ],
+                            [
+                                -10.31,
+                                -59.39
+                            ],
+                            [
+                                -9.63,
+                                -62.16
+                            ],
+                            [
+                                -9.5,
+                                -64.05
+                            ],
+                            [
+                                -6,
+                                -64.05
+                            ],
+                            [
+                                -5.88,
+                                -65.25
+                            ],
+                            [
+                                -4.95,
+                                -67.45
+                            ],
+                            [
+                                -3.23,
+                                -69.11
+                            ],
+                            [
+                                -1,
+                                -69.97
+                            ],
+                            [
+                                0.2,
+                                -70.05
+                            ],
+                            [
+                                2.53,
+                                -69.5
+                            ],
+                            [
+                                4.45,
+                                -68.08
+                            ],
+                            [
+                                5.16,
+                                -67.11
+                            ],
+                            [
+                                5.67,
+                                -66.02
+                            ],
+                            [
+                                6,
+                                -64.05
+                            ],
+                            [
+                                9.5,
+                                -64.05
+                            ],
+                            [
+                                9.63,
+                                -62.16
+                            ],
+                            [
+                                10.65,
+                                -58.51
+                            ],
+                            [
+                                11.53,
+                                -56.82
+                            ],
+                            [
+                                14.97,
+                                -52.28
+                            ],
+                            [
+                                15.85,
+                                -50.6
+                            ],
+                            [
+                                16.87,
+                                -46.95
+                            ],
+                            [
+                                17,
+                                -45.05
+                            ],
+                            [
+                                19.5,
+                                -45.05
+                            ],
+                            [
+                                19.5,
+                                0
+                            ],
+                            [
+                                2.5,
+                                0
+                            ],
+                            [
+                                2.5,
+                                -20
+                            ],
+                            [
+                                -2.5,
+                                -20
+                            ],
+                            [
+                                -2.5,
+                                0
+                            ],
+                            [
+                                -19.5,
+                                0
+                            ],
+                            [
+                                -19.5,
+                                -45.05
+                            ]
+                        ]
+                    },
+                    "45_2033": {
+                        "Outer": [
+                            [
+                                -16.71,
+                                -67.83
+                            ],
+                            [
+                                -15.84,
+                                -70.55
+                            ],
+                            [
+                                -14.45,
+                                -73.03
+                            ],
+                            [
+                                -11.53,
+                                -76.77
+                            ],
+                            [
+                                -10.31,
+                                -79.34
+                            ],
+                            [
+                                -9.63,
+                                -82.11
+                            ],
+                            [
+                                -9.5,
+                                -84
+                            ],
+                            [
+                                -6,
+                                -84
+                            ],
+                            [
+                                -5.88,
+                                -85.2
+                            ],
+                            [
+                                -4.95,
+                                -87.4
+                            ],
+                            [
+                                -3.23,
+                                -89.06
+                            ],
+                            [
+                                -1,
+                                -89.92
+                            ],
+                            [
+                                0.2,
+                                -90
+                            ],
+                            [
+                                2.53,
+                                -89.45
+                            ],
+                            [
+                                4.45,
+                                -88.03
+                            ],
+                            [
+                                5.16,
+                                -87.06
+                            ],
+                            [
+                                5.67,
+                                -85.97
+                            ],
+                            [
+                                6,
+                                -84
+                            ],
+                            [
+                                9.5,
+                                -84
+                            ],
+                            [
+                                9.63,
+                                -82.11
+                            ],
+                            [
+                                10.65,
+                                -78.46
+                            ],
+                            [
+                                11.53,
+                                -76.77
+                            ],
+                            [
+                                14.97,
+                                -72.24
+                            ],
+                            [
+                                15.85,
+                                -70.55
+                            ],
+                            [
+                                16.87,
+                                -66.9
+                            ],
+                            [
+                                17,
+                                -65
+                            ],
+                            [
+                                19.5,
+                                -65
+                            ],
+                            [
+                                19.5,
+                                0
+                            ],
+                            [
+                                2.5,
+                                0
+                            ],
+                            [
+                                2.5,
+                                -20
+                            ],
+                            [
+                                -2.5,
+                                -20
+                            ],
+                            [
+                                -2.5,
+                                0
+                            ],
+                            [
+                                -19.5,
+                                0
+                            ],
+                            [
+                                -19.5,
+                                -65
+                            ],
+                            [
+                                -17,
+                                -65
+                            ]
+                        ]
+                    },
+                    "46_1001": {
+                        "Outer": [
+                            [
+                                -41.4,
+                                -18.97
+                            ],
+                            [
+                                -40.4,
+                                -21.74
+                            ],
+                            [
+                                -82.44,
+                                -37.8
+                            ],
+                            [
+                                -125,
+                                -75
+                            ],
+                            [
+                                -125,
+                                -100
+                            ],
+                            [
+                                0,
+                                -100
+                            ],
+                            [
+                                0,
+                                -4
+                            ]
+                        ]
+                    },
+                    "46_1002": {
+                        "Outer": [
+                            [
+                                -43.73,
+                                18.58
+                            ],
+                            [
+                                -44.62,
+                                18.73
+                            ],
+                            [
+                                -44.6,
+                                25.3
+                            ],
+                            [
+                                -46.6,
+                                25.31
+                            ],
+                            [
+                                -46.62,
+                                19.2
+                            ],
+                            [
+                                -47.04,
+                                18.74
+                            ],
+                            [
+                                -49.35,
+                                18.74
+                            ],
+                            [
+                                -49.69,
+                                18.92
+                            ],
+                            [
+                                -49.8,
+                                25.32
+                            ],
+                            [
+                                -51.8,
+                                25.33
+                            ],
+                            [
+                                -51.82,
+                                18.75
+                            ],
+                            [
+                                -61.87,
+                                18.78
+                            ],
+                            [
+                                -61.94,
+                                24.77
+                            ],
+                            [
+                                -62.75,
+                                25.35
+                            ],
+                            [
+                                -64.31,
+                                25.27
+                            ],
+                            [
+                                -64.85,
+                                24.59
+                            ],
+                            [
+                                -64.96,
+                                0.81
+                            ],
+                            [
+                                -65.21,
+                                0.04
+                            ],
+                            [
+                                -65.64,
+                                -0.39
+                            ],
+                            [
+                                -66.41,
+                                -0.63
+                            ],
+                            [
+                                -112.06,
+                                -0.5
+                            ],
+                            [
+                                -112.56,
+                                -0.69
+                            ],
+                            [
+                                -112.89,
+                                -1.14
+                            ],
+                            [
+                                -112.87,
+                                -2.99
+                            ],
+                            [
+                                -112.37,
+                                -3.48
+                            ],
+                            [
+                                -1.5,
+                                -3.79
+                            ],
+                            [
+                                -0.98,
+                                -2.97
+                            ],
+                            [
+                                -0.97,
+                                -0.65
+                            ],
+                            [
+                                -1.16,
+                                -0.15
+                            ],
+                            [
+                                -1.86,
+                                0.24
+                            ],
+                            [
+                                -42.67,
+                                0.24
+                            ],
+                            [
+                                -42.87,
+                                -0.31
+                            ],
+                            [
+                                -43.56,
+                                -0.7
+                            ],
+                            [
+                                -61.05,
+                                -0.51
+                            ],
+                            [
+                                -61.64,
+                                -0.02
+                            ],
+                            [
+                                -61.92,
+                                0.71
+                            ],
+                            [
+                                -61.88,
+                                15.78
+                            ],
+                            [
+                                -45.88,
+                                15.73
+                            ],
+                            [
+                                -45.8,
+                                9.05
+                            ],
+                            [
+                                -45.2,
+                                8.53
+                            ],
+                            [
+                                -43.8,
+                                8.48
+                            ],
+                            [
+                                -43.13,
+                                8.84
+                            ],
+                            [
+                                -42.91,
+                                9.36
+                            ],
+                            [
+                                -42.87,
+                                17.22
+                            ],
+                            [
+                                -43.12,
+                                18.04
+                            ]
+                        ]
+                    },
+                    "47_2001": {
+                        "Outer": [
+                            [
+                                2.96,
+                                -53.5
+                            ],
+                            [
+                                2.96,
+                                -38.51
+                            ],
+                            [
+                                6,
+                                -38.47
+                            ],
+                            [
+                                6,
+                                60
+                            ],
+                            [
+                                20,
+                                60
+                            ],
+                            [
+                                20,
+                                63
+                            ],
+                            [
+                                -20,
+                                63
+                            ],
+                            [
+                                -20,
+                                60
+                            ],
+                            [
+                                -6,
+                                60
+                            ],
+                            [
+                                -6,
+                                -38.51
+                            ],
+                            [
+                                -3,
+                                -38.51
+                            ],
+                            [
+                                -3,
+                                -53.5
+                            ]
+                        ],
+                        "Holes": [
+                            [
+                                [
+                                    -3,
+                                    -23.51
+                                ],
+                                [
+                                    -3,
+                                    45
+                                ],
+                                [
+                                    2.96,
+                                    45
+                                ],
+                                [
+                                    2.96,
+                                    -23.51
+                                ]
+                            ]
+                        ]
+                    },
+                    "47_2021": {
+                        "Outer": [
+                            [
+                                -21,
+                                -218.88
+                            ],
+                            [
+                                -18.1,
+                                -221.1
+                            ],
+                            [
+                                -15.88,
+                                -224
+                            ],
+                            [
+                                -14.48,
+                                -227.38
+                            ],
+                            [
+                                -14,
+                                -231
+                            ],
+                            [
+                                -10,
+                                -231
+                            ],
+                            [
+                                -9.81,
+                                -232.95
+                            ],
+                            [
+                                -9.24,
+                                -234.83
+                            ],
+                            [
+                                -8.31,
+                                -236.56
+                            ],
+                            [
+                                -7.07,
+                                -238.07
+                            ],
+                            [
+                                -5.56,
+                                -239.31
+                            ],
+                            [
+                                -3.83,
+                                -240.24
+                            ],
+                            [
+                                -1.95,
+                                -240.81
+                            ],
+                            [
+                                0,
+                                -241
+                            ],
+                            [
+                                1.95,
+                                -240.81
+                            ],
+                            [
+                                3.83,
+                                -240.24
+                            ],
+                            [
+                                5.56,
+                                -239.31
+                            ],
+                            [
+                                7.07,
+                                -238.07
+                            ],
+                            [
+                                8.32,
+                                -236.56
+                            ],
+                            [
+                                9.24,
+                                -234.83
+                            ],
+                            [
+                                9.81,
+                                -232.95
+                            ],
+                            [
+                                10,
+                                -231
+                            ],
+                            [
+                                14,
+                                -231
+                            ],
+                            [
+                                14.12,
+                                -229.17
+                            ],
+                            [
+                                15.07,
+                                -225.64
+                            ],
+                            [
+                                16.89,
+                                -222.48
+                            ],
+                            [
+                                19.48,
+                                -219.89
+                            ],
+                            [
+                                22.64,
+                                -218.07
+                            ],
+                            [
+                                26.17,
+                                -217.12
+                            ],
+                            [
+                                28,
+                                -217
+                            ],
+                            [
+                                28,
+                                -11
+                            ],
+                            [
+                                18,
+                                -11
+                            ],
+                            [
+                                18,
+                                -19.5
+                            ],
+                            [
+                                5.96,
+                                -19.5
+                            ],
+                            [
+                                5.96,
+                                -53.5
+                            ],
+                            [
+                                -6,
+                                -53.5
+                            ],
+                            [
+                                -6,
+                                -19.5
+                            ],
+                            [
+                                -18,
+                                -19.5
+                            ],
+                            [
+                                -18,
+                                -11
+                            ],
+                            [
+                                -28,
+                                -11
+                            ],
+                            [
+                                -28,
+                                -217
+                            ],
+                            [
+                                -24.38,
+                                -217.48
+                            ]
+                        ]
+                    },
+                    "47_2101": {
+                        "Outer": [
+                            [
+                                -39,
+                                23.89
+                            ],
+                            [
+                                -6,
+                                37.57
+                            ],
+                            [
+                                -6,
+                                60
+                            ],
+                            [
+                                -20,
+                                60
+                            ],
+                            [
+                                -20,
+                                63
+                            ],
+                            [
+                                20,
+                                63
+                            ],
+                            [
+                                20,
+                                60
+                            ],
+                            [
+                                6,
+                                60
+                            ],
+                            [
+                                6,
+                                37.57
+                            ],
+                            [
+                                39,
+                                23.89
+                            ],
+                            [
+                                39,
+                                75
+                            ],
+                            [
+                                -39,
+                                75
+                            ]
+                        ]
+                    },
+                    "47_2201": {
+                        "Outer": [
+                            [
+                                -35.48,
+                                90.15
+                            ],
+                            [
+                                -35,
+                                91
+                            ],
+                            [
+                                -35,
+                                97
+                            ],
+                            [
+                                35,
+                                97
+                            ],
+                            [
+                                35,
+                                91
+                            ],
+                            [
+                                35.23,
+                                90.37
+                            ],
+                            [
+                                35.8,
+                                90.02
+                            ],
+                            [
+                                40.3,
+                                89.76
+                            ],
+                            [
+                                43.71,
+                                89.05
+                            ],
+                            [
+                                47,
+                                87.88
+                            ],
+                            [
+                                51.55,
+                                85.32
+                            ],
+                            [
+                                55.48,
+                                81.89
+                            ],
+                            [
+                                57.68,
+                                79.18
+                            ],
+                            [
+                                59.48,
+                                76.2
+                            ],
+                            [
+                                60.87,
+                                73
+                            ],
+                            [
+                                61.8,
+                                69.65
+                            ],
+                            [
+                                61.98,
+                                67.11
+                            ],
+                            [
+                                61.5,
+                                64.62
+                            ],
+                            [
+                                60.39,
+                                62.34
+                            ],
+                            [
+                                58.23,
+                                60.02
+                            ],
+                            [
+                                56.03,
+                                58.74
+                            ],
+                            [
+                                53.58,
+                                58.08
+                            ],
+                            [
+                                50.78,
+                                57.83
+                            ],
+                            [
+                                50.5,
+                                57.25
+                            ],
+                            [
+                                50.67,
+                                56.28
+                            ],
+                            [
+                                51.25,
+                                56
+                            ],
+                            [
+                                54.6,
+                                56.23
+                            ],
+                            [
+                                57.5,
+                                57.22
+                            ],
+                            [
+                                58.83,
+                                57.99
+                            ],
+                            [
+                                60.04,
+                                58.92
+                            ],
+                            [
+                                61.61,
+                                60.61
+                            ],
+                            [
+                                62.46,
+                                61.89
+                            ],
+                            [
+                                63.62,
+                                64.72
+                            ],
+                            [
+                                64,
+                                67.76
+                            ],
+                            [
+                                63.33,
+                                71.82
+                            ],
+                            [
+                                61.36,
+                                76.92
+                            ],
+                            [
+                                58.43,
+                                81.52
+                            ],
+                            [
+                                54.64,
+                                85.46
+                            ],
+                            [
+                                50.14,
+                                88.56
+                            ],
+                            [
+                                45.12,
+                                90.72
+                            ],
+                            [
+                                41.58,
+                                91.59
+                            ],
+                            [
+                                37.4,
+                                92.17
+                            ],
+                            [
+                                37.08,
+                                92.59
+                            ],
+                            [
+                                36.92,
+                                98.49
+                            ],
+                            [
+                                36.48,
+                                98.98
+                            ],
+                            [
+                                27.5,
+                                100
+                            ],
+                            [
+                                -27.5,
+                                100
+                            ],
+                            [
+                                -36.48,
+                                98.98
+                            ],
+                            [
+                                -36.92,
+                                98.49
+                            ],
+                            [
+                                -37.08,
+                                92.59
+                            ],
+                            [
+                                -37.4,
+                                92.17
+                            ],
+                            [
+                                -41.58,
+                                91.59
+                            ],
+                            [
+                                -45.12,
+                                90.72
+                            ],
+                            [
+                                -50.14,
+                                88.56
+                            ],
+                            [
+                                -53.21,
+                                86.59
+                            ],
+                            [
+                                -55.98,
+                                84.23
+                            ],
+                            [
+                                -58.42,
+                                81.52
+                            ],
+                            [
+                                -60.49,
+                                78.52
+                            ],
+                            [
+                                -62.79,
+                                73.56
+                            ],
+                            [
+                                -63.76,
+                                70.05
+                            ],
+                            [
+                                -64,
+                                67.76
+                            ],
+                            [
+                                -63.62,
+                                64.72
+                            ],
+                            [
+                                -62.46,
+                                61.89
+                            ],
+                            [
+                                -60.04,
+                                58.92
+                            ],
+                            [
+                                -57.5,
+                                57.22
+                            ],
+                            [
+                                -54.6,
+                                56.23
+                            ],
+                            [
+                                -50.9,
+                                56.08
+                            ],
+                            [
+                                -50.54,
+                                56.5
+                            ],
+                            [
+                                -50.61,
+                                57.64
+                            ],
+                            [
+                                -51,
+                                57.96
+                            ],
+                            [
+                                -54.83,
+                                58.33
+                            ],
+                            [
+                                -56.03,
+                                58.74
+                            ],
+                            [
+                                -58.23,
+                                60.02
+                            ],
+                            [
+                                -60.39,
+                                62.34
+                            ],
+                            [
+                                -61.02,
+                                63.44
+                            ],
+                            [
+                                -61.82,
+                                65.85
+                            ],
+                            [
+                                -61.97,
+                                68.39
+                            ],
+                            [
+                                -61.39,
+                                71.34
+                            ],
+                            [
+                                -60.23,
+                                74.63
+                            ],
+                            [
+                                -58.63,
+                                77.72
+                            ],
+                            [
+                                -56.62,
+                                80.57
+                            ],
+                            [
+                                -54.25,
+                                83.12
+                            ],
+                            [
+                                -51.55,
+                                85.32
+                            ],
+                            [
+                                -48.57,
+                                87.13
+                            ],
+                            [
+                                -45.37,
+                                88.52
+                            ],
+                            [
+                                -42.02,
+                                89.47
+                            ]
+                        ]
+                    },
+                    "47_2202": {
+                        "Outer": [
+                            [
+                                -35,
+                                77
+                            ],
+                            [
+                                35,
+                                77
+                            ],
+                            [
+                                35,
+                                97
+                            ],
+                            [
+                                -35,
+                                97
+                            ]
+                        ]
+                    },
+                    "48_2001": {
+                        "Outer": [
+                            [
+                                2.96,
+                                -55.5
+                            ],
+                            [
+                                2.96,
+                                -40.51
+                            ],
+                            [
+                                6,
+                                -40.47
+                            ],
+                            [
+                                6,
+                                58
+                            ],
+                            [
+                                20,
+                                58
+                            ],
+                            [
+                                20,
+                                61
+                            ],
+                            [
+                                -20,
+                                61
+                            ],
+                            [
+                                -20,
+                                58
+                            ],
+                            [
+                                -6,
+                                58
+                            ],
+                            [
+                                -6,
+                                -40.51
+                            ],
+                            [
+                                -3,
+                                -40.51
+                            ],
+                            [
+                                -3,
+                                -55.5
+                            ]
+                        ],
+                        "Holes": [
+                            [
+                                [
+                                    -3,
+                                    -25.51
+                                ],
+                                [
+                                    -3,
+                                    43
+                                ],
+                                [
+                                    2.96,
+                                    43
+                                ],
+                                [
+                                    2.96,
+                                    -25.51
+                                ]
+                            ]
+                        ]
+                    },
+                    "48_2021": {
+                        "Outer": [
+                            [
+                                -8.31,
+                                -208.56
+                            ],
+                            [
+                                -7.07,
+                                -210.07
+                            ],
+                            [
+                                -5.56,
+                                -211.31
+                            ],
+                            [
+                                -3.83,
+                                -212.24
+                            ],
+                            [
+                                -1.95,
+                                -212.81
+                            ],
+                            [
+                                0,
+                                -213
+                            ],
+                            [
+                                1.95,
+                                -212.81
+                            ],
+                            [
+                                3.83,
+                                -212.24
+                            ],
+                            [
+                                5.56,
+                                -211.31
+                            ],
+                            [
+                                7.07,
+                                -210.07
+                            ],
+                            [
+                                8.32,
+                                -208.56
+                            ],
+                            [
+                                9.24,
+                                -206.83
+                            ],
+                            [
+                                9.81,
+                                -204.95
+                            ],
+                            [
+                                10,
+                                -203
+                            ],
+                            [
+                                14,
+                                -203
+                            ],
+                            [
+                                14.12,
+                                -201.17
+                            ],
+                            [
+                                15.07,
+                                -197.64
+                            ],
+                            [
+                                16.89,
+                                -194.48
+                            ],
+                            [
+                                18.1,
+                                -193.1
+                            ],
+                            [
+                                19.48,
+                                -191.89
+                            ],
+                            [
+                                22.64,
+                                -190.07
+                            ],
+                            [
+                                26.17,
+                                -189.12
+                            ],
+                            [
+                                28,
+                                -189
+                            ],
+                            [
+                                28,
+                                -8
+                            ],
+                            [
+                                18,
+                                -8
+                            ],
+                            [
+                                18,
+                                -16.5
+                            ],
+                            [
+                                5.96,
+                                -16.5
+                            ],
+                            [
+                                5.96,
+                                -55.5
+                            ],
+                            [
+                                -6,
+                                -55.5
+                            ],
+                            [
+                                -6,
+                                -16.5
+                            ],
+                            [
+                                -18,
+                                -16.5
+                            ],
+                            [
+                                -18,
+                                -8
+                            ],
+                            [
+                                -28,
+                                -8
+                            ],
+                            [
+                                -28,
+                                -189
+                            ],
+                            [
+                                -26.17,
+                                -189.12
+                            ],
+                            [
+                                -22.64,
+                                -190.07
+                            ],
+                            [
+                                -19.48,
+                                -191.89
+                            ],
+                            [
+                                -18.1,
+                                -193.1
+                            ],
+                            [
+                                -16.89,
+                                -194.48
+                            ],
+                            [
+                                -15.07,
+                                -197.64
+                            ],
+                            [
+                                -14.12,
+                                -201.17
+                            ],
+                            [
+                                -14,
+                                -203
+                            ],
+                            [
+                                -10,
+                                -203
+                            ],
+                            [
+                                -9.81,
+                                -204.95
+                            ],
+                            [
+                                -9.24,
+                                -206.83
+                            ]
+                        ]
+                    },
+                    "48_2101": {
+                        "Outer": [
+                            [
+                                -24.29,
+                                34.2
+                            ],
+                            [
+                                -25.33,
+                                32
+                            ],
+                            [
+                                -6,
+                                37.44
+                            ],
+                            [
+                                -6,
+                                58
+                            ],
+                            [
+                                -20,
+                                58
+                            ],
+                            [
+                                -20,
+                                61
+                            ],
+                            [
+                                20,
+                                61
+                            ],
+                            [
+                                20,
+                                58
+                            ],
+                            [
+                                6,
+                                58
+                            ],
+                            [
+                                6,
+                                37.44
+                            ],
+                            [
+                                25.33,
+                                32
+                            ],
+                            [
+                                24.29,
+                                34.2
+                            ],
+                            [
+                                24.01,
+                                35.78
+                            ],
+                            [
+                                24,
+                                63.67
+                            ],
+                            [
+                                19.73,
+                                66.12
+                            ],
+                            [
+                                17.09,
+                                67.32
+                            ],
+                            [
+                                11.55,
+                                69.22
+                            ],
+                            [
+                                5.85,
+                                70.37
+                            ],
+                            [
+                                0,
+                                70.76
+                            ],
+                            [
+                                -5.85,
+                                70.37
+                            ],
+                            [
+                                -11.55,
+                                69.22
+                            ],
+                            [
+                                -17.09,
+                                67.32
+                            ],
+                            [
+                                -22.27,
+                                64.74
+                            ],
+                            [
+                                -24,
+                                63.67
+                            ],
+                            [
+                                -24.01,
+                                35.78
+                            ]
+                        ]
+                    },
+                    "49_1001": {
+                        "Outer": [
+                            [
+                                41.94,
+                                -124.58
+                            ],
+                            [
+                                43.5,
+                                -122.26
+                            ],
+                            [
+                                44.73,
+                                -119.75
+                            ],
+                            [
+                                45.6,
+                                -117.1
+                            ],
+                            [
+                                46.37,
+                                -112.58
+                            ],
+                            [
+                                47.26,
+                                -109.12
+                            ],
+                            [
+                                48.62,
+                                -105.81
+                            ],
+                            [
+                                50.41,
+                                -102.72
+                            ],
+                            [
+                                52.6,
+                                -99.9
+                            ],
+                            [
+                                55.16,
+                                -97.41
+                            ],
+                            [
+                                58.04,
+                                -95.28
+                            ],
+                            [
+                                61.18,
+                                -93.57
+                            ],
+                            [
+                                64.52,
+                                -92.3
+                            ],
+                            [
+                                68,
+                                -91.5
+                            ],
+                            [
+                                68,
+                                -73
+                            ],
+                            [
+                                35.01,
+                                -73
+                            ],
+                            [
+                                7,
+                                -100
+                            ],
+                            [
+                                7,
+                                -151
+                            ],
+                            [
+                                10.61,
+                                -150.18
+                            ],
+                            [
+                                13.86,
+                                -148.35
+                            ],
+                            [
+                                15.28,
+                                -147.11
+                            ],
+                            [
+                                17.58,
+                                -144.07
+                            ],
+                            [
+                                19,
+                                -140.5
+                            ],
+                            [
+                                29,
+                                -140.5
+                            ],
+                            [
+                                29,
+                                -132.19
+                            ],
+                            [
+                                33.05,
+                                -131.13
+                            ],
+                            [
+                                35.59,
+                                -129.97
+                            ],
+                            [
+                                37.95,
+                                -128.47
+                            ],
+                            [
+                                40.08,
+                                -126.66
+                            ]
+                        ]
+                    },
+                    "49_1002": {
+                        "Outer": [
+                            [
+                                13.98,
+                                -173.77
+                            ],
+                            [
+                                14.21,
+                                -171.54
+                            ],
+                            [
+                                14.9,
+                                -169.4
+                            ],
+                            [
+                                16,
+                                -167.44
+                            ],
+                            [
+                                17.48,
+                                -165.75
+                            ],
+                            [
+                                19.28,
+                                -164.4
+                            ],
+                            [
+                                21.31,
+                                -163.44
+                            ],
+                            [
+                                23.5,
+                                -162.92
+                            ],
+                            [
+                                23.5,
+                                -156.38
+                            ],
+                            [
+                                25.65,
+                                -156.17
+                            ],
+                            [
+                                27.71,
+                                -155.54
+                            ],
+                            [
+                                29.61,
+                                -154.52
+                            ],
+                            [
+                                31.28,
+                                -153.16
+                            ],
+                            [
+                                32.65,
+                                -151.49
+                            ],
+                            [
+                                33.66,
+                                -149.59
+                            ],
+                            [
+                                34.29,
+                                -147.52
+                            ],
+                            [
+                                34.5,
+                                -140.88
+                            ],
+                            [
+                                66,
+                                -140.88
+                            ],
+                            [
+                                66.02,
+                                -120.71
+                            ],
+                            [
+                                66.36,
+                                -118.74
+                            ],
+                            [
+                                67.08,
+                                -116.87
+                            ],
+                            [
+                                68.15,
+                                -115.18
+                            ],
+                            [
+                                69.54,
+                                -113.74
+                            ],
+                            [
+                                71.19,
+                                -112.61
+                            ],
+                            [
+                                73.04,
+                                -111.83
+                            ],
+                            [
+                                75,
+                                -111.43
+                            ],
+                            [
+                                75,
+                                -104.38
+                            ],
+                            [
+                                77.33,
+                                -104.15
+                            ],
+                            [
+                                79.61,
+                                -103.62
+                            ],
+                            [
+                                81.8,
+                                -102.78
+                            ],
+                            [
+                                83.85,
+                                -101.65
+                            ],
+                            [
+                                85.73,
+                                -100.25
+                            ],
+                            [
+                                87.4,
+                                -98.61
+                            ],
+                            [
+                                88.84,
+                                -96.76
+                            ],
+                            [
+                                90.01,
+                                -94.74
+                            ],
+                            [
+                                92.89,
+                                -88.62
+                            ],
+                            [
+                                94.64,
+                                -86.25
+                            ],
+                            [
+                                96.69,
+                                -84.12
+                            ],
+                            [
+                                99,
+                                -82.28
+                            ],
+                            [
+                                101.53,
+                                -80.76
+                            ],
+                            [
+                                104.24,
+                                -79.6
+                            ],
+                            [
+                                107.08,
+                                -78.8
+                            ],
+                            [
+                                110,
+                                -78.38
+                            ],
+                            [
+                                110,
+                                -64.38
+                            ],
+                            [
+                                79.62,
+                                -64.38
+                            ],
+                            [
+                                44,
+                                -100
+                            ],
+                            [
+                                7,
+                                -100
+                            ],
+                            [
+                                7,
+                                -179.38
+                            ],
+                            [
+                                13.98,
+                                -179.38
+                            ]
+                        ]
+                    },
+                    "49_1011": {
+                        "Outer": [
+                            [
+                                0,
+                                -100
+                            ],
+                            [
+                                7,
+                                -100
+                            ],
+                            [
+                                18,
+                                -89.39
+                            ],
+                            [
+                                18,
+                                6.55
+                            ],
+                            [
+                                0,
+                                0.88
+                            ]
+                        ]
+                    }
+                }
             }
         }
     }

@@ -225,7 +225,7 @@ const VghLantern__Specification__GlazingScheduleRenderer = (function() {
                              'data-vghlantern-bubble-name="' + Esc(meta.Name || code) + '" ' +
                              'data-vghlantern-bubble-detail="' + Esc(meta.Detail || '') + '" ' +
                              'tabindex="0" role="button" aria-label="' + Esc(titleTxt) + '">' +
-                             '<title>' + Esc(titleTxt) + ' (Click for details, double-click to locate in schedule)</title>' +
+                             '<title>' + Esc(titleTxt) + ' (Click to view profile, double-click to locate in schedule)</title>' +
                              VghLantern__GlazingRenderer__PrimitiveToSvg(prim, fontFamily) +
                              VghLantern__GlazingRenderer__PrimitiveToSvg(next, fontFamily) +
                              '</g>';

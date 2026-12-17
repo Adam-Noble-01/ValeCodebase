@@ -3,6 +3,65 @@
 
 
 # ---------------------------------------------------------
+## Vale__LanternDesigner v0.10.31 - 17-Dec-2026
+### FEATURE | Specification Profile End-Section Column & Upward-Angled 3D Mini-Isometric Cut Diagrams
+
+Adam, 17-Dec-2026, adding an authored end-profile column to the Specification cutting diagram tables, upgrading the cut diagrams to upward-angled 3D mini-isometric member views, and simplifying single-length square-cut items to plain millimetre dimensions:
+
+---
+
+#### WHAT CHANGED
+
+- **Authored 2D Profile Outlines in Specification Config (`Na__Specification__Config.json`):**
+  - Added `ProfileCellWidthMm`, `ProfileCellHeightMm`, `IsoCellWidthMm`, `IsoCellHeightMm`, and synchronous `ProfileOutlines` extracted via `SectionLoopBuilder` (`0.15 mm` chord tolerance) from `06__Data__LanternProfileLibrary` (`Na__Asset__Plan2D__Top`) for all 18 timber and aluminium extrusion profiles (including outer CCW section loops and CW hollow cavities on `47_2001` ridge core and `48_2001` hip core).
+- **New `Profile` Cross-Section Column & Botanical Timber Species End-Grain (`Na__Specification__Config.json`, `DiagramPrimitives__.js`, `FactorySheets__.js`, `Specification__Styles__Main__.css`):**
+  - Added `BuildEndProfileDiagram` rendering each member's proportional 2D end cross-section (including pitch-stretched ridge/hip beam depths above the moulded bottom nose, hollow tube cavities, and turned octagonal block `A/F`) with subtle datum crosshairs, uniform `0.22 mm` perimeter ink, and `W x H` / `A/F` section dimensions.
+  - Added config-driven `TimberSpeciesPalettes` (`Sapele` warm rosy mahogany, `Douglas Fir` golden honey-amber softwood, `Tulipwood` pale creamy olive-straw, `Accoya` pale blonde pine, `Oak` warm biscuit with bold rays, and cross-banded `Plywood` / `Marine Plywood`) and analytical 2D polygon-clipped light end-grain annual growth rings plus radial medullary rays across all timber `Profile` cross-sections (and matching species fills on 3D isometric timber bars and Saw Mill board graphics).
+  - Placed the `Profile` column immediately to the left of `Cut & Mitre Diagram` in both `2. Aluminium Cut & Mitre Diagrams` (`Metal Shop -> Aluminium Metalwork`) and `2. Finished Timber Mitre & End-Cut Diagrams` (`Timber Shop -> Wood Machine Shop`).
+- **Upward-Angled 3D Mini-Isometric Cut & Mitre Diagrams (`DiagramPrimitives__.js`):**
+  - Upgraded `BuildCutBarDiagram` from flat 2D schematic strips to a right-handed 3D orthographic axonometric renderer (`yaw = -26 deg`, `elv = 24 deg`) angling every member upwards from bottom-left to top-right so its visible end face aligns directly beside the upright `Profile` cross-section.
+  - Extrudes each member's real 2D section, slices both ends by their true 3D cut planes (`square`, `plumbOneEnd`, `plumbBothParallel`, `compoundHip`, `mitre45Ext`, `mitre45Int`, `vMitrePlanBoth`, plus standing 3D `octBlock`), splits bars `> 380 mm` across a 3D mid-span break gap, and enforces a strict two-tier architectural pen hierarchy (`0.22 mm` outer silhouette/cap contour vs `0.11 mm` muted interior moulding arrises filtered to `>= 0.65 mm` screen spacing so deep slotted beams never clump into heavy bold bands) in unified back-to-front Painter's depth order.
+  - Renders broken parallel red dimension lines cleared beyond the projected 3D bar silhouette; mitred/plumb items with distinct edge lengths label `LONG` and `SHORT`, while square-cut / single-length items report just the plain `<length> mm` dimension with no words.
+- **Live End-Profile Preview in Location-Map Bubble Popovers (`SectionManager__.js`, `FactorySheets__.js`, `GlazingScheduleRenderer__.js`, `Specification__Styles__Main__.css`):**
+  - Clicking any annotation bubble across Wood Machine Shop, Aluminium Metalwork, Leadwork and Glass Shop now renders the member's crisp vector `Profile` cross-section (or flat lead/panel cut profile) directly inside the floating popover card alongside its profile reference, dimensions and `Locate in table` button, reading the cached per-lantern takeoff with zero extra rebuilds.
+- **Compound Hip Jack Rafter & Double-Bevel Ridge V-Mitre Takeoff Rows (`ManufacturingTakeoff__.js`, `FactorySheets__.js`):**
+  - Updated `45_2011` jack rafter cores (`UpperEndKind === 'hip'`) to compute `HipPlumbPlane` + `PlaneCutAxialExtentMm`, populating true `ShortEdgeMm`, `RightCutDeg`, `RightPlanMitreDeg`, and `CutKind: 'compoundHip'`.
+  - Updated `47_2001` ridge core on hipped-ridge lanterns (`RidgeLengthMm > 45`) to `CutKind: 'vMitrePlanBoth'` (`45 deg` plan V-mitre both ends, `ShortEdgeMm = RidgeLengthMm - 40`).
+- **Specification Mode Readability & Proportional Scale-Up (`Specification__Styles__Main__.css`, `DiagramPrimitives__.js`):**
+  - Scoped `--Vale_UIScale: 1.02` with re-derived typography and spacing tokens onto `#VghLantern__Specification__Container` and `.VghLantern__Spec__BubblePopover` (leaving `Lantern Editor` sidebars and `Preview & Send` paper sheets untouched), lifting primary schedule copy from `10.8 px` to `13.5 px`, secondary cell metadata and pills from `9.9 px` to `12.0 px`, code badges to `50 x 26 px`, and workshop note inputs to `34 px` height.
+  - Widened `#VghLantern__Specification__Container` from `1320 px` to `1520 px` (`0` horizontal overflow at `1440 px` and `1600 px`), expanded location maps to `1080 px`, widened `Profile` (`122 px`) and `Cut & Mitre Diagram` (`314 px`) cells, and stepped SVG diagram dimension/angle callouts up proportionally.
+- **Redesigned Factory Specification Department Card SVGs (`01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/`):**
+  - Updated `TimberShop` & `SawMill` (isometric stacked rough-sawn timber lengths), `WoodMachineShop` (joiner's hand saw over sawn plank), `MetalShop` (assembled Vale `45_2011` aluminium glaze bar core and `45_2021` Georgian decorative cap), `GlassShop` (upright glass sheet and glazier's cutter), `PreAssembly` (flush-hip Vale finial lantern with turned ball finials and circular corner cordless power drill badge facing left at a 12-deg tilt), and `Shipping` (isometric crate with framed Vale Garden Houses Pavilion Mark plaque and top tape seam); `PaintShop` kept unchanged.
+- **Service worker:** version token `2026-12-17-5`.
+
+#### CHECKED
+
+- `node --check` clean on `ManufacturingTakeoff__.js`, `DiagramPrimitives__.js` and `FactorySheets__.js`; JSON parse clean on `Na__Specification__Config.json` and `VghLantern__AppConfig__Main__.json`; zero raw hex literals in `VghLantern__Specification__Styles__Main__.css`.
+- `VghLantern__DevCheck__ManufacturingSpecs__.cjs` extended to assert `Profile` column headers, 1:1 `.VghLantern__Spec__ProfileSvg` row counts, `compoundHip` jack rafter cores, `vMitrePlanBoth` ridge cores, and finite in-viewBox primitive coordinates across all 6 architectural test lanterns; `SpecPdfTables`, `GlazingSchedule` and `VentTakeoff` checks all green.
+- Visual browser inspection on isolated test server port `8039` across all 15 `Aluminium Cut & Mitre Diagrams` rows and all 17 `Finished Timber Mitre & End-Cut Diagrams` rows (server stopped cleanly). Committed to main and pushed live to Vale Server.
+
+#### FILES
+
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__GlassShop__.svg`
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__MetalShop__.svg`
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__PreAssembly__.svg`
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__SawMill__.svg`
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__Shipping__.svg`
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__TimberShop__.svg`
+- `01__AppAssets__VghLantern/08__UiIcons__SpecDepartments/Icon__SpecDept__WoodMachineShop__.svg`
+- `VghLantern__Pwa__ServiceWorker__.js`
+- `02__Src__AppModules/02__AppData/VghLantern__AppConfig__Main__.json`
+- `02__Src__AppModules/04__MathUtils__LanternGeometry/VghLantern__Geometry__ManufacturingTakeoff__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/Na__Specification__Config.json`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__DiagramPrimitives__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__FactorySheets__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__GlazingScheduleRenderer__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__SectionManager__.js`
+- `02__Src__AppModules/35__System__SpecificationMode/VghLantern__Specification__Styles__Main__.css`
+- `60__Dev__WebBuildUtils/VghLantern__DevCheck__ManufacturingSpecs__.cjs`
+
+
+# ---------------------------------------------------------
 ## Vale__LanternDesigner v0.10.30 - 16-Dec-2026
 ### FEATURE | Every-Member Factory Location Plans with TrueVision Spline Leaders & Clean Splash Footers
 

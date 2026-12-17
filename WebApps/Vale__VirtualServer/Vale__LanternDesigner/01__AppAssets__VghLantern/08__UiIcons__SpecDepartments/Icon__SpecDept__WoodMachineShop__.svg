@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" stroke="#172b3a" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M139.6 132L458.8 132L458.8 309.3C458.8 496.8 709.6 501.9 709.6 694.4L879.3 694.4L879.3 892L139.6 892Z" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M256.1 775.5Q398 615.9 582.9 775.5" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M534.8 132L864.1 132" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M534.8 132L589.8 187M633 230.2L688 285.2M731.2 328.4L786.2 383.4M829.4 426.6L884.4 481.6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M696.9 132A162.1 162.1 0 0 1 649.4 246.6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M131.4 695.2L892.6 695.2A14.4 14.4 0 0 1 907 709.6L907 816.6A14.4 14.4 0 0 1 892.6 831L131.4 831A14.4 14.4 0 0 1 117 816.6L117 709.6A14.4 14.4 0 0 1 131.4 695.2Z" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M195.2 761L495.5 761" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M614.9 761L832.9 761" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M136.2 489L636.8 278.7L690.2 443.1L664.8 451.3L650.5 503.6L597.4 473.2L597.4 473.2L583.1 525.5L530 495.1L530 495.1L515.7 547.3L462.7 517L462.7 517L448.4 569.2L395.3 538.9L395.3 538.9L381 591.1L327.9 560.8L327.9 560.8L313.6 613L260.6 582.7L260.6 582.7L246.3 634.9L193.2 604.5L175.6 610.3Z" fill="#ffffff" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M167.8 519.8L633.2 321" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M610.9 265.5L783 209.6C833.9 193 868.2 225.2 877.4 287L886.5 374.9C892 425.1 861.8 458.7 812.9 474.6L691.6 514Z" fill="#ffffff" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M710.8 300.1L777.3 278.5C800.8 270.9 813 288.5 817.3 321.7L822.2 369.9C823.9 395.3 810.8 408.2 789.3 415.2L752.1 427.3Z" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="676.7" cy="335" r="16.5" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="704" cy="419.1" r="16.5" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

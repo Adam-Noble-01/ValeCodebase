@@ -992,7 +992,137 @@ const VghLantern__Specification__SectionManager = (function() {
     // ------------------------------------------------------------
 
 
-    // SUB FUNCTION | Show Component Name Popover Anchored to Clicked Bubble
+    // SUB FUNCTION | Build End-Profile Graphic Markup for One Clicked Bubble Code
+    // ------------------------------------------------------------
+    function VghLantern__SectionManager__BuildBubbleProfileHtml(code) {
+        if (!code) return '';
+        var lanterns  =  VghLantern__SectionManager__ProjectLanterns();
+        var idx       =  VghLantern__SectionManager__ActiveLanternIdx;
+        if (idx < 0 || idx >= lanterns.length) idx = 0;
+        var lantern   =  lanterns[idx];
+        if (!lantern) return '';
+
+        var esc  =  VghLantern__SectionManager__Escape;
+
+        // 1. Glass Shop RU bubbles (uses cached GlazingSchedule; never triggers FactorySheets)
+        if (code.indexOf('RU') === 0) {
+            var GlazingSchedule  =  window.VghLantern__Specification__GlazingSchedule;
+            var GlazingRenderer  =  window.VghLantern__Specification__GlazingScheduleRenderer;
+            if (!GlazingSchedule || !GlazingRenderer) return '';
+            var sched  =  GlazingSchedule.VghLantern__Specification__GlazingSchedule__ForLanternIndex(idx);
+            if (!sched) return '';
+            var gRows  =  (sched.Rows || []).concat(sched.VentRows || []);
+            var gi, gr;
+            for (gi = 0; gi < gRows.length; gi++) {
+                gr = gRows[gi];
+                if (gr && gr.Code === code && gr.Drawing) {
+                    var gSvg = GlazingRenderer.VghLantern__Specification__GlazingScheduleRenderer__ToSvg(
+                        gr.Drawing, code + ' panel profile'
+                    ).replace(/\sstyle="[^"]*"/, '');
+                    return '<div class="VghLantern__Spec__BubblePopoverGraphic">' +
+                           '<div class="VghLantern__Spec__BubblePopoverGraphicHead">' +
+                           '<span>PANEL PROFILE</span>' +
+                           (gr.AssetId ? '<span>' + esc(gr.AssetId) + '</span>' : '') +
+                           '</div>' +
+                           '<div class="VghLantern__Spec__BubblePopoverGraphicBox VghLantern__Spec__BubblePopoverGraphicBox--wide">' +
+                           gSvg +
+                           '</div></div>';
+                }
+            }
+            return '';
+        }
+
+        // 2. Timber, Sheet, Aluminium & Leadwork bubbles (reads cached FactorySheets takeoff)
+        var FactorySheets  =  window.VghLantern__Specification__FactorySheets;
+        var Prim           =  window.VghLantern__Specification__DiagramPrimitives;
+        if (!FactorySheets || !Prim) return '';
+
+        var mfg      =  FactorySheets.VghLantern__Specification__FactorySheets__ForLantern(lantern);
+        if (!mfg) return '';
+        var diagCfg  =  VghLantern__SectionManager__FactoryConfig().Diagrams || {};
+        var i, row, diag = null, tagRight = '', isWide = false;
+
+        // 2a. Aluminium extrusions (AL*)
+        var aluRows  =  mfg.AluminiumFabrication || [];
+        for (i = 0; i < aluRows.length; i++) {
+            row = aluRows[i];
+            if (row.Code === code) {
+                diag     = Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(row, diagCfg, diagCfg.AluminiumFillColour);
+                tagRight = row.ProfileId || '';
+                break;
+            }
+        }
+
+        // 2b. Finished timber profiles (ST*, DT*, PT*)
+        if (!diag) {
+            var timRows = mfg.TimberFinished || [];
+            for (i = 0; i < timRows.length; i++) {
+                row = timRows[i];
+                if (row.Code === code) {
+                    diag     = Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(row, diagCfg, diagCfg.TimberFillColour);
+                    tagRight = (row.ProfileId ? (row.ProfileId + ' · ') : '') + (row.Species || '');
+                    break;
+                }
+            }
+        }
+
+        // 2c. Timber sheet material (SM*)
+        if (!diag && mfg.TimberSheetMaterial && Array.isArray(mfg.TimberSheetMaterial.Items)) {
+            var smRows = mfg.TimberSheetMaterial.Items;
+            for (i = 0; i < smRows.length; i++) {
+                row = smRows[i];
+                if (row.Code === code) {
+                    if (row.ShapeKind === 'hipCapContour') {
+                        diag   = Prim.VghLantern__Specification__DiagramPrimitives__BuildSheetCutDiagram(row, diagCfg);
+                        isWide = true;
+                    } else {
+                        diag   = Prim.VghLantern__Specification__DiagramPrimitives__BuildEndProfileDiagram(
+                            { SectionWidthMm: row.CutWidthMm, SectionHeightMm: row.ThicknessMm, Species: row.Material },
+                            diagCfg,
+                            diagCfg.SheetFillColour || diagCfg.TimberFillColour
+                        );
+                    }
+                    tagRight = (row.ProfileId ? (row.ProfileId + ' · ') : '') + (row.Material || '');
+                    break;
+                }
+            }
+        }
+
+        // 2d. Leadwork patterns (LD*)
+        if (!diag) {
+            var ldRows = mfg.LeadManufacture || [];
+            for (i = 0; i < ldRows.length; i++) {
+                row = ldRows[i];
+                if (row.Code === code) {
+                    diag     = Prim.VghLantern__Specification__DiagramPrimitives__BuildLeadBlankDiagram(row, diagCfg);
+                    tagRight = (row.ProfileId ? (row.ProfileId + ' · ') : '') + (row.LeadCode || '');
+                    isWide   = true;
+                    break;
+                }
+            }
+        }
+
+        if (!diag) return '';
+        var svgHtml = Prim.VghLantern__Specification__DiagramPrimitives__ToSvg(
+            diag,
+            code + ' end profile',
+            diagCfg.FontFamily,
+            'VghLantern__Spec__BubblePopoverSvg'
+        );
+
+        return '<div class="VghLantern__Spec__BubblePopoverGraphic">' +
+               '<div class="VghLantern__Spec__BubblePopoverGraphicHead">' +
+               '<span>PROFILE</span>' +
+               (tagRight ? '<span>' + esc(tagRight) + '</span>' : '') +
+               '</div>' +
+               '<div class="VghLantern__Spec__BubblePopoverGraphicBox' + (isWide ? ' VghLantern__Spec__BubblePopoverGraphicBox--wide' : '') + '">' +
+               svgHtml +
+               '</div></div>';
+    }
+    // ------------------------------------------------------------
+
+
+    // SUB FUNCTION | Show Component Name & End-Profile Popover Anchored to Clicked Bubble
     // ------------------------------------------------------------
     function VghLantern__SectionManager__ShowBubblePopover(bubbleEl) {
         if (!bubbleEl) return;
@@ -1005,8 +1135,9 @@ const VghLantern__Specification__SectionManager = (function() {
         VghLantern__SectionManager__HighlightBubbles(code);
 
         if (!document.body || !document.createElement) return;
-        var esc  =  VghLantern__SectionManager__Escape;
-        var pop  =  document.createElement('div');
+        var esc         =  VghLantern__SectionManager__Escape;
+        var profileHtml =  VghLantern__SectionManager__BuildBubbleProfileHtml(code);
+        var pop         =  document.createElement('div');
         pop.id         =  POPOVER_ID;
         pop.className  =  'VghLantern__Spec__BubblePopover';
         pop.setAttribute('role', 'dialog');
@@ -1016,6 +1147,7 @@ const VghLantern__Specification__SectionManager = (function() {
                           '<strong class="VghLantern__Spec__BubblePopoverName">' + esc(name) + '</strong>' +
                           '<button type="button" class="VghLantern__Spec__BubblePopoverClose" aria-label="Close">&times;</button>' +
                           '</div>' +
+                          profileHtml +
                           (detail ? '<div class="VghLantern__Spec__BubblePopoverDetail">' + esc(detail) + '</div>' : '') +
                           '<div class="VghLantern__Spec__BubblePopoverFoot">' +
                           '<button type="button" class="VghLantern__Spec__BubblePopoverJump" data-vghlantern-popover-jump="' + esc(code) + '">Locate in table</button>' +

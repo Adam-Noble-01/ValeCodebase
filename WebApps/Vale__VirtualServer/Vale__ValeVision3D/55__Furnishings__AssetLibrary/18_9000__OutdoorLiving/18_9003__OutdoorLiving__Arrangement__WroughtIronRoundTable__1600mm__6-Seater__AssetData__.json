@@ -1,0 +1,76 @@
+{
+    "Asset__Id": "18_9003",
+    "Asset__Name": "Arrangement, Wrought Iron Round Table, 1600mm, 6 Seater",
+    "Asset__Description": "Arrangement, Wrought Iron Round Table, 1600mm, 6 Seater, 2726 x 2608 x 1087 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_9000__OutdoorLiving.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "18-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_9003",
+        "Identity__Set": "18",
+        "Identity__Series": "18_9000",
+        "Identity__SeriesFolder": "18_9000__OutdoorLiving",
+        "Identity__Category": "OutdoorFurniture",
+        "Identity__FileStem": "18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__.skp",
+        "Source__DefinitionName": "18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__",
+        "Source__FileSha256": "72482b1928bca43e8bc9d302f2bbdc7427f49ee440d0532fae6d71cbf621a904",
+        "Source__FileModified": "18-Dec-2026 10:56"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 2726,
+        "Size__DepthMm": 2608,
+        "Size__HeightMm": 1087
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -1363,
+            -1304,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            1363,
+            1304,
+            1087
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "outdoor",
+            "living",
+            "arrangement",
+            "wrought",
+            "iron",
+            "round",
+            "table",
+            "1600mm",
+            "seater",
+            "outdoor furniture"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "18-Dec-2026",
+            "Version__MeshFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1048820,
+            "Version__LineworkBytes": 328256,
+            "Version__Triangles": 92492,
+            "Version__LineSegments": 28230,
+            "Version__SourceSha256": "72482b1928bca43e8bc9d302f2bbdc7427f49ee440d0532fae6d71cbf621a904",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

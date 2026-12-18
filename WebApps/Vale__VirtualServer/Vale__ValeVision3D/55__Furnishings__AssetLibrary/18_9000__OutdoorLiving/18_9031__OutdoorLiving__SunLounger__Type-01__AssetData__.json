@@ -1,0 +1,71 @@
+{
+    "Asset__Id": "18_9031",
+    "Asset__Name": "Sun Lounger",
+    "Asset__Description": "Sun Lounger, 810 x 2190 x 814 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_9000__OutdoorLiving.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "18-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_9031",
+        "Identity__Set": "18",
+        "Identity__Series": "18_9000",
+        "Identity__SeriesFolder": "18_9000__OutdoorLiving",
+        "Identity__Category": "OutdoorFurniture",
+        "Identity__FileStem": "18_9031__OutdoorLiving__SunLounger__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__L2190xW810__.skp",
+        "Source__DefinitionName": "18_9031__OutdoorLiving__SunLounger__Type-01__L2190xW810__",
+        "Source__FileSha256": "3be324c54e2b915d6e65343ad00452ccf10e62ba7d7b29a02c57636baa049395",
+        "Source__FileModified": "23-Jun-2026 15:20"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 810,
+        "Size__DepthMm": 2190,
+        "Size__HeightMm": 814
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            0,
+            0,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            810,
+            2190,
+            814
+        ],
+        "Placement__FootprintCentreMm": [
+            405,
+            1095
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "outdoor",
+            "living",
+            "sun",
+            "lounger",
+            "outdoor furniture"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "18-Dec-2026",
+            "Version__MeshFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 342476,
+            "Version__LineworkBytes": 60500,
+            "Version__Triangles": 6036,
+            "Version__LineSegments": 1059,
+            "Version__SourceSha256": "3be324c54e2b915d6e65343ad00452ccf10e62ba7d7b29a02c57636baa049395",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

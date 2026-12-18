@@ -1,0 +1,77 @@
+{
+    "Asset__Id": "19_4147",
+    "Asset__Name": "Decor Arrangement, Interior, Lounge Table Centrepiece Carafe Tray And Books",
+    "Asset__Description": "Decor Arrangement, Interior, Lounge Table Centrepiece Carafe Tray And Books, 560 x 340 x 260 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "18-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4147",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__W560mm_x_D340mm_x_H260mm__.skp",
+        "Source__DefinitionName": "19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__W560mm_x_D340mm_x_H260mm__",
+        "Source__FileSha256": "c6f59ffb65c646bba1c0f48f7dd040bc637448caa1a0fe87c7b01935818a0805",
+        "Source__FileModified": "18-Dec-2026 10:57"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 560,
+        "Size__DepthMm": 340,
+        "Size__HeightMm": 260
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -280,
+            -170,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            280,
+            170,
+            260
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "arrangement",
+            "interior",
+            "lounge",
+            "table",
+            "centrepiece",
+            "carafe",
+            "tray",
+            "and",
+            "books",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "18-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 443472,
+            "Version__LineworkBytes": 104384,
+            "Version__Triangles": 7568,
+            "Version__LineSegments": 2432,
+            "Version__SourceSha256": "c6f59ffb65c646bba1c0f48f7dd040bc637448caa1a0fe87c7b01935818a0805",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

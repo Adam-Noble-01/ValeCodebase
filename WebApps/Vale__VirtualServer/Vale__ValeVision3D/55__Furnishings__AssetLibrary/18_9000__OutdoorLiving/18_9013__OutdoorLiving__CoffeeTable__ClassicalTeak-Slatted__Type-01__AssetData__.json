@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "18_9013",
+    "Asset__Name": "Coffee Table, Classical Teak Slatted",
+    "Asset__Description": "Coffee Table, Classical Teak Slatted, 1300 x 750 x 420 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_9000__OutdoorLiving.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "18-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_9013",
+        "Identity__Set": "18",
+        "Identity__Series": "18_9000",
+        "Identity__SeriesFolder": "18_9000__OutdoorLiving",
+        "Identity__Category": "OutdoorFurniture",
+        "Identity__FileStem": "18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__L1300mm_x_W750mm__.skp",
+        "Source__DefinitionName": "18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__L1300mm_x_W750mm__",
+        "Source__FileSha256": "a74d07e33e2d7c1a5b76c9870f0b5418915c7f425d09a9bf914aa41a1fc7ed5d",
+        "Source__FileModified": "18-Dec-2026 11:04"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1300,
+        "Size__DepthMm": 750,
+        "Size__HeightMm": 420
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -650,
+            -375,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            650,
+            375,
+            420
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "outdoor",
+            "living",
+            "coffee",
+            "table",
+            "classical",
+            "teak",
+            "slatted",
+            "outdoor furniture"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "18-Dec-2026",
+            "Version__MeshFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 53380,
+            "Version__LineworkBytes": 43052,
+            "Version__Triangles": 1952,
+            "Version__LineSegments": 1728,
+            "Version__SourceSha256": "a74d07e33e2d7c1a5b76c9870f0b5418915c7f425d09a9bf914aa41a1fc7ed5d",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

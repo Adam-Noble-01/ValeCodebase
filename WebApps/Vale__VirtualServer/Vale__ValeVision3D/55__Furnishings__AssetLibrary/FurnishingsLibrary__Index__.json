@@ -784,6 +784,180 @@
             }
         },
         {
+            "Asset__Id": "18_9003",
+            "Asset__Name": "Arrangement, Wrought Iron Round Table, 1600mm, 6 Seater",
+            "Asset__Category": "OutdoorFurniture",
+            "Asset__Series": "18_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__AssetData__.json",
+            "Asset__WidthMm": 2726,
+            "Asset__DepthMm": 2608,
+            "Asset__HeightMm": 1087,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "outdoor",
+                "living",
+                "arrangement",
+                "wrought",
+                "iron",
+                "round",
+                "table",
+                "1600mm",
+                "seater",
+                "outdoor furniture"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1048820,
+                    "Version__LineworkBytes": 328256
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_9013",
+            "Asset__Name": "Coffee Table, Classical Teak Slatted",
+            "Asset__Category": "OutdoorFurniture",
+            "Asset__Series": "18_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1300,
+            "Asset__DepthMm": 750,
+            "Asset__HeightMm": 420,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "outdoor",
+                "living",
+                "coffee",
+                "table",
+                "classical",
+                "teak",
+                "slatted",
+                "outdoor furniture"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 53380,
+                    "Version__LineworkBytes": 43052
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_9023",
+            "Asset__Name": "Lounge Sofa, Classical Teak 3 Seater",
+            "Asset__Category": "OutdoorFurniture",
+            "Asset__Series": "18_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__AssetData__.json",
+            "Asset__WidthMm": 2160,
+            "Asset__DepthMm": 879,
+            "Asset__HeightMm": 820,
+            "Asset__FootprintCentreMm": [
+                0,
+                -1
+            ],
+            "Asset__Keywords": [
+                "outdoor",
+                "living",
+                "lounge",
+                "sofa",
+                "classical",
+                "teak",
+                "seater",
+                "outdoor furniture"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 558072,
+                    "Version__LineworkBytes": 106148
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_9025",
+            "Asset__Name": "Lounge Sofa, Classical Teak 2 Seater",
+            "Asset__Category": "OutdoorFurniture",
+            "Asset__Series": "18_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__AssetData__.json",
+            "Asset__WidthMm": 1500,
+            "Asset__DepthMm": 879,
+            "Asset__HeightMm": 820,
+            "Asset__FootprintCentreMm": [
+                0,
+                -1
+            ],
+            "Asset__Keywords": [
+                "outdoor",
+                "living",
+                "lounge",
+                "sofa",
+                "classical",
+                "teak",
+                "seater",
+                "outdoor furniture"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 537160,
+                    "Version__LineworkBytes": 90016
+                }
+            }
+        },
+        {
+            "Asset__Id": "18_9031",
+            "Asset__Name": "Sun Lounger",
+            "Asset__Category": "OutdoorFurniture",
+            "Asset__Series": "18_9000",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__AssetData__.json",
+            "Asset__WidthMm": 810,
+            "Asset__DepthMm": 2190,
+            "Asset__HeightMm": 814,
+            "Asset__FootprintCentreMm": [
+                405,
+                1095
+            ],
+            "Asset__Keywords": [
+                "outdoor",
+                "living",
+                "sun",
+                "lounger",
+                "outdoor furniture"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 342476,
+                    "Version__LineworkBytes": 60500
+                }
+            }
+        },
+        {
             "Asset__Id": "19_4001",
             "Asset__Name": "Potted Plant, Exterior, Olive Tree",
             "Asset__Category": "PlantsAndDecor",
@@ -1253,6 +1427,81 @@
                     "Version__ThumbnailFile": "19_4100__DecorVases/19_4126__DecorArrangement__Interior__DiningTableCenterpiece__Type-01__0.0.1__Thumbnail__.webp",
                     "Version__MeshBytes": 1569472,
                     "Version__LineworkBytes": 172288
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4146",
+            "Asset__Name": "Decor Arrangement, Interior, Dining Table Centrepiece Urn And Hurricanes",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__AssetData__.json",
+            "Asset__WidthMm": 460,
+            "Asset__DepthMm": 460,
+            "Asset__HeightMm": 357,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "arrangement",
+                "interior",
+                "dining",
+                "table",
+                "centrepiece",
+                "urn",
+                "and",
+                "hurricanes",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 1049716,
+                    "Version__LineworkBytes": 233836
+                }
+            }
+        },
+        {
+            "Asset__Id": "19_4147",
+            "Asset__Name": "Decor Arrangement, Interior, Lounge Table Centrepiece Carafe Tray And Books",
+            "Asset__Category": "PlantsAndDecor",
+            "Asset__Series": "19_4100",
+            "Asset__Status": "Active",
+            "Asset__LatestVersion": "0.0.1",
+            "Asset__DataFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__AssetData__.json",
+            "Asset__WidthMm": 560,
+            "Asset__DepthMm": 340,
+            "Asset__HeightMm": 260,
+            "Asset__FootprintCentreMm": [
+                0,
+                0
+            ],
+            "Asset__Keywords": [
+                "decor",
+                "arrangement",
+                "interior",
+                "lounge",
+                "table",
+                "centrepiece",
+                "carafe",
+                "tray",
+                "and",
+                "books",
+                "plants and decor"
+            ],
+            "Asset__Versions": {
+                "0.0.1": {
+                    "Version__MeshFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__MeshModel__.glb",
+                    "Version__LineworkFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__LineworkModel__.glb",
+                    "Version__ThumbnailFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__Thumbnail__.webp",
+                    "Version__MeshBytes": 443472,
+                    "Version__LineworkBytes": 104384
                 }
             }
         },

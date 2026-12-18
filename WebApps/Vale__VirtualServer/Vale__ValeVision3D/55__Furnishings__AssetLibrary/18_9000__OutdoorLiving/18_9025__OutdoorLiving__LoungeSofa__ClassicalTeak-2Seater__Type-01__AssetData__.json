@@ -1,0 +1,74 @@
+{
+    "Asset__Id": "18_9025",
+    "Asset__Name": "Lounge Sofa, Classical Teak 2 Seater",
+    "Asset__Description": "Lounge Sofa, Classical Teak 2 Seater, 1500 x 879 x 820 mm (width, depth, height), from the core component library's 18__Objects__Furniture/18_9000__OutdoorLiving.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "18-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "18_9025",
+        "Identity__Set": "18",
+        "Identity__Series": "18_9000",
+        "Identity__SeriesFolder": "18_9000__OutdoorLiving",
+        "Identity__Category": "OutdoorFurniture",
+        "Identity__FileStem": "18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "18__Objects__Furniture/18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__W1500mm_x_D880mm__.skp",
+        "Source__DefinitionName": "18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__W1500mm_x_D880mm__",
+        "Source__FileSha256": "7b24ba47b1b6667b3d43f3a2d82c3213678c3b5b477e8332c7d4bff7746799df",
+        "Source__FileModified": "18-Dec-2026 11:42"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 1500,
+        "Size__DepthMm": 879,
+        "Size__HeightMm": 820
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -750,
+            -440,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            750,
+            439,
+            820
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            -1
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "outdoor",
+            "living",
+            "lounge",
+            "sofa",
+            "classical",
+            "teak",
+            "seater",
+            "outdoor furniture"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "18-Dec-2026",
+            "Version__MeshFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 537160,
+            "Version__LineworkBytes": 90016,
+            "Version__Triangles": 11148,
+            "Version__LineSegments": 2428,
+            "Version__SourceSha256": "7b24ba47b1b6667b3d43f3a2d82c3213678c3b5b477e8332c7d4bff7746799df",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

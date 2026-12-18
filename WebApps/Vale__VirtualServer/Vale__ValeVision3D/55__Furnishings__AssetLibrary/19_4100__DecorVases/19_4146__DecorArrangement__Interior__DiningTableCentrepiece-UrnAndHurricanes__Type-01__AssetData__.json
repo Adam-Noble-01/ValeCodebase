@@ -1,0 +1,76 @@
+{
+    "Asset__Id": "19_4146",
+    "Asset__Name": "Decor Arrangement, Interior, Dining Table Centrepiece Urn And Hurricanes",
+    "Asset__Description": "Decor Arrangement, Interior, Dining Table Centrepiece Urn And Hurricanes, 460 x 460 x 357 mm (width, depth, height), from the core component library's 19__Objects__InteriorDecor.",
+    "Asset__Meta": {
+        "Meta__Version": "0.0.1",
+        "Meta__Created": "18-Dec-2026",
+        "Meta__Author": "Adam Noble - Noble Architecture",
+        "Meta__Status": "Active"
+    },
+    "Asset__Identity": {
+        "Identity__Code": "19_4146",
+        "Identity__Set": "19",
+        "Identity__Series": "19_4100",
+        "Identity__SeriesFolder": "19_4100__DecorVases",
+        "Identity__Category": "PlantsAndDecor",
+        "Identity__FileStem": "19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01"
+    },
+    "Asset__Source": {
+        "Source__SketchUpFile": "19__Objects__InteriorDecor/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__Dia460mm_x_H360mm__.skp",
+        "Source__DefinitionName": "19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__Dia460mm_x_H360mm__",
+        "Source__FileSha256": "65a2a405fdd489ea1c9cc8c5b2d0780addc4aa3c586a7d1374c914ee53d49c71",
+        "Source__FileModified": "18-Dec-2026 10:57"
+    },
+    "Asset__Size": {
+        "Size__WidthMm": 460,
+        "Size__DepthMm": 460,
+        "Size__HeightMm": 357
+    },
+    "Asset__Placement": {
+        "Placement__BoundsMinMm": [
+            -230,
+            -230,
+            0
+        ],
+        "Placement__BoundsMaxMm": [
+            230,
+            230,
+            357
+        ],
+        "Placement__FootprintCentreMm": [
+            0,
+            0
+        ]
+    },
+    "Asset__Catalogue": {
+        "Catalogue__Keywords": [
+            "decor",
+            "arrangement",
+            "interior",
+            "dining",
+            "table",
+            "centrepiece",
+            "urn",
+            "and",
+            "hurricanes",
+            "plants and decor"
+        ]
+    },
+    "Asset__Versions": [
+        {
+            "Version__Number": "0.0.1",
+            "Version__Created": "18-Dec-2026",
+            "Version__MeshFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__MeshModel__.glb",
+            "Version__LineworkFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__LineworkModel__.glb",
+            "Version__ThumbnailFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__Thumbnail__.webp",
+            "Version__MeshBytes": 1049716,
+            "Version__LineworkBytes": 233836,
+            "Version__Triangles": 14500,
+            "Version__LineSegments": 4216,
+            "Version__SourceSha256": "65a2a405fdd489ea1c9cc8c5b2d0780addc4aa3c586a7d1374c914ee53d49c71",
+            "Version__GlbBuilderVersion": "2.16.7",
+            "Version__MaterialMode": "indexed_only"
+        }
+    ]
+}

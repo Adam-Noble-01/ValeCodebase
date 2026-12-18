@@ -281,6 +281,12 @@
         Vsm.El('Vsm__UrlConf').hidden = !Vsm__ShowConf;
         Vsm.El('Vsm__BtnUrlConf').textContent = Vsm__ShowConf ? 'Hide generated nginx' : 'Show generated nginx';
         Vsm.El('Vsm__UrlRoot').textContent = Vsm__Data.root;
+        var blEl = Vsm.El('Vsm__UrlBlacklist');
+        if (blEl) {
+            var n = Number(Vsm__Data.blacklist_count || 0);
+            blEl.innerHTML = (n ? '<b>' + n + ' active</b> (403 in nginx)' : 'none enabled') +
+                ' &middot; <code>' + Vsm.Esc(Vsm__Data.blacklist_rel || 'Server__UserAccountData/UserAccountData__IpBlacklist__.json') + '</code>';
+        }
     };
     // ------------------------------------------------------------
 

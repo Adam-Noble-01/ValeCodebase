@@ -31,6 +31,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 1.5.1 (ValeVision3D v2.99.68)
+// - Near-plane clipping in Na__VegOverlay__Polygon so large circular ground halos
+//   under sofas, tables and figures stay smoothly visible up close in Walk and Fly.
+//
 // 15-Dec-2026 - Version 1.5.0 (ValeVision3D v2.99.63)
 // - Added Line Tool 3D viewport primitives on the pen: lineMarker (ground/wall-plane
 //   CAD target reticle, spacing guide ring, node diamond and segment-insert badge),
@@ -385,17 +389,40 @@
 
     // HELPER FUNCTION | A Closed Shape Through World Points, Filled and Outlined
     // ------------------------------------------------------------
-    // style: { fill, colour, width, dash }. One point behind the camera and it is not drawn:
-    // this is for what stands in front of whoever is working.
+    // style: { fill, colour, width, dash }. Clipped cleanly at the camera near
+    // plane so large ground halos never wink out up close in Walk or Fly mode.
     // ------------------------------------------------------------
     function Na__VegOverlay__Polygon(points, style) {
-        const ctx = Na__VegOverlay__State.ctx;
+        if (!points || points.length < 3) return;
+        const state  = Na__VegOverlay__State;
+        const ctx    = state.ctx;
+        const camera = state.context.camera;
+        const limit  = -Na__VegOverlay__NEAR_M;
+        const camPts = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(camera.matrixWorldInverse));
+
+        let clipped = camPts;
+        if (!camera.isOrthographicCamera) {
+            clipped = [];
+            for (let i = 0; i < camPts.length; i++) {
+                const prev   = camPts[(i + camPts.length - 1) % camPts.length];
+                const curr   = camPts[i];
+                const prevIn = prev.z <= limit;
+                const currIn = curr.z <= limit;
+                if (prevIn !== currIn) {
+                    clipped.push(prev.clone().lerp(curr, (limit - prev.z) / (curr.z - prev.z)));
+                }
+                if (currIn) clipped.push(curr);
+            }
+            if (clipped.length < 3) return;
+        }
+
         ctx.beginPath();
-        for (let i = 0; i < points.length; i++) {
-            const screen = Na__VegOverlay__ToScreen(points[i][0], points[i][1], points[i][2]);
-            if (!screen) return;
-            if (i === 0) ctx.moveTo(screen.x, screen.y);
-            else ctx.lineTo(screen.x, screen.y);
+        for (let i = 0; i < clipped.length; i++) {
+            const proj = clipped[i].clone().applyMatrix4(camera.projectionMatrix);
+            const sx   = (proj.x * 0.5 + 0.5) * state.widthPx;
+            const sy   = (-proj.y * 0.5 + 0.5) * state.heightPx;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
         }
         ctx.closePath();
         if (style.fill) {

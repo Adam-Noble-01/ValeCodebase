@@ -53,6 +53,18 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   17-Dec-2026 - Version 0.17.5
+   - Sign-in screen clarity: unsigned loads of password-protected apps show as
+     "Sign-in screen" ("Loaded <App> sign-in screen (not signed in)") instead of
+     a green "Opened" badge, both for new ValeShared__Activity__ 1.2.5 events and
+     for historical ledger rows.
+   - Known devices (Server__UserAccountData/UserAccountData__KnownDevices__.json):
+     unsigned events matching a known IP/CIDR or DeviceId show that device's label
+     and category (e.g. "Employee's Device", "Office Network") instead of External
+     Guest; personal devices linked to the PC's user follow Hide my actions.
+   - IP blacklist (Server__UserAccountData/UserAccountData__IpBlacklist__.json):
+     blocked IPs carry a red Blocked badge and detail in the side panel.
+
    02-Dec-2026 - Version 0.17.3
    - ValeVision Detail Library (Detail Library v0.6.3's activity module): its
      page path names the app and a CAD file it hands out (source.download) is a
@@ -106,6 +118,9 @@
     var Vsm__Timer     = null;
     var Vsm__PeriodHtml = '';                                                  // <-- The fixed period options (the months follow)
     var Vsm__MyDevices = {};                                                   // <-- Device ids the PC's own person signed in on
+    var Vsm__KnownDevices = [];                                                // <-- 0.17.5: UserAccountData__KnownDevices__.json records
+    var Vsm__Blacklist = [];                                                   // <-- 0.17.5: UserAccountData__IpBlacklist__.json records
+    var Vsm__UsersByCode = {};                                                 // <-- USR code -> user summary from /api/activity
     var Vsm__Sorts     = {
         ledger : Vsm.SortState('Activity', { key: 'when', dir: -1 }),
         links  : Vsm.SortState('ActivityLinks', { key: 'created', dir: -1 }),
@@ -123,8 +138,9 @@
     var Vsm__MyDevicesMax = 200;                                               // <-- Remembered device ids at most (newest kept)
     var Vsm__Months     = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     var Vsm__Kinds      = {                                                    // <-- Badge colours borrowed from the lane badges
-        account  : { label: 'Account',  cls: 'kind-web' },
-        open     : { label: 'Opened',   cls: 'is-mirror' },
+        account  : { label: 'Account',        cls: 'kind-web' },
+        gate     : { label: 'Sign-in screen', cls: 'is-gate' },                // <-- 0.17.5: login page only (not signed in)
+        open     : { label: 'Opened',         cls: 'is-mirror' },
         save     : { label: 'Saved',    cls: 'lane-content' },
         link     : { label: 'Link',     cls: 'lane-userdata' },
         video    : { label: 'Video',    cls: 'is-custom' },
@@ -140,6 +156,96 @@
     var Vsm__AppRoutes  = { '/valevision/': 'ValeVision 3D', '/theia/': 'ValeVision Theia', '/project-gallery/': 'ValeVision Gallery',
                             '/help/': 'ValeVision Help', '/valespec/': 'ValeSpec', '/lantern-designer/': 'Lantern Designer',
                             '/detail-library/': 'ValeVision Detail Library' };
+    var Vsm__SignInOnlyApps = { 'ValeVision Gallery': true, 'Lantern Designer': true, 'ValeVision AURA': true, 'ValeSpec': true };
+    var Vsm__ClientLinkApps = { 'ValeVision 3D': true, 'ValeVision Theia': true, 'ValeVision Detail Library': true };
+    var Vsm__ClientLinkGateUtc = '2026-10-28T11:55:00Z';                       // <-- When ValeVision 3D / library gate went live
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Known Devices and IP Blacklist Matching (0.17.5)
+    // ------------------------------------------------------------
+    function Vsm__SetMeta(d) {
+        Vsm__KnownDevices = (d && Array.isArray(d.known_devices)) ? d.known_devices : [];
+        Vsm__Blacklist = (d && Array.isArray(d.blacklist)) ? d.blacklist : [];
+        Vsm__UsersByCode = {};
+        ((d && d.users) || []).forEach(function(u) { if (u && u.Code) Vsm__UsersByCode[u.Code] = u; });
+    }
+
+    function Vsm__Ipv4Int(ip) {
+        var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(ip || '').trim());
+        if (!m) return null;
+        var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+        if (a > 255 || b > 255 || c > 255 || d > 255) return null;
+        return (((a * 256 + b) * 256 + c) * 256 + d) >>> 0;
+    }
+
+    function Vsm__IpMatchesPattern(ip, pattern) {
+        var a = String(ip || '').trim().toLowerCase(), p = String(pattern || '').trim().toLowerCase();
+        if (!a || !p) return false;
+        if (a === p) return true;
+        var slash = p.indexOf('/');
+        if (slash < 0) return false;
+        var netIp = Vsm__Ipv4Int(p.slice(0, slash)), addrIp = Vsm__Ipv4Int(a), bits = Number(p.slice(slash + 1));
+        if (netIp == null || addrIp == null || isNaN(bits) || bits < 0 || bits > 32) return false;
+        if (bits === 0) return true;
+        var mask = (0xffffffff << (32 - bits)) >>> 0;
+        return ((addrIp & mask) >>> 0) === ((netIp & mask) >>> 0);
+    }
+
+    function Vsm__FindKnownDevice(e) {
+        if (!e) return null;
+        if (e._kd !== undefined) return e._kd;
+        var did = String(e.DeviceId || '').trim(), ip = String(e.Ip || '').trim(), i, d, j;
+        if (did) {
+            for (i = 0; i < Vsm__KnownDevices.length; i++) {
+                d = Vsm__KnownDevices[i];
+                if (d.Enabled === false) continue;
+                if (Array.isArray(d.DeviceIds) && d.DeviceIds.indexOf(did) >= 0) return { dev: d, by: 'device id' };
+            }
+        }
+        if (ip) {
+            for (i = 0; i < Vsm__KnownDevices.length; i++) {
+                d = Vsm__KnownDevices[i];
+                if (d.Enabled === false) continue;
+                var ips = d.IpAddresses || [];
+                for (j = 0; j < ips.length; j++) if (Vsm__IpMatchesPattern(ip, ips[j])) return { dev: d, by: 'IP' };
+            }
+        }
+        return null;
+    }
+
+    function Vsm__FindBlockedIp(ip) {
+        if (!ip) return null;
+        for (var i = 0; i < Vsm__Blacklist.length; i++) {
+            var b = Vsm__Blacklist[i];
+            if (b.Enabled === false) continue;
+            if (Vsm__IpMatchesPattern(ip, b.Address)) return b;
+        }
+        return null;
+    }
+
+    function Vsm__IsSignInScreen(e) {
+        if (!e) return false;
+        var a = String(e.Action || '');
+        if (a === 'app.signin-screen' || a === 'app.signin-resume') return true;
+        if (!e.User && !e.Link && (a === 'app.open' || a === 'app.resume')) {
+            if (Vsm__SignInOnlyApps[e.App]) return true;
+            if (Vsm__ClientLinkApps[e.App] && (!e.Project || String(e.Utc || '') >= Vsm__ClientLinkGateUtc)) return true;
+        }
+        return false;
+    }
+
+    function Vsm__DisplayText(e) {
+        if (!e) return '';
+        var a = String(e.Action || '');
+        if (a === 'app.signin-screen' || a === 'app.signin-resume') return e.Text || '';
+        if (Vsm__IsSignInScreen(e)) {
+            var verb = a === 'app.resume' ? 'Returned to ' : 'Loaded ';
+            var tail = e.Mode === 'Installed app' ? ' (installed app, not signed in)' : ' (not signed in)';
+            return verb + (e.App || 'app') + ' sign-in screen' + tail;
+        }
+        return e.Text || '';
+    }
     // ------------------------------------------------------------
 
 
@@ -161,7 +267,11 @@
     // ------------------------------------------------------------
     function Vsm__WhoKey(e) { return e.User ? 'u:' + e.User.Code : e.DeviceId ? 'd:' + e.DeviceId : 'ip:' + (e.Ip || '?'); }
 
-    function Vsm__WhoName(e) { return e.User ? (e.User.Name || e.User.Code) : 'External'; }
+    function Vsm__WhoName(e) {
+        if (e.User) return e.User.Name || e.User.Code;
+        var kd = Vsm__FindKnownDevice(e);
+        return kd ? kd.dev.Label : 'External';
+    }
 
     function Vsm__Level(code) {
         var lv = ((Vsm__Data && Vsm__Data.levels) || []).find(function(l) { return l.Code === code; });
@@ -171,6 +281,7 @@
     function Vsm__Kind(e) {
         var a = String(e.Action || '');
         if (e.Ok === false) return 'refused';
+        if (Vsm__IsSignInScreen(e)) return 'gate';
         if (/^account\./.test(a)) return 'account';
         if (/^link\./.test(a)) return 'link';
         if (/^(app|project)\.(open|resume|edit|switch)$|^(view|model|menu)\.open$|^(scene|drawing)\.view$|^view\.mode$/.test(a)) return 'open';
@@ -218,7 +329,9 @@
 
     function Vsm__IsMine(e) {
         if (e.User) return e.User.Code === Vsm__MeCode();
-        return !!(e.DeviceId && Vsm__MyDevices[e.DeviceId]);                   // <-- External, but one of my browsers: my own link test
+        if (e.DeviceId && Vsm__MyDevices[e.DeviceId]) return true;             // <-- External, but one of my browsers: my own link test
+        var kd = Vsm__FindKnownDevice(e);
+        return !!(kd && kd.dev.UserCode === Vsm__MeCode() && kd.dev.Category !== 'Office Network');   // <-- 0.17.5: my registered personal device
     }
 
     function Vsm__LearnMyDevices(events) {                                     // <-- Remembered, so a short period still knows them
@@ -251,8 +364,14 @@
             e._k = [e.Utc, e.Action, e.Ip, e.DeviceId, e.Target, i].join('|');  // <-- Survives a reload (selection)
             e._d = Vsm__Parse(e.Utc);
             e._t = e._d ? e._d.getTime() / 1000 : 0;
-            var u = e.User || {};
-            e._s = [u.Name, u.Code, u.Level, u.Role, u.Dept, e.User ? '' : 'external guest', e.App, e.Action, e.Text,
+            e._kd = undefined;
+            e._kd = Vsm__FindKnownDevice(e);
+            e._bl = Vsm__FindBlockedIp(e.Ip);
+            var u = e.User || {}, kd = e._kd ? e._kd.dev : null;
+            e._s = [u.Name, u.Code, u.Level, u.Role, u.Dept,
+                    e.User ? '' : (kd ? ['known device', kd.Code, kd.Label, kd.Category, kd.OwnerName, kd.UserCode, 'external'].join(' ') : 'external guest'),
+                    e._bl ? 'blocked blacklist ' + e._bl.Label : '',
+                    e.App, e.Action, e.Text, Vsm__DisplayText(e),
                     Vsm__KindLabel(e), e.Project, Vsm__ProjectText(e.Project), e.Target, e.Link, e.Ip, e.Country, e.Device,
                     e.DeviceId, e.Mode, e.Detail ? JSON.stringify(e.Detail) : ''].join(' ').toLowerCase();
         });
@@ -288,6 +407,8 @@
         if (f.hideMe && Vsm__IsMine(e)) return false;
         if (f.app && e.App !== f.app) return false;
         if (f.who === 'staff' && !e.User) return false;
+        if (f.who === 'known' && (e.User || !Vsm__FindKnownDevice(e))) return false;
+        if (f.who === 'external_unknown' && (e.User || Vsm__FindKnownDevice(e))) return false;
         if (f.who === 'external' && e.User) return false;
         if (f.who.indexOf('level:') === 0 && (!e.User || e.User.Level !== f.who.slice(6))) return false;
         if (f.kind && Vsm__Kind(e) !== f.kind) return false;
@@ -308,7 +429,9 @@
         }).join('');
         var who = Vsm.El('Vsm__ActWho'), keepWho = who.value;
         who.innerHTML = '<option value="">Everyone</option><option value="staff">Staff (signed in)</option>' +
-            '<option value="external">External (no sign-in)</option>' +
+            '<option value="known">Known devices (unsigned)</option>' +
+            '<option value="external_unknown">External (unknown guests)</option>' +
+            '<option value="external">External (all unsigned)</option>' +
             (Vsm__Data.levels || []).filter(function(l) { return l.Rank < 5; }).map(function(l) {
                 return '<option value="level:' + Vsm.Esc(l.Code) + '">' + Vsm.Esc(l.Rank + ' · ' + l.Name) + '</option>';
             }).join('');
@@ -338,11 +461,11 @@
     // MODULE CONSTANTS | Ledger Columns (the order Adam asked for; Date and Time sort together)
     // ------------------------------------------------------------
     var Vsm__LedgerCols = [
-        { key: 'user',    label: 'User',          val: function(e) { return e.User ? Vsm.SortValue(Vsm__WhoName(e)) : 'zzz external'; } },
-        { key: 'level',   label: 'Account type',  val: function(e) { return Vsm__Level(e.User && e.User.Level).Rank; } },
-        { key: 'role',    label: 'Role',          val: function(e) { return Vsm.SortValue(e.User && e.User.Role); } },
+        { key: 'user',    label: 'User',          val: function(e) { return e.User ? Vsm.SortValue(Vsm__WhoName(e)) : Vsm__FindKnownDevice(e) ? 'yy ' + Vsm.SortValue(Vsm__WhoName(e)) : 'zzz external'; } },
+        { key: 'level',   label: 'Account type',  val: function(e) { return e.User ? Vsm__Level(e.User.Level).Rank : Vsm__FindKnownDevice(e) ? 60 : 99; } },
+        { key: 'role',    label: 'Role',          val: function(e) { return Vsm.SortValue(Vsm__RoleText(e)); } },
         { key: 'app',     label: 'App',           val: function(e) { return Vsm.SortValue(e.App); } },
-        { key: 'action',  label: 'Action',        val: function(e) { return Vsm.SortValue(e.Text); } },
+        { key: 'action',  label: 'Action',        val: function(e) { return Vsm.SortValue(Vsm__DisplayText(e)); } },
         { key: 'project', label: 'Project',       val: function(e) { return Vsm.SortValue(e.Project); } },
         { key: 'detail',  label: 'Detail',        val: function(e) { return Vsm.SortValue(e.Target || e.Link); } },
         { key: 'when',    label: 'Date',          val: function(e) { return e._t; } },
@@ -473,14 +596,17 @@
             if (f.hideMe && Vsm__IsMine(e)) return;
             if (f.app && e.App !== f.app) return;
             if (f.who === 'staff' && !e.User) return;
+            if (f.who === 'known' && (e.User || !Vsm__FindKnownDevice(e))) return;
+            if (f.who === 'external_unknown' && (e.User || Vsm__FindKnownDevice(e))) return;
             if (f.who === 'external' && e.User) return;
             if (f.who.indexOf('level:') === 0 && (!e.User || e.User.Level !== f.who.slice(6))) return;
             var key = Vsm__WhoKey(e), p = map[key];
             if (!p) {
-                p = map[key] = { key: key, name: Vsm__WhoName(e), user: e.User || null, deviceId: e.DeviceId || '', events: 0,
+                p = map[key] = { key: key, name: Vsm__WhoName(e), user: e.User || null, kd: e._kd || null, deviceId: e.DeviceId || '', events: 0,
                                  apps: {}, projects: {}, ips: {}, devices: {}, countries: {}, links: {}, first: e, last: e };
                 order.push(key);
             }
+            if (!p.kd && e._kd) { p.kd = e._kd; p.name = Vsm__WhoName(e); }
             p.events += 1;
             if (e.App) p.apps[e.App] = true;
             if (e.Project) p.projects[e.Project] = true;
@@ -492,8 +618,9 @@
             if (e._t > p.last._t) p.last = e;
         });
         return order.map(function(k) {
-            var p = map[k];
-            p._s = [p.name, p.user && p.user.Code, p.user && p.user.Level, p.user && p.user.Role, p.deviceId,
+            var p = map[k], kd = p.kd ? p.kd.dev : null;
+            p._s = [p.name, p.user && p.user.Code, p.user && p.user.Level, p.user && p.user.Role,
+                    kd && kd.Code, kd && kd.Label, kd && kd.Category, kd && kd.OwnerName, p.deviceId,
                     Object.keys(p.apps).join(' '), Object.keys(p.projects).join(' '), Object.keys(p.ips).join(' '),
                     Object.keys(p.devices).join(' '), Object.keys(p.countries).join(' '), Object.keys(p.links).join(' ')].join(' ').toLowerCase();
             return p;
@@ -501,9 +628,9 @@
     }
 
     var Vsm__PeopleCols = [
-        { key: 'person',   label: 'User',         val: function(p) { return p.user ? Vsm.SortValue(p.name) : 'zzz external'; } },
-        { key: 'level',    label: 'Account type', val: function(p) { return Vsm__Level(p.user && p.user.Level).Rank; } },
-        { key: 'role',     label: 'Role',         val: function(p) { return Vsm.SortValue(p.user && p.user.Role); } },
+        { key: 'person',   label: 'User',         val: function(p) { return p.user ? Vsm.SortValue(p.name) : p.kd ? 'yy ' + Vsm.SortValue(p.name) : 'zzz external'; } },
+        { key: 'level',    label: 'Account type', val: function(p) { return p.user ? Vsm__Level(p.user.Level).Rank : p.kd ? 60 : 99; } },
+        { key: 'role',     label: 'Role',         val: function(p) { return Vsm.SortValue(Vsm__RoleText({ User: p.user, _kd: p.kd })); } },
         { key: 'apps',     label: 'Apps',         val: function(p) { return Object.keys(p.apps).length; } },
         { key: 'events',   label: 'Events',       val: function(p) { return p.events; } },
         { key: 'projects', label: 'Projects',     val: function(p) { return Object.keys(p.projects).length; } },
@@ -526,12 +653,38 @@
     function Vsm__WhoHtml(e) {
         if (e.User) return '<b>' + Vsm.Esc(Vsm__WhoName(e)) + '</b>';
         var tag = e.DeviceId ? '#' + e.DeviceId.slice(-4) : '';
+        var kd = Vsm__FindKnownDevice(e);
+        if (kd) {
+            var d = kd.dev, office = d.Category === 'Office Network';
+            var tip = d.Label + ' (' + d.Category + (d.OwnerName ? ' · ' + d.OwnerName : '') + ' · matched by ' + kd.by + ')';
+            return '<span class="Vsm__Chip ' + (office ? 'is-office' : 'is-known') + '" title="' + Vsm.Esc(tip) + '">' +
+                   (office ? 'Office' : 'Known') + '</span> <b>' + Vsm.Esc(d.Label) + '</b>' +
+                   (tag ? ' <span class="Vsm__Muted" title="Device ' + Vsm.Esc(e.DeviceId) + '">' + Vsm.Esc(tag) + '</span>' : '');
+        }
         return '<span class="Vsm__Chip" title="No sign-in: a client or guest">External</span>' +
                (tag ? ' <span class="Vsm__Muted" title="Device ' + Vsm.Esc(e.DeviceId) + '">' + Vsm.Esc(tag) + '</span>' : '');
     }
 
-    function Vsm__LevelHtml(user) {
-        return user ? Vsm.Esc(Vsm__Level(user.Level).Name) : '<span class="Vsm__Muted">Guest</span>';
+    function Vsm__LevelHtml(e) {
+        if (e && e.User) return Vsm.Esc(Vsm__Level(e.User.Level).Name);
+        var kd = Vsm__FindKnownDevice(e);
+        if (kd) return Vsm.Esc(kd.dev.Category || "Employee's Device");
+        return '<span class="Vsm__Muted">Guest</span>';
+    }
+
+    function Vsm__RoleText(e) {
+        if (e && e.User) return e.User.Role || '';
+        var kd = Vsm__FindKnownDevice(e);
+        if (!kd) return '';
+        var linked = kd.dev.UserCode ? Vsm__UsersByCode[kd.dev.UserCode] : null;
+        if (linked) return [linked.Name, linked.Role].filter(Boolean).join(' · ');
+        return kd.dev.OwnerName && kd.dev.OwnerName !== kd.dev.Label ? kd.dev.OwnerName : '';
+    }
+
+    function Vsm__RoleHtml(e) {
+        if (e && e.User) return Vsm.Esc(e.User.Role || '');
+        var text = Vsm__RoleText(e);
+        return text ? '<span class="Vsm__Muted">' + Vsm.Esc(text) + '</span>' : '';
     }
 
     function Vsm__ProjectHtml(id) {
@@ -544,7 +697,10 @@
     }
 
     function Vsm__IpHtml(e) {
-        return e && e.Ip ? '<code>' + Vsm.Esc(e.Ip) + '</code>' + (e.Country ? ' <span class="Vsm__Muted">' + Vsm.Esc(e.Country) + '</span>' : '') : '';
+        if (!e || !e.Ip) return '';
+        var bl = e._bl !== undefined ? e._bl : Vsm__FindBlockedIp(e.Ip);
+        var badge = bl ? '<span class="Vsm__Badge is-blocked" title="Blocked in nginx: ' + Vsm.Esc((bl.Label || '') + (bl.Reason ? ' · ' + bl.Reason : '')) + '">Blocked</span>' : '';
+        return '<code>' + Vsm.Esc(e.Ip) + '</code>' + (e.Country ? ' <span class="Vsm__Muted">' + Vsm.Esc(e.Country) + '</span>' : '') + badge;
     }
 
     function Vsm__Head(cols, sort) {
@@ -572,11 +728,11 @@
                 var many = r.n > 1 ? ' <span class="Vsm__Muted" title="' + r.n + ' times, from ' + Vsm.Esc(Vsm__Stamp(r.first._d)) + '">×' + r.n + '</span>' : '';
                 return '<tr data-row="' + i + '" class="Vsm__ActRow' + (e.Ok === false ? ' is-refused' : '') + (sel === e._k ? ' is-selected' : '') + '">' +
                     '<td>' + Vsm__WhoHtml(e) + '</td>' +
-                    '<td>' + Vsm__LevelHtml(e.User) + '</td>' +
-                    '<td>' + Vsm.Esc(e.User ? e.User.Role : '') + '</td>' +
+                    '<td>' + Vsm__LevelHtml(e) + '</td>' +
+                    '<td>' + Vsm__RoleHtml(e) + '</td>' +
                     '<td>' + Vsm.Esc(e.App) + '</td>' +
                     '<td class="Vsm__ActText"><span class="Vsm__Badge ' + Vsm__Kinds[kind].cls + '">' + Vsm.Esc(Vsm__KindLabel(e)) + '</span> ' +
-                        Vsm.Esc(e.Text) + many + '</td>' +
+                        Vsm.Esc(Vsm__DisplayText(e)) + many + '</td>' +
                     '<td>' + Vsm__ProjectHtml(e.Project) + '</td>' +
                     '<td class="Vsm__ActText">' + Vsm.Esc(e.Target || '') + (e.Target && e.Link ? ' ' : '') + Vsm__LinkHtml(e.Link) + '</td>' +
                     '<td>' + Vsm.Esc(Vsm__Day(e._d)) + '</td>' +
@@ -643,18 +799,20 @@
         Vsm__Rows = list.slice(0, Vsm__RowLimit);
         var keys = function(o) { return Object.keys(o); };
         Vsm.El('Vsm__ActTable').innerHTML = Vsm__Head(Vsm__PeopleCols, sort) + '<tbody>' + Vsm__Rows.map(function(p, i) {
-            var ips = keys(p.ips), devs = keys(p.devices);
+            var ips = keys(p.ips), devs = keys(p.devices), ref = { User: p.user, DeviceId: p.deviceId, Ip: ips[0] || '', _kd: p.kd };
+            var anyBlocked = ips.some(function(ip) { return !!Vsm__FindBlockedIp(ip); });
             return '<tr data-row="' + i + '" class="Vsm__ActRow" title="Show this ' + (p.user ? 'person' : 'device') + '’s activity">' +
-                '<td>' + Vsm__WhoHtml(p.user ? { User: p.user } : { DeviceId: p.deviceId }) + (p.user ? ' <span class="Vsm__Muted">' + Vsm.Esc(p.user.Code) + '</span>' : '') + '</td>' +
-                '<td>' + Vsm__LevelHtml(p.user) + '</td>' +
-                '<td>' + Vsm.Esc(p.user ? p.user.Role : '') + '</td>' +
+                '<td>' + Vsm__WhoHtml(ref) + (p.user ? ' <span class="Vsm__Muted">' + Vsm.Esc(p.user.Code) + '</span>' : '') + '</td>' +
+                '<td>' + Vsm__LevelHtml(ref) + '</td>' +
+                '<td>' + Vsm__RoleHtml(ref) + '</td>' +
                 '<td>' + keys(p.apps).map(function(a) { return '<span class="Vsm__Chip">' + Vsm.Esc(a.replace(/^ValeVision /, '')) + '</span>'; }).join('') + '</td>' +
                 '<td>' + p.events + '</td>' +
                 '<td>' + keys(p.projects).length + '</td>' +
                 '<td>' + Vsm.Esc(Vsm__Day(p.first._d) + ' ' + Vsm__Clock(p.first._d)) + '</td>' +
                 '<td>' + Vsm.Esc(Vsm__Day(p.last._d) + ' ' + Vsm__Clock(p.last._d)) + '</td>' +
                 '<td title="' + Vsm.Esc(ips.join(', ')) + '"><code>' + Vsm.Esc(ips[0] || '') + '</code>' + (ips.length > 1 ? ' <span class="Vsm__Muted">+' + (ips.length - 1) + '</span>' : '') +
-                    (keys(p.countries).length ? ' <span class="Vsm__Muted">' + Vsm.Esc(keys(p.countries).join(' ')) + '</span>' : '') + '</td>' +
+                    (keys(p.countries).length ? ' <span class="Vsm__Muted">' + Vsm.Esc(keys(p.countries).join(' ')) + '</span>' : '') +
+                    (anyBlocked ? '<span class="Vsm__Badge is-blocked">Blocked</span>' : '') + '</td>' +
                 '<td title="' + Vsm.Esc(devs.join(', ')) + '">' + Vsm.Esc(devs[0] || '') + (devs.length > 1 ? ' <span class="Vsm__Muted">+' + (devs.length - 1) + '</span>' : '') + '</td>' +
                 '</tr>';
         }).join('') + Vsm__More(Vsm__Rows.length, list.length, Vsm__PeopleCols.length) +
@@ -740,8 +898,9 @@
     function Vsm__Is(action) { return function(e) { return e.Action === action; }; }
 
     var Vsm__InsFeatures = [                                                   // <-- [what it reads as, the action to find in the ledger, the test]
-        ['Opened an app',                'app.open',          Vsm__Is('app.open')],
-        ['Opened a 3D model',            'model.open',        Vsm__Is('model.open')],
+        ['Opened an app',                    'app.open',          function(e) { return e.Action === 'app.open' && !Vsm__IsSignInScreen(e); }],
+        ['Reached sign-in screen (unsigned)','sign-in screen',    Vsm__IsSignInScreen],
+        ['Opened a 3D model',                'model.open',        Vsm__Is('model.open')],
         ['Viewed a presentation scene',  'scene.view',        Vsm__Is('scene.view')],
         ['Exported an image',            'image.export',      Vsm__Is('image.export')],
         ['Exported a drawing PDF',       'drawing.export',    Vsm__Is('drawing.export')],
@@ -794,7 +953,7 @@
             var d = e.Detail || {};
             switch (e.Action) {
                 case 'link.open':         g.opens += 1; break;
-                case 'app.open':          g.visits += 1; break;
+                case 'app.open':          if (!Vsm__IsSignInScreen(e)) g.visits += 1; break;
                 case 'visit.summary':     g.seconds += Number(d.Seconds) || 0; g.active += Number(d.ActiveSeconds) || 0; break;
                 case 'image.export':      g.exports += 1; break;
                 case 'scene.view':        g.scenes += 1; break;
@@ -1146,6 +1305,8 @@
             (appList ? '<h3>Apps</h3><div class="Vsm__Levels">' + appList + '</div>' : '') +
             '<h3>Files</h3>' + Vsm__Dl([
                 ['Ledger', '<code>' + Vsm.Esc(Vsm__Data.rel) + '</code>'],
+                ['Known devices', Vsm__KnownDevices.filter(function(d) { return d.Enabled !== false; }).length + ' active · <code>' + Vsm.Esc(Vsm__Data.known_devices_rel || 'Server__UserAccountData/UserAccountData__KnownDevices__.json') + '</code>'],
+                ['IP blacklist', Vsm__Blacklist.filter(function(b) { return b.Enabled !== false; }).length + ' active · <code>' + Vsm.Esc(Vsm__Data.blacklist_rel || 'Server__UserAccountData/UserAccountData__IpBlacklist__.json') + '</code>'],
                 ['This PC', files.count ? files.count + ' day file(s), ' + Vsm.Mb(files.bytes) + ', ' + Vsm.Esc(files.first) + ' to ' + Vsm.Esc(files.last) : 'none yet'],
                 ['Archives', zips || 'none yet: each month is zipped once all its days are ' + (Vsm__Data.keep_days || 365) + ' days old'],
                 ['Audit cache', '<code>' + Vsm.Esc(Vsm__Data.audit_cache || '') + '</code>'],
@@ -1160,22 +1321,32 @@
     // SUB FUNCTION | One Event
     // ------------------------------------------------------------
     function Vsm__SideEvent(row) {
-        var e = row.e, u = e.User;
+        var e = row.e, u = e.User, kd = Vsm__FindKnownDevice(e), bl = e._bl !== undefined ? e._bl : Vsm__FindBlockedIp(e.Ip);
+        var legacyGate = Vsm__IsSignInScreen(e) && e.Action !== 'app.signin-screen' && e.Action !== 'app.signin-resume';
         var detail = e.Detail ? Object.keys(e.Detail).map(function(k) {
             var v = e.Detail[k];
             return [k, Vsm.Esc(Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v))];
         }) : [];
-        return '<h3>' + Vsm.Esc(e.Text) + '</h3>' + Vsm__Dl([
+        var kdText = kd ? '<b>' + Vsm.Esc(kd.dev.Label) + '</b> (' + Vsm.Esc(kd.dev.Category) +
+            (kd.dev.OwnerName ? ' · ' + Vsm.Esc(kd.dev.OwnerName) : '') +
+            (kd.dev.UserCode ? ' · ' + Vsm.Esc(kd.dev.UserCode) : '') +
+            ' · matched by ' + Vsm.Esc(kd.by) + ')' + (kd.dev.Note ? '<div class="Vsm__Muted">' + Vsm.Esc(kd.dev.Note) + '</div>' : '') : '';
+        var blText = bl ? '<span class="Vsm__Warn">Blocked in nginx (403)</span> · ' + Vsm.Esc(bl.Label || bl.Address) +
+            (bl.Reason ? '<div class="Vsm__Muted">' + Vsm.Esc(bl.Reason) + (bl.AddedDate ? ' (' + Vsm.Esc(bl.AddedDate) + ')' : '') + '</div>' : '') : '';
+        return '<h3>' + Vsm.Esc(Vsm__DisplayText(e)) + '</h3>' + Vsm__Dl([
                 ['When', Vsm.Esc(Vsm__Stamp(e._d)) + (row.n > 1 ? ' <span class="Vsm__Muted">(×' + row.n + ' since ' + Vsm.Esc(Vsm__Clock(row.first._d)) + ')</span>' : '')],
                 ['UTC', '<code>' + Vsm.Esc(e.Utc) + '</code>'],
                 ['User', u ? Vsm.Esc(u.Name) + ' <span class="Vsm__Muted">' + Vsm.Esc(u.Code) + '</span>' : Vsm__WhoHtml(e)],
-                ['Account', u ? Vsm.Esc(Vsm__Level(u.Level).Name + (u.Role ? ' · ' + u.Role : '') + (u.Dept ? ' · ' + u.Dept : '')) : 'Guest (no sign-in)'],
+                ['Account', u ? Vsm.Esc(Vsm__Level(u.Level).Name + (u.Role ? ' · ' + u.Role : '') + (u.Dept ? ' · ' + u.Dept : '')) : (kd ? Vsm.Esc(kd.dev.Category) + ' (no sign-in)' : 'Guest (no sign-in)')],
+                ['Known device', kdText],
                 ['App', Vsm.Esc(e.App)],
-                ['Action', '<code>' + Vsm.Esc(e.Action) + '</code>' + (e.Ok === false ? ' <span class="Vsm__Warn">refused</span>' : '')],
+                ['Action', '<code>' + Vsm.Esc(e.Action) + '</code>' + (e.Ok === false ? ' <span class="Vsm__Warn">refused</span>' : '') +
+                    (legacyGate ? '<div class="Vsm__Muted">Recorded before 17-Dec-2026 as app.open; the visitor was not signed in and saw only the sign-in screen.</div>' : '')],
                 ['Project', e.Project ? '<code>' + Vsm.Esc(e.Project) + '</code>' : ''],
                 ['Detail', Vsm.Esc(e.Target || '')],
                 ['Link', e.Link ? '<code>' + Vsm.Esc(e.Link) + '</code>' : ''],
-                ['IP address', e.Ip ? '<code>' + Vsm.Esc(e.Ip) + '</code>' + (e.Country ? ' · ' + Vsm.Esc(e.Country) : '') : ''],
+                ['IP address', Vsm__IpHtml(e)],
+                ['IP blacklist', blText],
                 ['Device', Vsm.Esc((e.Device || '') + (e.Mode ? ' · ' + e.Mode : ''))],
                 ['Device id', e.DeviceId ? '<code>' + Vsm.Esc(e.DeviceId) + '</code>' : '']].concat(detail)) +
             '<div class="Vsm__ActFind">' +
@@ -1271,6 +1442,7 @@
             return r.json();
         }).then(function(d) {
             if (!d.ok) throw new Error(d.error || 'no data');
+            Vsm__SetMeta(d);
             Vsm__Prepare(d.events || []);
             Vsm__LearnMyDevices(d.events || []);
             Vsm__Data = d;
@@ -1414,16 +1586,21 @@
     // they signed in on, remembered in Vsm__ActivityMyDevices).
     // ------------------------------------------------------------
     Activity.Shared = {
-        Kinds         : Vsm__Kinds,
-        Features      : Vsm__InsFeatures,
-        Kind          : Vsm__Kind,
-        KindLabel     : Vsm__KindLabel,
-        WhoKey        : Vsm__WhoKey,
-        WhoName       : Vsm__WhoName,
-        ProjectText   : Vsm__ProjectText,
-        MeCode        : Vsm__MeCode,
-        IsMine        : Vsm__IsMine,
-        LearnMyDevices: Vsm__LearnMyDevices
+        Kinds          : Vsm__Kinds,
+        Features       : Vsm__InsFeatures,
+        Kind           : Vsm__Kind,
+        KindLabel      : Vsm__KindLabel,
+        WhoKey         : Vsm__WhoKey,
+        WhoName        : Vsm__WhoName,
+        ProjectText    : Vsm__ProjectText,
+        MeCode         : Vsm__MeCode,
+        IsMine         : Vsm__IsMine,
+        LearnMyDevices : Vsm__LearnMyDevices,
+        SetMeta        : Vsm__SetMeta,
+        FindKnownDevice: Vsm__FindKnownDevice,
+        FindBlockedIp  : Vsm__FindBlockedIp,
+        IsSignInScreen : Vsm__IsSignInScreen,
+        DisplayText    : Vsm__DisplayText
     };
     // ------------------------------------------------------------
 

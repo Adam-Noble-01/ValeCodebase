@@ -73,6 +73,14 @@ ENVIRONMENT:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+17-Dec-2026 - Version 1.2.5
+- Sign-in screen clarity (Adam): when an unsigned visitor loads a sign-in-only app
+  (gallery, lantern, aura, valespec) or a client-link app without a share token
+  (valevision3d, theia, detaillibrary), app.open / app.resume is recorded as
+  app.signin-screen / app.signin-resume ("Loaded <App> sign-in screen (not signed in)")
+  instead of "Opened <App>", so scanners and logged-out browsers never look as though
+  they bypassed the password.
+
 02-Dec-2026 - Version 1.2.4
 - A browser's report may carry a share link's token prefix (NA__ACTIVITY__TOKEN_PREFIX,
   8 to 15 characters) as well as a whole token: the Detail Library's page sends the
@@ -174,10 +182,16 @@ NA__ACTIVITY__APPS                = {"gallery": "ValeVision Gallery", "valevisio
                                      "valespec": "ValeSpec", "lantern": "Lantern Designer",
                                      "aura": "ValeVision AURA", "detaillibrary": "ValeVision Detail Library"}
 
+# Apps that require sign-in before any data loads (unsigned app.open records the sign-in screen, not an open)
+NA__ACTIVITY__SIGNIN_ONLY_APPS    = {"gallery", "lantern", "aura", "valespec"}
+NA__ACTIVITY__CLIENT_LINK_APPS    = {"valevision3d", "theia", "detaillibrary"} # <-- Sign-in required unless ?share= token is present
+
 # What a browser may report, and how it reads in the ledger ({app}, {target} filled in)
 NA__ACTIVITY__CLIENT_ACTIONS      = {
-    "app.open"     : "Opened {app}",
-    "app.resume"   : "Came back to {app}",
+    "app.open"          : "Opened {app}",
+    "app.resume"        : "Came back to {app}",
+    "app.signin-screen" : "Loaded {app} sign-in screen (not signed in)",
+    "app.signin-resume" : "Returned to {app} sign-in screen (not signed in)",
     "project.open" : "Opened a project",
     "view.open"    : "Opened {target}",
     "view.mode"    : "Switched to {target}",
@@ -569,7 +583,8 @@ def Na__Activity__Throttled(addr: str) -> bool:
 @Na__Activity__Blueprint.post("/")
 def Na__Activity__ClientEvent():
     body = request.get_json(silent=True) or {}
-    app_name = NA__ACTIVITY__APPS.get(str(body.get("app") or ""))
+    app_key = str(body.get("app") or "")
+    app_name = NA__ACTIVITY__APPS.get(app_key)
     action = str(body.get("action") or "")
     template = NA__ACTIVITY__CLIENT_ACTIONS.get(action)
     if not app_name or not template:
@@ -587,16 +602,24 @@ def Na__Activity__ClientEvent():
     if isinstance(body.get("detail"), dict):
         detail.update({str(k)[:30]: v for k, v in list(body["detail"].items())[:6]
                        if isinstance(v, (str, int, float, bool))})
+    link = str(body.get("link") or "")
+    link = link if NA__ACTIVITY__TOKEN.match(link) or NA__ACTIVITY__TOKEN_PREFIX.match(link) else ""
+    cut = NA__ACTIVITY__LINK_PREFIX_APPS.get(app_key)
+    if cut:
+        link = link[:cut]                                                      # <-- 1.2.4: never a Detail Library link's whole key
+    user_rec = Na__Auth__CurrentRecord()
+    if user_rec is None and action in ("app.open", "app.resume"):
+        gated = (app_key in NA__ACTIVITY__SIGNIN_ONLY_APPS) or (app_key in NA__ACTIVITY__CLIENT_LINK_APPS and not link)
+        if gated:                                                              # <-- 1.2.5: only the login page loaded; never bypassed the password
+            action = "app.signin-screen" if action == "app.open" else "app.signin-resume"
+            template = NA__ACTIVITY__CLIENT_ACTIONS[action]
     text = template.format(app=app_name, target=target or "a view")
     if action == "app.open" and mode == "Installed app":
         text += " (installed app)"
-    link = str(body.get("link") or "")
-    link = link if NA__ACTIVITY__TOKEN.match(link) or NA__ACTIVITY__TOKEN_PREFIX.match(link) else ""
-    cut = NA__ACTIVITY__LINK_PREFIX_APPS.get(str(body.get("app") or ""))
-    if cut:
-        link = link[:cut]                                                      # <-- 1.2.4: never a Detail Library link's whole key
+    elif action == "app.signin-screen" and mode == "Installed app":
+        text = f"Loaded {app_name} sign-in screen (installed app, not signed in)"
     Na__Activity__Record(app_name, action, text, project=project, target=target if "{target}" not in template else "",
-                         link=link, detail=detail or None, mode=mode)
+                         link=link, detail=detail or None, user_rec=user_rec, mode=mode)
     return jsonify({"ok": True})
 # ---------------------------------------------------------------
 

@@ -34,6 +34,11 @@ DESCRIPTION:
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+17-Dec-2026 - Version 0.17.5
+- IP blacklist, known devices and sign-in screen clarity: /api/routes reports the active IP blacklist count
+  and validates UserAccountData__IpBlacklist__.json; /api/activity carries blacklist and known_devices for
+  tabs 05 and 06.
+
 08-Dec-2026 - Version 0.17.4
 - The engine's API restart: a push or undo that changes an API's Python code restarts its vale@ service.
   The row note says "restarted vale@<App>" or "RESTART FAILED vale@<App>" (Na__Server__RestartText).
@@ -151,7 +156,7 @@ from pathlib import Path
 # -----------------------------------------------------------------------------
 
 NA__SERVER__APP_ROOT_PATH         = Path(__file__).resolve().parent
-NA__SERVER__VERSION               = "0.17.4"                               # <-- Keep equal to Vsm.PageVersion in Ui__Core__.js
+NA__SERVER__VERSION               = "0.17.5"                               # <-- Keep equal to Vsm.PageVersion in Ui__Core__.js
 NA__SERVER__DEFAULT_PORT          = 8020
 NA__SERVER__ENTRY_FILE            = "VirtualServerManager__App__.html"
 NA__SERVER__ROOT_FILES            = (NA__SERVER__ENTRY_FILE,                   # <-- Served from the app root
@@ -435,6 +440,10 @@ def Na__Server__Routes() -> dict:
     cfg = Na__Engine.Na__Config__Load()
     routes = Na__Engine.Na__Routes__Load()
     errors = Na__Engine.Na__Routes__Validate(routes, cfg)
+    bl_doc = Na__Engine.Na__Blacklist__Load(cfg)
+    if bl_doc is not None:
+        errors += [f"IP blacklist: {e}" for e in Na__Engine.Na__Blacklist__Validate(bl_doc)]
+    bl_active = Na__Engine.Na__Blacklist__ActiveEntries(cfg)
     conf = Na__Engine.Na__Routes__Render(routes, cfg) if not errors else ""
     digest = __import__("hashlib").sha256(conf.encode("utf-8")).hexdigest()[:12] if conf else ""
     mirror = Path(cfg["Local"]["MirrorRoot"])
@@ -448,7 +457,9 @@ def Na__Server__Routes() -> dict:
                 if pages:
                     apps.append({"folder": f"{d.name}/{sub.name}", "entries": pages})
     return {"routes": routes, "errors": errors, "conf": conf, "hash": digest, "apps": apps,
-            "root": cfg["Server"]["Root"], "applied": routes.get("Applied", {})}
+            "root": cfg["Server"]["Root"], "applied": routes.get("Applied", {}),
+            "blacklist_count": len(bl_active),
+            "blacklist_rel": f"{Na__Engine.NA__USERS__DIR}/{Na__Engine.NA__BLACKLIST__FILE}"}
 # ---------------------------------------------------------------
 
 # FUNCTION | Run One Engine Job (serialised)

@@ -292,6 +292,22 @@
         background                         : #eef3f8;
     }
 
+    #naFurnishingsGizmoMove {
+        cursor                             : grab;
+    }
+
+    #naFurnishingsGizmoMove:active {
+        cursor                             : grabbing;
+    }
+
+    #naFurnishingsGizmoRotate {
+        cursor                             : grab;
+    }
+
+    #naFurnishingsGizmoRotate:active {
+        cursor                             : ew-resize;
+    }
+
     .na-furn-gizmo__btn--off {
         border-color                       : rgba(163, 50, 42, 0.28);
         background                         : rgba(163, 50, 42, 0.10);

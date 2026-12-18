@@ -456,13 +456,35 @@
 
         {
             "Na__Hotkey__Id"          : "vegetation_redo",
-            "Na__Hotkey__ToolKey" : "Redo",
+            "Na__Hotkey__ToolKey"     : "Redo",
             "Na__Hotkey__AltKey"      : false,
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : false,
             "Na__Hotkey__Advanced"    : true,
             "Na__Hotkey__Action"      : "ValeVision__Vegetation__Contextual",
             "Na__Hotkey__Description" : "Vegetation: redo, while a vegetation panel is open"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "scene_assets_copy_paste",
+            "Na__Hotkey__ToolKey"     : "Copy, Paste",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Advanced"    : true,
+            "Na__Hotkey__Action"      : "ValeVision__SceneAssets__Contextual",
+            "Na__Hotkey__Description" : "Scene assets: copy and paste the selected single plant, person or piece of furniture while its panel is open"
+        },
+
+        {
+            "Na__Hotkey__Id"          : "scene_assets_duplicate",
+            "Na__Hotkey__ToolKey"     : "Duplicate",
+            "Na__Hotkey__AltKey"      : false,
+            "Na__Hotkey__ShiftKey"    : false,
+            "Na__Hotkey__CtrlKey"     : false,
+            "Na__Hotkey__Advanced"    : true,
+            "Na__Hotkey__Action"      : "ValeVision__SceneAssets__Contextual",
+            "Na__Hotkey__Description" : "Scene assets: duplicate the selected single plant, person or piece of furniture beside itself while its panel is open"
         }
 
     ],
@@ -728,7 +750,7 @@
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : true,
             "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Copy",
-            "Na__Hotkey__Description" : "Copy the selected plan label"
+            "Na__Hotkey__Description" : "Copy the selected single plant, person, piece of furniture or plan label"
         },
 
         {
@@ -738,7 +760,7 @@
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : true,
             "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Paste",
-            "Na__Hotkey__Description" : "Paste the copied plan label"
+            "Na__Hotkey__Description" : "Paste the copied single plant, person, piece of furniture or plan label"
         },
 
         {
@@ -748,7 +770,7 @@
             "Na__Hotkey__ShiftKey"    : false,
             "Na__Hotkey__CtrlKey"     : true,
             "Na__Hotkey__Action"      : "ValeVision__ToolKeys__Duplicate",
-            "Na__Hotkey__Description" : "Copy the selected person or piece of furniture"
+            "Na__Hotkey__Description" : "Duplicate the selected single plant, person or piece of furniture beside itself"
         },
 
         {

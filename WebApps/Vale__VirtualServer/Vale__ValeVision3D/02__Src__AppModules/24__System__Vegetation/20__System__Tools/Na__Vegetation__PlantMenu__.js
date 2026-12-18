@@ -30,6 +30,11 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 17-Dec-2026 - Version 1.4.0 (ValeVision3D v2.99.69)
+// - Added shared single-plant Ctrl+C (Copy), Ctrl+V (Paste) and Ctrl+D
+//   (Duplicate) clipboard and non-overlapping fan-out helpers (ground and Wall
+//   Vine aware), exposed in both the right-click menu and the Asset Browser.
+//
 // 15-Dec-2026 - Version 1.3.0 (ValeVision3D v2.99.55)
 // - Wall Vine support: Copy slides along the wall tangent so copies stay flush to masonry,
 //   Swap tiles filter to Wall Vines for wall plants (and ground plants for ground plants),
@@ -68,6 +73,7 @@
     import { Na__VegBrush__WallBasis } from '../01__Core__Engine/Na__Vegetation__BrushModel__.js';
     import { Na__SceneChanges__OwnerLines } from '../../22__System__SceneAssets/Na__SceneAssets__ChangesPanel__.js';
     import {
+        Na__VegRun__EnsureRecipe,
         Na__VegRun__GetContext,
         Na__VegRun__GetLayer,
         Na__VegRun__GetSceneData,
@@ -81,7 +87,8 @@
     import {
         Na__VegShell__BeforeChange,
         Na__VegShell__Config,
-        Na__VegShell__MarkChanged
+        Na__VegShell__MarkChanged,
+        Na__VegShell__Toast
     } from '../10__Ui__Panels/Na__Vegetation__PanelShell__.js';
     // ------------------------------------------------------------
 
@@ -111,7 +118,8 @@
         showing   : false,                                                     // <-- The menu is up, so that plant is what shows on the model
         pathUid   : '',
         number    : '',                                                        // <-- Its number along its path, as PlantChanges keys it
-        previewId : ''
+        previewId : '',
+        clipboard : null                                                       // <-- Detached single-plant Ctrl+C snapshot
     };
     // ------------------------------------------------------------
 
@@ -283,35 +291,117 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Copy a Single Plant Beside Itself
+    // HELPER FUNCTION | Find the First Unoccupied Step Beside a Single Plant (Ground or Wall Vine)
     // ------------------------------------------------------------
-    // To its right as seen from here, at its own height. A new seed, so it is drawn its own way.
-    // ------------------------------------------------------------
-    async function Na__VegPlantMenu__Copy() {
-        const state = Na__VegPlantMenu__State;
+    function Na__VegPlantMenu__FreePositionFor(templatePlop, minStep) {
         const sceneData = Na__VegRun__GetSceneData();
-        const dev = Na__VegShell__Config().Vegetation__DevTools__Config;
-        const e = Na__VegRun__GetContext().camera.matrixWorld.elements;
-        const position = state.plant.Vegetation__Plop__PositionMm;
-        const across = Math.max(dev.Vegetation__DevTools__CopyOffsetMm, Na__VegRun__SizeOf(state.plant)[0]);
-        Na__VegShell__BeforeChange('');
-        const copy = JSON.parse(JSON.stringify(state.plant));
-        copy.Vegetation__Plop__Uid  = Na__VegData__NextUid('A', sceneData.Vegetation__SceneData__Plops, 'Vegetation__Plop__Uid');
-        copy.Vegetation__Plop__Seed = Math.floor(Math.random() * Na__VegPlantMenu__SEED_RANGE);
-        if (Array.isArray(state.plant.Vegetation__Plop__WallNormal)) {
-            const b = Na__VegBrush__WallBasis(state.plant.Vegetation__Plop__WallNormal);
-            copy.Vegetation__Plop__PositionMm = [
-                Math.round(position[0] + b.ux * across),
-                Math.round(position[1] + b.uy * across),
-                Math.round(position[2] + b.uz * across)
-            ];
+        const plops     = (sceneData && sceneData.Vegetation__SceneData__Plops) || [];
+        const dev       = Na__VegShell__Config().Vegetation__DevTools__Config;
+        const position  = templatePlop.Vegetation__Plop__PositionMm;
+        const across    = Math.max(dev.Vegetation__DevTools__CopyOffsetMm, Na__VegRun__SizeOf(templatePlop)[0]);
+        let stepX, stepY, stepZ;
+        if (Array.isArray(templatePlop.Vegetation__Plop__WallNormal)) {
+            const b = Na__VegBrush__WallBasis(templatePlop.Vegetation__Plop__WallNormal);
+            stepX = b.ux * across;
+            stepY = b.uy * across;
+            stepZ = b.uz * across;
         } else {
-            copy.Vegetation__Plop__PositionMm = [Math.round(position[0] + e[0] * across), position[1], Math.round(position[2] + e[2] * across)];
+            const e = Na__VegRun__GetContext().camera.matrixWorld.elements;
+            stepX = e[0] * across;
+            stepY = 0;
+            stepZ = e[2] * across;
         }
+        for (let k = minStep; k <= 32; k++) {
+            const candidate = [
+                Math.round(position[0] + stepX * k),
+                Math.round(position[1] + stepY * k),
+                Math.round(position[2] + stepZ * k)
+            ];
+            const taken = plops.some((other) => {
+                const p = other.Vegetation__Plop__PositionMm;
+                return p && Math.hypot(p[0] - candidate[0], p[1] - candidate[1], p[2] - candidate[2]) < 150;
+            });
+            if (!taken) return candidate;
+        }
+        const fallbackStep = Math.max(1, minStep);
+        return [
+            Math.round(position[0] + stepX * fallbackStep),
+            Math.round(position[1] + stepY * fallbackStep),
+            Math.round(position[2] + stepZ * fallbackStep)
+        ];
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Spawn a Cloned Single Plant at the First Free Offset Step
+    // ------------------------------------------------------------
+    async function Na__VegPlantMenu__SpawnClone(templatePlop, minStep) {
+        if (!templatePlop) return null;
+        const state     = Na__VegPlantMenu__State;
+        const sceneData = Na__VegRun__GetSceneData();
+        if (!sceneData) return null;
+        await Na__VegRun__EnsureRecipe(templatePlop.Vegetation__Plop__AssetId);
+        const targetPos = Na__VegPlantMenu__FreePositionFor(templatePlop, minStep);
+        Na__VegShell__BeforeChange('');
+        const copy = JSON.parse(JSON.stringify(templatePlop));
+        copy.Vegetation__Plop__Uid        = Na__VegData__NextUid('A', sceneData.Vegetation__SceneData__Plops, 'Vegetation__Plop__Uid');
+        copy.Vegetation__Plop__Seed       = Math.floor(Math.random() * Na__VegPlantMenu__SEED_RANGE);
+        copy.Vegetation__Plop__PositionMm = targetPos;
         delete copy.Vegetation__Plop__StrokeUid;                               // <-- A plant of its own: a stroke is what was brushed together
         sceneData.Vegetation__SceneData__Plops.push(copy);
         if (state.hooks.onPicked) state.hooks.onPicked('plop', copy.Vegetation__Plop__Uid);
         await Na__VegPlantMenu__Done();
+        return copy;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Duplicate a Single Plant Beside Itself (Ctrl+D, Without Touching Clipboard)
+    // ------------------------------------------------------------
+    // To its right as seen from here (or along the wall tangent for Wall Vines), with a new seed.
+    // ------------------------------------------------------------
+    async function Na__VegPlantMenu__DuplicatePlop(targetPlop) {
+        const plop = targetPlop || Na__VegPlantMenu__State.plant;
+        if (!plop) return null;
+        return Na__VegPlantMenu__SpawnClone(plop, 1);
+    }
+    async function Na__VegPlantMenu__Copy() {
+        return Na__VegPlantMenu__DuplicatePlop(Na__VegPlantMenu__State.plant);
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Copy a Single Plant Into the Vegetation Clipboard (Ctrl+C)
+    // ------------------------------------------------------------
+    function Na__VegPlantMenu__CopyClipboard(targetPlop) {
+        const state = Na__VegPlantMenu__State;
+        const plop  = targetPlop || (!state.pathUid ? state.plant : null);
+        if (!plop) return false;
+        const snapshot = JSON.parse(JSON.stringify(plop));
+        delete snapshot.Vegetation__Plop__Uid;
+        delete snapshot.Vegetation__Plop__StrokeUid;
+        state.clipboard = snapshot;
+        const catalogue = state.hooks.catalogue ? state.hooks.catalogue() : [];
+        const row       = catalogue.find((candidate) => candidate.Asset__Id === plop.Vegetation__Plop__AssetId);
+        Na__VegShell__Toast('Copied ' + (row ? row.Asset__Name : plop.Vegetation__Plop__AssetId) + '.', false);
+        return true;
+    }
+    function Na__VegPlantMenu__HasClipboard() {
+        return !!Na__VegPlantMenu__State.clipboard;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Paste the Copied Single Plant from the Vegetation Clipboard (Ctrl+V)
+    // ------------------------------------------------------------
+    async function Na__VegPlantMenu__PasteClipboard() {
+        const clip = Na__VegPlantMenu__State.clipboard;
+        if (!clip) {
+            Na__VegShell__Toast('Nothing copied yet. Select a single plant and press Ctrl+C first.', false);
+            return false;
+        }
+        const added = await Na__VegPlantMenu__SpawnClone(clip, 0);
+        return !!added;
     }
     // ------------------------------------------------------------
 
@@ -361,7 +451,13 @@
         if (!state.pathUid) rows.push({ id : 'naVegetationMenuMove', label : 'Move', hint : 'then click', action : () => { if (hooks.startMove) hooks.startMove(); } });
         rows.push({ id : 'naVegetationMenuBigger', label : 'Bigger', hint : '+' + percent + '%', action : () => Na__VegPlantMenu__Scale(step) });
         rows.push({ id : 'naVegetationMenuSmaller', label : 'Smaller', hint : '-' + percent + '%', action : () => Na__VegPlantMenu__Scale(1 / step) });
-        if (!state.pathUid) rows.push({ id : 'naVegetationMenuCopy', label : 'Copy beside it', action : Na__VegPlantMenu__Copy });
+        if (!state.pathUid) {
+            rows.push({ id : 'naVegetationMenuClipboardCopy', label : 'Copy', hint : 'Ctrl+C', action : () => Na__VegPlantMenu__CopyClipboard(state.plant) });
+            if (Na__VegPlantMenu__HasClipboard()) {
+                rows.push({ id : 'naVegetationMenuClipboardPaste', label : 'Paste', hint : 'Ctrl+V', action : Na__VegPlantMenu__PasteClipboard });
+            }
+            rows.push({ id : 'naVegetationMenuCopy', label : 'Duplicate beside it', hint : 'Ctrl+D', action : Na__VegPlantMenu__Copy });
+        }
 
         const lastRows = [
             { id : 'naVegetationMenuDelete', label : state.pathUid ? 'Delete this plant' : 'Delete', hint : state.pathUid ? '' : 'Del', danger : true, action : Na__VegPlantMenu__Delete }
@@ -514,7 +610,11 @@
     export {
         Na__VegPlantMenu__Start,
         Na__VegPlantMenu__Stop,
-        Na__VegPlantMenu__Paint
+        Na__VegPlantMenu__Paint,
+        Na__VegPlantMenu__DuplicatePlop,
+        Na__VegPlantMenu__CopyClipboard,
+        Na__VegPlantMenu__PasteClipboard,
+        Na__VegPlantMenu__HasClipboard
     };
     // ------------------------------------------------------------
 

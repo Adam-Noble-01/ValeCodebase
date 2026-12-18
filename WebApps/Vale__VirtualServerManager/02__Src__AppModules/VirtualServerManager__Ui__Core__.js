@@ -19,6 +19,9 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   17-Dec-2026 - Version 0.17.5
+   - Sign-in screen clarity, IP blacklist (nginx + badges) and known employee devices in tabs 03, 05 and 06.
+
    08-Dec-2026 - Version 0.17.4
    - Vsm.RestartText: the API services a push or undo restarted, for its toast; Operate shows the toast
      red when the job's result carries a warning (an API restart that failed).
@@ -67,7 +70,7 @@
     // MODULE VARIABLES | Shared State
     // ------------------------------------------------------------
     var Vsm = window.Vsm = {
-        PageVersion: '0.17.4',                                             // <-- Must match the local server's version
+        PageVersion: '0.17.5',                                             // <-- Must match the local server's version
         State      : null,                                                     // <-- Last /api/state payload
         Running    : false,                                                    // <-- A job request is in flight
         Restarting : false,                                                    // <-- Restart manager: waiting for the next copy

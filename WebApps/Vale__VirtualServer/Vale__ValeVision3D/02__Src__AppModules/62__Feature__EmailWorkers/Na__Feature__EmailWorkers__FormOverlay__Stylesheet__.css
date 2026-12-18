@@ -30,7 +30,7 @@
     display                            : none;
     align-items                        : center;
     justify-content                    : center;
-    padding                            : 24px;
+    padding                            : 16px;
     box-sizing                         : border-box;
     font-family                        : 'Open Sans', sans-serif;
 }
@@ -50,9 +50,11 @@
     position                           : relative;
     z-index                            : 3101;
     width                              : 100%;
-    max-width                          : 560px;                               /* <-- 520px until v2.77.0: both tab names on one line */
-    max-height                         : min(90vh, 700px);
+    max-width                          : 720px;                               /* <-- 560px until v2.99.70: room for two chips per row and less wrapping */
+    max-height                         : calc(100vh - 32px);                  /* <-- Fits the content without scrolling; only scrolls if taller than the screen */
+    max-height                         : calc(100dvh - 32px);
     overflow-y                         : auto;
+    box-sizing                         : border-box;
     background                         : #ffffff;
     border                             : 1px solid rgba(0, 0, 0, 0.12);
     border-radius                      : 8px;
@@ -183,6 +185,10 @@
     flex-wrap                          : wrap;
     gap                                : 6px;
     margin-bottom                      : 8px;
+}
+
+.na-email-workers-overlay__chips:empty {
+    margin-bottom                      : 0;
 }
 
 .na-email-workers-overlay__recipient-chip {

@@ -20,6 +20,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 1.0.2 (v2.99.68)
+// - Stand touch look and movement down whenever an asset move or rotate drag
+//   holds Na__NavigationModes__IsInteractionHeld().
+//
 // 14-Dec-2026 - Version 1.0.1 (v2.99.41)
 // - Feed curved touch target input directly to SystemLogic so frame-rate-independent
 //   acceleration continues smoothly even while a held finger rests stationary.
@@ -40,6 +44,10 @@
         Na__WalkMode__SetMovementInput,
         Na__WalkMode__AccumulateLookInput
     } from './Na__Navmode__WalkMode__SystemLogic.js';
+    import {
+        Na__NavigationModes__HOLD_EVENT,
+        Na__NavigationModes__IsInteractionHeld
+    } from './Na__NavigationModes__State.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -124,6 +132,7 @@
     // SUB FUNCTION | Handle Touch Start
     // ------------------------------------------------------------
     function Na__WalkModeTouch__OnTouchStart(event) {
+        if (Na__NavigationModes__IsInteractionHeld()) return;
         event.preventDefault();
 
         for (const touch of event.changedTouches) {
@@ -152,6 +161,7 @@
     // SUB FUNCTION | Handle Touch Move
     // ------------------------------------------------------------
     function Na__WalkModeTouch__OnTouchMove(event) {
+        if (Na__NavigationModes__IsInteractionHeld()) return;
         event.preventDefault();
 
         const touchCount = Na__WalkModeTouch__ActiveTouches.size;
@@ -305,9 +315,25 @@
         domElement.addEventListener('touchmove',  Na__WalkModeTouch__OnTouchMove,  { passive: false });
         domElement.addEventListener('touchend',   Na__WalkModeTouch__OnTouchEnd,   { passive: false });
         domElement.addEventListener('touchcancel', Na__WalkModeTouch__OnTouchEnd,  { passive: false });
+        window.addEventListener(Na__NavigationModes__HOLD_EVENT, Na__WalkModeTouch__OnInteractionHold);
 
         Na__WalkModeTouch__Active = true;
         console.log('[WalkMode Touch] Touch screen controls activated');
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Zero Active Touch Motion When an Asset Drag Starts
+    // ------------------------------------------------------------
+    function Na__WalkModeTouch__OnInteractionHold(event) {
+        if (!Na__WalkModeTouch__Active) return;
+        if (event && event.detail && event.detail.held) {
+            Na__WalkModeTouch__ActiveTouches.clear();
+            Na__WalkModeTouch__SmoothedForward = 0;
+            Na__WalkModeTouch__SmoothedStrafe  = 0;
+            Na__WalkModeTouch__PinchActive     = false;
+            Na__WalkMode__SetMovementInput(0, 0, false);
+        }
     }
     // ------------------------------------------------------------
 
@@ -323,6 +349,7 @@
             Na__WalkModeTouch__DomElement.removeEventListener('touchend',   Na__WalkModeTouch__OnTouchEnd);
             Na__WalkModeTouch__DomElement.removeEventListener('touchcancel', Na__WalkModeTouch__OnTouchEnd);
         }
+        window.removeEventListener(Na__NavigationModes__HOLD_EVENT, Na__WalkModeTouch__OnInteractionHold);
 
         Na__WalkModeTouch__ActiveTouches.clear();
         Na__WalkModeTouch__SmoothedForward   = 0;

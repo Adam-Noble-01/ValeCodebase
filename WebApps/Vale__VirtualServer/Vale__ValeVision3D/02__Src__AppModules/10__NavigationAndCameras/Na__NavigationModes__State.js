@@ -36,6 +36,11 @@
 // - Walk and Fly inverted from opt-in to opt-out: both now default to enabled
 //   and are only switched off by an explicit false in project.json.
 //
+// 16-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.68)
+// - Added shared interaction hold (Na__NavigationModes__SetInteractionHold /
+//   Na__NavigationModes__IsInteractionHeld) so Walk and Fly camera look and
+//   movement stay completely stationary while dragging to move or rotate assets.
+//
 // =============================================================================
 
 
@@ -47,6 +52,8 @@
     // ------------------------------------------------------------
     let Na__NavigationModes__WalkEnabled  = true;    // <-- Walk mode available for this model (default ON)
     let Na__NavigationModes__FlyEnabled   = true;    // <-- Fly mode available for this model (default ON)
+    const Na__NavigationModes__InteractionHolds = new Set(); // <-- Active 3D asset drags holding camera look/move still
+    const Na__NavigationModes__HOLD_EVENT = 'na-navigation-interaction-hold';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -126,6 +133,24 @@
     }
     // ------------------------------------------------------------
 
+
+    // FUNCTION | Hold or Release Camera Look and Motion During Asset Drag / Rotate Actions
+    // ------------------------------------------------------------
+    function Na__NavigationModes__SetInteractionHold(owner, held) {
+        if (!owner) return;
+        const wasHeld = Na__NavigationModes__InteractionHolds.size > 0;
+        if (held) Na__NavigationModes__InteractionHolds.add(owner);
+        else Na__NavigationModes__InteractionHolds.delete(owner);
+        const nowHeld = Na__NavigationModes__InteractionHolds.size > 0;
+        if (wasHeld !== nowHeld && typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent(Na__NavigationModes__HOLD_EVENT, { detail : { held : nowHeld } }));
+        }
+    }
+    function Na__NavigationModes__IsInteractionHeld() {
+        return Na__NavigationModes__InteractionHolds.size > 0;
+    }
+    // ------------------------------------------------------------
+
 // endregion -------------------------------------------------------------------
 
 
@@ -136,11 +161,14 @@
     // MODULE EXPORTS | Navigation Modes State API
     // ------------------------------------------------------------
     export {
+        Na__NavigationModes__HOLD_EVENT,
         Na__NavigationModes__SetEnabledModes,
         Na__NavigationModes__GetEnabledModes,
         Na__NavigationModes__IsWalkEnabled,
         Na__NavigationModes__IsFlyEnabled,
-        Na__NavigationModes__HasMultipleModes
+        Na__NavigationModes__HasMultipleModes,
+        Na__NavigationModes__SetInteractionHold,
+        Na__NavigationModes__IsInteractionHeld
     };
     // ------------------------------------------------------------
 

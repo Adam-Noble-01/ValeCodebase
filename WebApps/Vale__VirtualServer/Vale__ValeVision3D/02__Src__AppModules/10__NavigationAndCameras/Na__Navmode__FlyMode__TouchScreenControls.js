@@ -23,6 +23,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 1.0.2 (v2.99.68)
+// - Stand touch look and movement down whenever an asset move or rotate drag
+//   holds Na__NavigationModes__IsInteractionHeld().
+//
 // 14-Dec-2026 - Version 1.0.1 (v2.99.41)
 // - Feed curved touch target input directly to SystemLogic so frame-rate-independent
 //   acceleration continues smoothly even while a held finger rests stationary.
@@ -44,6 +48,10 @@
         Na__FlyMode__SetMovementInput,
         Na__FlyMode__AccumulateLookInput
     } from './Na__Navmode__FlyMode__SystemLogic.js';
+    import {
+        Na__NavigationModes__HOLD_EVENT,
+        Na__NavigationModes__IsInteractionHeld
+    } from './Na__NavigationModes__State.js';
     // ------------------------------------------------------------
 
 // endregion -------------------------------------------------------------------
@@ -154,6 +162,7 @@
     // SUB FUNCTION | Handle Touch Start
     // ------------------------------------------------------------
     function Na__FlyModeTouch__OnTouchStart(event) {
+        if (Na__NavigationModes__IsInteractionHeld()) return;
         event.preventDefault();
 
         for (const touch of event.changedTouches) {
@@ -182,6 +191,7 @@
     // SUB FUNCTION | Handle Touch Move
     // ------------------------------------------------------------
     function Na__FlyModeTouch__OnTouchMove(event) {
+        if (Na__NavigationModes__IsInteractionHeld()) return;
         event.preventDefault();
 
         const touchCount = Na__FlyModeTouch__ActiveTouches.size;
@@ -334,9 +344,26 @@
         domElement.addEventListener('touchmove',   Na__FlyModeTouch__OnTouchMove,   { passive: false });
         domElement.addEventListener('touchend',    Na__FlyModeTouch__OnTouchEnd,    { passive: false });
         domElement.addEventListener('touchcancel', Na__FlyModeTouch__OnTouchEnd,    { passive: false });
+        window.addEventListener(Na__NavigationModes__HOLD_EVENT, Na__FlyModeTouch__OnInteractionHold);
 
         Na__FlyModeTouch__Active = true;
         console.log('[FlyMode Touch] Touch screen controls activated');
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | Zero Active Touch Motion When an Asset Drag Starts
+    // ------------------------------------------------------------
+    function Na__FlyModeTouch__OnInteractionHold(event) {
+        if (!Na__FlyModeTouch__Active) return;
+        if (event && event.detail && event.detail.held) {
+            Na__FlyModeTouch__ActiveTouches.clear();
+            Na__FlyModeTouch__SmoothedForward  = 0;
+            Na__FlyModeTouch__SmoothedStrafe   = 0;
+            Na__FlyModeTouch__SmoothedVertical = 0;
+            Na__FlyModeTouch__PinchActive      = false;
+            Na__FlyMode__SetMovementInput(0, 0, 0);
+        }
     }
     // ------------------------------------------------------------
 
@@ -352,6 +379,7 @@
             Na__FlyModeTouch__DomElement.removeEventListener('touchend',    Na__FlyModeTouch__OnTouchEnd);
             Na__FlyModeTouch__DomElement.removeEventListener('touchcancel', Na__FlyModeTouch__OnTouchEnd);
         }
+        window.removeEventListener(Na__NavigationModes__HOLD_EVENT, Na__FlyModeTouch__OnInteractionHold);
 
         Na__FlyModeTouch__ActiveTouches.clear();
         Na__FlyModeTouch__SmoothedForward  = 0;

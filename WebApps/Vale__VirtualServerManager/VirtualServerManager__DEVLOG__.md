@@ -1,6 +1,16 @@
 # Vale Virtual Server Manager: DEVLOG
 
 
+## Version 0.17.5, 17-Dec-2026: Sign-In Screen Clarity, IP Blacklist and Known Devices
+
+**Why:** an automated Zenlayer scanner (`98.96.240.227`) hit the raw VPS IP on 16-Dec-2026 and triggered `ValeShared__ActivityLog__.js` on the Gallery login page before any sign-in check ran, showing up in tab 05 as a green `OPENED Opened ValeVision Gallery` for an External Guest. Adam asked to make unsigned login-page loads unmistakable, add a persistent IP blacklist JSON wired into nginx, and add a known-devices JSON so recognised employee IPs/devices show friendly labels (such as "Employee's Device") in tabs 05 and 06.
+
+**Changes:**
+- **Sign-in screen clarity (`ValeShared__Activity__.py` 1.2.5, `Ui__Activity__.js`):** unsigned `app.open` / `app.resume` reports on sign-in-only apps (`gallery`, `lantern`, `aura`, `valespec`) or client-link apps without `?share=` (`valevision3d`, `theia`, `detaillibrary`) now record `app.signin-screen` / `app.signin-resume` ("Loaded `<App>` sign-in screen (not signed in)"). Tab 05 renders both new and historical unsigned gated rows with a calm `SIGN-IN SCREEN` badge and updated wording, and Insights leaves them out of real app opens and client visits.
+- **IP Blacklist (`Server__UserAccountData/UserAccountData__IpBlacklist__.json`, `SyncEngine__.py`):** private (git-ignored, nginx-hidden, synced with `useraccounts`), validated against loopback, broad CIDRs and Vale's office IP (`80.209.181.36`). `Na__Routes__Render` emits both direct-to-VPS `deny` lines and Cloudflare `if ($http_cf_connecting_ip ~* ...)` 403 checks; `nginx-apply` verifies a blocked IP returns 403. CLI: `engine blacklist [list | add | remove]`. Tab 03 shows the active count; tab 05 shows a red `BLOCKED` badge on matching IPs.
+- **Known Devices (`Server__UserAccountData/UserAccountData__KnownDevices__.json`, `SyncEngine__.py`, `Ui__Activity__.js`, `Ui__Analytics__.js`):** private register (`DEV00000001` ...) mapping IP addresses, CIDRs and `vale_device` IDs to friendly labels and categories (`Employee's Device`, `Office Network`, etc.). Unsigned events in tabs 05 and 06 show the device label and category instead of External Guest (signed-in events always keep their signed-in user); personal devices linked to the PC's user follow *Hide my actions*. CLI: `engine known-devices [list | add | remove]`.
+
+
 ## Version 0.17.4, 08-Dec-2026: A Push Restarts the APIs It Changed
 
 **Why:** a push never restarted an API, so a service kept running the code it had loaded beside newer files on disk. The

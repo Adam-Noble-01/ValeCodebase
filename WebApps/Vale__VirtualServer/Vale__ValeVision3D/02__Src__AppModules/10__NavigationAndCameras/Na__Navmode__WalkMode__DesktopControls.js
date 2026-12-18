@@ -21,6 +21,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 1.0.3 (v2.99.68)
+// - Stand camera look and movement down whenever an asset move or rotate drag
+//   holds Na__NavigationModes__IsInteractionHeld(), keeping Walk mode stationary.
+//
 // 14-Dec-2026 - Version 1.0.2 (v2.99.41)
 // - Added input-field focus guard so typing in panel inputs does not move the
 //   walker, and suppressed default browser scrolling on held Walk arrow keys.
@@ -46,6 +50,10 @@
         Na__WalkMode__SetMovementInput,
         Na__WalkMode__AccumulateLookInput
     } from './Na__Navmode__WalkMode__SystemLogic.js';
+    import {
+        Na__NavigationModes__HOLD_EVENT,
+        Na__NavigationModes__IsInteractionHeld
+    } from './Na__NavigationModes__State.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Walk's Held Keys, From the 3D Model Tab's Hotkey File
@@ -184,6 +192,10 @@
     // HELPER FUNCTION | Compute and Push Movement Input to System Logic
     // ------------------------------------------------------------
     function Na__WalkModeDesktop__UpdateMovementInput() {
+        if (Na__NavigationModes__IsInteractionHeld()) {
+            Na__WalkMode__SetMovementInput(0, 0, false);
+            return;
+        }
         const ks   = Na__WalkModeDesktop__KeyState;
         const mode = Na__ModelKeys__MODE_WALK;
         let forward = 0;
@@ -210,6 +222,8 @@
     // HELPER FUNCTION | Handle Mouse Movement (Pointer Lock Active)
     // ------------------------------------------------------------
     function Na__WalkModeDesktop__OnMouseMove(event) {
+        if (Na__NavigationModes__IsInteractionHeld()) return;
+
         // Which gate applies depends on the look mode. movementX/Y is a plain
         // MouseEvent property and is populated with or without pointer lock, so
         // the delta maths below is identical either way.
@@ -256,9 +270,10 @@
     // HELPER FUNCTION | Begin a Look Drag
     // ------------------------------------------------------------
     function Na__WalkModeDesktop__OnDragLookStart(event) {
-        if (!Na__WalkModeDesktop__Active)         return;
+        if (!Na__WalkModeDesktop__Active)          return;
         if (!Na__WalkModeDesktop__DragLookEnabled) return;
-        if (event.button !== 0)                   return;                 // <-- Left button only
+        if (Na__NavigationModes__IsInteractionHeld()) return;
+        if (event.button !== 0)                    return;                 // <-- Left button only
 
         Na__WalkModeDesktop__IsDragLooking = true;
         Na__WalkModeDesktop__DragPointerId = event.pointerId;
@@ -285,6 +300,21 @@
             try { Na__WalkModeDesktop__DomElement.releasePointerCapture(event.pointerId); } catch (releaseError) { /* already released */ }
         }
         Na__WalkModeDesktop__DragPointerId = null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | React to Asset Drag Interaction Holds
+    // ------------------------------------------------------------
+    function Na__WalkModeDesktop__OnInteractionHold(event) {
+        if (!Na__WalkModeDesktop__Active) return;
+        const held = !!(event && event.detail && event.detail.held);
+        if (held) {
+            Na__WalkModeDesktop__OnDragLookEnd(null);
+            Na__WalkMode__SetMovementInput(0, 0, false);
+        } else {
+            Na__WalkModeDesktop__UpdateMovementInput();
+        }
     }
     // ------------------------------------------------------------
 
@@ -347,6 +377,7 @@
         domElement.addEventListener('pointerdown',   Na__WalkModeDesktop__OnDragLookStart);
         window.addEventListener('pointerup',         Na__WalkModeDesktop__OnDragLookEnd);
         window.addEventListener('pointercancel',     Na__WalkModeDesktop__OnDragLookEnd);
+        window.addEventListener(Na__NavigationModes__HOLD_EVENT, Na__WalkModeDesktop__OnInteractionHold);
 
         // Entering walk with a panel already open must not snatch the pointer
         if (!Na__WalkModeDesktop__DragLookEnabled && domElement.requestPointerLock) {
@@ -375,6 +406,7 @@
         }
         window.removeEventListener('pointerup',     Na__WalkModeDesktop__OnDragLookEnd);
         window.removeEventListener('pointercancel', Na__WalkModeDesktop__OnDragLookEnd);
+        window.removeEventListener(Na__NavigationModes__HOLD_EVENT, Na__WalkModeDesktop__OnInteractionHold);
 
         Na__WalkModeDesktop__IsDragLooking = false;
         Na__WalkModeDesktop__DragPointerId = null;

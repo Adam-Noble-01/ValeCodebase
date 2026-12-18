@@ -35,6 +35,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.1.2 (ValeVision3D v2.99.68)
+// - Updated selected-piece rotation hint text to match Shift free rotation and
+//   the circular ground halo.
+//
 // 16-Dec-2026 - Version 0.1.1 (ValeVision3D v2.99.67)
 // - Added per-piece Visibility Eye toggles beside every row in In This Project and a
 //   Hide / Unhide action button on the selected piece, synced with the 3D floating
@@ -575,12 +579,12 @@
         actions.appendChild(Na__FurnShell__Button(isHidden ? 'Unhide' : 'Hide', '', () => Na__FurnTool__ToggleHidden(item.Furnishings__Item__Uid), isHidden ? 'Show this piece normally again' : 'Freeze this piece off: faded while Furnishings is open, hidden when closed'));
         actions.appendChild(Na__FurnShell__Button('Move', '', Na__FurnTool__CarrySelected, 'It follows the pointer until the next click. M does the same'));
         actions.appendChild(Na__FurnShell__Button('Turn ' + turnKey, '', () => Na__FurnTool__TurnSelected(turnKey), 'About the middle of its footprint. R does the same, Shift+R the other way'));
-        actions.appendChild(Na__FurnShell__Button('Copy', '', Na__FurnTool__CopySelected, 'Another beside it, the same way round. Ctrl+D does the same'));
+        actions.appendChild(Na__FurnShell__Button('Copy', '', Na__FurnTool__CopySelected, 'Another beside it, the same way round. Ctrl+D duplicates; Ctrl+C and Ctrl+V copy and paste'));
         actions.appendChild(Na__FurnShell__Button('Delete', 'na-veg-btn--danger', Na__FurnTool__RemoveSelected, 'Delete does the same'));
         holder.appendChild(actions);
 
         const turned = Na__FurnData__TidyTurn(item.Furnishings__Item__RotationDeg);
-        holder.appendChild(Na__FurnShell__El('p', 'na-veg-panel__hint', 'Turned ' + turned + ' degrees. Drag the handle in front of its ring to turn it; hold Alt to turn freely.'));
+        holder.appendChild(Na__FurnShell__El('p', 'na-veg-panel__hint', 'Turned ' + turned + ' degrees. Drag the handle in front of its halo (or the floating Rotate button) to turn it; hold Shift to turn freely.'));
 
         const category = Na__FurnCards__CategoryOf(item.Furnishings__Item__AssetId);
         const others = Na__FurnCards__RowsIn(category).filter((row) => row.Asset__Id !== item.Furnishings__Item__AssetId);

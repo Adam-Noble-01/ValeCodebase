@@ -1,0 +1,259 @@
+{
+  "journal_id": "20261218-161500__RwpBracketEdgePolish",
+  "created_at": "2026-12-18T16:08:56Z",
+  "scratch_pid": 529900,
+  "rule": {
+    "bead_smooth": "dihedral <= 22.5 deg || (dihedral <= 38.0 deg && |n.z| < 0.995)",
+    "bracket_body": "MTE103__LineColour__MediumDarkGrey__L45 -> MTE104__LineColour__MidGrey__L60 (#999999)",
+    "bracket_fixings_relief": "MTE104__LineColour__MidGrey__L60 -> MTE105__LineColour__LightMidGrey__L70 (#B4B4B4)"
+  },
+  "skp_updates": [
+    {
+      "code": "52_1005",
+      "file": "52_1005__Bracket__StOff90__3in__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1005__Bracket__StOff90__3in/ServerData__SourceCadFiles/52_1005__Bracket__StOff90__3in__.skp",
+      "def_name": "52_1005__Bracket__StandOff90__3in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1005__Bracket__StOff90__3in__.skp",
+      "orig_size": 89986,
+      "new_size": 211652,
+      "orig_sha256": "fbdaa6e54511ef4e07e38c793c574bfb2dacd72b06da8fd74c8f2fad0e8a140d",
+      "new_sha256": "97b586e72d154da0ace7db0c5b2191877eeacb4e0cda6e5a12ad83e5e09be8d3",
+      "stats": {
+        "body_l60": 1942,
+        "detail_l70": 288,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "52_1006",
+      "file": "52_1006__Bracket__StOff146__3in__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1006__Bracket__StOff146__3in/ServerData__SourceCadFiles/52_1006__Bracket__StOff146__3in__.skp",
+      "def_name": "52_1006__Bracket__StandOff146__3in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1006__Bracket__StOff146__3in__.skp",
+      "orig_size": 90253,
+      "new_size": 212190,
+      "orig_sha256": "00020bfc9aa9a0887ecedd5a189fb1918a34ec2bc569e2cc06b1271b00c0330a",
+      "new_sha256": "8d83d7fbd59464e9e390b71af87c59c983dff0b962a0a013f0c63107e474e95e",
+      "stats": {
+        "body_l60": 1942,
+        "detail_l70": 288,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "52_1007",
+      "file": "52_1007__Bracket__CornerV__3in__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1007__Bracket__CornerV__3in/ServerData__SourceCadFiles/52_1007__Bracket__CornerV__3in__.skp",
+      "def_name": "52_1007__Bracket__CornerV90__3in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1007__Bracket__CornerV__3in__.skp",
+      "orig_size": 84012,
+      "new_size": 206747,
+      "orig_sha256": "60d3140bcc83dd35206699deecdf586c1889fb64a583b59bd8a5c0e868fa4e5e",
+      "new_sha256": "e017770d93d7a224d403ab8853ea27c86f668659ded62ff81c9b262b1f52eaa7",
+      "stats": {
+        "body_l60": 1843,
+        "detail_l70": 144,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "52_1008",
+      "file": "52_1008__Collar__Eared__3in__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1008__Collar__Eared__3in/ServerData__SourceCadFiles/52_1008__Collar__Eared__3in__.skp",
+      "def_name": "52_1008__Collar__EaredAstragal__3in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1008__Collar__Eared__3in__.skp",
+      "orig_size": 84323,
+      "new_size": 207054,
+      "orig_sha256": "d8bfc786afec2cdbe92da2a7a0a891090478a55c00dbb30b95658a9ea9055e06",
+      "new_sha256": "c5a2c87bf34ec0a723cf9b09689e9271ceeba8f67ce376aa0c0a5d36c70fbee3",
+      "stats": {
+        "body_l60": 1906,
+        "detail_l70": 144,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "52_1009",
+      "file": "52_1009__Bracket__StOff90__2p5__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1009__Bracket__StOff90__2p5/ServerData__SourceCadFiles/52_1009__Bracket__StOff90__2p5__.skp",
+      "def_name": "52_1009__Bracket__StandOff90__2p5in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1009__Bracket__StOff90__2p5__.skp",
+      "orig_size": 90044,
+      "new_size": 211509,
+      "orig_sha256": "4b67fbd37022d94f1eca8ce5e940bb3bec5d3e6dbe9540e5cfe76e03de031b03",
+      "new_sha256": "76b3833490a4cf3a48b569fd57817efb7454ed2b47e9046c5181962d77c68328",
+      "stats": {
+        "body_l60": 1942,
+        "detail_l70": 288,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "52_1010",
+      "file": "52_1010__Bracket__StOff146__2p5__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1010__Bracket__StOff146__2p5/ServerData__SourceCadFiles/52_1010__Bracket__StOff146__2p5__.skp",
+      "def_name": "52_1010__Bracket__StandOff146__2p5in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1010__Bracket__StOff146__2p5__.skp",
+      "orig_size": 90389,
+      "new_size": 212026,
+      "orig_sha256": "711cd4e50abd943d86327d2b8a1e4b3d55dae5ebc71100b2655d25879971890d",
+      "new_sha256": "331b99fbc8cd0fbc4290e8758bd4a3b558f8324a18deca1d1e5779074cf6017b",
+      "stats": {
+        "body_l60": 1942,
+        "detail_l70": 288,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "52_1011",
+      "file": "52_1011__Collar__Quatrefoil76__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/02__Components/52_1000__RainwaterComponents/52_1011__Collar__Quatrefoil76/ServerData__SourceCadFiles/52_1011__Collar__Quatrefoil76__.skp",
+      "def_name": "52_1011__Collar__SquareQuatrefoil__76mm",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/52_1011__Collar__Quatrefoil76__.skp",
+      "orig_size": 56134,
+      "new_size": 177253,
+      "orig_sha256": "fe7d5c0a65ac95e8dceeffe8b209f20f2aca963efb29a38b21a917595ca89fd0",
+      "new_sha256": "8200deb2f8df46abc124dcfa4e4a3e11dc0c51d9a06ccaa934d9dbdb59b8d1a9",
+      "stats": {
+        "body_l60": 726,
+        "detail_l70": 504,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0
+      }
+    },
+    {
+      "code": "53_1001",
+      "file": "53_1001__RwpAsm__Configurable__.skp",
+      "path": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/10__ObjectLibrary__ValeStandards/04__Assemblies/53_1000__RainwaterAssemblies/53_1001__RwpAsm__Configurable/ServerData__SourceCadFiles/53_1001__RwpAsm__Configurable__.skp",
+      "def_name": "53_1002__RainwaterAssembly__ValeHopper__SingleSBend3in",
+      "backup": "D:/10_CoreLib__ValeCodebase/WebApps/Vale__VirtualServer/Vale__ValeVision__DetailLibrary/TEMP__AssetDump/93__AgentJob__VG03__RainwaterGoods/99__Journals/20261218-161500__RwpBracketEdgePolish/originals/53_1001__RwpAsm__Configurable__.skp",
+      "orig_size": 710857,
+      "new_size": 832310,
+      "orig_sha256": "a7726f6f76c16f6e6dcdf6ca57fab45419b742c0a3f54d53fff406a7a1d2293d",
+      "new_sha256": "a05d0f3fe9b94471a6ad1a5ef7e4a5f27a856c18b45433f315b290d90d0a034f",
+      "stats": {
+        "body_l60": 1942,
+        "detail_l70": 288,
+        "bead_softened": 0,
+        "unpainted": 0,
+        "non_manifold": 0,
+        "bracket_defs": [
+          "52_1005__Bracket__StandOff90__3in"
+        ]
+      }
+    }
+  ],
+  "json_updates": [
+    {
+      "slug": "52_1005__Bracket__StOff90__3in",
+      "file": "52_1005__Bracket__StOff90__3in__ComponentData__.json",
+      "l45_to_l60": 1942,
+      "l60_to_l70": 288,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 1942,
+        "MTE105__LineColour__LightMidGrey__L70": 288
+      },
+      "hexes_after": {
+        "#999999": 1942,
+        "#B4B4B4": 288
+      }
+    },
+    {
+      "slug": "52_1006__Bracket__StOff146__3in",
+      "file": "52_1006__Bracket__StOff146__3in__ComponentData__.json",
+      "l45_to_l60": 1942,
+      "l60_to_l70": 288,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 1942,
+        "MTE105__LineColour__LightMidGrey__L70": 288
+      },
+      "hexes_after": {
+        "#999999": 1942,
+        "#B4B4B4": 288
+      }
+    },
+    {
+      "slug": "52_1007__Bracket__CornerV__3in",
+      "file": "52_1007__Bracket__CornerV__3in__ComponentData__.json",
+      "l45_to_l60": 1843,
+      "l60_to_l70": 144,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 1843,
+        "MTE105__LineColour__LightMidGrey__L70": 144
+      },
+      "hexes_after": {
+        "#999999": 1843,
+        "#B4B4B4": 144
+      }
+    },
+    {
+      "slug": "52_1008__Collar__Eared__3in",
+      "file": "52_1008__Collar__Eared__3in__ComponentData__.json",
+      "l45_to_l60": 1906,
+      "l60_to_l70": 144,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 1906,
+        "MTE105__LineColour__LightMidGrey__L70": 144
+      },
+      "hexes_after": {
+        "#999999": 1906,
+        "#B4B4B4": 144
+      }
+    },
+    {
+      "slug": "52_1009__Bracket__StOff90__2p5",
+      "file": "52_1009__Bracket__StOff90__2p5__ComponentData__.json",
+      "l45_to_l60": 1942,
+      "l60_to_l70": 288,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 1942,
+        "MTE105__LineColour__LightMidGrey__L70": 288
+      },
+      "hexes_after": {
+        "#999999": 1942,
+        "#B4B4B4": 288
+      }
+    },
+    {
+      "slug": "52_1010__Bracket__StOff146__2p5",
+      "file": "52_1010__Bracket__StOff146__2p5__ComponentData__.json",
+      "l45_to_l60": 1942,
+      "l60_to_l70": 288,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 1942,
+        "MTE105__LineColour__LightMidGrey__L70": 288
+      },
+      "hexes_after": {
+        "#999999": 1942,
+        "#B4B4B4": 288
+      }
+    },
+    {
+      "slug": "52_1011__Collar__Quatrefoil76",
+      "file": "52_1011__Collar__Quatrefoil76__ComponentData__.json",
+      "l45_to_l60": 726,
+      "l60_to_l70": 504,
+      "mats_after": {
+        "MTE104__LineColour__MidGrey__L60": 726,
+        "MTE105__LineColour__LightMidGrey__L70": 504
+      },
+      "hexes_after": {
+        "#999999": 726,
+        "#B4B4B4": 504
+      }
+    }
+  ]
+}

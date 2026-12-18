@@ -14,15 +14,19 @@
 require 'sketchup.rb'
 
 module Vg03Rainwater
-    [:NA_MM, :NA_SMOOTH_DEG, :NA_BODY_MAT, :NA_BOLT_MAT, :NA_EDGE_MAT, :NA_EDGE_DET_MAT].each do |c|
+    [:NA_MM, :NA_SMOOTH_DEG, :NA_BEAD_SMOOTH_DEG, :NA_FLAT_CAP_NZ, :NA_BODY_MAT, :NA_BOLT_MAT, :NA_EDGE_MAT, :NA_EDGE_DET_MAT, :NA_EDGE_BRK_MAT, :NA_EDGE_BRK_DET_MAT].each do |c|
         remove_const(c) if const_defined?(c, false)
     end
-    NA_MM           = 1.0 / 25.4
-    NA_SMOOTH_DEG   = 22.5
-    NA_BODY_MAT     = 'MAT310__Paint__ValeCard__ValeWhite'
-    NA_BOLT_MAT     = 'MAT616__Metal__Ironmongery__BrushedSteel'
-    NA_EDGE_MAT     = 'MTE103__LineColour__MediumDarkGrey__L45'
-    NA_EDGE_DET_MAT = 'MTE104__LineColour__MidGrey__L60'
+    NA_MM               = 1.0 / 25.4
+    NA_SMOOTH_DEG       = 22.5
+    NA_BEAD_SMOOTH_DEG  = 38.0
+    NA_FLAT_CAP_NZ      = 0.995
+    NA_BODY_MAT         = 'MAT310__Paint__ValeCard__ValeWhite'
+    NA_BOLT_MAT         = 'MAT616__Metal__Ironmongery__BrushedSteel'
+    NA_EDGE_MAT         = 'MTE103__LineColour__MediumDarkGrey__L45'
+    NA_EDGE_DET_MAT     = 'MTE104__LineColour__MidGrey__L60'
+    NA_EDGE_BRK_MAT     = 'MTE104__LineColour__MidGrey__L60'
+    NA_EDGE_BRK_DET_MAT = 'MTE105__LineColour__LightMidGrey__L70'
 
     def self.pt_mm(x, y, z)
         Geom::Point3d.new(x.to_f * NA_MM, y.to_f * NA_MM, z.to_f * NA_MM)
@@ -58,9 +62,11 @@ module Vg03Rainwater
             end
             mats[name] = mat
         end
-        # Edge materials (SSOT hierarchy: L45 for rainwater library bodies, L60 for small fixings & relief accents)
-        mats[NA_EDGE_MAT]     = ensure_ssot_edge_mat(model, NA_EDGE_MAT,     'MTE103__LineColour__MediumDarkGrey__L50', [115, 115, 115])
-        mats[NA_EDGE_DET_MAT] = ensure_ssot_edge_mat(model, NA_EDGE_DET_MAT, 'MTE104__LineColour__MidGrey__L60',        [153, 153, 153])
+        # Edge materials (SSOT hierarchy: L45 main RWP bodies, L60 bracket bodies & relief, L70 bracket fixings/relief)
+        mats[NA_EDGE_MAT]         = ensure_ssot_edge_mat(model, NA_EDGE_MAT,         'MTE103__LineColour__MediumDarkGrey__L50', [115, 115, 115])
+        mats[NA_EDGE_DET_MAT]     = ensure_ssot_edge_mat(model, NA_EDGE_DET_MAT,     'MTE104__LineColour__MidGrey__L60',        [153, 153, 153])
+        mats[NA_EDGE_BRK_MAT]     = mats[NA_EDGE_DET_MAT]
+        mats[NA_EDGE_BRK_DET_MAT] = ensure_ssot_edge_mat(model, NA_EDGE_BRK_DET_MAT, 'MTE105__LineColour__LightMidGrey__L70',   [180, 180, 180])
         mats
     end
 

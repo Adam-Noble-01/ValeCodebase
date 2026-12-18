@@ -2,7 +2,7 @@
     "Furnishings__AppConfig__Meta": {
         "Meta__FileName"    : "Na__Furnishings__AppConfig__.json",
         "Meta__Description" : "The furnishings system's defaults. A project's Furnishings__SceneData is born with a full copy of the scene data block, and from then on the project's own values win. Nothing here is fetched on a project with nothing placed, unless staff open the menu.",
-        "Meta__Version"     : "0.0.3",
+        "Meta__Version"     : "0.0.4",
         "Meta__Created"     : "25-Nov-2026",
         "Meta__Author"      : "Adam Noble - Noble Architecture",
 
@@ -43,7 +43,7 @@
         "Furnishings__DevTools__MaxPlaceSlopeDeg"     : 30,
         "Furnishings__DevTools__MaxPlaceSlopeDegNote" : "A piece lands only on what faces up at least this much (a floor, a terrace, a table top), so a drag over a wall keeps it on the last good spot.",
         "Furnishings__DevTools__TurnSnapDeg"          : 15,
-        "Furnishings__DevTools__TurnSnapDegNote"      : "The ring's turn handle snaps to this; hold Alt to turn freely (D02).",
+        "Furnishings__DevTools__TurnSnapDegNote"      : "The halo's turn handle and Rotate drag snap to this; hold Shift to turn freely.",
         "Furnishings__DevTools__TurnKeyDeg"           : 90,
         "Furnishings__DevTools__CopyGapMm"            : 150,
         "Furnishings__DevTools__CopyGapMmNote"        : "Copy Beside It puts the copy this far clear of the original's footprint, to the right as you look at its front.",
@@ -68,11 +68,13 @@
     },
 
     "Furnishings__Ring__Config": {
-        "Furnishings__Ring__Description"  : "What shows round a piece being interacted with: its footprint, padded, on the tools' 2D canvas over the model, so it can never print. People's colours, so the three systems read as one family.",
+        "Furnishings__Ring__Description"  : "What shows under a piece being interacted with: a circular ground halo matching the Entourage tool, on the tools' 2D canvas over the model, so it can never print.",
+        "Furnishings__Ring__MinRadiusMm"  : 360,
         "Furnishings__Ring__Stroke"       : "#5F7A91",
         "Furnishings__Ring__StrokePx"     : 2,
         "Furnishings__Ring__DashPx"       : [7, 5],
         "Furnishings__Ring__Fill"         : "rgba(95, 122, 145, 0.16)",
+        "Furnishings__Ring__CarryFill"    : "rgba(95, 122, 145, 0.22)",
         "Furnishings__Ring__HoverStroke"  : "rgba(95, 122, 145, 0.65)",
         "Furnishings__Ring__HoverFill"    : "rgba(95, 122, 145, 0.08)",
         "Furnishings__Ring__FrozenStroke" : "rgba(95, 122, 145, 0.55)",

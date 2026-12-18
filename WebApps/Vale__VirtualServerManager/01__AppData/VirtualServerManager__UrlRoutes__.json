@@ -156,8 +156,8 @@
         }
     ],
     "Applied": {
-        "Hash": "f4694df3f1f3",
-        "Utc": "2026-12-15T09:15:41Z",
+        "Hash": "208cc3a2105f",
+        "Utc": "2026-12-17T08:45:51Z",
         "Codes": {
             "/": "200",
             "/valevision/": "200",
@@ -186,7 +186,8 @@
             "/Vale__Projects__MasterLibrary/ValeProjects__0000/0000__GateCheck/ValeVision__AuraRender/Content__AuraScene__ModelFiles/GateCheck.bin": "401",
             "/Vale__Projects__MasterLibrary/ValeProjects__0000/0000__GateCheck/ValeVision__AuraRender/Content__AuraScene__AssetFiles/GateCheck.bin": "401",
             "/Vale__Projects__MasterLibrary/ValeProjects__0000/0000__GateCheck/ValeVision__AuraRender/Content__AuraScenePackages/GateCheck.bin": "401",
-            "/Vale__Projects__MasterLibrary/ValeProjects__0000/0000__GateCheck/ValeVision__TheiaVideo/Content__VideoFiles/GateCheck.bin": "401"
+            "/Vale__Projects__MasterLibrary/ValeProjects__0000/0000__GateCheck/ValeVision__TheiaVideo/Content__VideoFiles/GateCheck.bin": "401",
+            "blacklist:98.96.240.227": "403"
         }
     }
 }

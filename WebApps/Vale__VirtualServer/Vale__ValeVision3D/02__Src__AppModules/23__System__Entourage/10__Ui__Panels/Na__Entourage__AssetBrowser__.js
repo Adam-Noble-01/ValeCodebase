@@ -536,7 +536,7 @@
         actions.style.flexWrap = 'wrap';
         actions.appendChild(Na__EntShell__Button('Focus', '', Na__EntCards__FocusSelected, 'Bring it to the middle of the view'));
         actions.appendChild(Na__EntShell__Button('Move', '', Na__EntTool__CarrySelected, 'It follows the pointer until the next click. M does the same'));
-        actions.appendChild(Na__EntShell__Button('Copy', '', Na__EntTool__CopySelected, 'Another beside it. Ctrl+D does the same'));
+        actions.appendChild(Na__EntShell__Button('Copy', '', Na__EntTool__CopySelected, 'Another beside it. Ctrl+D duplicates; Ctrl+C and Ctrl+V copy and paste'));
         actions.appendChild(Na__EntShell__Button('New Seed', '', async () => {
             Na__EntShell__BeforeChange('');
             figure.Entourage__Figure__Seed = Math.floor(Math.random() * Na__EntCards__SEED_RANGE);

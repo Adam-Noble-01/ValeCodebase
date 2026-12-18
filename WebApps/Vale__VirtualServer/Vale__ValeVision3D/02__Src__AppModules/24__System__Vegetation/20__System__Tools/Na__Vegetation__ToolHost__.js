@@ -34,6 +34,16 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 17-Dec-2026 - Version 1.2.1 (ValeVision3D v2.99.69)
+// - Stand down on keydown only for text-taking controls (not range sliders or
+//   tick boxes), so Ctrl+C, Ctrl+V, Ctrl+D, Delete and Escape still reach the
+//   armed asset tool right after sliding Scale/Turn or ticking Only Mine.
+//
+// 16-Dec-2026 - Version 1.2.0 (ValeVision3D v2.99.68)
+// - Stop pointerdown propagation and hold Na__NavigationModes__SetInteractionHold
+//   while a tool owns a press, so Walk and Fly camera look/motion stay stationary
+//   just as OrbitControls does during asset move and rotate drags.
+//
 // 15-Dec-2026 - Version 1.1.1 (ValeVision3D v2.99.43)
 // - Export Na__VegTools__ForwardKey so keys pressed inside a popped-out asset
 //   window (Escape, Delete, Enter, Backspace) reach the armed tool cleanly.
@@ -61,6 +71,7 @@
     // MODULE IMPORTS | The App, and This System's Pick and Layer
     // ------------------------------------------------------------
     import { Na__DoorAnim__SetClickHold } from '../../25__System__3dObject__InteractionSystem/3dObjectIInteraction__Animation__ClickToOpenDoors__.js';
+    import { Na__NavigationModes__SetInteractionHold } from '../../10__NavigationAndCameras/Na__NavigationModes__State.js';
     import { Na__DrawView__GetCamera } from '../../40__System__DrawingViewCore/Na__DrawView__ActiveView__.js';
     import { Na__KeyScope__Is, Na__KeyScope__MODEL, Na__KeyScope__IsTypingTarget } from '../../03__AppUtils/Na__AppUtils__KeyScope__.js';
     import { Na__VegPick__Initialize, Na__VegPick__Prepare } from './Na__Vegetation__SurfacePick__.js';
@@ -173,6 +184,7 @@
                 state.middleTaken = true;
                 state.downX       = event.clientX;
                 state.downY       = event.clientY;
+                Na__NavigationModes__SetInteractionHold('tool-host-drag', true);
                 const controls = state.context.controls;
                 if (controls) {
                     state.controlsWereOn = controls.enabled;
@@ -195,7 +207,9 @@
         state.middleTaken = false;
 
         if (tool.onPress && tool.onPress(event) === true) {
+            event.stopPropagation();
             state.taken = true;
+            Na__NavigationModes__SetInteractionHold('tool-host-drag', true);
             const controls = state.context.controls;
             if (controls) {
                 state.controlsWereOn = controls.enabled;
@@ -204,6 +218,7 @@
             window.addEventListener('pointermove', Na__VegTools__OnDragMove);
             window.addEventListener('pointerup', Na__VegTools__OnDragUp);
             window.addEventListener('pointercancel', Na__VegTools__OnDragUp);
+            window.addEventListener('blur', Na__VegTools__OnDragUp);
         }
     }
     // ------------------------------------------------------------
@@ -248,6 +263,7 @@
         state.pressing    = false;
         state.taken       = false;
         state.middleTaken = false;
+        Na__NavigationModes__SetInteractionHold('tool-host-drag', false);
         const canvas = state.context && state.context.renderer && state.context.renderer.domElement;
         if (canvas && state.tool && state.tool.cursor) canvas.style.cursor = state.tool.cursor;
         const controls = state.context && state.context.controls;
@@ -261,14 +277,26 @@
     // ------------------------------------------------------------
 
 
+    // HELPER FUNCTION | Does This Element Take Typed Text (Not a Slider or Tick Box)
+    // ------------------------------------------------------------
+    function Na__VegTools__IsTextTarget(element) {
+        if (!Na__KeyScope__IsTypingTarget(element)) return false;
+        if (String(element.tagName || '').toUpperCase() !== 'INPUT') return true;
+        const type = String(element.type || 'text').toLowerCase();
+        return type !== 'range' && type !== 'checkbox' && type !== 'radio' && type !== 'button';
+    }
+    // ------------------------------------------------------------
+
+
     // HANDLER | A Key, While a Tool Is Armed
     // ------------------------------------------------------------
-    // In the capture phase, so Escape and Delete reach the tool before the app's own keys.
+    // In the capture phase, so Escape, Delete, Copy, Paste and Duplicate reach
+    // the tool before the app's own keys or browser bookmark shortcuts.
     // ------------------------------------------------------------
     function Na__VegTools__OnKeyDown(event) {
         const tool = Na__VegTools__State.tool;
         if (!tool || !tool.onKey || !Na__VegTools__ViewIsUp()) return;
-        if (Na__KeyScope__IsTypingTarget(event.target)) return;
+        if (Na__VegTools__IsTextTarget(event.target)) return;
         if (tool.onKey(event) === true) {
             event.preventDefault();
             event.stopPropagation();

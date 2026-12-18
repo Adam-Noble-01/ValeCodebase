@@ -1,0 +1,307 @@
+{
+    "projectName": "Noyce",
+    "projectCode": "63461",
+    "productionData": {
+        "input": "NOT YET REVIEWED",
+        "conceptArtist": "Rachael",
+        "designer": "Steve",
+        "additionalNotes": "Write a description here. Credit artists or add critique if work is subpar and caused issues."
+    },
+    "scheduleData": {
+        "dateReceived": "NOT YET REVIEWED",
+        "dateFulfilled": "17-Dec-2026",
+        "timeTaken": "NOT YET REVIEWED"
+    },
+    "images": [
+        "IMG01__3dView__MainShot____WhitecardImage__17-Dec-2026.png",
+        "IMG02__3dView__FrontElev____WhitecardImage__17-Dec-2026.png",
+        "IMG03__3dView__CourtyardLeft____WhitecardImage__17-Dec-2026.png",
+        "IMG04__3dView__CourtyardRight____WhitecardImage__17-Dec-2026.png",
+        "IMG05__3dView__GardenAerial____WhitecardImage__17-Dec-2026.png"
+    ],
+    "ProjectType": "Whitecard",
+    "valeVision_ModelUrls": [
+        "Noyce__01__OrbitHelperCube__MeshModel__.glb",
+        "Noyce__TrueVision__LandscapeEnvironment__LineworkModel__.glb",
+        "Noyce__TrueVision__LandscapeEnvironment__MeshModel__.glb",
+        "Noyce__TrueVision__MainBuildingModel__Existing__LineworkModel__.glb",
+        "Noyce__TrueVision__MainBuildingModel__Existing__MeshModel__.glb",
+        "Noyce__TrueVision__MainBuildingModel__Proposed__LineworkModel__.glb",
+        "Noyce__TrueVision__MainBuildingModel__Proposed__MeshModel__.glb"
+    ],
+    "valeVision_Camera__DefaultPosition": {
+        "Camera__DefaultPosition__Description": "All camera position/target values are integer millimeters; convert to 3D units in code.",
+        "Camera__DefaultPos": {
+            "Camera__DefaultPos__PosX": -5000,
+            "Camera__DefaultPos__PosY": 2800,
+            "Camera__DefaultPos__PosZ": 3250
+        },
+        "Camera__DefaultTarget": {
+            "Camera__DefaultTarget__TargetX": -1250,
+            "Camera__DefaultTarget__TargetY": 2570,
+            "Camera__DefaultTarget__TargetZ": -350
+        },
+        "Camera__DefaultRotation": {
+            "Camera__DefaultRotation__RotX": -0.073,
+            "Camera__DefaultRotation__RotY": -0.8346,
+            "Camera__DefaultRotation__RotZ": -0.0541
+        },
+        "Camera__DefaultMisc": {
+            "Camera__DefaultMisc__Fov": 29.8628
+        }
+    },
+    "allImages": [
+        "IMG01__3dView__MainShot____WhitecardImage__17-Dec-2026.png",
+        "IMG02__3dView__FrontElev____WhitecardImage__17-Dec-2026.png",
+        "IMG03__3dView__CourtyardLeft____WhitecardImage__17-Dec-2026.png",
+        "IMG04__3dView__CourtyardRight____WhitecardImage__17-Dec-2026.png",
+        "IMG05__3dView__GardenAerial____WhitecardImage__17-Dec-2026.png"
+    ],
+    "displayImages": [
+        "IMG01__3dView__MainShot____WhitecardImage__17-Dec-2026.png",
+        "IMG02__3dView__FrontElev____WhitecardImage__17-Dec-2026.png",
+        "IMG03__3dView__CourtyardLeft____WhitecardImage__17-Dec-2026.png",
+        "IMG04__3dView__CourtyardRight____WhitecardImage__17-Dec-2026.png",
+        "IMG05__3dView__GardenAerial____WhitecardImage__17-Dec-2026.png"
+    ],
+    "thumbnailImage": "IMG01__3dView__MainShot____WhitecardImage__17-Dec-2026__Thumbnail__524p__.webp",
+    "ValeVison3D__SketchUpCameraData": {
+        "captured_at": "17-Dec-2026 at 16:36",
+        "model_name": "Noyce__WhiteCardModel__0.5.4__",
+        "coordinate_system": "SketchUp_Z_up",
+        "units": "mm",
+        "note": "Axis swap (Z-up -> Y-up) is handled by the ValeVision3D web app.",
+        "scenes": [
+            {
+                "scene_name": "IMG01__3dView__MainShot__",
+                "scene_description": "Full Context",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 4900,
+                        "y": -14500,
+                        "z": 3100
+                    },
+                    "target": {
+                        "x": 16850,
+                        "y": 16500,
+                        "z": 3100
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": 0.359685,
+                        "y": 0.933074,
+                        "z": 0
+                    },
+                    "fov_degrees": 30,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG02__3dView__FrontElev__",
+                "scene_description": "Rear Elevation",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 16800,
+                        "y": -12600,
+                        "z": 2650
+                    },
+                    "target": {
+                        "x": 16800,
+                        "y": 15200,
+                        "z": 2650
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": 0,
+                        "y": 1,
+                        "z": 0
+                    },
+                    "fov_degrees": 34,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG03__3dView__CourtyardLeft__",
+                "scene_description": "Close-01",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 23600,
+                        "y": 4600,
+                        "z": 2100
+                    },
+                    "target": {
+                        "x": 15200,
+                        "y": 14900,
+                        "z": 2100
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": -0.632008,
+                        "y": 0.774962,
+                        "z": 0
+                    },
+                    "fov_degrees": 50,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG04__3dView__CourtyardRight__",
+                "scene_description": "Close-02",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 11000,
+                        "y": 5600,
+                        "z": 2100
+                    },
+                    "target": {
+                        "x": 21200,
+                        "y": 13600,
+                        "z": 2100
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 1
+                    },
+                    "direction": {
+                        "x": 0.786853,
+                        "y": 0.61714,
+                        "z": 0
+                    },
+                    "fov_degrees": 48,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            },
+            {
+                "scene_name": "IMG05__3dView__GardenAerial__",
+                "scene_description": "Aerial Context",
+                "include_in_animation": true,
+                "camera": {
+                    "eye": {
+                        "x": 13570.7999,
+                        "y": -72.4817,
+                        "z": 14559.4091
+                    },
+                    "target": {
+                        "x": 22378.6298,
+                        "y": 23506.0204,
+                        "z": -6362.7412
+                    },
+                    "target_source": "scene",
+                    "up": {
+                        "x": 0.22369,
+                        "y": 0.598816,
+                        "z": 0.769014
+                    },
+                    "direction": {
+                        "x": 0.269105,
+                        "y": 0.720392,
+                        "z": -0.639233
+                    },
+                    "fov_degrees": 32,
+                    "fov_is_height": true,
+                    "is_perspective": true,
+                    "aspect_ratio": 0,
+                    "image_width": 0
+                },
+                "model_layer_visibility": {
+                    "ValeVision__MainBuildingModel__Existing": true,
+                    "ValeVision__LandscapeEnvironment": true,
+                    "ValeVision__MainBuildingModel__Proposed": true,
+                    "ValeVision__01__OrbitHelperCube": false,
+                    "ValeVision__SiteBoundaries": true
+                },
+                "section_planes": null
+            }
+        ]
+    },
+    "FogPlane__Config": {
+        "FogPlane__Config__Description": "Per-project fog plane positions and fall-off settings.",
+        "FogPlane__Config__Enabled": true,
+        "FogPlane__Config__FalloffDistanceMm": 1000,
+        "FogPlane__Config__PlaneA": {
+            "FogPlane__Config__PlaneA__Active": true,
+            "FogPlane__Config__PlaneA__PositionMm": -23300,
+            "FogPlane__Config__PlaneA__NormalX": 0,
+            "FogPlane__Config__PlaneA__NormalZ": 1
+        },
+        "FogPlane__Config__PlaneB": {
+            "FogPlane__Config__PlaneB__Active": true,
+            "FogPlane__Config__PlaneB__PositionMm": 35528,
+            "FogPlane__Config__PlaneB__NormalX": -1,
+            "FogPlane__Config__PlaneB__NormalZ": 0
+        }
+    },
+    "_rev": 2,
+    "SceneLighting__ProjectOverrides": {
+        "SceneLighting__ProjectOverrides__Description": "This project's own lighting, set in the Dev menu's Project Lighting. It lights the 3D view and every scene without lighting of its own; plans, elevations and sheet pictures keep the app's default. Only the settings that differ from the app's default lighting (Scene__Default__LightingConfig) are stored, a section per light; anything absent follows the default. Sun RotationDeg turns the sun clockwise seen from above from the app's default direction; HeightDeg is its angle above the horizon.",
+        "SceneLighting__ProjectOverrides__SchemaVersion": 1,
+        "SceneLighting__ProjectOverrides__Sun": {
+            "SceneLighting__Sun__RotationDeg": 77
+        }
+    }
+}

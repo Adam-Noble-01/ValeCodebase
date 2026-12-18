@@ -45,6 +45,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 0.0.3 (ValeVision3D v2.99.68)
+// - Na__FurnLayer__FootprintFor returns halfWidth alongside halfDepth so circular
+//   underlying ground halos size cleanly to both horizontal axes of each piece.
+//
 // 16-Dec-2026 - Version 0.0.2 (ValeVision3D v2.99.67)
 // - Per-piece freeze-off visibility (hidden true): isolated per-piece material clones
 //   (keeping fat-line onBeforeCompile depth bias and shared live lineResolution), faded
@@ -658,7 +662,7 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | A Footprint from a Pin, a Position and a Turn: { centre, corners, front, height }
+    // FUNCTION | A Footprint from a Pin, a Position and a Turn: { centre, corners, front, halfWidth, halfDepth, height }
     // ------------------------------------------------------------
     function Na__FurnLayer__FootprintFor(pin, positionMm, rotationDeg, paddingM) {
         const foot = Na__FurnLayer__LocalFootprint(pin);
@@ -669,7 +673,7 @@
         const corners = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([x, z]) => Na__FurnLayer__LocalToWorld(foot.cx + x, foot.cz + z, p, yaw));
         const centre  = Na__FurnLayer__LocalToWorld(foot.cx, foot.cz, p, yaw);
         const front   = Na__FurnLayer__LocalToWorld(0, 1, new THREE.Vector3(0, 0, 0), yaw);     // <-- The asset's front, SketchUp -Y, is three +Z before the turn
-        return { centre, corners, front, halfDepth : hz, height : foot.height };
+        return { centre, corners, front, halfWidth : hx, halfDepth : hz, height : foot.height };
     }
     // ------------------------------------------------------------
 

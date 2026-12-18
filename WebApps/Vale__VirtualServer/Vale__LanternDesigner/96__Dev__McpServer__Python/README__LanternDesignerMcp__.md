@@ -42,6 +42,16 @@ Direct one-shot tool call from a terminal:
 python "D:\10_CoreLib__ValeCodebase\WebApps\Vale__VirtualServer\Vale__LanternDesigner\96__Dev__McpServer__Python\Na__LanternDesignerMcp__Server__Main__.py" --call vgh_lantern_status "{}"
 ```
 
+## The Directors' Lantern Demonstration
+
+Two files here are not MCP tools: they are the demonstration's fixed run, started only by the skill's launcher
+(`vale_lantern_demo.py start <model>`, then `wait`, in the `vgh-lantern-designer-development-expert` skill, its note 21).
+
+| File | What |
+|---|---|
+| `Na__LanternDesignerMcp__Demo__UpstandToLantern__.py` | The runner: measures the upstand in the open SketchUp model, designs the lantern in a real Lantern Designer window on an agent testing server's sandbox (port 8041 to 8047), then exports, imports and sets it down on the upstand in steps, and proves the fit. Calls this server's own tool handlers in-process |
+| `Na__LanternDesignerMcp__Demo__SketchUpStage__.rb` | Its SketchUp half, loaded through the bridge: the caption Overlay, the upstand finder, the camera moves and the fit check. Adds one marked lantern, never saves |
+
 ## Registration in `~/.claude.json`
 
 Add this entry under `"mcpServers"` (with Adam's approval):

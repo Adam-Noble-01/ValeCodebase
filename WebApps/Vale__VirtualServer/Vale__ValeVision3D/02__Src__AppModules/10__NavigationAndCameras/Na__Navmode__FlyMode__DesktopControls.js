@@ -33,6 +33,10 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 16-Dec-2026 - Version 1.0.2 (v2.99.68)
+// - Stand camera look and movement down whenever an asset move or rotate drag
+//   holds Na__NavigationModes__IsInteractionHeld(), keeping Fly mode stationary.
+//
 // 02-Dec-2026 - Version 1.0.1 (TrueVision3D v2.190.12)
 // - THE KEYS COME FROM THE HOTKEY FILE (Adam, 02-Dec-2026). The key state
 //   records only keys the file binds to Fly; the six motions and the boost
@@ -58,6 +62,10 @@
         Na__FlyMode__SetSpeedModifiers,
         Na__FlyMode__AccumulateLookInput
     } from './Na__Navmode__FlyMode__SystemLogic.js';
+    import {
+        Na__NavigationModes__HOLD_EVENT,
+        Na__NavigationModes__IsInteractionHeld
+    } from './Na__NavigationModes__State.js';
     // ------------------------------------------------------------
 
     // MODULE IMPORTS | Fly's Held Keys, From the 3D Model Tab's Hotkey File
@@ -216,6 +224,11 @@
     // the "lean diagonally for faster motion" feel power users expect.
     // ------------------------------------------------------------
     function Na__FlyModeDesktop__UpdateMovementInput() {
+        if (Na__NavigationModes__IsInteractionHeld()) {
+            Na__FlyMode__SetMovementInput(0, 0, 0);
+            Na__FlyMode__SetSpeedModifiers(false, false);
+            return;
+        }
         const ks   = Na__FlyModeDesktop__KeyState;
         const mode = Na__ModelKeys__MODE_FLY;
 
@@ -245,6 +258,8 @@
     // HELPER FUNCTION | Handle Mouse Movement While Pointer Lock Is Active
     // ------------------------------------------------------------
     function Na__FlyModeDesktop__OnMouseMove(event) {
+        if (Na__NavigationModes__IsInteractionHeld()) return;
+
         // Which gate applies depends on the look mode. movementX/Y is a plain
         // MouseEvent property and is populated with or without pointer lock, so
         // the delta maths below is identical either way.
@@ -291,9 +306,10 @@
     // HELPER FUNCTION | Begin a Look Drag
     // ------------------------------------------------------------
     function Na__FlyModeDesktop__OnDragLookStart(event) {
-        if (!Na__FlyModeDesktop__Active)        return;
+        if (!Na__FlyModeDesktop__Active)         return;
         if (!Na__FlyModeDesktop__DragLookEnabled) return;
-        if (event.button !== 0)                 return;                   // <-- Left button only
+        if (Na__NavigationModes__IsInteractionHeld()) return;
+        if (event.button !== 0)                  return;                   // <-- Left button only
 
         Na__FlyModeDesktop__IsDragLooking = true;
         Na__FlyModeDesktop__DragPointerId = event.pointerId;
@@ -320,6 +336,22 @@
             try { Na__FlyModeDesktop__DomElement.releasePointerCapture(event.pointerId); } catch (releaseError) { /* already released */ }
         }
         Na__FlyModeDesktop__DragPointerId = null;
+    }
+    // ------------------------------------------------------------
+
+
+    // HELPER FUNCTION | React to Asset Drag Interaction Holds
+    // ------------------------------------------------------------
+    function Na__FlyModeDesktop__OnInteractionHold(event) {
+        if (!Na__FlyModeDesktop__Active) return;
+        const held = !!(event && event.detail && event.detail.held);
+        if (held) {
+            Na__FlyModeDesktop__OnDragLookEnd(null);
+            Na__FlyMode__SetMovementInput(0, 0, 0);
+            Na__FlyMode__SetSpeedModifiers(false, false);
+        } else {
+            Na__FlyModeDesktop__UpdateMovementInput();
+        }
     }
     // ------------------------------------------------------------
 
@@ -382,6 +414,7 @@
         domElement.addEventListener('pointerdown',   Na__FlyModeDesktop__OnDragLookStart);
         window.addEventListener('pointerup',         Na__FlyModeDesktop__OnDragLookEnd);
         window.addEventListener('pointercancel',     Na__FlyModeDesktop__OnDragLookEnd);
+        window.addEventListener(Na__NavigationModes__HOLD_EVENT, Na__FlyModeDesktop__OnInteractionHold);
 
         // Entering fly with a panel already open must not snatch the pointer
         if (!Na__FlyModeDesktop__DragLookEnabled && domElement.requestPointerLock) {
@@ -410,6 +443,7 @@
         }
         window.removeEventListener('pointerup',     Na__FlyModeDesktop__OnDragLookEnd);
         window.removeEventListener('pointercancel', Na__FlyModeDesktop__OnDragLookEnd);
+        window.removeEventListener(Na__NavigationModes__HOLD_EVENT, Na__FlyModeDesktop__OnInteractionHold);
 
         Na__FlyModeDesktop__IsDragLooking = false;
         Na__FlyModeDesktop__DragPointerId = null;

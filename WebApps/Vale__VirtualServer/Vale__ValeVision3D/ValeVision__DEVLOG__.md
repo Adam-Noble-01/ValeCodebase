@@ -1,6 +1,99 @@
 # ValeVision3D Development Log
 
 # ---------------------------------------------------------
+## ValeVision3D v2.99.70 - 18-Dec-2026 - Share Project Link Modal Auto-Sized to Fit Without Awkward Scrolling
+
+### Adam: "ValeVision 3D / Make this menu modal as big as it needs to be in order to remove this awkward scoll / test yourself"
+
+**What was wrong:**
+- `.na-email-workers-overlay__panel` capped its height at `min(90vh, 700px)` and width at `560px`. With 0 recipients the Internal tab was already `689px` tall, so adding recipients immediately overflowed the `700px` cap (by `+103px` with four recipients, pushing `Cancel`, `Download Email` and `Send email` below an awkward scrollbar even on 1080p screens with generous spare vertical space), and `560px` forced long `@valegardenhouses.com` recipient chips to stack one per row. Opening `Client email` on the External tab also overflowed by `+341px` against the same `700px` ceiling.
+
+**Now:**
+- **Viewport-fitted height and wider panel (`Na__Feature__EmailWorkers__FormOverlay__Stylesheet__.css`):**
+  - Removed the artificial `700px` ceiling: `.na-email-workers-overlay__panel` now uses `max-height: calc(100vh - 32px)` / `calc(100dvh - 32px)` with `box-sizing: border-box` and `16px` overlay padding (matching `.na-client-send`), so the modal grows naturally to fit its content and only scrolls if taller than the viewport.
+  - Widened `max-width` from `560px` to `720px` so typical Vale recipient chips sit two per row and card descriptions wrap cleanly, and zeroed `.na-email-workers-overlay__chips:empty` bottom margin.
+
+**Changed:**
+- Changed: `02__Src__AppModules/62__Feature__EmailWorkers/Na__Feature__EmailWorkers__FormOverlay__Stylesheet__.css`.
+
+**Checked:**
+- `vv3d_check.py changed`: syntax, JSON, 343-module boot graph and 41 CSS `@imports` clean (CSS-only change; shared temp ESLint dir returned exit 2, no JS edited).
+- Live headless Edge visual and DOM measurement check on isolated sandbox port 8047 (`63403__Thrower`, stopped afterwards) across `1920x1080`, `1600x900`, `1366x768`, `1280x720`, `768x1024` and `390x844`:
+  - Internal tab with 0 recipients (`720x664`): `0px` overflow across all desktop and tablet viewports (`1920x1080` down to `1280x720` and `768x1024`).
+  - Internal tab with 4 Vale recipients (`720x726`, 2 chips per row): `0px` overflow at `1920x1080`, `1600x900`, `1366x768` and `768x1024`; clean fallback scroll on `1280x720` and `390x844`.
+  - External Client Sharing tab: `0px` overflow at `1920x1080` and `768x1024` for folded, `Client email` open (`720x971` even with the localhost-only warning banner) and `Client link` open (`720x578`).
+
+**Not checked:** Live server push (uncommitted in local git; not pushed).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.69 - 17-Dec-2026 - Copy, Paste and Duplicate Keyboard Shortcuts Across Furnishings, Entourage and Single Vegetation Assets
+
+### Adam: "When assets active add control + c and cntrl + v copy pasting and cntrl + d to duplicated assets / does this behaviour exist for single vegetation assets? and entourage too?"
+
+**What was wrong:**
+- `Na__ModelKeys__TOOL.Copy` (`Ctrl+C`) and `Na__ModelKeys__TOOL.Paste` (`Ctrl+V`) were only wired up for 2D plan labels, not for any 3D placed-asset system (`Furnishings`, `Entourage`, or single `Vegetation` plants).
+- `Na__ModelKeys__TOOL.Duplicate` (`Ctrl+D`) worked in Furnishings and Entourage, whereas single placed Vegetation plants (`plop`) only offered `"Copy beside it"` from the right-click menu with no `Ctrl+D` shortcut and no `Copy` action button in `In Project`.
+- Repeating a duplicate from the same source item could stack copies on top of an already-occupied offset slot, Entourage stretched figures (`HeightStretch > 1`) mutated stretch after `AddFigure` had already synced, and `Na__VegTools__OnKeyDown` stood down whenever a range slider or tick box still held focus.
+
+**Now:**
+- **Unified `Ctrl+C`, `Ctrl+V`, and `Ctrl+D` across all three 3D asset systems (`Na__Furnishings__PlaceTool__.js` 0.0.5, `Na__Entourage__FigureTool__.js` 1.3.3, `Na__Vegetation__PlantMenu__.js` 1.4.0, `Na__Vegetation__AssetBrowser__.js` 1.12.0):**
+  - `Ctrl+C` snapshots a detached copy of the selected piece, figure, or single plant (ground or Wall Vine) into each system's internal session clipboard (returning `false` when nothing is selected so normal page text copying still works).
+  - `Ctrl+V` pastes from that clipboard even when nothing is currently selected, landing at the copied source spot if it is now free (such as after deleting or moving the original) or stepping cleanly to the first unoccupied offset slot beside it (`minStep = 0..32`, `150 mm` clearance, sliding along the piece's own `+X` in Furnishings, camera-right in Entourage and ground Vegetation, and wall tangent for Wall Vines), selecting the pasted copy in one Undo step.
+  - `Ctrl+D` duplicates the currently selected piece, figure, or single plant into the first unoccupied slot beside itself (`minStep = 1..32`) without overwriting what `Ctrl+C` holds on the clipboard, with atomic single-step Undo on stretched Entourage figures and a matching `Copy` button in Vegetation's `In Project` detail bar.
+  - Right-click menus in all three systems now expose `Copy` (`Ctrl+C`), `Paste` (`Ctrl+V` when the clipboard holds an asset), and `Duplicate beside it` (`Ctrl+D`).
+- **Central hotkey help and slider-focus fix (`Na__Hotkeys__3dModelTab__.json`, `Na__Vegetation__ToolHost__.js` 1.2.1):**
+  - Updated `tool_copy`, `tool_paste`, and `tool_duplicate` descriptions and added contextual 3D scene-asset help rows (`scene_assets_copy_paste`, `scene_assets_duplicate`) in `Na__Hotkeys__3dModelTab__.json`.
+  - `Na__VegTools__OnKeyDown` stands down only for text-taking inputs (`Na__VegTools__IsTextTarget`), so `Ctrl+C`, `Ctrl+V`, `Ctrl+D`, `Delete` and `Escape` work immediately after dragging a `Scale` or `Turn` range slider or ticking `Only mine`, in both docked panels and popped-out windows.
+
+**Changed:**
+- Changed: `02__Src__AppModules/02__AppData/Na__Hotkeys__3dModelTab__.json`; `19__System__Furnishings/10__Ui__Panels/Na__Furnishings__AssetBrowser__.js`, `20__System__Tools/Na__Furnishings__PlaceTool__.js` (0.0.4 -> 0.0.5), `README__Furnishings__.md`; `23__System__Entourage/10__Ui__Panels/Na__Entourage__AssetBrowser__.js`, `20__System__Tools/Na__Entourage__FigureTool__.js` (1.3.2 -> 1.3.3); `24__System__Vegetation/10__Ui__Panels/Na__Vegetation__AssetBrowser__.js` (1.11.0 -> 1.12.0), `20__System__Tools/Na__Vegetation__PlantMenu__.js` (1.3.0 -> 1.4.0), `20__System__Tools/Na__Vegetation__ToolHost__.js` (1.2.0 -> 1.2.1).
+
+**Checked:**
+- `vv3d_check.py changed` (with `VGH_ESLINT_DIR`: syntax and JSON all clean, 0 undeclared names in ESLint, 343-module boot graph and 781 modules clean) and `Na__ValeVisionMcp__Selftest__.py` (92 checks, 0 failed).
+- Live headless Edge GPU E2E check on isolated sandbox port 8046 (`64722__Harvey__MaxModel`, stopped afterwards):
+  - **Furnishings:** `Ctrl+C` on rotated armchair (`225 deg`) -> `Escape` deselect -> `Ctrl+V` x2 non-overlapping cascade -> `Ctrl+D` on coffee table without overwriting clipboard -> `Ctrl+V` pasted third armchair -> `Ctrl+Z` single-step undo.
+  - **Entourage:** `Ctrl+C` on stretched figure (`HeightStretch: 1.15`) -> `Delete` -> `Ctrl+V` restored into freed spot -> `Ctrl+V` stepped beside it -> `Ctrl+D` duplicated -> `Ctrl+Z` single-step undo.
+  - **Single Vegetation Assets:** placed single Lavender (`VVL_07_1051`), verified `Ctrl+D`, `Ctrl+C`, `Escape`, `Ctrl+V` x2 (non-overlapping with fresh random seeds and preserved size/yaw), and `Ctrl+Z` across both the main 3D window and the popped-out `Vegetation - ValeVision 3D` window.
+
+**Not checked:** Touch-only devices without a hardware keyboard (right-click menu and `In Project` buttons cover those; uncommitted in local git).
+
+**Live (Adam: "push to live ensure eveything is live"), 17-Dec-2026 08:30 UTC:** `valevision3d` (deploy stamp `20261217-083000`, `+0 ~8 -0`, 0.47 MB across `02__AppData`, `19__System__Furnishings`, `23__System__Entourage`, and `24__System__Vegetation`; `0.00 MB` pending after push); checked through Cloudflare (`/valevision/` 200, `/valevision/api/health` 200, `/ValeApps__DeployStamp__.json` `20261217-083000` with 8 URLs, and byte-for-byte SHA-256 match across all 8 changed JS and JSON files; 3 SSH sessions total).
+
+# ---------------------------------------------------------
+## ValeVision3D v2.99.68 - 16-Dec-2026 - Furnishings Entourage Ground Halo, Click-and-Drag Move, Stationary Walk and Fly Camera Lock, and Shift Free Rotation
+
+### Adam: "Ensure move is a click and drag dynamic with a unllying halo like the entourage tool / make it so if your in walk or fly mode during dragging to roate or move actions with assets the camera stays stationary / make rotation so holding shift allows free rotation rather than snapping"
+
+**What was wrong:**
+- Furnishings drew a rectangular corner outline under pieces instead of Entourage's circular filled ground halo (`pen.disc`), `Na__FurnLayer__FootprintFor` omitted `halfWidth`, and `Na__VegOverlay__Polygon` had no near-plane clipping when standing close to a large ground halo in Walk or Fly mode.
+- Pressing `#naFurnishingsGizmoMove` could enter sticky click-to-carry mode on a tap, and grabbing a tall floor lamp, armchair backrest or floating Move button above the floor suffered perspective amplification when intersecting the floor plane directly through the elevated cursor pixel.
+- In Walk and Fly modes, `Na__VegTools__OnPointerDown` ran on the canvas in the capture phase and disabled `OrbitControls`, without stopping propagation or holding Walk/Fly look-drag and movement input. Canvas bubble-phase `pointerdown` still reached `Na__WalkModeDesktop__OnDragLookStart` and `Na__FlyModeDesktop__OnDragLookStart`, capturing the pointer and spinning the Walk or Fly camera while dragging or rotating an asset (and holding `Shift` during rotation could trigger Walk sprint or Fly boost).
+- Holding `Shift` during rotation did not switch from 15-degree snapping to smooth free rotation.
+
+**Now:**
+- **Entourage-style circular underlying ground halo (`Na__Furnishings__PlaceTool__.js` 0.0.4, `Na__Furnishings__SceneLayer__.js` 0.0.3, `Na__Furnishings__AppConfig__.json` 0.0.4, `Na__Vegetation__ToolOverlay__.js` 1.5.1):**
+  - Hovering, selecting, arming or dragging any piece draws a filled circular ground disc (`pen.disc`, minimum radius `360 mm`, sized cleanly from `Math.max(halfWidth, halfDepth)`) matching Entourage's ring palette, with the front turn handle extending beyond the front rim of the halo, dashed frozen styling on hidden ghosts, and dashed carry halo with front tick, vertical height stem and centre foot dot while moving.
+  - Added camera near-plane polygon clipping in `Na__VegOverlay__Polygon` so large circular ground halos under sofas, dining tables and figures never disappear up close in Walk or Fly mode.
+- **Pure click-and-drag Move dynamic (`Na__Furnishings__PlaceTool__.js` 0.0.4, `Na__Furnishings__Styles__Panels__.css` 0.0.3):**
+  - Both direct 3D piece dragging and `#naFurnishingsGizmoMove` use a press-drag-release flow (`grab` / `grabbing` cursors, cancelling cleanly on an unmoved release) anchored to the screen-pixel offset between the initial press and the piece's projected ground halo centre, giving zero initial jump and 1:1 cursor tracking whether grabbing near the floor, near the top of a tall lamp, or on the floating Move button in front of a vertical wall.
+- **Stationary Walk, Fly and Orbit camera lock during asset actions (`Na__NavigationModes__State.js` 1.2.0, Walk & Fly Desktop/Touch controls, `Na__Vegetation__ToolHost__.js` 1.2.0, `Na__Entourage__FigureTool__.js` 1.3.2, `Na__Furnishings__PlaceTool__.js` 0.0.4):**
+  - Added `Na__NavigationModes__SetInteractionHold(owner, held)` / `Na__NavigationModes__IsInteractionHeld()` (`na-navigation-interaction-hold`), cancelling active Walk/Fly look drags and zeroing look-mouse delta, touch look/joystick delta, and keyboard/Shift movement input across Walk and Fly desktop and touch controllers while any asset interaction is active.
+  - `Na__VegTools__OnPointerDown` calls `event.stopPropagation()` and holds `'tool-host-drag'` whenever a tool claims a press (fixing Walk and Fly camera stationarity across Furnishings, Entourage and Vegetation tools alike), while Furnishings and Entourage also hold interaction during floating gizmo and card drags and release immediately on pointer-up so normal Walk/Fly look-around resumes right away.
+- **Hold `Shift` for smooth free rotation (`Na__Furnishings__PlaceTool__.js` 0.0.4, `Na__Furnishings__AssetBrowser__.js` 0.1.2):**
+  - Dragging either the 3D halo's front turn handle or `#naFurnishingsGizmoRotate` snaps in 15-degree increments by default and switches smoothly to unsnapped free rotation whenever `Shift` is held (updating live if `Shift` is pressed or released mid-turn, while click / `Shift+Click` on `#naFurnishingsGizmoRotate` still steps +90 / -90 degrees).
+
+**Changed:**
+- Changed: `02__Src__AppModules/10__NavigationAndCameras/Na__NavigationModes__State.js` (1.1.0 -> 1.2.0), `Na__Navmode__WalkMode__DesktopControls.js` (1.0.2 -> 1.0.3), `Na__Navmode__WalkMode__TouchScreenControls.js` (1.0.1 -> 1.0.2), `Na__Navmode__FlyMode__DesktopControls.js` (1.0.1 -> 1.0.2), `Na__Navmode__FlyMode__TouchScreenControls.js` (1.0.1 -> 1.0.2); `19__System__Furnishings/Na__Furnishings__AppConfig__.json` (0.0.3 -> 0.0.4), `03__System__SceneLayer/Na__Furnishings__SceneLayer__.js` (0.0.2 -> 0.0.3), `10__Ui__Panels/Na__Furnishings__AssetBrowser__.js` (0.1.1 -> 0.1.2), `10__Ui__Panels/Na__Furnishings__Styles__Panels__.css` (0.0.2 -> 0.0.3), `20__System__Tools/Na__Furnishings__PlaceTool__.js` (0.0.3 -> 0.0.4), `README__Furnishings__.md`; `23__System__Entourage/20__System__Tools/Na__Entourage__FigureTool__.js` (1.3.1 -> 1.3.2); `24__System__Vegetation/20__System__Tools/Na__Vegetation__ToolHost__.js` (1.1.1 -> 1.2.0), `Na__Vegetation__ToolOverlay__.js` (1.5.0 -> 1.5.1).
+
+**Checked:**
+- `vv3d_json_columnify.py --check`, `vv3d_check.py changed` (with `VGH_ESLINT_DIR`: syntax and JSON all clean, 0 undeclared names in ESLint, 343-module boot graph and 781 modules clean), and `Na__ValeVisionMcp__Selftest__.py` (92 checks, 0 failed).
+- Live headless Edge GPU E2E check on isolated sandbox port 8046 (`64722__Harvey__MaxModel`, stopped afterwards): visually verified selected and mid-drag circular ground halo (`pen.disc` with turn handle, and dashed carry halo with front tick, height stem and centre dot); verified `0.000000` camera position and look-ray drift in Walk Mode across both `#naFurnishingsGizmoMove` drag and direct 3D piece drag; verified `0.000000` camera position and look-ray drift in Fly Mode across 15-degree snapped rotation (`225 -> 210`) and `Shift`-held free rotation on both the 3D halo turn handle (`210 -> 230.9`) and `#naFurnishingsGizmoRotate` (`230.9 -> 227.4`); and verified Fly Mode look-drag on empty space resumes immediately after release.
+
+**Not checked:** Touch hardware device test (uncommitted in local git).
+
+**Live (Adam: "push to live ensure eveything is live"), 16-Dec-2026 18:00 UTC:** `valevision3d` (deploy stamp `20261216-180050`, `+0 ~13 -0`, 0.41 MB across `10__NavigationAndCameras`, `19__System__Furnishings`, `23__System__Entourage`, and `24__System__Vegetation`; `0.00 MB` pending after push); checked through Cloudflare (`/valevision/` 200, `/valevision/api/health` 200, `/ValeApps__DeployStamp__.json` `20261216-180050` with 13 URLs, and byte-for-byte SHA-256 match across all 13 changed JS, CSS and JSON files; 3 SSH sessions total).
+
+# ---------------------------------------------------------
 ## ValeVision3D v2.99.67 - 16-Dec-2026 - Furnishings Contextual 3D Controls, Freeze-Off Ghosting, 42 New Interior Assets, and Cloud Sync Two-Way Adoption
 
 ### Adam: "we need a smarter way to deal with assets so in the furniture tab when its open we have more controls of each asset such as a visibility eye that appears on the selected object and allows you to turn it off and it shows a faded rendition and then hides it entirely from visibility when the furniture tab is closed, and then also a button to allow for move and rotate but contextural to the item you've selected so they appear near the 3d object ... we should probably add all of the furnituyre and decor assets from those models to the standard furniture library."

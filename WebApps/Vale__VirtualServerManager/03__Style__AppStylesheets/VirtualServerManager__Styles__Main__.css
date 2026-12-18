@@ -454,6 +454,10 @@
     .Vsm__UserTable td.Vsm__ActText { white-space: normal; min-width: 180px; max-width: 420px; }
     .Vsm__UserTable tr.Vsm__ActMore td { text-align: center; color: var(--Vale_TextSecondary); padding: 12px; }
     .Vsm__Badge.is-refused { background: var(--Vsm_BadSoft); color: var(--Vsm_Bad); }
+    .Vsm__Badge.is-gate    { background: #e9eef3; color: #475a6b; }
+    .Vsm__Badge.is-blocked { background: var(--Vsm_BadSoft); color: var(--Vsm_Bad); margin-left: 5px; }
+    .Vsm__Chip.is-known    { background: var(--Vsm_PushSoft); color: var(--Vsm_Push); }
+    .Vsm__Chip.is-office   { background: var(--Vale_BrandSoft); color: var(--Vale_PrimaryBrand); }
     .Vsm__ActFind { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
     #Vsm__ActDetail .Vsm__Table { font-size: 12px; }
 

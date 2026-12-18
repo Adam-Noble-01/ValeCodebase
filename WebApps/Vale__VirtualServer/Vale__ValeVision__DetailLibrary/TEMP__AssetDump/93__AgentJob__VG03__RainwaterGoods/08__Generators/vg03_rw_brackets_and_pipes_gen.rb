@@ -27,8 +27,8 @@ module Vg03Rainwater
         ents = defn.entities
         body_mat = mats[NA_BODY_MAT]
         bolt_mat = mats[NA_BOLT_MAT]
-        edge_mat = mats[NA_EDGE_MAT]
-        det_mat  = mats[NA_EDGE_DET_MAT]
+        edge_mat = mats[NA_EDGE_BRK_MAT]
+        det_mat  = mats[NA_EDGE_BRK_DET_MAT]
 
         z_mid = h_collar * 0.5
         hw    = plate_w * 0.5
@@ -82,8 +82,8 @@ module Vg03Rainwater
         ents = defn.entities
         body_mat = mats[NA_BODY_MAT]
         bolt_mat = mats[NA_BOLT_MAT]
-        edge_mat = mats[NA_EDGE_MAT]
-        det_mat  = mats[NA_EDGE_DET_MAT]
+        edge_mat = mats[NA_EDGE_BRK_MAT]
+        det_mat  = mats[NA_EDGE_BRK_DET_MAT]
 
         pipe_cy = -75.0
         h_tot   = 65.5
@@ -139,8 +139,8 @@ module Vg03Rainwater
         ents = defn.entities
         body_mat = mats[NA_BODY_MAT]
         bolt_mat = mats[NA_BOLT_MAT]
-        edge_mat = mats[NA_EDGE_MAT]
-        det_mat  = mats[NA_EDGE_DET_MAT]
+        edge_mat = mats[NA_EDGE_BRK_MAT]
+        det_mat  = mats[NA_EDGE_BRK_DET_MAT]
 
         pipe_cy = -48.25 # Back of astragal bead sits flush on Y = 0
         prof = astragal_collar_profile(38.3, 43.25, 5.0, 65.5, 14.5, 51.0, 0.0, 10)
@@ -158,8 +158,8 @@ module Vg03Rainwater
         defn = fresh_definition(model, '52_1011__Collar__SquareQuatrefoil__76mm')
         ents = defn.entities
         body_mat = mats[NA_BODY_MAT]
-        edge_mat = mats[NA_EDGE_MAT]
-        det_mat  = mats[NA_EDGE_DET_MAT]
+        edge_mat = mats[NA_EDGE_BRK_MAT]
+        det_mat  = mats[NA_EDGE_BRK_DET_MAT]
 
         u_loop = lambda do |hw_out, d_out, hw_in = 40.0, d_in = 86.5|
             [

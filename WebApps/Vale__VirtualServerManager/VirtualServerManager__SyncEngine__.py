@@ -59,10 +59,25 @@ USAGE (CLI, used by Claude):
   python VirtualServerManager__SyncEngine__.py user-reset USR00000012 [--yes] | user-signout USR00000012 [--yes]
   python VirtualServerManager__SyncEngine__.py activity [--fetch] [--days 7] [--find "holt link"] [--limit 40]
          the activity ledger (tab 05): --fetch brings the server's new lines first (one read-only session)
+  python VirtualServerManager__SyncEngine__.py blacklist [list | add <IP/CIDR> --label "..." --reason "..." | remove <IP/CIDR>]
+         manage Server__UserAccountData/UserAccountData__IpBlacklist__.json (pushed with useraccounts, enforced via nginx-apply)
+  python VirtualServerManager__SyncEngine__.py known-devices [list | add --label "..." [--category "..."] [--user "..."] [--ip ...] [--device-id ...] | remove <ID/LABEL/IP>]
+         manage Server__UserAccountData/UserAccountData__KnownDevices__.json (labels unsigned IPs/devices in tabs 05 and 06)
 
 -----------------------------------------------------------------------------
 
 DEVELOPMENT LOG:
+17-Dec-2026 - Version 0.17.5
+- IP Blacklist (Server__UserAccountData/UserAccountData__IpBlacklist__.json): Na__Routes__Render reads enabled
+  entries and emits both direct-IP nginx deny rules and Cloudflare CF-Connecting-IP 403 checks; nginx-apply
+  verifies a blocked IP returns 403. Protected against blocking loopback, broad CIDRs, or the Vale office IP.
+  CLI: engine blacklist [list | add | remove].
+- Known Devices (Server__UserAccountData/UserAccountData__KnownDevices__.json): maps employee IPs, office
+  networks and browser DeviceIds to friendly labels and categories (e.g. "Employee's Device", "Office Network")
+  in tabs 05 and 06 without modifying historical ledger files. CLI: engine known-devices [list | add | remove].
+- Activity payload carries blacklist and known_devices for tabs 05 and 06; sign-in screen events
+  (ValeShared__Activity__ 1.2.5) and historical unsigned gated loads are separated from real opens.
+
 08-Dec-2026 - Version 0.17.4
 - A push restarts the APIs it changed. Once the files are in place and the deploy stamp is written, the
   agent's apply (and undo) restarts every vale@ service whose WorkingDirectory is the Server__Api/Api__<X>
@@ -205,6 +220,7 @@ import fnmatch
 import gzip
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -277,6 +293,22 @@ NA__ACTIVITY__ARCHIVE_DIR        = "00__Archive"                              # 
 NA__ACTIVITY__ARCHIVE             = re.compile(r"^ServerLogs__(\d{4})__Archived__\.zip$")
 NA__ACTIVITY__KEEP_DAYS           = 365                                        # <-- As ValeShared__Activity__: a year live, then zipped
 NA__ACTIVITY__CACHE               = "ServerLogs__AuditCache"                   # <-- Under BackupRoot: archived months unzipped to audit
+
+NA__BLACKLIST__FILE               = "UserAccountData__IpBlacklist__.json"      # <-- Under NA__USERS__DIR: IPs/CIDRs refused by nginx
+NA__BLACKLIST__RECORDS            = "UserAccountData__IpBlacklist__Records"
+NA__BLACKLIST__HISTORY            = "IpBlacklist__History"
+NA__BLACKLIST__PROTECTED_IPS      = ("80.209.181.36",)                         # <-- Vale office static IP: never accidentally blocked
+NA__BLACKLIST__CF_CHUNK           = 20                                         # <-- Max regex branches per nginx if ($http_cf_connecting_ip)
+
+NA__KNOWNDEV__FILE                = "UserAccountData__KnownDevices__.json"     # <-- Under NA__USERS__DIR: employee devices & office IPs
+NA__KNOWNDEV__RECORDS             = "UserAccountData__KnownDevices__Records"
+NA__KNOWNDEV__HISTORY             = "KnownDevices__History"
+NA__KNOWNDEV__CODE                = re.compile(r"^DEV\d{8}$")                  # <-- DEV + 8 digits, never reused
+NA__KNOWNDEV__CATEGORIES          = ("Employee's Device", "Office Network", "Test Device", "Client Device", "Known Bot")
+NA__KNOWNDEV__FIELD_ORDER         = ("KnownDevice__UniqueCode", "KnownDevice__Label", "KnownDevice__Category",
+                                     "KnownDevice__UserCode", "KnownDevice__OwnerName", "KnownDevice__IpAddresses",
+                                     "KnownDevice__DeviceIds", "KnownDevice__AddedDate", "KnownDevice__AddedBy",
+                                     "KnownDevice__Enabled", "KnownDevice__Note")
 
 if os.name == "nt":
     NA__GATEWAY__SSH_DIR          = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "OpenSSH"
@@ -1343,9 +1375,13 @@ def nginx_test_candidate(site_text, snip_text):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-def http_code(host, path):
-    r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "10",
-                        "--resolve", f"{host}:443:127.0.0.1", f"https://{host}{path}"], capture_output=True, text=True)
+def http_code(host, path, extra_headers=None):
+    cmd = ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "10",
+           "--resolve", f"{host}:443:127.0.0.1"]
+    for h in (extra_headers or []):
+        cmd += ["-H", h]
+    cmd.append(f"https://{host}{path}")
+    r = subprocess.run(cmd, capture_output=True, text=True)
     return r.stdout.strip() or "000"
 
 def nginx_restore(bdir, had_snip):
@@ -1412,6 +1448,11 @@ def mode_nginx():
         if c != "401":
             problems.append(f"{path} returned {c}, expected 401 (the library gate: is the app's API restarted with "
                             "/api/library-access?)")
+    for ip in ARGS.get("must_403_cf", []):
+        c = http_code(host, "/", [f"CF-Connecting-IP: {ip}"])
+        codes[f"blacklist:{ip}"] = c
+        if c != "403":
+            problems.append(f"blacklist probe CF-Connecting-IP {ip} returned {c}, expected 403")
     if problems:
         restored = nginx_restore(bdir, had_snip)
         result({"ok": False, "error": "verification failed: " + "; ".join(problems) + ("; restored" if restored else "; RESTORE FAILED"),
@@ -2464,8 +2505,19 @@ def Na__Routes__Render(routes: dict, cfg: dict) -> str:
            "# Lives  : /etc/nginx/snippets/vale-site.conf, included by /etc/nginx/sites-available/app",
            "# " + "=" * 77, "",
            f"root {root};", "index index.html;", "client_max_body_size 100M;",
-           'add_header Cache-Control "no-cache" always;', "",
-           "# ---- File types missing from nginx 1.24's mime.types (.mjs must be JavaScript or browsers refuse the module).",
+           'add_header Cache-Control "no-cache" always;', ""]
+    bl_entries = Na__Blacklist__ActiveEntries(cfg)
+    if bl_entries:
+        out += ["# ---- IP blacklist (Source: Server__UserAccountData/UserAccountData__IpBlacklist__.json)",
+                "#      Blocks direct-to-VPS connections (deny) and Cloudflare-proxied requests (CF-Connecting-IP -> 403)."]
+        for rec, net in bl_entries:
+            label = re.sub(r"[\r\n#]+", " ", str(rec.get("BlockedIp__Label") or "")).strip()
+            comment = f"   # {label}" if label else ""
+            out.append(f"deny {str(net.network_address) if net.num_addresses == 1 else str(net)};{comment}")
+        for pattern in Na__Blacklist__CfRegexChunks([net for _rec, net in bl_entries]):
+            out.append(f'if ($http_cf_connecting_ip ~* "{pattern}") {{ return 403; }}')
+        out.append("")
+    out += ["# ---- File types missing from nginx 1.24's mime.types (.mjs must be JavaScript or browsers refuse the module).",
            "#      A types block here replaces the inherited table, so the full table is included first.",
            "include /etc/nginx/mime.types;",
            "types { application/javascript mjs; application/manifest+json webmanifest; model/gltf-binary glb; model/gltf+json gltf; }", "",
@@ -2534,6 +2586,9 @@ def Na__Routes__Render(routes: dict, cfg: dict) -> str:
 def Na__Engine__Nginx(cfg: dict, action: str) -> dict:
     routes = Na__Routes__Load()
     errs = Na__Routes__Validate(routes, cfg)
+    bl_doc = Na__Blacklist__Load(cfg)
+    if bl_doc is not None:
+        errs += [f"IP blacklist: {e}" for e in Na__Blacklist__Validate(bl_doc)]
     if errs:
         return {"ok": False, "error": "fix the routes first: " + "; ".join(errs)}
     conf = Na__Routes__Render(routes, cfg)
@@ -2547,10 +2602,16 @@ def Na__Engine__Nginx(cfg: dict, action: str) -> dict:
                 + ("GateCheck.bin" if p.endswith("/") else "")                 # <-- No such project: the API answers 401, never 404
                 for r in routes["Routes"] if r.get("Enabled", True) and r.get("Type") == "app" and r.get("Api")
                 for p in (r.get("LibraryProtected") or [])]
+    bl_active = Na__Blacklist__ActiveEntries(cfg)
+    must_403_cf = []
+    for _rec, net in bl_active:
+        if net.version == 4 or net.num_addresses == 1:
+            must_403_cf.append(str(net.network_address))
+            break
     res = Na__Agent__Run(cfg, {"mode": "nginx", "action": action, "conf": conf, "hash": digest,
                                "host": routes.get("PublicHost", "app.valegardenhouses.com"), "verify": verify,
                                "must_404": ["/Server__Api/", "/Server__DeveloperTools/", "/Server__UserAccountData/"],
-                               "must_401": must_401},
+                               "must_401": must_401, "must_403_cf": must_403_cf},
                          why=f"nginx {action} ({digest})", sudo=True)
     res["hash"] = digest
     if action == "apply" and res.get("ok"):
@@ -2960,6 +3021,396 @@ def Na__Users__Payload(cfg: dict) -> dict:
 
 
 # -----------------------------------------------------------------------------
+# REGION | IP Blacklist and Known Devices (Server__UserAccountData, 0.17.5)
+# -----------------------------------------------------------------------------
+
+# HELPER FUNCTION | Parse IP or CIDR Safely (IPv4 or IPv6)
+# ------------------------------------------------------------
+def Na__Ip__ParseNetwork(value: str):
+    text = str(value or "").strip()
+    if not text:
+        raise ValueError("empty IP address")
+    return ipaddress.ip_network(text, strict=False)
+
+def Na__Ip__Canonical(value: str) -> str:
+    net = Na__Ip__ParseNetwork(value)
+    return str(net.network_address) if net.num_addresses == 1 else str(net)
+
+def Na__Ip__MatchesAny(ip_text: str, patterns: list) -> bool:
+    try:
+        addr = ipaddress.ip_address(str(ip_text or "").strip())
+    except ValueError:
+        return False
+    for pat in patterns or []:
+        try:
+            if addr in Na__Ip__ParseNetwork(pat):
+                return True
+        except ValueError:
+            continue
+    return False
+# ---------------------------------------------------------------
+
+# HELPER FUNCTION | Save a Private UserAccountData JSON Atomically With History Backup
+# ------------------------------------------------------------
+def Na__UserDataJson__Write(cfg: dict, path: Path, doc: dict, history_dir: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file():
+        keep = Path(cfg["Local"]["BackupRoot"]) / history_dir
+        keep.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, keep / f"{time.strftime('%Y-%m-%d_%H%M%S')}__{path.name}")
+        for old in sorted(keep.glob("*.json"))[:-NA__USERS__HISTORY_KEEP]:
+            old.unlink()
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(Na__Json__Aligned(doc) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+# ---------------------------------------------------------------
+
+# FUNCTION | IP Blacklist: Load, Validate, Nginx Regex Helpers, Add / Remove
+# ------------------------------------------------------------
+def Na__Blacklist__Path(cfg: dict) -> Path:
+    return Path(cfg["Local"]["MirrorRoot"]) / NA__USERS__DIR / NA__BLACKLIST__FILE
+
+def Na__Blacklist__EmptyDoc() -> dict:
+    today = Na__Users__Today()
+    return {
+        "UserAccountData__IpBlacklist__Description"   : "Blocked IP addresses and CIDR ranges refused by nginx on app.valegardenhouses.com (both direct-to-IP connections and Cloudflare-proxied requests return 403). Never web-served, never committed to git; synced with useraccounts and applied to nginx via the Vale Virtual Server Manager (engine nginx-apply or tab 03 Apply to nginx). Set BlockedIp__Enabled to false to unblock while keeping the audit trail.",
+        "UserAccountData__IpBlacklist__SchemaVersion" : "1.0.0",
+        "UserAccountData__IpBlacklist__CreatedDate"   : today,
+        "UserAccountData__IpBlacklist__UpdatedDate"   : today,
+        NA__BLACKLIST__RECORDS                        : [],
+    }
+
+def Na__Blacklist__Load(cfg: dict) -> dict | None:
+    path = Na__Blacklist__Path(cfg)
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+def Na__Blacklist__Validate(doc: dict) -> list:
+    errs, seen = [], set()
+    records = doc.get(NA__BLACKLIST__RECORDS)
+    if not isinstance(records, list):
+        return [f"missing {NA__BLACKLIST__RECORDS} list"]
+    protected = [ipaddress.ip_address(x) for x in NA__BLACKLIST__PROTECTED_IPS]
+    loopbacks = [ipaddress.ip_address("127.0.0.1"), ipaddress.ip_address("::1")]
+    for i, rec in enumerate(records, 1):
+        if not isinstance(rec, dict):
+            errs.append(f"row {i}: must be an object"); continue
+        raw = str(rec.get("BlockedIp__Address") or "").strip()
+        try:
+            net = Na__Ip__ParseNetwork(raw)
+        except ValueError:
+            errs.append(f"row {i} ({raw!r}): not a valid IPv4/IPv6 address or CIDR"); continue
+        key = str(net.network_address) if net.num_addresses == 1 else str(net)
+        if key in seen:
+            errs.append(f"row {i} ({key}): duplicate entry")
+        seen.add(key)
+        if not isinstance(rec.get("BlockedIp__Enabled"), bool):
+            errs.append(f"row {i} ({key}): BlockedIp__Enabled must be true or false")
+        if rec.get("BlockedIp__Enabled"):
+            if (net.version == 4 and net.prefixlen < 8) or (net.version == 6 and net.prefixlen < 16):
+                errs.append(f"row {i} ({key}): CIDR range is too wide (refused for safety)")
+            for lb in loopbacks:
+                if lb.version == net.version and lb in net:
+                    errs.append(f"row {i} ({key}): covers loopback {lb} (refused: would break nginx checks)")
+            for prot in protected:
+                if prot.version == net.version and prot in net:
+                    errs.append(f"row {i} ({key}): covers protected Vale office IP {prot} (refused for safety)")
+    return errs
+
+def Na__Blacklist__ActiveEntries(cfg: dict) -> list:
+    """[(record, ip_network)] for every enabled, valid blacklist row."""
+    doc = Na__Blacklist__Load(cfg)
+    if not doc:
+        return []
+    out = []
+    for rec in doc.get(NA__BLACKLIST__RECORDS) or []:
+        if not isinstance(rec, dict) or not rec.get("BlockedIp__Enabled"):
+            continue
+        try:
+            out.append((rec, Na__Ip__ParseNetwork(rec.get("BlockedIp__Address") or "")))
+        except ValueError:
+            continue
+    return out
+
+def Na__Blacklist__NetToRegex(net) -> str:
+    """Exact PCRE fragment matching a single IP or CIDR against CF-Connecting-IP."""
+    if net.num_addresses == 1:
+        return re.escape(str(net.network_address))
+    if net.version == 4:
+        a = list(net.network_address.packed)
+        b = list(net.broadcast_address.packed)
+        parts = []
+        for lo, hi in zip(a, b):
+            if lo == hi:
+                parts.append(str(lo))
+            elif lo == 0 and hi == 255:
+                parts.append(r"[0-9]{1,3}")
+            else:
+                parts.append("(?:" + "|".join(str(x) for x in range(lo, hi + 1)) + ")")
+        return r"\.".join(parts)
+    if net.prefixlen in (16, 32, 48, 64):                                      # <-- IPv6 CIDR on 16-bit group boundary
+        groups = net.network_address.exploded.split(":")[:net.prefixlen // 16]
+        return ":".join(f"0*{g.lstrip('0') or '0'}" for g in groups) + ":.*"
+    return ""
+
+def Na__Blacklist__CfRegexChunks(nets: list) -> list:
+    frags = [f for f in (Na__Blacklist__NetToRegex(n) for n in nets) if f]
+    out = []
+    for i in range(0, len(frags), NA__BLACKLIST__CF_CHUNK):
+        chunk = frags[i:i + NA__BLACKLIST__CF_CHUNK]
+        out.append("^(?:" + "|".join(chunk) + ")$")
+    return out
+
+def Na__Blacklist__Add(cfg: dict, address: str, label: str = "", reason: str = "", by: str = "Adam", note: str = "") -> dict:
+    try:
+        canonical = Na__Ip__Canonical(address)
+    except ValueError as e:
+        return {"ok": False, "error": f"invalid IP/CIDR {address!r}: {e}"}
+    doc = Na__Blacklist__Load(cfg) or Na__Blacklist__EmptyDoc()
+    records = doc.setdefault(NA__BLACKLIST__RECORDS, [])
+    today = Na__Users__Today()
+    existing = next((r for r in records if Na__Ip__Canonical(r.get("BlockedIp__Address") or "0.0.0.0") == canonical), None)
+    if existing:
+        existing["BlockedIp__Address"] = canonical
+        if label:
+            existing["BlockedIp__Label"] = label.strip()
+        if reason:
+            existing["BlockedIp__Reason"] = reason.strip()
+        if note:
+            existing["BlockedIp__Note"] = note.strip()
+        existing["BlockedIp__Enabled"] = True
+        action = "updated"
+    else:
+        records.append({
+            "BlockedIp__Address"   : canonical,
+            "BlockedIp__Label"     : (label or "Blocked IP").strip(),
+            "BlockedIp__Reason"    : (reason or "Added to IP blacklist").strip(),
+            "BlockedIp__AddedDate" : today,
+            "BlockedIp__AddedBy"   : (by or "Adam").strip(),
+            "BlockedIp__Enabled"   : True,
+            "BlockedIp__Note"      : (note or "").strip(),
+        })
+        action = "added"
+    doc["UserAccountData__IpBlacklist__UpdatedDate"] = today
+    errs = Na__Blacklist__Validate(doc)
+    if errs:
+        return {"ok": False, "error": "; ".join(errs), "errors": errs}
+    Na__UserDataJson__Write(cfg, Na__Blacklist__Path(cfg), doc, NA__BLACKLIST__HISTORY)
+    return {"ok": True, "action": action, "address": canonical, "path": str(Na__Blacklist__Path(cfg)), "count": len(records)}
+
+def Na__Blacklist__Remove(cfg: dict, address: str, delete: bool = False) -> dict:
+    try:
+        canonical = Na__Ip__Canonical(address)
+    except ValueError as e:
+        return {"ok": False, "error": f"invalid IP/CIDR {address!r}: {e}"}
+    doc = Na__Blacklist__Load(cfg)
+    if not doc:
+        return {"ok": False, "error": f"no blacklist file yet ({NA__BLACKLIST__FILE})"}
+    records = doc.get(NA__BLACKLIST__RECORDS) or []
+    hit = next((i for i, r in enumerate(records) if Na__Ip__Canonical(r.get("BlockedIp__Address") or "0.0.0.0") == canonical), None)
+    if hit is None:
+        return {"ok": False, "error": f"{canonical} is not in the IP blacklist"}
+    if delete:
+        records.pop(hit)
+    else:
+        records[hit]["BlockedIp__Enabled"] = False
+    doc["UserAccountData__IpBlacklist__UpdatedDate"] = Na__Users__Today()
+    Na__UserDataJson__Write(cfg, Na__Blacklist__Path(cfg), doc, NA__BLACKLIST__HISTORY)
+    return {"ok": True, "action": "deleted" if delete else "disabled", "address": canonical, "path": str(Na__Blacklist__Path(cfg))}
+# ---------------------------------------------------------------
+
+# FUNCTION | Known Devices: Load, Validate, Match, Add / Remove
+# ------------------------------------------------------------
+def Na__KnownDevices__Path(cfg: dict) -> Path:
+    return Path(cfg["Local"]["MirrorRoot"]) / NA__USERS__DIR / NA__KNOWNDEV__FILE
+
+def Na__KnownDevices__EmptyDoc() -> dict:
+    today = Na__Users__Today()
+    return {
+        "UserAccountData__KnownDevices__Description"     : "Known employee devices, office networks and recognised IPs or browser device IDs for Tab 05 (User activity) and Tab 06 (User analytics). When an unsigned event arrives from a matching DeviceId or IP address (or CIDR), the Server Manager labels it with KnownDevice__Label and KnownDevice__Category instead of External Guest. Signed-in events always keep their signed-in user. Never web-served, never committed to git; synced with useraccounts.",
+        "UserAccountData__KnownDevices__SchemaVersion"   : "1.0.0",
+        "UserAccountData__KnownDevices__CreatedDate"     : today,
+        "UserAccountData__KnownDevices__UpdatedDate"     : today,
+        "UserAccountData__KnownDevices__LastIssuedCode"  : "DEV00000000",
+        "UserAccountData__KnownDevices__CategoryOptions" : list(NA__KNOWNDEV__CATEGORIES),
+        NA__KNOWNDEV__RECORDS                            : [],
+    }
+
+def Na__KnownDevices__Load(cfg: dict) -> dict | None:
+    path = Na__KnownDevices__Path(cfg)
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+def Na__KnownDevices__Validate(doc: dict) -> list:
+    errs, codes = [], set()
+    records = doc.get(NA__KNOWNDEV__RECORDS)
+    if not isinstance(records, list):
+        return [f"missing {NA__KNOWNDEV__RECORDS} list"]
+    for i, rec in enumerate(records, 1):
+        if not isinstance(rec, dict):
+            errs.append(f"row {i}: must be an object"); continue
+        code = str(rec.get("KnownDevice__UniqueCode") or "")
+        label = str(rec.get("KnownDevice__Label") or "").strip()
+        if not NA__KNOWNDEV__CODE.match(code):
+            errs.append(f"row {i} ({label or '?'}): KnownDevice__UniqueCode must be DEV followed by 8 digits")
+        elif code in codes:
+            errs.append(f"row {i} ({code}): duplicate device code")
+        codes.add(code)
+        if not label:
+            errs.append(f"row {i} ({code}): KnownDevice__Label is required")
+        ips = rec.get("KnownDevice__IpAddresses")
+        dids = rec.get("KnownDevice__DeviceIds")
+        if not isinstance(ips, list) or not isinstance(dids, list):
+            errs.append(f"row {i} ({label}): KnownDevice__IpAddresses and KnownDevice__DeviceIds must be lists"); continue
+        if not ips and not dids:
+            errs.append(f"row {i} ({label}): needs at least one IP address or DeviceId")
+        for ip in ips:
+            try:
+                Na__Ip__ParseNetwork(ip)
+            except ValueError:
+                errs.append(f"row {i} ({label}): invalid IP/CIDR {ip!r}")
+        user_code = str(rec.get("KnownDevice__UserCode") or "").strip()
+        if user_code and not NA__USERS__CODE.match(user_code):
+            errs.append(f"row {i} ({label}): KnownDevice__UserCode {user_code!r} must be USR + 8 digits (or blank)")
+        if not isinstance(rec.get("KnownDevice__Enabled"), bool):
+            errs.append(f"row {i} ({label}): KnownDevice__Enabled must be true or false")
+    return errs
+
+def Na__KnownDevices__NextCode(doc: dict) -> str:
+    nums = [int(str(doc.get("UserAccountData__KnownDevices__LastIssuedCode") or "DEV00000000")[3:] or 0)]
+    for r in doc.get(NA__KNOWNDEV__RECORDS) or []:
+        c = str(r.get("KnownDevice__UniqueCode") or "")
+        if NA__KNOWNDEV__CODE.match(c):
+            nums.append(int(c[3:]))
+    nxt = f"DEV{max(nums) + 1:08d}"
+    doc["UserAccountData__KnownDevices__LastIssuedCode"] = nxt
+    return nxt
+
+def Na__KnownDevices__ResolveUser(cfg: dict, user_hint: str) -> tuple:
+    """Resolve USR code or person's name against the users register -> (code, full_name)."""
+    hint = str(user_hint or "").strip()
+    if not hint:
+        return "", ""
+    reg = Na__Users__Load(cfg) or {}
+    recs = reg.get(NA__USERS__RECORDS) or []
+    if NA__USERS__CODE.match(hint.upper()):
+        u = next((r for r in recs if r.get("ValeUser__UniqueCode") == hint.upper()), None)
+        if u:
+            return u["ValeUser__UniqueCode"], f"{u.get('ValeUser__Name__First') or ''} {u.get('ValeUser__Name__Last') or ''}".strip()
+        return hint.upper(), ""
+    low = hint.lower()
+    exact = [r for r in recs if f"{r.get('ValeUser__Name__First') or ''} {r.get('ValeUser__Name__Last') or ''}".strip().lower() == low
+             or (r.get("ValeUser__Name__First") or "").strip().lower() == low]
+    if len(exact) == 1:
+        u = exact[0]
+        return u["ValeUser__UniqueCode"], f"{u.get('ValeUser__Name__First') or ''} {u.get('ValeUser__Name__Last') or ''}".strip()
+    partial = [r for r in recs if low in f"{r.get('ValeUser__Name__First') or ''} {r.get('ValeUser__Name__Last') or ''}".lower()]
+    if len(partial) == 1:
+        u = partial[0]
+        return u["ValeUser__UniqueCode"], f"{u.get('ValeUser__Name__First') or ''} {u.get('ValeUser__Name__Last') or ''}".strip()
+    return "", ""
+
+def Na__KnownDevices__Add(cfg: dict, label: str, *, category: str = "Employee's Device", user: str = "",
+                          owner: str = "", ips: list | None = None, device_ids: list | None = None,
+                          by: str = "Adam", note: str = "") -> dict:
+    label = str(label or "").strip()
+    if not label:
+        return {"ok": False, "error": "label is required (e.g. \"Gary's iPhone\")"}
+    try:
+        clean_ips = [Na__Ip__Canonical(x) for x in (ips or []) if str(x or "").strip()]
+    except ValueError as e:
+        return {"ok": False, "error": f"invalid IP/CIDR: {e}"}
+    clean_dids = [str(x).strip() for x in (device_ids or []) if str(x or "").strip()]
+    doc = Na__KnownDevices__Load(cfg) or Na__KnownDevices__EmptyDoc()
+    records = doc.setdefault(NA__KNOWNDEV__RECORDS, [])
+    today = Na__Users__Today()
+    user_code, resolved_name = Na__KnownDevices__ResolveUser(cfg, user)
+    if user and not user_code:
+        return {"ok": False, "error": f"could not match user {user!r} unambiguously in the users register (pass a USR code or full name)"}
+    existing = next((r for r in records if str(r.get("KnownDevice__Label") or "").strip().lower() == label.lower()), None)
+    if existing:
+        for ip in clean_ips:
+            if ip not in existing["KnownDevice__IpAddresses"]:
+                existing["KnownDevice__IpAddresses"].append(ip)
+        for did in clean_dids:
+            if did not in existing["KnownDevice__DeviceIds"]:
+                existing["KnownDevice__DeviceIds"].append(did)
+        if category:
+            existing["KnownDevice__Category"] = category.strip()
+        if user_code:
+            existing["KnownDevice__UserCode"] = user_code
+        if owner or resolved_name:
+            existing["KnownDevice__OwnerName"] = (owner or resolved_name).strip()
+        if note:
+            existing["KnownDevice__Note"] = note.strip()
+        existing["KnownDevice__Enabled"] = True
+        code, action = existing["KnownDevice__UniqueCode"], "updated"
+    else:
+        code = Na__KnownDevices__NextCode(doc)
+        rec = {
+            "KnownDevice__UniqueCode"  : code,
+            "KnownDevice__Label"       : label,
+            "KnownDevice__Category"    : (category or "Employee's Device").strip(),
+            "KnownDevice__UserCode"    : user_code,
+            "KnownDevice__OwnerName"   : (owner or resolved_name).strip(),
+            "KnownDevice__IpAddresses" : clean_ips,
+            "KnownDevice__DeviceIds"   : clean_dids,
+            "KnownDevice__AddedDate"   : today,
+            "KnownDevice__AddedBy"     : (by or "Adam").strip(),
+            "KnownDevice__Enabled"     : True,
+            "KnownDevice__Note"        : (note or "").strip(),
+        }
+        records.append({k: rec[k] for k in NA__KNOWNDEV__FIELD_ORDER})
+        action = "added"
+    doc["UserAccountData__KnownDevices__UpdatedDate"] = today
+    errs = Na__KnownDevices__Validate(doc)
+    if errs:
+        return {"ok": False, "error": "; ".join(errs), "errors": errs}
+    Na__UserDataJson__Write(cfg, Na__KnownDevices__Path(cfg), doc, NA__KNOWNDEV__HISTORY)
+    return {"ok": True, "action": action, "code": code, "label": label, "user_code": user_code,
+            "owner": (owner or resolved_name).strip(), "ips": clean_ips, "device_ids": clean_dids,
+            "path": str(Na__KnownDevices__Path(cfg))}
+
+def Na__KnownDevices__Remove(cfg: dict, target: str, delete: bool = False) -> dict:
+    doc = Na__KnownDevices__Load(cfg)
+    if not doc:
+        return {"ok": False, "error": f"no known devices file yet ({NA__KNOWNDEV__FILE})"}
+    records = doc.get(NA__KNOWNDEV__RECORDS) or []
+    t = str(target or "").strip()
+    tl = t.lower()
+    hit = next((i for i, r in enumerate(records)
+                if str(r.get("KnownDevice__UniqueCode") or "").lower() == tl
+                or str(r.get("KnownDevice__Label") or "").strip().lower() == tl
+                or t in (r.get("KnownDevice__IpAddresses") or [])
+                or t in (r.get("KnownDevice__DeviceIds") or [])), None)
+    if hit is None:
+        return {"ok": False, "error": f"no known device matched {target!r}"}
+    code = records[hit].get("KnownDevice__UniqueCode")
+    label = records[hit].get("KnownDevice__Label")
+    if delete:
+        records.pop(hit)
+    else:
+        records[hit]["KnownDevice__Enabled"] = False
+    doc["UserAccountData__KnownDevices__UpdatedDate"] = Na__Users__Today()
+    Na__UserDataJson__Write(cfg, Na__KnownDevices__Path(cfg), doc, NA__KNOWNDEV__HISTORY)
+    return {"ok": True, "action": "deleted" if delete else "disabled", "code": code, "label": label,
+            "path": str(Na__KnownDevices__Path(cfg))}
+
+def Na__KnownDevices__Match(records: list, ip: str = "", device_id: str = "") -> dict | None:
+    enabled = [r for r in (records or []) if isinstance(r, dict) and r.get("KnownDevice__Enabled")]
+    if device_id:
+        for r in enabled:
+            if device_id in (r.get("KnownDevice__DeviceIds") or []):
+                return r
+    if ip:
+        for r in enabled:
+            if Na__Ip__MatchesAny(ip, r.get("KnownDevice__IpAddresses") or []):
+                return r
+    return None
+# ---------------------------------------------------------------
+
+# endregion ----------------------------------------------------
+
+
+# -----------------------------------------------------------------------------
 # REGION | Activity Ledger (Server__UserAccountData/UserData__ActivityLedger, tab 05)
 # -----------------------------------------------------------------------------
 
@@ -3186,6 +3637,21 @@ def Na__Activity__Payload(cfg: dict, days: int = 7, month: str = "", limit: int 
               for lv in doc.get("UserAccountData__ValeUsers__PermissionLevels") or []]
     mapping = Na__Activity__Mapping(cfg)
     rel = f"{NA__USERS__DIR}/{NA__ACTIVITY__DIR}"
+    bl_doc = Na__Blacklist__Load(cfg) or {}
+    kd_doc = Na__KnownDevices__Load(cfg) or {}
+    blacklist = [{"Address": r.get("BlockedIp__Address") or "", "Label": r.get("BlockedIp__Label") or "",
+                  "Reason": r.get("BlockedIp__Reason") or "", "AddedDate": r.get("BlockedIp__AddedDate") or "",
+                  "AddedBy": r.get("BlockedIp__AddedBy") or "", "Enabled": bool(r.get("BlockedIp__Enabled")),
+                  "Note": r.get("BlockedIp__Note") or ""}
+                 for r in bl_doc.get(NA__BLACKLIST__RECORDS) or [] if isinstance(r, dict)]
+    known_devices = [{"Code": r.get("KnownDevice__UniqueCode") or "", "Label": r.get("KnownDevice__Label") or "",
+                      "Category": r.get("KnownDevice__Category") or "Employee's Device",
+                      "UserCode": r.get("KnownDevice__UserCode") or "", "OwnerName": r.get("KnownDevice__OwnerName") or "",
+                      "IpAddresses": list(r.get("KnownDevice__IpAddresses") or []),
+                      "DeviceIds": list(r.get("KnownDevice__DeviceIds") or []),
+                      "AddedDate": r.get("KnownDevice__AddedDate") or "", "AddedBy": r.get("KnownDevice__AddedBy") or "",
+                      "Enabled": bool(r.get("KnownDevice__Enabled")), "Note": r.get("KnownDevice__Note") or ""}
+                     for r in kd_doc.get(NA__KNOWNDEV__RECORDS) or [] if isinstance(r, dict)]
     return {"ok": True, "days": days if not month else None, "since": since if not month else "", "month": month,
             "source": source, "cache": cache, "events": events[truncated:], "truncated": truncated, "limit": limit, "bad_lines": bad,
             "files": {"count": len(files), "bytes": sum(f.stat().st_size for _d, f in files),
@@ -3193,7 +3659,9 @@ def Na__Activity__Payload(cfg: dict, days: int = 7, month: str = "", limit: int 
             "months": months, "archives": zips, "keep_days": NA__ACTIVITY__KEEP_DAYS,
             "audit_cache": str(Path(cfg["Local"]["BackupRoot"]) / NA__ACTIVITY__CACHE),
             "rel": rel, "server": f"{cfg['Server']['Root']}/{rel}", "mapping": mapping["Id"] if mapping else "",
-            "users": users, "levels": levels, "links": Na__Activity__ShareLinks(cfg)}
+            "users": users, "levels": levels, "links": Na__Activity__ShareLinks(cfg),
+            "blacklist": blacklist, "blacklist_rel": f"{NA__USERS__DIR}/{NA__BLACKLIST__FILE}",
+            "known_devices": known_devices, "known_devices_rel": f"{NA__USERS__DIR}/{NA__KNOWNDEV__FILE}"}
 # ---------------------------------------------------------------
 
 # endregion ----------------------------------------------------
@@ -3320,6 +3788,28 @@ def Na__Cli__Main() -> int:
     sp.add_argument("--find", default="", help="only events containing every word")
     sp.add_argument("--limit", type=int, default=40, help="newest N rows printed")
     sp.add_argument("--month", default="", help="one month, YYYY-MM (an archived one is unzipped to the audit cache)")
+
+    sp = sub.add_parser("blacklist", help="IP blacklist (UserAccountData__IpBlacklist__.json; enforced by nginx)")
+    sp.add_argument("bl_action", nargs="?", default="list", choices=("list", "add", "remove"))
+    sp.add_argument("address", nargs="?", default="", help="IPv4/IPv6 address or CIDR (e.g. 98.96.240.227 or 98.96.240.0/24)")
+    sp.add_argument("--label", default="", help="short label (e.g. 'Zenlayer automated scanner')")
+    sp.add_argument("--reason", default="", help="why it was blocked")
+    sp.add_argument("--by", default="Adam", help="who added it")
+    sp.add_argument("--note", default="", help="extra note")
+    sp.add_argument("--delete", action="store_true", help="remove the row instead of setting Enabled false")
+
+    sp = sub.add_parser("known-devices", help="known employee devices and office IPs (UserAccountData__KnownDevices__.json)")
+    sp.add_argument("kd_action", nargs="?", default="list", choices=("list", "add", "remove"))
+    sp.add_argument("target", nargs="?", default="", help="for remove: DEV code, label, IP or DeviceId")
+    sp.add_argument("--label", default="", help="friendly device name (e.g. \"Gary's iPhone\")")
+    sp.add_argument("--category", default="Employee's Device", help="e.g. \"Employee's Device\" or \"Office Network\"")
+    sp.add_argument("--user", default="", help="linked Vale user (USR code or name from the users register)")
+    sp.add_argument("--owner", default="", help="owner display name (filled from --user when omitted)")
+    sp.add_argument("--ip", action="append", default=[], help="IPv4/IPv6 address or CIDR (repeatable)")
+    sp.add_argument("--device-id", action="append", default=[], help="vale_device browser cookie id (repeatable)")
+    sp.add_argument("--by", default="Adam", help="who added it")
+    sp.add_argument("--note", default="", help="extra note")
+    sp.add_argument("--delete", action="store_true", help="remove the row instead of setting Enabled false")
     a = ap.parse_args()
     cfg = Na__Config__Load()
 
@@ -3381,9 +3871,58 @@ def Na__Cli__Main() -> int:
         if a.cmd == "routes":
             routes = Na__Routes__Load()
             errs = Na__Routes__Validate(routes, cfg)
+            bl_doc = Na__Blacklist__Load(cfg)
+            if bl_doc is not None:
+                errs += [f"IP blacklist: {e}" for e in Na__Blacklist__Validate(bl_doc)]
             print("\n".join("PROBLEM: " + e for e in errs) or "routes valid")
             print(Na__Routes__Render(routes, cfg))
             return 1 if errs else 0
+        if a.cmd == "blacklist":
+            if a.bl_action == "list":
+                path = Na__Blacklist__Path(cfg)
+                doc = Na__Blacklist__Load(cfg)
+                if not doc:
+                    print(f"no IP blacklist yet: {path}"); return 0
+                errs = Na__Blacklist__Validate(doc)
+                print(f"{path}  (updated {doc.get('UserAccountData__IpBlacklist__UpdatedDate') or '?'})")
+                for r in doc.get(NA__BLACKLIST__RECORDS) or []:
+                    state = "BLOCKED " if r.get("BlockedIp__Enabled") else "disabled"
+                    print(f"  {state}  {r.get('BlockedIp__Address', ''):<22} {r.get('BlockedIp__Label', ''):<30} "
+                          f"added {r.get('BlockedIp__AddedDate', '')}  {r.get('BlockedIp__Reason', '')}")
+                print("\n".join("PROBLEM: " + e for e in errs) or "blacklist valid")
+                return 1 if errs else 0
+            if not a.address:
+                print("ERROR: give an IP address or CIDR (e.g. engine blacklist add 98.96.240.227 --label \"Scanner\")"); return 2
+            out = (Na__Blacklist__Add(cfg, a.address, a.label, a.reason, a.by, a.note)
+                   if a.bl_action == "add" else Na__Blacklist__Remove(cfg, a.address, a.delete))
+            print(json.dumps(out, indent=1))
+            return 0 if out.get("ok") else 1
+        if a.cmd == "known-devices":
+            if a.kd_action == "list":
+                path = Na__KnownDevices__Path(cfg)
+                doc = Na__KnownDevices__Load(cfg)
+                if not doc:
+                    print(f"no known devices file yet: {path}"); return 0
+                errs = Na__KnownDevices__Validate(doc)
+                print(f"{path}  (updated {doc.get('UserAccountData__KnownDevices__UpdatedDate') or '?'})")
+                for r in doc.get(NA__KNOWNDEV__RECORDS) or []:
+                    state = "active  " if r.get("KnownDevice__Enabled") else "disabled"
+                    ips = ", ".join(r.get("KnownDevice__IpAddresses") or []) or "-"
+                    dids = ", ".join(r.get("KnownDevice__DeviceIds") or [])
+                    print(f"  {r.get('KnownDevice__UniqueCode', ''):<12} {state} {r.get('KnownDevice__Label', ''):<24} "
+                          f"{r.get('KnownDevice__Category', ''):<20} {r.get('KnownDevice__UserCode') or '-':<12} "
+                          f"IPs: {ips}" + (f"  DeviceIds: {dids}" if dids else ""))
+                print("\n".join("PROBLEM: " + e for e in errs) or "known devices valid")
+                return 1 if errs else 0
+            if a.kd_action == "add":
+                out = Na__KnownDevices__Add(cfg, a.label, category=a.category, user=a.user, owner=a.owner,
+                                            ips=a.ip, device_ids=a.device_id, by=a.by, note=a.note)
+            else:
+                if not a.target:
+                    print("ERROR: specify a DEV code, label, IP or DeviceId to remove"); return 2
+                out = Na__KnownDevices__Remove(cfg, a.target, a.delete)
+            print(json.dumps(out, indent=1))
+            return 0 if out.get("ok") else 1
         if a.cmd == "users":
             res = Na__Users__Payload(cfg)
             if not res["exists"]:
@@ -3409,14 +3948,25 @@ def Na__Cli__Main() -> int:
                       f"{': ' + ', '.join(out['files']) if out['files'] else ' (this PC was up to date)'}"
                       f"{'; archived, so removed here: ' + ', '.join(out['tidied']) if out['tidied'] else ''}")
             res = Na__Activity__Payload(cfg, a.days, a.month)
+            kd_doc = Na__KnownDevices__Load(cfg) or {}
+            kd_records = kd_doc.get(NA__KNOWNDEV__RECORDS) or []
+            bl_nets = [net for _r, net in Na__Blacklist__ActiveEntries(cfg)]
             words = [w.lower() for w in a.find.split()]
             rows = [e for e in res["events"] if all(w in json.dumps(e, ensure_ascii=False).lower() for w in words)]
             for e in rows[-a.limit:]:
                 u = e.get("User") or {}
-                who = f"{u.get('Name') or u.get('Code')} ({u.get('Level')})" if u else f"External #{(e.get('DeviceId') or '')[-4:] or '?'}"
+                if u:
+                    who = f"{u.get('Name') or u.get('Code')} ({u.get('Level')})"
+                else:
+                    kd = Na__KnownDevices__Match(kd_records, e.get("Ip") or "", e.get("DeviceId") or "")
+                    who = (f"{kd['KnownDevice__Label']} ({kd['KnownDevice__Category']})" if kd
+                           else f"External #{(e.get('DeviceId') or '')[-4:] or '?'}")
+                blocked = any(Na__Ip__MatchesAny(e.get("Ip") or "", [str(n)]) for n in bl_nets)
+                prefix = "REFUSED " if e.get("Ok") is False else ("[SIGN-IN SCREEN] " if str(e.get("Action") or "").startswith("app.signin-") else "")
                 print(f"{e['Utc'][:16].replace('T', ' ')}  {who:<30.30} {e.get('App', ''):<19.19} "
-                      f"{('REFUSED ' if e.get('Ok') is False else '') + str(e.get('Text', '')):<46.46} "
-                      f"{e.get('Project', ''):<24.24} {e.get('Target', ''):<24.24} {e.get('Ip', '')} {e.get('Country', '')}  {e.get('Device', '')}")
+                      f"{prefix + str(e.get('Text', '')):<46.46} "
+                      f"{e.get('Project', ''):<24.24} {e.get('Target', ''):<24.24} {e.get('Ip', '')}"
+                      f"{' [BLOCKED]' if blocked else ''} {e.get('Country', '')}  {e.get('Device', '')}")
             print(f"{len(rows)} event(s) shown of {len(res['events'])} "
                   f"{'in ' + res['month'] + ' (' + res['source'] + (', unzipped to ' + res['cache'] if res['cache'] else '') + ')' if res['month'] else 'in the last ' + str(a.days or 'all') + ' day(s)'}; "
                   f"{res['files']['count']} ledger file(s) on this PC ({res['files']['first']} .. {res['files']['last']}), "

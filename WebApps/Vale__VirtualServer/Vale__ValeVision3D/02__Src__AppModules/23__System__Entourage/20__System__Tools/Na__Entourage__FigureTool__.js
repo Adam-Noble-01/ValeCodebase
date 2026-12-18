@@ -46,6 +46,15 @@
 // -----------------------------------------------------------------------------
 //
 // DEVELOPMENT LOG:
+// 17-Dec-2026 - Version 1.3.3 (ValeVision3D v2.99.69)
+// - Added Ctrl+C (Copy) and Ctrl+V (Paste) internal clipboard support alongside
+//   Ctrl+D (Duplicate), with non-overlapping slot fan-out, single-step Undo on
+//   stretched figures, and right-click menu Copy / Paste / Duplicate actions.
+//
+// 16-Dec-2026 - Version 1.3.2 (ValeVision3D v2.99.68)
+// - Hold Na__NavigationModes__SetInteractionHold while carrying or dragging a
+//   card onto the model so Walk and Fly cameras stay stationary during placement.
+//
 // 02-Dec-2026 - Version 1.3.1 (TrueVision3D v2.190.12, ValeVision3D v2.99.24)
 // - Escape, Delete / Backspace, M and Ctrl + D are the 3D Model tab file's
 //   Cancel, Delete, Move and Duplicate tool keys (Na__AppUtils__ModelTabKeys__).
@@ -90,6 +99,7 @@
     // MODULE IMPORTS | The App, Entourage's Data and the Menu
     // ------------------------------------------------------------
     import { Na__RenderLoop__RequestRender } from '../../05__RenderPipeline/Na__RenderLoop__Invalidation.js';
+    import { Na__NavigationModes__SetInteractionHold } from '../../10__NavigationAndCameras/Na__NavigationModes__State.js';
     import { Na__DrawView__GetCamera } from '../../40__System__DrawingViewCore/Na__DrawView__ActiveView__.js';
     import { Na__KeyScope__Is, Na__KeyScope__MODEL } from '../../03__AppUtils/Na__AppUtils__KeyScope__.js';
     import { Na__EntData__NextUid, Na__EntData__FindFigure, Na__EntData__Work, Na__EntData__IsOnServer } from '../02__Core__Data/Na__Entourage__SceneData__.js';
@@ -144,6 +154,7 @@
         hoverTimer : 0,
         rightAt    : null,
         previewId  : '',                                                       // <-- A picture rested on in the menu: drawn standing where the figure is
+        clipboard  : null,                                                     // <-- Detached Ctrl+C snapshot: { assetId, positionMm, scale, heightStretch }
         ghost      : null
     };
     // ------------------------------------------------------------
@@ -288,7 +299,7 @@
 
     // HELPER FUNCTION | A New Figure in the Object: Selected, and Its Asset Pinned
     // ------------------------------------------------------------
-    async function Na__EntTool__AddFigure(assetId, positionMm, scale) {
+    async function Na__EntTool__AddFigure(assetId, positionMm, scale, heightStretch) {
         const sceneData = Na__EntRun__GetSceneData();
         Na__EntShell__BeforeChange('');
         const figure = {
@@ -298,6 +309,7 @@
             Entourage__Figure__PositionMm : positionMm
         };
         Na__EntTool__WriteScale(figure, scale);
+        if (heightStretch > 1) Na__EntTool__WriteHeightStretch(figure, heightStretch);
         sceneData.Entourage__SceneData__Figures.push(figure);
         Na__EntShell__MarkChanged();
         await Na__EntRun__PinInUse();
@@ -335,26 +347,87 @@
     // ------------------------------------------------------------
 
 
-    // FUNCTION | Copy the Selected Figure Beside Itself
+    // HELPER FUNCTION | Find the First Unoccupied Step to the Camera's Right
+    // ------------------------------------------------------------
+    function Na__EntTool__FreePositionFor(basePosMm, minStep) {
+        const sceneData = Na__EntRun__GetSceneData();
+        const figures   = (sceneData && sceneData.Entourage__SceneData__Figures) || [];
+        const e         = Na__EntTool__State.context.camera.matrixWorld.elements;
+        const across    = Na__EntTool__Dev().Entourage__DevTools__CopyOffsetMm;
+        const stepX     = e[0] * across;
+        const stepZ     = e[2] * across;
+        for (let k = minStep; k <= 32; k++) {
+            const candidate = [
+                Math.round(basePosMm[0] + stepX * k),
+                basePosMm[1],
+                Math.round(basePosMm[2] + stepZ * k)
+            ];
+            const taken = figures.some((other) => {
+                const p = other.Entourage__Figure__PositionMm;
+                return p && Math.hypot(p[0] - candidate[0], p[2] - candidate[2]) < 150 && Math.abs(p[1] - candidate[1]) < 250;
+            });
+            if (!taken) return candidate;
+        }
+        const fallbackStep = Math.max(1, minStep);
+        return [Math.round(basePosMm[0] + stepX * fallbackStep), basePosMm[1], Math.round(basePosMm[2] + stepZ * fallbackStep)];
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Duplicate the Selected Figure Beside Itself (Ctrl+D, Without Touching Clipboard)
     // ------------------------------------------------------------
     // To its right as seen from here, on whatever is really there. A new seed, so it is drawn its own way.
     // ------------------------------------------------------------
     async function Na__EntTool__CopySelected() {
         const figure = Na__EntTool__SelectedFigure();
         if (!figure) return;
-        const e = Na__EntTool__State.context.camera.matrixWorld.elements;
-        const across = Na__EntTool__Dev().Entourage__DevTools__CopyOffsetMm;
-        const position = figure.Entourage__Figure__PositionMm;
-        await Na__EntTool__AddFigure(figure.Entourage__Figure__AssetId, [
-            Math.round(position[0] + e[0] * across),
-            position[1],
-            Math.round(position[2] + e[2] * across)
-        ], figure.Entourage__Figure__Scale > 0 ? figure.Entourage__Figure__Scale : 1);
-        const copy = Na__EntTool__SelectedFigure();                            // <-- The copy is selected now: it keeps the original's stretch
-        if (copy && copy !== figure && figure.Entourage__Figure__HeightStretch > 1) {
-            Na__EntTool__WriteHeightStretch(copy, figure.Entourage__Figure__HeightStretch);
-            await Na__EntRun__SyncFigures();
+        const targetPos = Na__EntTool__FreePositionFor(figure.Entourage__Figure__PositionMm, 1);
+        await Na__EntTool__AddFigure(
+            figure.Entourage__Figure__AssetId,
+            targetPos,
+            figure.Entourage__Figure__Scale > 0 ? figure.Entourage__Figure__Scale : 1,
+            figure.Entourage__Figure__HeightStretch > 1 ? figure.Entourage__Figure__HeightStretch : 1
+        );
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Copy the Selected Figure Into the Entourage Clipboard (Ctrl+C)
+    // ------------------------------------------------------------
+    function Na__EntTool__CopyClipboard() {
+        const state  = Na__EntTool__State;
+        const figure = Na__EntTool__SelectedFigure();
+        if (!figure) return false;
+        state.clipboard = {
+            assetId       : figure.Entourage__Figure__AssetId,
+            positionMm    : figure.Entourage__Figure__PositionMm.slice(),
+            scale         : figure.Entourage__Figure__Scale > 0 ? figure.Entourage__Figure__Scale : 1,
+            heightStretch : figure.Entourage__Figure__HeightStretch > 1 ? figure.Entourage__Figure__HeightStretch : 1
+        };
+        const catalogue = state.hooks.catalogue ? state.hooks.catalogue() : [];
+        const row       = catalogue.find((candidate) => candidate.Asset__Id === figure.Entourage__Figure__AssetId);
+        Na__EntShell__Toast('Copied ' + (row ? row.Asset__Name : figure.Entourage__Figure__AssetId) + '.', false);
+        return true;
+    }
+    function Na__EntTool__HasClipboard() {
+        return !!Na__EntTool__State.clipboard;
+    }
+    // ------------------------------------------------------------
+
+
+    // FUNCTION | Paste the Copied Figure from the Entourage Clipboard (Ctrl+V)
+    // ------------------------------------------------------------
+    async function Na__EntTool__PasteClipboard() {
+        const clip = Na__EntTool__State.clipboard;
+        if (!clip) {
+            Na__EntShell__Toast('Nothing copied yet. Select a person and press Ctrl+C first.', false);
+            return false;
         }
+        await Na__EntRun__EnsureRecipe(clip.assetId);
+        const targetPos = Na__EntTool__FreePositionFor(clip.positionMm, 0);
+        const added     = await Na__EntTool__AddFigure(clip.assetId, targetPos, clip.scale, clip.heightStretch);
+        if (added && Na__EntTool__State.hooks.onPicked) Na__EntTool__State.hooks.onPicked();
+        return !!added;
     }
     // ------------------------------------------------------------
 
@@ -405,6 +478,7 @@
     function Na__EntTool__EndCarry() {
         const state = Na__EntTool__State;
         state.carry = null;
+        Na__NavigationModes__SetInteractionHold('entourage-carry', false);
         const layer = Na__EntRun__GetLayer();
         if (layer) layer.setHiddenUid('');
         Na__EntTool__SetCursor();
@@ -429,6 +503,7 @@
             lastY   : position[1] / 1000
         };
         Na__EntRun__GetLayer().setHiddenUid(figure.Entourage__Figure__Uid);
+        Na__NavigationModes__SetInteractionHold('entourage-carry', true);
         Na__RenderLoop__RequestRender();                                       // <-- One render to take it out: the rest of the carry costs none
         Na__EntTool__SetCursor();
         Na__VegTools__Repaint();
@@ -518,6 +593,7 @@
         if (thumbnail) ghost.appendChild(thumbnail);
         document.body.appendChild(ghost);
         state.ghost = ghost;
+        Na__NavigationModes__SetInteractionHold('entourage-carry', true);
         Na__EntTool__MoveCardDrag(event);
         Na__EntTool__Say();
     }
@@ -614,16 +690,22 @@
         const work = Na__EntData__Work();                                      // <-- Who added it and when (Adam, 11-Nov-2026: "ownership / accountability")
         const uid  = figure.Entourage__Figure__Uid;
 
+        const menuRows = [
+            { id : 'naEntourageMenuMove', label : 'Move', hint : 'M', action : Na__EntTool__CarrySelected },
+            { id : 'naEntourageMenuBigger', label : 'Bigger', hint : '+' + percent + '%', action : () => Na__EntTool__ScaleSelected(step) },
+            { id : 'naEntourageMenuSmaller', label : 'Smaller', hint : '-' + percent + '%', action : () => Na__EntTool__ScaleSelected(1 / step) },
+            { id : 'naEntourageMenuClipboardCopy', label : 'Copy', hint : 'Ctrl+C', action : Na__EntTool__CopyClipboard }
+        ];
+        if (Na__EntTool__HasClipboard()) {
+            menuRows.push({ id : 'naEntourageMenuClipboardPaste', label : 'Paste', hint : 'Ctrl+V', action : Na__EntTool__PasteClipboard });
+        }
+        menuRows.push({ id : 'naEntourageMenuCopy', label : 'Duplicate beside it', hint : 'Ctrl+D', action : Na__EntTool__CopySelected });
+
         Na__EntPopup__Open({
             title : here ? here.Asset__Name : figure.Entourage__Figure__AssetId,
             owner : Na__SceneChanges__OwnerLines(work.summary, 'figure:' + uid, work.me && work.me.code, Na__EntData__IsOnServer(uid)),
             x : besideX, y,
-            rows : [
-                { id : 'naEntourageMenuMove', label : 'Move', hint : 'M', action : Na__EntTool__CarrySelected },
-                { id : 'naEntourageMenuBigger', label : 'Bigger', hint : '+' + percent + '%', action : () => Na__EntTool__ScaleSelected(step) },
-                { id : 'naEntourageMenuSmaller', label : 'Smaller', hint : '-' + percent + '%', action : () => Na__EntTool__ScaleSelected(1 / step) },
-                { id : 'naEntourageMenuCopy', label : 'Copy beside it', hint : 'Ctrl+D', action : Na__EntTool__CopySelected }
-            ],
+            rows : menuRows,
             swaps : catalogue
                 .filter((row) => row.Asset__Id !== figure.Entourage__Figure__AssetId && row.Asset__Status !== 'Retired')
                 .map((row) => ({ assetId : row.Asset__Id, name : row.Asset__Name, recipe : state.hooks.recipeOf(row.Asset__Id) })),
@@ -874,7 +956,14 @@
                 if (state.selectedUid) { Na__EntTool__Select(''); return true; }
                 return false;
             }
+            if (!state.carry && Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Paste)) {
+                Na__EntTool__PasteClipboard();
+                return true;
+            }
             if (!state.selectedUid) return false;
+            if (!state.carry && Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Copy)) {
+                return Na__EntTool__CopyClipboard();
+            }
             if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Delete)) {
                 Na__EntTool__RemoveSelected();
                 return true;
@@ -883,7 +972,7 @@
                 Na__EntTool__CarrySelected();
                 return true;
             }
-            if (Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Duplicate)) {
+            if (!state.carry && Na__ModelKeys__Matches(event, Na__ModelKeys__TOOL.Duplicate)) {
                 Na__EntTool__CopySelected();
                 return true;
             }
@@ -946,6 +1035,7 @@
         state.hoverUid = '';
         state.hoverPoint = null;
         state.hooks = {};
+        Na__NavigationModes__SetInteractionHold('entourage-carry', false);
     }
     // ------------------------------------------------------------
 
@@ -970,6 +1060,9 @@
         Na__EntTool__EndCardDrag,
         Na__EntTool__CarrySelected,
         Na__EntTool__CopySelected,
+        Na__EntTool__CopyClipboard,
+        Na__EntTool__PasteClipboard,
+        Na__EntTool__HasClipboard,
         Na__EntTool__RemoveSelected,
         Na__EntTool__SwapSelected,
         Na__EntTool__WriteScale,

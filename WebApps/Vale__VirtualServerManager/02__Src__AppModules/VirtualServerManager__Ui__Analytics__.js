@@ -43,6 +43,11 @@
    =============================================================================
 
    DEVELOPMENT LOG:
+   17-Dec-2026 - Version 0.17.5
+   - Feeds known devices and IP blacklist metadata to Vsm.Activity.Shared on load,
+     so Hide my actions honours personal Employee's Device entries and search finds
+     known device labels and sign-in screen loads.
+
    02-Dec-2026 - Version 0.17.3
    - ValeVision Detail Library reports model.open and visit.summary too (its
      v0.6.3), so the cards titled ValeVision 3D (how fast 3D models load, how
@@ -133,7 +138,9 @@
         return {
             WhoKey: function(e) { return e.User ? 'u:' + e.User.Code : e.DeviceId ? 'd:' + e.DeviceId : 'ip:' + (e.Ip || '?'); },
             IsMine: function() { return false; }, LearnMyDevices: function() {}, MeCode: function() { return 'USR00000001'; },
-            KindLabel: function() { return ''; }, Features: [], ProjectText: function(id) { return String(id || '').replace(/__/g, ' '); }
+            KindLabel: function() { return ''; }, Features: [], ProjectText: function(id) { return String(id || '').replace(/__/g, ' '); },
+            SetMeta: function() {}, FindKnownDevice: function() { return null; }, FindBlockedIp: function() { return null; },
+            IsSignInScreen: function() { return false; }, DisplayText: function(e) { return (e && e.Text) || ''; }
         };
     }
     // ------------------------------------------------------------
@@ -181,8 +188,11 @@
             var dev = String(e.Device || '').split(/\s*·\s*/);
             e._plat = dev[0] || 'Not reported';
             e._brow = dev[1] || 'Not reported';
-            var u = e.User || {};
-            e._s = [u.Name, u.Code, u.Level, u.Role, u.Dept, e.User ? '' : 'external client guest', e.App, e.Action, e.Text,
+            var u = e.User || {}, kd = S.FindKnownDevice ? S.FindKnownDevice(e) : null, kdev = kd ? kd.dev : null;
+            var disp = S.DisplayText ? S.DisplayText(e) : (e.Text || '');
+            e._s = [u.Name, u.Code, u.Level, u.Role, u.Dept,
+                    e.User ? '' : (kdev ? ['known device', kdev.Label, kdev.Category, kdev.OwnerName, 'external'].join(' ') : 'external client guest'),
+                    e.App, e.Action, e.Text, disp,
                     S.KindLabel(e), e.Project, Vsm__Project(e.Project), e.Target, e.Link, e.Ip, e.Country, Vsm__Country(e.Country),
                     e.Device, e.DeviceId, e.Mode].join(' ').toLowerCase();
         });
@@ -1747,6 +1757,7 @@
         }).then(function(d) {
             if (!d.ok) throw new Error(d.error || 'no data');
             var events = d.events || [];
+            if (Vsm__S().SetMeta) Vsm__S().SetMeta(d);
             Vsm__Prepare(events);
             Vsm__S().LearnMyDevices(events);
             Vsm__Data = d;

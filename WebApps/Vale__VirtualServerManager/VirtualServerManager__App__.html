@@ -152,6 +152,7 @@
                     <dt>Web root</dt><dd><code id="Vsm__UrlRoot"></code> (the mirror)</dd>
                     <dt>Never served</dt><dd><code>/Server__Api/</code>, <code>/Server__DeveloperTools/</code>, dot-files, <code>.md .py .sh .env .log .example</code>, and every <code>UserData</code> / <code>UserConfig</code> / <code>ServerData</code> / <code>Revisions</code> folder</dd>
                     <dt>Private files</dt><dd>APIs stream them with <code>X-Accel-Redirect: /_internal/&hellip;</code></dd>
+                    <dt>IP blacklist</dt><dd id="Vsm__UrlBlacklist">&mdash;</dd>
                     <dt>Caching</dt><dd><code>no-cache</code>: every push shows at once</dd>
                 </dl>
                 <button id="Vsm__BtnUrlConf" class="Vsm__BtnSmall">Show generated nginx</button>
@@ -221,6 +222,7 @@
             <select id="Vsm__ActKind" class="Vsm__Select" title="Action">
                 <option value="">All actions</option>
                 <option value="account">Sign-in and account</option>
+                <option value="gate">Sign-in screen (not signed in)</option>
                 <option value="open">Opened</option>
                 <option value="save">Saved and edited</option>
                 <option value="link">Links</option>
@@ -240,11 +242,11 @@
             <span id="Vsm__ActCounts" class="Vsm__Muted"></span>
         </div>
         <div class="Vsm__Legend">
-            <span><b>External</b> no sign-in: a client or guest who opened a link, told apart by device and IP address.</span>
-            <span><b>IP</b> the visitor's address and country, from Cloudflare.</span>
-            <span><b>Device</b> a random id in that browser's cookie: the same device on every visit.</span>
+            <span><b>Sign-in screen</b> loaded the login page only (not signed in; no data shown).</span>
+            <span><b>Known device</b> recognised IP or device id from <code>UserAccountData__KnownDevices__.json</code>.</span>
+            <span><b>External</b> no sign-in: a client on a share link or an unknown visitor, told apart by device and IP address.</span>
+            <span><b>IP</b> the visitor's address and country, from Cloudflare (red <b>Blocked</b> = refused by nginx).</span>
             <span><b>Fetch</b> by itself when the copy here is 5 minutes old, while this tab is open.</span>
-            <span><b>Archive</b> a year live, then each month is zipped on the server; pick an archived month to audit it.</span>
         </div>
         <div id="Vsm__ActErrors" class="Vsm__UrlErrors"></div>
         <div class="Vsm__ExplorerBody is-users">

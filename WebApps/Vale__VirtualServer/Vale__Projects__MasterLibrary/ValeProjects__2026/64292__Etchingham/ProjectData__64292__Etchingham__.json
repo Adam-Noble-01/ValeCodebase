@@ -29,12 +29,10 @@
         "Etchingham__TrueVision__LandscapeEnvironment__MeshModel__.glb",
         "Etchingham__TrueVision__MainBuildingModel__Existing__LineworkModel__.glb",
         "Etchingham__TrueVision__MainBuildingModel__Existing__MeshModel__.glb",
-        "Etchingham__TrueVision__MainBuildingModel__ProposedFurniture__LineworkModel__.glb",
-        "Etchingham__TrueVision__MainBuildingModel__ProposedFurniture__MeshModel__.glb",
-        "Etchingham__TrueVision__MainBuildingModel__ProposedInteriorDecor__LineworkModel__.glb",
-        "Etchingham__TrueVision__MainBuildingModel__ProposedInteriorDecor__MeshModel__.glb",
         "Etchingham__TrueVision__MainBuildingModel__Proposed__LineworkModel__.glb",
-        "Etchingham__TrueVision__MainBuildingModel__Proposed__MeshModel__.glb"
+        "Etchingham__TrueVision__MainBuildingModel__Proposed__MeshModel__.glb",
+        "Etchingham__TrueVision__SiteBoundaries__LineworkModel__.glb",
+        "Etchingham__TrueVision__SiteBoundaries__MeshModel__.glb"
     ],
     "valeVision_Camera__DefaultPosition": {
         "Camera__DefaultPosition__Description": "All camera position/target values are integer millimeters; convert to 3D units in code.",
@@ -681,7 +679,7 @@
             }
         ]
     },
-    "_rev": 16,
+    "_rev": 17,
     "Vegetation__SceneData": {
         "Vegetation__SceneData__SchemaVersion": 1,
         "Vegetation__SceneData__Enabled": true,
@@ -9498,6 +9496,230 @@
                 "PresentationMode__Group__Name": "Cross Sections",
                 "PresentationMode__Group__Order": 6,
                 "PresentationMode__Group__Enabled": false
+            }
+        ]
+    },
+    "Furnishings__SceneData": {
+        "Furnishings__SceneData__Assets": {
+            "18_9003": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Arrangement, Wrought Iron Round Table, 1600mm, 6 Seater",
+                "Furnishings__Pin__MeshFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_9000__OutdoorLiving/18_9003__OutdoorLiving__Arrangement__WroughtIronRoundTable__1600mm__6-Seater__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    2726,
+                    2608,
+                    1087
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "18_9031": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Sun Lounger",
+                "Furnishings__Pin__MeshFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_9000__OutdoorLiving/18_9031__OutdoorLiving__SunLounger__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    810,
+                    2190,
+                    814
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    405,
+                    1095
+                ]
+            },
+            "18_9023": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Lounge Sofa, Classical Teak 3 Seater",
+                "Furnishings__Pin__MeshFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_9000__OutdoorLiving/18_9023__OutdoorLiving__LoungeSofa__ClassicalTeak-3Seater__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    2160,
+                    879,
+                    820
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    -1
+                ]
+            },
+            "18_9025": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Lounge Sofa, Classical Teak 2 Seater",
+                "Furnishings__Pin__MeshFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_9000__OutdoorLiving/18_9025__OutdoorLiving__LoungeSofa__ClassicalTeak-2Seater__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    1500,
+                    879,
+                    820
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    -1
+                ]
+            },
+            "18_9013": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Coffee Table, Classical Teak Slatted",
+                "Furnishings__Pin__MeshFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "18_9000__OutdoorLiving/18_9013__OutdoorLiving__CoffeeTable__ClassicalTeak-Slatted__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    1300,
+                    750,
+                    420
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "19_4146": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Arrangement, Interior, Dining Table Centrepiece Urn And Hurricanes",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4146__DecorArrangement__Interior__DiningTableCentrepiece-UrnAndHurricanes__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    460,
+                    460,
+                    357
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            },
+            "19_4147": {
+                "Furnishings__Pin__Version": "0.0.1",
+                "Furnishings__Pin__Name": "Decor Arrangement, Interior, Lounge Table Centrepiece Carafe Tray And Books",
+                "Furnishings__Pin__MeshFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__MeshModel__.glb",
+                "Furnishings__Pin__LineworkFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__LineworkModel__.glb",
+                "Furnishings__Pin__ThumbnailFile": "19_4100__DecorVases/19_4147__DecorArrangement__Interior__LoungeTableCentrepiece-CarafeTrayAndBooks__Type-01__0.0.1__Thumbnail__.webp",
+                "Furnishings__Pin__SizeMm": [
+                    560,
+                    340,
+                    260
+                ],
+                "Furnishings__Pin__FootprintCentreMm": [
+                    0,
+                    0
+                ]
+            }
+        },
+        "Furnishings__SceneData__Items": [
+            {
+                "Furnishings__Item__Uid": "F0001",
+                "Furnishings__Item__AssetId": "18_9003",
+                "Furnishings__Item__PositionMm": [
+                    12250,
+                    -45,
+                    -7150
+                ]
+            },
+            {
+                "Furnishings__Item__Uid": "F0002",
+                "Furnishings__Item__AssetId": "18_9031",
+                "Furnishings__Item__PositionMm": [
+                    9400,
+                    -45,
+                    -5600
+                ],
+                "Furnishings__Item__RotationDeg": 70.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0003",
+                "Furnishings__Item__AssetId": "18_9031",
+                "Furnishings__Item__PositionMm": [
+                    9750,
+                    -45,
+                    -4250
+                ],
+                "Furnishings__Item__RotationDeg": 65.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0004",
+                "Furnishings__Item__AssetId": "18_9023",
+                "Furnishings__Item__PositionMm": [
+                    21900,
+                    -45,
+                    -6100
+                ]
+            },
+            {
+                "Furnishings__Item__Uid": "F0005",
+                "Furnishings__Item__AssetId": "18_9023",
+                "Furnishings__Item__PositionMm": [
+                    21900,
+                    -45,
+                    -3300
+                ],
+                "Furnishings__Item__RotationDeg": 180.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0006",
+                "Furnishings__Item__AssetId": "18_9025",
+                "Furnishings__Item__PositionMm": [
+                    20250,
+                    -45,
+                    -4700
+                ],
+                "Furnishings__Item__RotationDeg": 90.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0007",
+                "Furnishings__Item__AssetId": "18_9025",
+                "Furnishings__Item__PositionMm": [
+                    23550,
+                    -45,
+                    -4700
+                ],
+                "Furnishings__Item__RotationDeg": 270.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0008",
+                "Furnishings__Item__AssetId": "18_9013",
+                "Furnishings__Item__PositionMm": [
+                    21900,
+                    -45,
+                    -4700
+                ]
+            },
+            {
+                "Furnishings__Item__Uid": "F0009",
+                "Furnishings__Item__AssetId": "18_9031",
+                "Furnishings__Item__PositionMm": [
+                    10850,
+                    -45,
+                    -2450
+                ],
+                "Furnishings__Item__RotationDeg": 62.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0010",
+                "Furnishings__Item__AssetId": "19_4146",
+                "Furnishings__Item__PositionMm": [
+                    12250,
+                    680,
+                    -7150
+                ],
+                "Furnishings__Item__RotationDeg": 340.0
+            },
+            {
+                "Furnishings__Item__Uid": "F0011",
+                "Furnishings__Item__AssetId": "19_4147",
+                "Furnishings__Item__PositionMm": [
+                    21900,
+                    375,
+                    -4700
+                ]
             }
         ]
     }
